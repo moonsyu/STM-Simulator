@@ -7,5 +7,6 @@ pub mod dma;
 pub mod f1sys;
 pub mod rcc;
 pub mod rtc;
+pub mod signals;
 pub mod system;
 pub mod timer;

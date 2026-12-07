@@ -1,4 +1,4 @@
-import { prng } from './core.js';
+import { wasm, owns } from '../core.js';
 
 // Bit-level logic timelines for protocol pins (UART TX/RX, I²C SDA/SCL,
 // SPI SCK/MOSI/MISO/NSS, USART CK) plus optional GPIO recording.
@@ -11,36 +11,56 @@ import { prng } from './core.js';
 // Noise is applied to the produced waveforms, and receivers decode those
 // waveforms, so corrupted bits really reach the firmware (framing / parity
 // errors, wrong I²C addresses → NACK, flipped SPI data).
+//
+// The edges of a line, the noise source, the waveforms and the decoders are on the Rust side
+// (rust/stm-core/src/emu/stm32/signals.rs, feature 62 stage 5 ③). The classes here keep what the other code holds:
+// a line's name, identity and the fields hung on it, the lines by name, the logic-analyzer channels, the receivers.
+
+// Numbers in the WebAssembly memory: what a call answers in more than one number, and what it takes as a list.
+const numbers = (address, count) => new Float64Array(wasm.memory.buffer, address, count);
+const output = count => numbers(wasm.stm_sig_output(), count);
+function input(values) { numbers(wasm.stm_sig_input(values.length), values.length).set(values); }
+const PARITY = parity => parity === 'none' ? 0 : parity === 'even' ? 1 : 2;
 
 export class Line {
-  constructor(name, idle = 1, limit = 50000) { this.name = name; this.idle = idle; this.edges = []; this.limit = limit; this.end = 0; this.protocol = null; this.dropped = 0; }
+  constructor(name, idle = 1, limit = 50000) {
+    this.name = name;
+    this._ptr = owns(this, 'stm_line_free', wasm.stm_line_new(idle, limit));
+    this.protocol = null;
+  }
+  get idle() { return wasm.stm_line_get(this._ptr, 0); }
+  set idle(v) { wasm.stm_line_set(this._ptr, 0, v); }
+  get limit() { return wasm.stm_line_get(this._ptr, 1); }
+  set limit(v) { wasm.stm_line_set(this._ptr, 1, v); }
+  // Where the last driven cell ends (µs).
+  get end() { return wasm.stm_line_get(this._ptr, 2); }
+  set end(v) { wasm.stm_line_set(this._ptr, 2, v); }
+  get dropped() { return wasm.stm_line_get(this._ptr, 3); }
+  set dropped(v) { wasm.stm_line_set(this._ptr, 3, v); }
+  // The edges as [[us, level], …]: a copy; assigning a list replaces them.
+  get edges() {
+    const n = wasm.stm_line_len(this._ptr), v = numbers(wasm.stm_line_edges(this._ptr), n * 2), out = new Array(n);
+    for (let i = 0; i < n; i++) out[i] = [v[2 * i], v[2 * i + 1]];
+    return out;
+  }
+  set edges(list) {
+    const v = numbers(wasm.stm_line_resize(this._ptr, list.length), list.length * 2);
+    for (let i = 0; i < list.length; i++) { v[2 * i] = list[i][0]; v[2 * i + 1] = list[i][1]; }
+  }
   // Append a level from time t (µs). Edges must be appended in time order;
   // an edge earlier than the last one truncates the future (re-drive).
-  push(t, level) {
-    const e = this.edges;
-    while (e.length && e[e.length - 1][0] > t) e.pop();
-    const last = e.length ? e[e.length - 1][1] : this.idle;
-    if (last === level) return;
-    e.push([t, level]);
-    if (e.length > this.limit) { const n = Math.floor(this.limit / 5); e.splice(0, n); this.dropped += n; }
-  }
-  levelAt(t) {
-    const e = this.edges;
-    let lo = 0, hi = e.length - 1, ans = -1;
-    while (lo <= hi) { const mid = (lo + hi) >> 1; if (e[mid][0] <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
-    if (ans >= 0) return e[ans][1];
-    return e.length ? e[0][1] ^ 1 : this.idle;
-  }
+  push(t, level) { wasm.stm_line_push(this._ptr, t, level); }
+  levelAt(t) { return wasm.stm_line_level_at(this._ptr, t); }
   // First edge with time > t.
   nextEdgeAfter(t) {
-    const e = this.edges;
-    let lo = 0, hi = e.length;
-    while (lo < hi) { const mid = (lo + hi) >> 1; if (e[mid][0] <= t) lo = mid + 1; else hi = mid; }
-    return e[lo] ?? null;
+    const i = wasm.stm_line_next_edge(this._ptr, t);
+    if (i < 0) return null;
+    const v = numbers(wasm.stm_line_edges(this._ptr) + i * 16, 2);
+    return [v[0], v[1]];
   }
   samples(from = -Infinity, to = Infinity) {
-    const out = [[from === -Infinity ? 0 : from, this.levelAt(from === -Infinity ? 0 : from)]];
-    for (const [t, l] of this.edges) if (t > from && t <= to) out.push([t, l]);
+    const n = wasm.stm_line_samples(this._ptr, from, to), v = output(n), out = [];
+    for (let i = 0; i < n; i += 2) out.push([v[i], v[i + 1]]);
     return out;
   }
 }
@@ -59,44 +79,43 @@ export function normalizeNoise(cfg = {}) {
 //   noise() / setNoise(cfg) / now() / record(pins)
 export class Signals {
   constructor(noise = {}, now = () => 0) {
+    this._ptr = owns(this, 'stm_signals_free', wasm.stm_signals_new());
     this.lines = new Map(); this.receivers = new Set(); this.channelMap = new Map(); this.frames = new Map();
-    this.nowFn = now; this.recording = new Set(); this.stats = { corruptedBits: 0, glitches: 0 };
+    this.nowFn = now; this.recording = new Set();
     this.setNoise(noise);
   }
-  setNoise(cfg = {}) { this.noiseCfg = normalizeNoise(cfg); this.random = prng(this.noiseCfg.seed); const { seed, ...rest } = this.noiseCfg; return { ...rest }; }
+  get stats() { return { corruptedBits: wasm.stm_signals_stat(this._ptr, 0), glitches: wasm.stm_signals_stat(this._ptr, 1) }; }
+  // The random source starts again from the seed.
+  setNoise(cfg = {}) {
+    const c = this.noiseCfg = normalizeNoise(cfg);
+    wasm.stm_signals_noise(this._ptr, c.enabled ? 1 : 0, c.bitErrorRate, c.glitchRate, c.jitterNs, c.seed);
+    const { seed, ...rest } = c; return { ...rest };
+  }
   configure(cfg) { return this.setNoise(cfg); }
   noise() { const { seed, ...rest } = this.noiseCfg; return { ...rest }; }
   now() { return this.nowFn(); }
   line(name, idle = 1) { let l = this.lines.get(name); if (!l) { l = new Line(name, idle); this.lines.set(name, l); } return l; }
   get active() { return this.noiseCfg.enabled; }
-  flip() { if (!this.active) return false; const p = this.noiseCfg.bitErrorRate; if (p > 0 && this.random() < p) { this.stats.corruptedBits++; return true; } return false; }
-  glitch() { if (!this.active) return false; const p = this.noiseCfg.glitchRate; if (p > 0 && this.random() < p) { this.stats.glitches++; return true; } return false; }
-  jitter() { if (!this.active || !this.noiseCfg.jitterNs) return 0; const u = this.random() + this.random() + this.random() - 1.5; return u * 2 * this.noiseCfg.jitterNs / 1000; }
+  random() { return wasm.stm_signals_random(this._ptr); }
+  flip() { return wasm.stm_signals_hit(this._ptr, 0) !== 0; }
+  glitch() { return wasm.stm_signals_hit(this._ptr, 1) !== 0; }
+  jitter() { return wasm.stm_signals_jitter(this._ptr); }
   // Drive a sequence of [durationUs, level] bit cells from t0, with noise.
   drive(line, t0, cells, { noisy = true } = {}) {
-    let t = t0;
-    for (const [duration, level0] of cells) {
-      let level = level0;
-      if (noisy && this.flip()) level ^= 1;
-      line.push(t + (noisy ? this.jitter() : 0), level);
-      if (noisy && this.glitch()) { // short opposite pulse around the cell centre
-        const w = duration * 0.3, c = t + duration * (0.35 + 0.3 * this.random());
-        line.push(c, level ^ 1); line.push(c + w, level);
-      }
-      t += duration;
-    }
-    line.end = Math.max(line.end, t);
+    const flat = new Array(cells.length * 2);
+    for (let i = 0; i < cells.length; i++) { flat[2 * i] = cells[i][0]; flat[2 * i + 1] = cells[i][1]; }
+    input(flat);
+    const t = wasm.stm_signals_drive(this._ptr, line._ptr, t0, cells.length, noisy ? 1 : 0);
     for (const r of this.receivers) r.poke(line);
     return t;
   }
   // UART frame: start, data LSB first (parity already inside `value`), stop.
   uartFrame(line, t0, value, { baud, dataBits = 8, stopBits = 1, parity = 'none' }) {
-    const bit = 1e6 / baud, cells = [[bit, 0]];
-    for (let i = 0; i < dataBits; i++) cells.push([bit, (value >> i) & 1]);
-    cells.push([bit * stopBits, 1]);
     line.protocol ??= 'uart';
     line.uart = { baud, dataBits: parity !== 'none' ? dataBits - 1 : dataBits, parity, stopBits };
-    return this.drive(line, t0, cells);
+    const t = wasm.stm_signals_uart_frame(this._ptr, line._ptr, t0, value, baud, dataBits, stopBits);
+    for (const r of this.receivers) r.poke(line);
+    return t;
   }
   annotate(name, frame) { let list = this.frames.get(name); if (!list) { list = []; this.frames.set(name, list); } list.push(frame); if (list.length > 4000) list.splice(0, 1000); }
   // Register / refresh a logic-analyzer channel.
@@ -118,6 +137,7 @@ export class Signals {
     const out = this.line(lineId).samples(fromUs, toUs);
     return out.length > cap ? out.slice(0, cap) : out;
   }
+  // What the decoders found, as the logic analyzer shows it.
   decode(channelId, opts = {}) {
     const ch = this.channelMap.get(channelId);
     if (!ch) return [];
@@ -149,64 +169,31 @@ export class Signals {
 }
 
 // ----------------------------------------------------------------- decoders
-function majority(line, t) { const a = line.levelAt(t[0]), b = line.levelAt(t[1]), c = line.levelAt(t[2]); return { level: a + b + c >= 2 ? 1 : 0, noise: !(a === b && b === c) }; }
-// Decode one UART frame starting at falling edge t0 on `level(t)`.
-export function sampleUartFrame(levelAt, t0, { baud, dataBits = 8, parity = 'none', stopBits = 1 }) {
-  const bit = 1e6 / baud, at = (i, f) => t0 + (i + f) * bit;
-  const s3 = i => { const a = levelAt(at(i, 7 / 16)), b = levelAt(at(i, 8 / 16)), c = levelAt(at(i, 9 / 16)); return { level: a + b + c >= 2 ? 1 : 0, noise: !(a === b && b === c) }; };
-  const start = s3(0);
-  if (start.level) return { falseStart: true, end: at(0, 0.5) };
-  let value = 0, noise = start.noise, ones = 0;
-  for (let i = 0; i < dataBits; i++) { const s = s3(i + 1); value |= s.level << i; noise ||= s.noise; ones += s.level; }
-  const stop = s3(dataBits + 1); noise ||= stop.noise;
-  let parityError = false;
-  if (parity !== 'none') { parityError = parity === 'even' ? (ones & 1) === 1 : (ones & 1) === 0; }
-  return { value, framingError: !stop.level, parityError, noise, end: at(dataBits + 1, 0.5), stopEnd: t0 + (dataBits + 1 + stopBits) * bit };
-}
+// The frames of a line read as UART: [{t, value, char, framingError, parityError, noise}].
 export function decodeUart(line, { baud = 115200, dataBits = 8, parity = 'none', stopBits = 1, from = -Infinity, to = Infinity } = {}) {
-  const out = []; let t = from === -Infinity ? -1 : from;
-  for (let guard = 0; guard < 100000; guard++) {
-    let edge = line.nextEdgeAfter(t);
-    while (edge && edge[1] !== 0) edge = line.nextEdgeAfter(edge[0]);
-    if (!edge || edge[0] > to) break;
-    const f = sampleUartFrame(x => line.levelAt(x), edge[0], { baud, dataBits: dataBits + (parity !== 'none' ? 1 : 0), parity, stopBits });
-    if (f.falseStart) { t = f.end; continue; }
-    const value = parity !== 'none' ? f.value & ((1 << dataBits) - 1) : f.value;
-    out.push({ t: edge[0], value, char: value >= 32 && value < 127 ? String.fromCharCode(value) : null, framingError: f.framingError, parityError: f.parityError, noise: f.noise });
-    t = f.end;
+  const n = wasm.stm_sig_decode_uart(line._ptr, baud, dataBits, PARITY(parity), stopBits, from, to), v = output(n), out = [];
+  for (let i = 0; i < n; i += 3) {
+    const value = v[i + 1], flags = v[i + 2];
+    out.push({ t: v[i], value, char: value >= 32 && value < 127 ? String.fromCharCode(value) : null, framingError: !!(flags & 1), parityError: !!(flags & 2), noise: !!(flags & 4) });
   }
   return out;
 }
+// Starts (with their bytes) and stops: [{t, type: 'start', bytes: [{start, t, value, ack}]}, {t, type: 'stop'}].
 export function decodeI2c(sda, scl) {
-  const times = [...new Set([...sda.edges.map(e => e[0]), ...scl.edges.map(e => e[0])])].sort((a, b) => a - b);
-  const out = []; let bits = [], frame = null, prevSda = sda.idle, prevScl = scl.idle;
-  for (const t of times) {
-    const d = sda.levelAt(t), c = scl.levelAt(t);
-    if (prevScl && c && prevSda && !d) { frame = { t, type: 'start', bytes: [] }; out.push(frame); bits = []; }
-    else if (prevScl && c && !prevSda && d) { out.push({ t, type: 'stop' }); frame = null; bits = []; }
-    else if (!prevScl && c && frame) {
-      if (!bits.length) frame.byteStart = t;
-      bits.push(d);
-      if (bits.length === 9) { const value = bits.slice(0, 8).reduce((v, b) => (v << 1) | b, 0); frame.bytes.push({ start: frame.byteStart, t, value, ack: bits[8] === 0 }); bits = []; }
-    }
-    prevSda = d; prevScl = c;
+  const n = wasm.stm_sig_decode_i2c(sda._ptr, scl._ptr), v = output(n), out = [];
+  for (let i = 0; i < n;) {
+    if (v[i] === 1) { out.push({ t: v[i + 1], type: 'stop' }); i += 2; continue; }
+    const frame = { t: v[i + 1], type: 'start', bytes: [] }, count = v[i + 2]; i += 3;
+    for (let b = 0; b < count; b++, i += 4) frame.bytes.push({ start: v[i], t: v[i + 1], value: v[i + 2], ack: v[i + 3] !== 0 });
+    out.push(frame);
   }
   return out;
 }
+// The words clocked on a bus: [{t, end, mosi, miso}].
 export function decodeSpi(sck, mosi, miso, nss, { cpol = 0, cpha = 0, bits = 8, lsbFirst = false } = {}) {
-  const out = []; let a = 0, b = 0, n = 0, prev = sck ? sck.idle : 0, start = null;
-  if (!sck || !mosi) return out;
-  const sampleRising = (cpol ^ cpha) === 0;
-  for (const [t, level] of sck.edges) {
-    if (nss && nss.levelAt(t) === 1) { prev = level; n = 0; a = b = 0; continue; }
-    const rising = !prev && level, falling = prev && !level; prev = level;
-    if ((sampleRising && rising) || (!sampleRising && falling)) {
-      if (n === 0) start = t;
-      const mo = mosi.levelAt(t), mi = miso ? miso.levelAt(t) : 1;
-      if (lsbFirst) { a |= mo << n; b |= mi << n; } else { a = (a << 1) | mo; b = (b << 1) | mi; }
-      if (++n === bits) { out.push({ t: start, end: t, mosi: a, miso: b }); n = 0; a = b = 0; }
-    }
-  }
+  if (!sck || !mosi) return [];
+  const n = wasm.stm_sig_decode_spi(sck._ptr, mosi._ptr, miso ? miso._ptr : 0, nss ? nss._ptr : 0, cpol, cpha, bits, lsbFirst ? 1 : 0), v = output(n), out = [];
+  for (let i = 0; i < n; i += 4) out.push({ t: v[i], end: v[i + 1], mosi: v[i + 2], miso: v[i + 3] });
   return out;
 }
 
@@ -225,21 +212,17 @@ export class UartReceiver {
   scan(lines = this.sources()) {
     if (!this.enabled || this.pending || !lines.length) return;
     const cfg = this.config(); if (!cfg) return;
-    let t = this.scanFrom, edge = null;
-    for (let guard = 0; guard < 10000; guard++) {
-      let next = null;
-      for (const l of lines) { const e = l.nextEdgeAfter(t); if (e && (!next || e[0] < next)) next = e[0]; }
-      if (next == null) break;
-      if (this.level(lines, next) === 0 && this.level(lines, next - 1e-6) === 1) { edge = next; break; }
-      t = next;
-    }
-    if (edge == null) { this.scanFrom = Math.max(this.scanFrom, t); return; }
+    // The next falling edge of the lines together, and how far the search went.
+    input(lines.map(l => l._ptr));
+    wasm.stm_sig_scan(lines.length, this.scanFrom);
+    const [edge, t] = output(2);
+    if (Number.isNaN(edge)) { this.scanFrom = Math.max(this.scanFrom, t); return; }
     const bit = 1e6 / cfg.baud, n = cfg.dataBits, decodeAt = edge + (n + 1 + 9 / 16) * bit + 1e-3;
     this.pending = this.scheduler.atUs(decodeAt, () => {
       this.pending = null;
       const lines2 = this.sources(), c = this.config();
       if (!c) return;
-      const f = sampleUartFrame(x => this.level(lines2, x), edge, c);
+      const f = sampleFrame(lines2, edge, c);
       this.scanFrom = f.end;
       if (!f.falseStart) {
         this.onFrame(f, edge);
@@ -249,4 +232,12 @@ export class UartReceiver {
       this.scan();
     });
   }
+}
+// One UART frame from a falling edge on the lines together (low when any of them is).
+function sampleFrame(lines, t0, { baud, dataBits = 8, parity = 'none', stopBits = 1 }) {
+  input(lines.map(l => l._ptr));
+  wasm.stm_sig_sample(lines.length, t0, baud, dataBits, PARITY(parity), stopBits);
+  const v = output(7);
+  if (v[0]) return { falseStart: true, end: v[5] };
+  return { value: v[1], framingError: !!v[2], parityError: !!v[3], noise: !!v[4], end: v[5], stopEnd: v[6] };
 }
