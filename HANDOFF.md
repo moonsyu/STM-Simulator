@@ -1,6 +1,15 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.31**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.32**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.32 기능 목록 62번: Rust 마이그레이션 5단계 ③-8 — I2C
+
+- **옮긴 것**: Rust `emu/stm32/i2c.rs` ← `src/emu/stm32f446/i2c.js`의 레지스터와 순서 제어 — CR1·CR2·OAR1·DR·SR1·SR2·CCR의 읽기·쓰기 규칙(SR1 읽기 뒤 SR2 읽기로 ADDR 지움, SR1 읽기 뒤 DR 쓰기로 SB 지움, STOPF, SWRST, PE 끄기), 마스터 순서(START·반복 START, 주소 단계의 ADDR·AF, TxE·BTF 송신 파이프라인, RxNE·BTF 수신과 ACK·POS, 진행 중인 바이트 뒤로 미루는 STOP·RESTART, DMA의 LAST, 슬레이브의 클록 늘이기 재시도), 슬레이브(자기 주소, ADDR·TRA, 읽지 않은 바이트 보관, STOPF·AF), SCL 주파수, 인터럽트와 DMA 요청선. F103의 I2C1·2도 이 모델이다.
+- **JavaScript에 남긴 것**: 핀(`pins()`), 버스의 장치(`soc.i2cBus`가 주는 세션의 객체: `address`·`write`·`read`·`stop`·`restart`·`nack`), 잡음으로 바이트 바꾸기(`corrupt`), 신호선에 START·STOP·바이트 그리기(`wave`)와 채널·주석, 기록(`log`). 모델이 `_face`로 "주소를 내보내라 → ACK 여부", "바이트를 주어라 → 값 또는 대기" 같은 것을 묻는다.
+- **예약한 일**: 전 모델의 `after(bits, fn)` 클로저는 이벤트 번호에 종류와 잡아 둔 값(ACK, 읽기 여부, 받은 바이트)을 실은 것으로 바꿨다. 한 번에 하나만 예약된다(새로 예약하면 앞의 것을 취소한다).
+- **껍데기에 남긴 멤버**: `slaveListens()`·`pins()`(다른 보드 연결), `slaveAddress()`·`slaveWrite()`·`slaveRead()`·`slaveNack()`·`slaveStop()`, `state`·`slaveState`(글자), `busy()`·`enabled()`·`sclHz()`·`bitUs()`·`afOutput()`·`device`·`log`·`update()`.
+- **칩에 묻는 것 추가**(`emu.soc` 52번): 모델 이름에 `_TX`·`_RX`를 붙인 DMA 요청의 남은 개수.
+- WebAssembly 크기: 약 2.99 MB → 3.00 MB.
 
 ## 1.63.31 기능 목록 62번: Rust 마이그레이션 5단계 ③-7 — SPI
 
