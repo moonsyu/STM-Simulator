@@ -3,3 +3,4 @@
 
 pub mod rcc;
 pub mod system;
+pub mod timer;

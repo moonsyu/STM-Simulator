@@ -1,5 +1,5 @@
 // Replays a recorded trace of register accesses, time steps and EXTI inputs on a chip model and answers what each
-// step gave and a digest of the state after it. The traces of tests/fixtures/moved-emu/periph-*.json were recorded
+// step gave and a digest of the state after it (a trace with `timers` is of those timers, pin edges included). The traces of tests/fixtures/moved-emu/periph-*.json were recorded
 // with the JavaScript models as they were before they moved to Rust (feature 62 stage 5 ③); the test
 // (stm32-periph-moved.test.js) replays them on the models of today.
 import { createHash } from 'node:crypto';
@@ -18,12 +18,21 @@ export function stateOf(m, soc, blocks) {
   if (soc.syscfg.extiPort) out.ep = Array.from({ length: 16 }, (_, n) => soc.syscfg.extiPort(n));
   return out;
 }
+/** The same for a trace of timers (`trace.timers`): their registers and state, their pins, and what they asked of the chip. */
+export function timerStateOf(m, soc, names, asked) {
+  const out = { cycles: m.cpu.cycles, next: soc.scheduler.next(), size: soc.scheduler.size, pending: Array.from(m.nvic.pending), irq: [...soc.irqSources].map(([k, v]) => [k, [...v]]), asked: asked.splice(0), clock: soc.clock.hclk };
+  for (const n of names) { const t = soc.timers[n]; out[n] = [Array.from(t.r.subarray(0, 20)), t.c0, t.u0, t.arr, t.psc, t.rcr, t.repetition, !!t.down, t.burst, [...t.ccr], [...t.ocref], [...t.icCount], { ...t.stats }, ['CH1', 'CH2', 'CH3', 'CH4', 'CH1N', 'CH2N', 'CH3N', 'CH4N', 'X'].map(r => t.afOutput(r)), t.scheduled ?? !!t.event, t.encoderCount]; }
+  out.pins = [...soc.pins].filter(([, s]) => s.mode === 'OUTPUT' || s.pwm).map(([p, s]) => [p, s]);
+  return out;
+}
 const digest = value => createHash('sha1').update(JSON.stringify(value)).digest('hex').slice(0, 16);
 
 /** Runs `ops` on a new chip of `Soc` and answers [[result, state digest], …]. */
-export function replay(Soc, { family, options, blocks, ops }) {
-  const m = new Machine(family === 'f103' ? { bus: new BusF103() } : {}), soc = new Soc(m, {}, options);
+export function replay(Soc, { family, options, blocks, timers, ops }) {
+  const levels = {}, asked = [];
+  const m = new Machine(family === 'f103' ? { bus: new BusF103() } : {}), soc = new Soc(m, { digitalIn: pin => levels[pin] ?? null }, options);
   m.reset();
+  if (timers) for (const [mark, method] of [['T', 'trigger'], ['D', 'dmaPulse']]) { const own = soc[method].bind(soc); soc[method] = name => { asked.push(mark + name); return own(name); }; }
   return ops.map(op => {
     let result;
     try {
@@ -32,10 +41,13 @@ export function replay(Soc, { family, options, blocks, ops }) {
       else if (op[0] === 't') { m.cpu.cycles += op[1]; m.syncAll(); m._fireEvents(); result = m.cpu.cycles; }
       else if (op[0] === 'g') { soc.exti.gpioInput(op[1], op[2], op[3]); result = 0; }
       else if (op[0] === 'x') { soc.exti.input(op[1], op[2], op[3]); result = 0; }
+      else if (op[0] === 'm') { m.bus.write32(op[1] | 0, (m.bus.read32(op[1] | 0) & ~op[2]) | op[3]); result = 0; }
+      else if (op[0] === 'e') { levels[op[1]] = op[2]; soc.inputsUpdated(); result = 0; }
+      else if (op[0] === 'h') { soc.halted = !!op[1]; result = 0; }
       else { soc.exti.routingChanged(); soc.exti.updateIrq(); result = 0; }
     } catch (e) { result = 'throw:' + (e?.constructor?.name ?? e) + ':' + (e?.address ?? e?.message); }
     // A requested reset is done as the run loop would.
     if (m._resetPending) { m.cpu.stop = 0; m._doReset(); }
-    return [result, digest(stateOf(m, soc, blocks))];
+    return [result, digest(timers ? timerStateOf(m, soc, timers, asked) : stateOf(m, soc, blocks))];
   });
 }

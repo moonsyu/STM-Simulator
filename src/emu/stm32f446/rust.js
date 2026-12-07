@@ -14,7 +14,7 @@ const NAME_INDEX = new Map(NAMES.map((name, i) => [name, i]));
 export const nameIndex = name => NAME_INDEX.get(name) ?? -1;
 
 // The kinds of model (`KIND_*` of periph.rs).
-export const KIND = { RCC: 0, RCC_F1: 1, FLASH: 2, PWR: 3, SYSCFG: 4, EXTI: 5, DBGMCU: 6, CRC: 7, IWDG: 8, WWDG: 9 };
+export const KIND = { RCC: 0, RCC_F1: 1, FLASH: 2, PWR: 3, SYSCFG: 4, EXTI: 5, DBGMCU: 6, CRC: 7, IWDG: 8, WWDG: 9, TIMER: 10 };
 
 // Whose call is under way (calls nest: a clock change inside RCC makes a timer ask RCC again).
 let current = null;
@@ -71,5 +71,19 @@ const OPS = [
   /* gpio[port].inputBit */ (dev, soc, port, n) => { const p = soc.gpio['ABCDEFGH'[port]]; return p ? p.inputBit(n) : -1; },
   /* syscfg.extiPort */ (dev, soc, n) => soc.syscfg.extiPort(n),
   /* exti log */ (dev, soc, line, level, source) => { if (dev.log.length < 200) dev.log.push({ line, level, us: soc.nowUs(), source: source < 0 ? dev._source : `P${'ABCDEFGH'[source >> 4]}${source & 15}` }); return 0; },
+  /* now */ (dev, soc) => soc.now(),
+  /* defer */ (dev, soc, n) => { soc.defer(() => dev._event(n)); return 0; },
+  /* at */ (dev, soc, cycle, n, kept) => timed(dev, fn => soc.at(cycle, fn), n, kept),
+  /* clock[field] */ (dev, soc, field) => soc.clock[CLOCK_FIELDS[field]],
+  /* dmaPulse */ (dev, soc, which) => { soc.dmaPulse(`${dev.name}_${which ? 'CH' + which : 'UP'}`); return 0; },
+  /* trigger */ (dev, soc, which) => { soc.trigger(`${dev.name}_${which ? 'CC' + which : 'TRGO'}`); return 0; },
+  /* triggerWanted */ (dev, soc, which) => soc.triggerWanted(`${dev.name}_${which ? 'CC' + which : 'TRGO'}`) ? 1 : 0,
+  /* afChanged */ (dev, soc, which) => { soc.afChanged(`${dev.name}_CH${(which & 3) + 1}${which & 4 ? 'N' : ''}`); return 0; },
+  /* tiLevel */ (dev, soc, ch) => { const pin = soc.routedPins(`${dev.name}_CH${ch + 1}`)[0] ?? null; return pin ? (soc.digitalIn(pin) ?? 0) : 0; },
+  /* options.pwmWaveform */ (dev, soc) => soc.options.pwmWaveform ? 1 : 0,
+  /* halted */ (dev, soc) => soc.halted ? 1 : 0,
+  /* dbg.frozen by number */ (dev, soc, name) => soc.dbg?.frozen(NAMES[name]) ? 1 : 0,
+  /* irqNumber by key number */ (dev, soc, irq, key, active) => { soc.irqNumber(irq, NAMES[key], !!active); return 0; },
 ];
+const CLOCK_FIELDS = ['sysclk', 'hclk', 'pclk1', 'pclk2', 'tim1', 'tim2', 'pll48', 'adc'];
 emuHost.soc = (op, a, b, c) => OPS[op](current, current.soc, a, b, c);

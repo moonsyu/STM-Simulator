@@ -131,14 +131,14 @@ pub mod soc {
         pub fn soc(op: u32, a: f64, b: f64, c: f64) -> f64 {
             CALLS.with(|l| l.borrow_mut().push((op, a, b, c)));
             match op {
-                super::AFTER | super::AT_US => HANDLE.with(|h| {
+                super::AFTER | super::AT_US | super::AT => HANDLE.with(|h| {
                     h.set(h.get() + 1.0);
                     h.get()
                 }),
                 super::NOW_US => NOW_US.with(Cell::get),
                 super::PENDING_CSR | super::LSI_HZ => f64::NAN,
                 super::OPTION_HSE => 1.0,
-                super::CLOCK => 16e6,
+                super::CLOCK | super::CLOCK_FIELD => 16e6,
                 super::GPIO_INPUT_BIT => -1.0,
                 _ => 0.0,
             }
@@ -185,6 +185,24 @@ pub mod soc {
     pub const GPIO_INPUT_BIT: u32 = 17;
     pub const EXTI_PORT: u32 = 18;
     pub const EXTI_LOG: u32 = 19;
+    pub const NOW: u32 = 20;
+    pub const DEFER: u32 = 21;
+    pub const AT: u32 = 22;
+    pub const CLOCK_FIELD: u32 = 23;
+    pub const DMA_PULSE: u32 = 24;
+    pub const TRIGGER: u32 = 25;
+    pub const TRIGGER_WANTED: u32 = 26;
+    pub const AF_CHANGED: u32 = 27;
+    pub const TI_LEVEL: u32 = 28;
+    pub const PWM_WAVEFORM: u32 = 29;
+    pub const HALTED: u32 = 30;
+    pub const DBG_FROZEN_INDEX: u32 = 31;
+    pub const IRQ_NUMBER_INDEX: u32 = 32;
+
+    /// The fields of `soc.clock` by number (`clock`).
+    pub const CLOCK_HCLK: u32 = 1;
+    pub const CLOCK_TIM1: u32 = 4;
+    pub const CLOCK_TIM2: u32 = 5;
 
     /// `soc.after(us, fn)`: the model's `event(n)` is called then. `kept`: the answer is a handle `cancel` takes
     /// (0 otherwise: the event cannot be taken back and the JavaScript side keeps nothing for it).
@@ -287,6 +305,63 @@ pub mod soc {
     pub fn exti_port(n: u32) -> f64 {
         ask(EXTI_PORT, f64::from(n), 0.0, 0.0)
     }
+    /// `soc.now()`: the core cycle.
+    pub fn now() -> f64 {
+        ask(NOW, 0.0, 0.0, 0.0)
+    }
+    /// `soc.defer(fn)`: the model's `event(n)` once the access under way is over.
+    pub fn defer(n: u32) {
+        ask(DEFER, f64::from(n), 0.0, 0.0);
+    }
+    /// `soc.at(cycle, fn)`, kept: the answer is the handle `cancel` takes.
+    pub fn at(cycle: f64, n: u32) -> f64 {
+        ask(AT, cycle, f64::from(n), 1.0)
+    }
+    /// A field of `soc.clock`: sysclk, hclk, pclk1, pclk2, tim1, tim2, pll48, adc.
+    pub fn clock(field: u32) -> f64 {
+        ask(CLOCK_FIELD, f64::from(field), 0.0, 0.0)
+    }
+    /// `soc.dmaPulse(name)`: the model's update request (0) or that of its channel 1..4.
+    pub fn dma_pulse(which: u32) {
+        ask(DMA_PULSE, f64::from(which), 0.0, 0.0);
+    }
+    /// `soc.trigger(name)`: the model's TRGO (0) or the compare of its channel 1..4.
+    pub fn trigger(which: u32) {
+        ask(TRIGGER, f64::from(which), 0.0, 0.0);
+    }
+    /// `soc.triggerWanted(name)`, numbered as for `trigger`.
+    pub fn trigger_wanted(which: u32) -> bool {
+        ask(TRIGGER_WANTED, f64::from(which), 0.0, 0.0) != 0.0
+    }
+    /// `soc.afChanged(signal)`: the model's channel 1..4 (0..3) or its complementary output (4..7).
+    pub fn af_changed(which: u32) {
+        ask(AF_CHANGED, f64::from(which), 0.0, 0.0);
+    }
+    /// The level of the pin routed to the model's channel (0..3), 0 when none is.
+    pub fn ti_level(ch: u32) -> f64 {
+        ask(TI_LEVEL, f64::from(ch), 0.0, 0.0)
+    }
+    /// `soc.options.pwmWaveform`.
+    pub fn pwm_waveform() -> bool {
+        ask(PWM_WAVEFORM, 0.0, 0.0, 0.0) != 0.0
+    }
+    /// `soc.halted`.
+    pub fn halted() -> bool {
+        ask(HALTED, 0.0, 0.0, 0.0) != 0.0
+    }
+    /// `soc.dbg?.frozen(name)` by the number of the name.
+    pub fn dbg_frozen_index(name: u32) -> bool {
+        ask(DBG_FROZEN_INDEX, f64::from(name), 0.0, 0.0) != 0.0
+    }
+    /// `soc.irqNumber(irq, key, active)` with the key by its number.
+    pub fn irq_number_index(irq: i32, key: u32, active: bool) {
+        ask(
+            IRQ_NUMBER_INDEX,
+            f64::from(irq),
+            f64::from(key),
+            f64::from(u8::from(active)),
+        );
+    }
     /// A line of the EXTI model's log: `source` is a port and pin (`port * 16 + pin`) or -1 for the text the caller
     /// of `input` gave.
     pub fn exti_log(line: u32, level: f64, source: f64) {
@@ -383,11 +458,12 @@ pub const KIND_DBGMCU: u32 = 6;
 pub const KIND_CRC: u32 = 7;
 pub const KIND_IWDG: u32 = 8;
 pub const KIND_WWDG: u32 = 9;
+pub const KIND_TIMER: u32 = 10;
 
 pub struct Periph(Box<dyn Model>);
 
 fn make(kind: u32) -> Box<dyn Model> {
-    use super::stm32::{rcc, system};
+    use super::stm32::{rcc, system, timer};
     match kind {
         KIND_RCC => Box::new(rcc::Rcc::new()),
         KIND_RCC_F1 => Box::new(rcc::RccF1::new()),
@@ -398,7 +474,8 @@ fn make(kind: u32) -> Box<dyn Model> {
         KIND_DBGMCU => Box::new(system::Dbgmcu::new()),
         KIND_CRC => Box::new(system::Crc::new()),
         KIND_IWDG => Box::new(system::Iwdg::new()),
-        _ => Box::new(system::Wwdg::new()),
+        KIND_WWDG => Box::new(system::Wwdg::new()),
+        _ => Box::new(timer::Timer::new()),
     }
 }
 
