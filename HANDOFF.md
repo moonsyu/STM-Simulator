@@ -1,6 +1,15 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.28**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.29**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.29 기능 목록 62번: Rust 마이그레이션 5단계 ③-5 — 신호 기록(선, 잡음, 해석, UART 수신)
+
+- **옮긴 것**: Rust `emu/stm32/signals.rs` ← `src/emu/stm32f446/signals.js`의 계산 — 신호선의 가장자리 목록(`push`·`levelAt`·`nextEdgeAfter`·`samples`, 한도를 넘으면 앞을 버림), 잡음(mulberry32 난수, 비트 오류·글리치·지터), 구동(`drive`)과 UART 프레임 만들기, 해석 세 가지(`decodeUart`·`decodeI2c`·`decodeSpi`), UART 프레임 표본(`sampleUartFrame`: 비트마다 세 번 읽어 다수결), 수신기의 다음 시작 비트 찾기(`UartReceiver.scan`의 탐색).
+- **JavaScript에 남긴 것**(다른 코드가 쥐는 것): `Line`(이름·동일성과 덧붙는 필드 `protocol`·`uart`·`rx`), `Signals`의 선 표(`lines`)·로직 분석기 채널(`channelMap`)·주석(`frames`)·기록할 핀·수신기 집합, 해석 결과를 화면용 문구로 만드는 `decode()`, 잡음 설정 값 다듬기(`normalizeNoise`: 아무 값이나 받는 입력 변환), `UartReceiver`의 예약과 콜백(`sources`·`config`·`onFrame`·`onIdle`은 세션의 클로저다).
+- **주고받기**: `Line` 하나가 Rust 객체 하나다(혼자 만들 수 있다 — `new Line('x')`). 숫자 하나는 export로 바로 주고받고, 목록(구동할 비트 칸, 수신기의 선들, 해석 결과)은 Rust의 입력·출력 버퍼(`stm_sig_input`·`stm_sig_output`)로 주고받는다. `line.edges`는 읽을 때마다 복사본을 만들고, 대입하면 통째로 바꾼다(`soc.machineReset`이 리셋 시각 뒤를 자른다).
+- **없앤 export**: `sampleUartFrame`(파일 안에서만 쓰였다). `Signals.random`은 속성에서 메서드로 바뀌었다(부르는 모양은 같다). `decodeI2c`의 결과에서 내부용 `byteStart`는 뺐다.
+- **시간**: UART 프레임 하나 보내고 받기 4.7~6.3 → 4.0~5.4 µs, 9,077프레임 해석 18~22 → 18~20 ms, `levelAt` 한 번 30~41 → 65~80 ns(경계 넘기), `edges` 읽기는 가장자리 5만 개에 0.6~0.7 ms(전에는 배열을 그대로 줬다 — 리셋과 GPIO 채널 해석에서만 읽는다).
+- WebAssembly 크기: 약 2.97 MB → 2.98 MB.
 
 ## 1.63.28 기능 목록 62번: Rust 마이그레이션 5단계 ③-4 — RTC, F103 시스템 블록 (1.63.27의 CI 실패 수정 포함)
 
