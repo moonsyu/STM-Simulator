@@ -16,7 +16,7 @@ use crate::mcu::number;
 use crate::raconfig::{out, PORTS};
 use serde_json::{json, Map, Value};
 
-const ALIASES: [(&str, &str); 24] = [
+pub(crate) const ALIASES: [(&str, &str); 24] = [
     ("D0", "PA3"),
     ("D1", "PA2"),
     ("D2", "PA10"),

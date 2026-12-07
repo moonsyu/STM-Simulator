@@ -2,14 +2,14 @@
 // (tests/fixtures/moved/*.json, recorded from the release named in each file) against what the same exports answer
 // now — values, the order of the keys, error messages, and what a function left in the arguments it changes.
 // In the recordings undefined, NaN and Infinity are the texts '<undefined>', '<NaN>' and '<Infinity>'; `fn` is an
-// export or a path from one ('FAMILIES.STM32F446RE.timerMax'); the argument '<number-reader>' is a reader of .ioc
+// export or a path from one ('FAMILIES.STM32F446RE.timerMax'); a Map is ['<map>', [key, value], …]; the argument '<number-reader>' is a reader of .ioc
 // numbers, and the values it was asked for (`calls`) are part of the answer.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 
 const dir=new URL('../fixtures/moved/',import.meta.url);
-const plain=v=>v===undefined?'<undefined>':v instanceof Set?['<set>',...[...v].map(plain)]:typeof v==='number'&&!Number.isFinite(v)?`<${v}>`:typeof v==='function'?'<function>':Array.isArray(v)?v.map(plain):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,plain(x)])):v;
+const plain=v=>v===undefined?'<undefined>':v instanceof Map?['<map>',...[...v].map(plain)]:v instanceof Set?['<set>',...[...v].map(plain)]:typeof v==='number'&&!Number.isFinite(v)?`<${v}>`:typeof v==='function'?'<function>':Array.isArray(v)?v.map(plain):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,plain(x)])):v;
 const SPECIAL={'<undefined>':undefined,'<NaN>':NaN,'<Infinity>':Infinity,'<-Infinity>':-Infinity};
 const real=v=>typeof v==='string'&&Object.hasOwn(SPECIAL,v)?SPECIAL[v]:Array.isArray(v)?v.map(real):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,real(x)])):v;
 

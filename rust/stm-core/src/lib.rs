@@ -41,6 +41,8 @@ pub mod raconfig;
 pub mod ragen;
 pub mod ragen_text;
 pub mod regen;
+pub mod route;
+pub mod tolerance;
 
 use serde_json::{json, Value};
 
@@ -324,6 +326,8 @@ pub fn dispatch(name: &str, args: &Value) -> Result<Value, String> {
                     .or_else(|| ptools::call(name, list))
                     .or_else(|| edit::call(name, list))
                     .or_else(|| circuit::call(name, list))
+                    .or_else(|| route::call(name, list))
+                    .or_else(|| tolerance::call(name, list))
             })
             .unwrap_or_else(|| Err(format!("stm-core: 알 수 없는 함수입니다: {name}"))),
     }
