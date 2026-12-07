@@ -33,7 +33,7 @@ fn bridge_note(bridge: &str, mcu: &str) -> String {
 }
 /// The header pins of an STM32 board as a board part has them: places from the board's centre (`cx`, `cy`).
 pub fn model_pins(board_id: &str, cx: f64, cy: f64) -> Vec<Value> {
-    let tables = crate::pins::tables();
+    let tables = crate::pins::shared();
     let list = tables["BOARD_PINS"].get(board_id).or_else(|| {
         if board_id == "fpb-ra6e1" {
             tables.get("FPB_PINS")

@@ -152,6 +152,14 @@ fn circuit_holes(components: &[Value], surfaces: &Value) -> (Vec<Spot>, Boards) 
     }
     (spots, boards)
 }
+/// Every hole of the circuit as (id, x, y, bus), in the order of `circuitHoles` of pins.js.
+pub(crate) fn holes(components: &[Value], surfaces: &Value) -> Vec<(String, f64, f64, String)> {
+    let (spots, boards) = circuit_holes(components, surfaces);
+    spots
+        .iter()
+        .map(|s| (boards.id(s), s.x, s.y, boards.bus(s)))
+        .collect()
+}
 static HALF_IDS: LazyLock<std::collections::HashSet<&'static str>> =
     LazyLock::new(|| HALF.iter().map(|h| h.id.as_str()).collect());
 static WHOLE_IDS: LazyLock<std::collections::HashSet<&'static str>> =
@@ -213,6 +221,17 @@ static TWO_PIN: LazyLock<Vec<String>> = LazyLock::new(|| {
         .collect()
 });
 /// (terminal key, anchor) of what a part is attached to.
+/// The terminal keys of a two-lead part (`attachA`, `attachB` are their holes), or none for a part of more leads
+/// (its `attachments` name the holes by key).
+pub(crate) fn two_pin_keys(kind: &str) -> Option<[&'static str; 2]> {
+    TWO_PIN.iter().any(|t| t == kind).then(|| {
+        if catalog_two_pin(kind) {
+            ["p1", "p2"]
+        } else {
+            ["a", "b"]
+        }
+    })
+}
 pub(crate) fn attachments(p: &Value) -> Vec<(String, Value)> {
     let k = kind(p);
     if TWO_PIN.iter().any(|t| t == k) {

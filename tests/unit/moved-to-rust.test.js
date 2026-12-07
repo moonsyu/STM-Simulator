@@ -4,6 +4,7 @@
 // In the recordings undefined, NaN and Infinity are the texts '<undefined>', '<NaN>' and '<Infinity>'; `fn` is an
 // export or a path from one ('FAMILIES.STM32F446RE.timerMax'); a Map is ['<map>', [key, value], …]; the argument '<number-reader>' is a reader of .ioc
 // numbers, and the values it was asked for (`calls`) are part of the answer.
+// The argument '<uid>' is a maker of ids (pN0, pN1 … wN2 …); a function left in the arguments is '<function>'.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
@@ -22,7 +23,8 @@ for(const name of readdirSync(dir).filter(f=>f.endsWith('.json')).sort()){
    const m=modules[c.file]??=await import(`../../src/${c.file}`);
    if(c.data!==undefined){assert.equal(JSON.stringify(plain(m[c.data])),JSON.stringify(c.value),`${c.file} ${c.data}`);continue;}
    const calls=[],reader=(raw,fallback)=>{calls.push([raw,fallback]);if(raw===undefined)return fallback;const n=Number(raw);return Number.isInteger(n)?n:fallback;};
-   const args=real(c.args).map(a=>a==='<number-reader>'?reader:a),before=JSON.stringify(plain(args));let now;
+   let made=0;const uid=prefix=>prefix+'N'+(made++);
+   const args=real(c.args).map(a=>a==='<number-reader>'?reader:a==='<uid>'?uid:a),before=JSON.stringify(plain(args));let now;
    try{now={value:plain(c.fn.split('.').reduce((at,key)=>at[key],m)(...args))};}catch(e){now={error:e.message};}
    const after=JSON.stringify(plain(args));if(after!==before)now.after=JSON.parse(after);
    if(calls.length)now.calls=plain(calls);

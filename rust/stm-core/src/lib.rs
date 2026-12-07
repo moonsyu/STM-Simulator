@@ -7,6 +7,7 @@ pub mod boards;
 pub mod build_level;
 pub mod buildenv;
 pub mod catalog;
+pub mod cedit;
 pub mod cformat;
 pub mod circuit;
 pub mod clock;
@@ -19,6 +20,7 @@ pub mod devdefs;
 pub mod docs_regions;
 pub mod duty;
 pub mod edit;
+pub mod ends;
 pub mod explorer;
 pub mod family;
 pub mod geom;
@@ -327,6 +329,8 @@ pub fn dispatch(name: &str, args: &Value) -> Result<Value, String> {
                     .or_else(|| edit::call(name, list))
                     .or_else(|| circuit::call(name, list))
                     .or_else(|| route::call(name, list))
+                    .or_else(|| ends::call(name, list))
+                    .or_else(|| cedit::call(name, list))
                     .or_else(|| tolerance::call(name, list))
             })
             .unwrap_or_else(|| Err(format!("stm-core: 알 수 없는 함수입니다: {name}"))),

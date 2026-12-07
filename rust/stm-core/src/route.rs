@@ -669,6 +669,13 @@ pub fn route_wires(
     Ok(Routed::Done(points, best.crossings))
 }
 
+/// The answer as the JavaScript side reads it: `{points, crossings}` or `{failed}`.
+pub fn answer(routed: Routed) -> Value {
+    match routed {
+        Routed::Done(points, crossings) => json!({"points": points, "crossings": crossings}),
+        Routed::Failed(k) => json!({"failed": k}),
+    }
+}
 fn numbers(v: Option<&Value>) -> Vec<f64> {
     v.and_then(Value::as_array)
         .map(|list| list.iter().map(|x| to_num(Some(x))).collect())
@@ -704,10 +711,7 @@ pub fn call(name: &str, args: &[Value]) -> Option<Result<Value, String>> {
             (to_num(args.get(5)), to_num(args.get(6))),
             to_num(args.get(7)),
         )
-        .map(|routed| match routed {
-            Routed::Done(points, crossings) => json!({"points": points, "crossings": crossings}),
-            Routed::Failed(k) => json!({"failed": k}),
-        }),
+        .map(answer),
     )
 }
 

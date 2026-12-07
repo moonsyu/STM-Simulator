@@ -393,6 +393,11 @@ pub(crate) fn full_holes() -> Vec<Value> {
     holes
 }
 /// Every table of the module, by the name `src/pins.js` uses it under.
+/// The tables, made once: for the code of this crate that reads them often.
+pub(crate) fn shared() -> &'static Value {
+    static TABLES: std::sync::LazyLock<Value> = std::sync::LazyLock::new(tables);
+    &TABLES
+}
 pub fn tables() -> Value {
     let headers = nucleo_headers();
     let nucleo: Vec<Value> = headers.iter().map(|p| pin_json(p, &[])).collect();

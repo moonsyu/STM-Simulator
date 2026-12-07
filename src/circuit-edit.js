@@ -1,10 +1,11 @@
 import {topology} from './engine.js';
-import {PINS,circuitHoles,endpointInfo,breadboardPrefix,endpoints as circuitEndpoints} from './pins.js';
+import {PINS,circuitHoles,endpointInfo,breadboardPrefix,activeBoard} from './pins.js';
 import {terminalKeys,attachments,assignAttachments} from './components.js';
 import {moveBreadboard} from './breadboards.js';
-import {devboardPrefix,devboardModel,nextDevboardName,MAX_DEVBOARDS} from './devboards.js';
-import {findMount,applyMount,occupiedHoles} from './placement.js';
-import {freeEquivalent} from './wire-ends.js';
+import {devboardPrefix} from './devboards.js';
+import {findMount,applyMount} from './placement.js';
+import {circuitOf} from './wire-ends.js';
+import {rustExact} from './rust-core.js';
 
 export const selectedIds=(selection,type)=>selection?.type==='group'?selection[type==='part'?'parts':'wires']:selection?.type===type?[selection.id]:[];
 export const isSelected=(selection,type,id)=>selectedIds(selection,type).includes(id);
@@ -14,25 +15,18 @@ export function toggleSelection(selection,type,id){
   return {type:'group',parts:type==='part'?next:parts,wires:type==='wire'?next:wires};
 }
 export function wirePoints(project,wire){const a=endpointInfo(wire.from,project.components,project.surfaces),b=endpointInfo(wire.to,project.components,project.surfaces);if(!a||!b)return [];return wire.points?[a,...wire.points,b]:[a,{x:a.x+(b.x-a.x)*.47,y:a.y},{x:a.x+(b.x-a.x)*.47,y:b.y},b];}
+// The box selection, a new bend and pasting are worked out in Rust (rust/stm-core/src/cedit.rs, feature 62).
+const wireOf=w=>w&&typeof w==='object'?{id:w.id,from:w.from,to:w.to,points:w.points}:w;
 export function boxSelection(project,rect){
-  const selection={type:'group',parts:[],wires:[]};
-  if(!rect||![rect.minX,rect.minY,rect.maxX,rect.maxY].every(Number.isFinite))return selection;
-  const minX=Math.min(rect.minX,rect.maxX),maxX=Math.max(rect.minX,rect.maxX),minY=Math.min(rect.minY,rect.maxY),maxY=Math.max(rect.minY,rect.maxY);
-  const inside=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=minX&&p.x<=maxX&&p.y>=minY&&p.y<=maxY;
-  const components=Array.isArray(project?.components)?project.components.filter(p=>p&&typeof p==='object'):[],wires=Array.isArray(project?.wires)?project.wires:[];
-  selection.parts=components.filter(inside).map(p=>p.id);
-  for(const wire of wires){
-    if(!wire||typeof wire.from!=='string'||typeof wire.to!=='string'||wire.points!==undefined&&!Array.isArray(wire.points))continue;
-    const points=wirePoints({components,surfaces:project?.surfaces},wire);
-    if(points.length>=2&&points.every(inside))selection.wires.push(wire.id);
-  }
-  return selection;
+  const components=Array.isArray(project?.components)?project.components:[],wires=Array.isArray(project?.wires)?project.wires:[];
+  const picked=rustExact('box_selection',...circuitOf({components,surfaces:project?.surfaces}),wires.map(wireOf),rect);
+  return {type:'group',parts:picked.parts,wires:picked.wires};
 }
 export function insertWirePoint(project,wire,point){
-  const points=wirePoints(project,wire);if(points.length>=34)throw new Error('배선 꺾임점은 32개까지 추가할 수 있습니다.');
-  let best=Infinity,index=1;
-  for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.y-a.y)*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(point.x-a.x-t*dx,point.y-a.y-t*dy);if(d<best){best=d;index=i;}}
-  points.splice(index,0,{x:point.x,y:point.y});wire.points=points.slice(1,-1);return index-1;
+  const place=rustExact('insert_wire_point',...circuitOf(project),wireOf(wire),point.x,point.y);
+  if(place.missing){wire.points=[];return 0;}
+  const points=place.bends?place.bends.map(([x,y])=>({x,y})):[...wire.points];
+  points.splice(place.index-1,0,{x:point.x,y:point.y});wire.points=points;return place.index-1;
 }
 export function connectedNet(project,endpoint,pressed={}){
   const uf=topology(project,pressed),root=uf.find(endpoint),all=[...PINS.map(p=>endpointInfo(p.id,project.components,project.surfaces)),...circuitHoles(project.components,project.surfaces),...project.components.flatMap(p=>terminalKeys(p).map(k=>endpointInfo(`part:${p.id}:${k}`,project.components,project.surfaces)))];
@@ -52,27 +46,10 @@ export function copySelection(project,selection){
   for(const terminals of groups.values()){const from=terminals[0];for(const to of terminals.slice(1))if(internal.find(from)!==internal.find(to)){wires.push({id:'copy-net-'+wires.length,from,to,color:'#23a68a'});internal.join(from,to);}}
   return {components,wires};
 }
-const uniqueName=(name,taken)=>{if(!taken.has(name))return name;let n=2;while(taken.has(`${name} ${n}`))n++;return `${name} ${n}`;};
 export function pasteSelection(project,clip,uid,offset=28){
-  if(project.components.length+clip.components.length>100||project.wires.length+clip.wires.length>500)throw new Error('부품 100개, 배선 500개 한도를 넘습니다.');
-  if(project.components.filter(p=>p.type==='breadboard').length+clip.components.filter(p=>p.type==='breadboard').length>8)throw new Error('추가 빵판은 8개까지 지원합니다.');
-  if(project.components.filter(p=>p.type==='devboard').length+clip.components.filter(p=>p.type==='devboard').length>MAX_DEVBOARDS)throw new Error(`보드는 ${MAX_DEVBOARDS}개까지 추가할 수 있습니다.`);
-  const stm32=list=>list.filter(p=>p.type==='devboard'&&devboardModel(p)?.kind==='stm32').length;
-  if(stm32(project.components)+stm32(clip.components)>3)throw new Error('STM32 보드는 한 회로에 4개까지 놓을 수 있습니다.');
-  const ids=new Map(clip.components.map(p=>[p.id,uid('p')])),taken=new Set(project.components.map(p=>p.name));
-  const remap=id=>{if(id.startsWith('part:')){const [,part,key]=id.split(':');return ids.has(part)?`part:${ids.get(part)}:${key}`:id;}for(const p of clip.components){if(p.type==='breadboard'&&id.startsWith(breadboardPrefix(p.id)))return breadboardPrefix(ids.get(p.id))+id.slice(breadboardPrefix(p.id).length);if(p.type==='devboard'&&id.startsWith(devboardPrefix(p.id)))return devboardPrefix(ids.get(p.id))+id.slice(devboardPrefix(p.id).length);}return id;};
-  const components=clip.components.map(p=>{const q=structuredClone(p);q.id=ids.get(p.id);q.name=p.type==='devboard'?nextDevboardName({components:[...project.components,...[...taken,project.surfaces?.board?.hidden?'':project.surfaces?.board?.name||'STM32-1'].map(name=>({name}))]},devboardModel(p)):uniqueName(p.name.slice(0,72)+' 복사',taken);taken.add(q.name);q.x+=offset;q.y+=offset;if(!Number.isFinite(q.x)||!Number.isFinite(q.y))throw new Error('복사할 위치가 올바르지 않습니다.');assignAttachments(q,Object.fromEntries(Object.entries(attachments(q)).filter(([,id])=>remap(id)!==id).map(([key,id])=>[key,remap(id)])));return q;});
-  const endpoints=new Set(circuitEndpoints([...project.components,...components],project.surfaces).filter(Boolean).map(p=>p.id));for(const p of [...project.components,...components])for(const k of terminalKeys(p))endpoints.add(`part:${p.id}:${k}`);
-  const candidates=clip.wires.map(w=>({...structuredClone(w),id:uid('w'),from:remap(w.from),to:remap(w.to),...(w.points?{points:w.points.map(p=>({x:p.x+offset,y:p.y+offset}))}:{})})).filter(w=>endpoints.has(w.from)&&endpoints.has(w.to));
-  // One wire end or part lead per pin/hole: a pasted wire whose end is already taken (e.g. the original board pin) is left out.
-  // A copied wire on a mounted lead moves to a free hole of that lead's row.
-  const used=new Set(project.wires.flatMap(w=>[w.from,w.to])),leads=occupiedHoles([...project.components,...components]),wires=[],after={...project,components:[...project.components,...components]};
-  for(const w of candidates){
-    if([w.from,w.to].some(id=>used.has(id)||leads.has(id)))continue;
-    const from=freeEquivalent(after,w.from,used,w.to),to=from&&freeEquivalent(after,w.to,new Set([...used,from]),from);if(!from||!to)continue;
-    if(from!==w.from||to!==w.to){w.from=from;w.to=to;delete w.points;}used.add(w.from);used.add(w.to);wires.push(w);
-  }
-  project.components.push(...components);project.wires.push(...wires);return {type:'group',parts:components.map(p=>p.id),wires:wires.map(w=>w.id),skipped:candidates.length-wires.length};
+  const pasted=rustExact('paste_selection',{components:project.components,wires:project.wires,surfaces:project.surfaces},clip,clip.components.map(()=>uid('p')),clip.wires.map(()=>uid('w')),offset,activeBoard());
+  project.components.push(...pasted.components);project.wires.push(...pasted.wires);
+  return {type:'group',parts:pasted.components.map(p=>p.id),wires:pasted.wires.map(w=>w.id),skipped:pasted.skipped};
 }
 /** Re-seat parts that now sit over free breadboard holes (as dropping a single dragged part does). */
 export function mountSelection(project,selection){
