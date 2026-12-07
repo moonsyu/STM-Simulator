@@ -1,6 +1,21 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.36**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.37**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.37 기능 목록 62번: Rust 마이그레이션 5단계 ③-13 — RA6E1의 ELC, AGT, 워치독, GPT, ADC12, DTC
+
+- **RA6E1 모델의 자리**: Rust `emu/ra6e1/`. 주변장치 틀(`periph.rs`의 `Model`)을 그대로 쓰되, RA의 레지스터는 바이트·하프워드가 홀수 자리에 있어서 접근의 **오프셋과 크기를 그대로** 모델에 넘긴다(`read_reg(off, size, _)`, `write_reg(off, value, _, size)`).
+- **껍데기 바탕**: `src/emu/ra6e1/rust.js`의 `RaModel`(`read`·`peek`·`write`·`reset`·`call`). 시간과 예약은 STM32 모델과 같은 길(`emu.soc`의 after·atUs·cancel·nowUs, 버스 읽기·쓰기)로, RA 칩에만 있는 것(이벤트 올리기 `raiseEvent`, 듣는 쪽 `listens`, 클록, NMI 등)은 모델마다의 `_face`로 답한다. 다른 껍데기 바탕이 모델 호출을 감쌀 수 있게 `stm32f446/rust.js`가 `within()`을 내보낸다.
+- **옮긴 것**(JavaScript 파일 → Rust):
+  - `elc.js` → `elc.rs`: ELCR, 소프트웨어 이벤트(ELSEGR의 세 번 쓰기), ELSRn 링크와 ADC0으로의 전달.
+  - `agt.js` → `agt.rs`: 타이머 모드의 내림 카운터, 카운트 소스·분주, 언더플로 예약과 TUNDF. 블록의 16바이트는 모델의 메모리이고 껍데기의 `b`가 그 창이다(저전력 모델이 읽는다).
+  - `wdt.js` → `wdt.rs`: WDT·IWDT. 새로 고침 순서, 레지스터 시작/OFS0 자동 시작, 허용 창, 리셋 또는 NMI, 멈춤·다시 세기. 리셋 사유 문구는 껍데기가 만든다(모델이 남은 카운트와 창을 넘긴다).
+  - `gpt.js` → `gpt.rs`: 올림 카운터, 주기 끝 예약 조건, 버퍼 전송, GTSTR·GTSTP·GTCLR, 출력. 출력은 모델이 종류(없음·레벨·토글 PWM·PWM)와 듀티·주파수를 주고 껍데기가 회로용 객체로 만든다. 레지스터는 모델의 메모리(`r`).
+  - `adc.js` → `adc.rs`: 단일·연속 스캔, 분해능·정렬, ELC 트리거. 핀의 전압은 껍데기가 `soc.analogIn`으로 답한다.
+  - `dtc.js` → `dtc.rs`: 벡터 표와 전송 정보, 일반·반복·블록·체인, 되쓰기. 모델이 버스를 직접 읽고 쓴다.
+- **시험의 가짜 SoC**: RA 단위 시험은 모델을 가짜 칩 객체로 만든다(`nowUs`·`atUs`·`clock`만 있는 객체). 껍데기가 예전 모델과 같은 이름으로 칩을 부르므로 그 시험들이 그대로 통과한다 — `sync`가 없어도 된다.
+- **RA6E1에서 아직 JavaScript인 모델**: `dmac.js`, `rtc.js`, `sci.js`, `spi.js`, `iic.js`, `flash.js`, `can.js`, `usbfs.js`, `lpm.js`, `bus.js`, 칩(`soc.js`의 System·Ports·Icu 포함).
+- WebAssembly 크기: 약 3.06 MB(변화 약 18 KB).
 
 ## 1.63.36 기능 목록 62번: Rust 마이그레이션 5단계 ③-12 — 칩의 스케줄러와 시간 기준
 
