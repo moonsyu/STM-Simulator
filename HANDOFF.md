@@ -1,6 +1,14 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.30**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.31**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.31 기능 목록 62번: Rust 마이그레이션 5단계 ③-7 — SPI
+
+- **옮긴 것**: Rust `emu/stm32/spi.rs` ← `src/emu/stm32f446/spi.js`의 레지스터와 상태 — CR1·CR2·SR·DR·CRC·I2S 레지스터의 읽기·쓰기 규칙(MODF, CRC 초기화, SPE 끄기, 수신 전용의 연속 클록), 프레임 시작과 끝(TXE·BSY·RXNE·OVR), 프레임 시간(비트 수 ÷ SCK), CRC 계산, 슬레이브 교환(다른 보드의 마스터가 한 바이트씩), I2S 송신(샘플 주기, 채널 플래그, 128개마다 묶음), 인터럽트와 DMA 요청선. F103의 SPI1·2도 이 모델이다.
+- **JavaScript에 남긴 것**: 핀(`pins()`)과 `config()`, 버스의 장치와 바이트 주고받기(`exchange` → `soc.spiTransfer`, 잡음 비트 뒤집기), 신호선에 프레임 그리기(`wave`)와 채널·주석 등록, I2S 샘플 묶음(`i2sBlock`)과 앰프에 넘기기. 모델이 `_face`로 "이 워드를 내보내라 → 돌아온 워드"를 묻는다.
+- **그대로 옮긴 특이 동작**: 수신 전용 마스터를 바쁜 중에 다시 켜면 프레임이 겹쳐 시작되고 끝도 각각 온다 — 끝 이벤트가 자기 프레임이 받아 온 워드를 들고 가게 했다.
+- **껍데기에 남긴 멤버**: `config()`·`bits()`·`master()`(toolchain 시험이 읽는다), `slaveSelected()`·`slaveExchange()`·`pins()`(다른 보드 연결), `enabled()`·`i2s()`·`sckHz()`·`receiveOnly()`·`afOutput()`·`stats`·`busy`·`rxBuf`·`txBuf`·`i2sBlock`·`i2sRate()`.
+- WebAssembly 크기: 약 2.99 MB(변화 약 5 KB).
 
 ## 1.63.30 기능 목록 62번: Rust 마이그레이션 5단계 ③-6 — USART
 
