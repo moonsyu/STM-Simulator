@@ -14,93 +14,34 @@
 // The end clears DTE, sets DTIF and, with DTIE, raises DMACn_INT (event 0x20 + n). A software start with CLRS = 1
 // (TRANSFER_START_MODE_REPEAT) keeps requesting until the channel stops. Transfers take no time. Repeat-block mode
 // (MD 11b) is not modelled (nothing moves). Address modes: fixed, offset (DMOFR), increment, decrement.
-import { BusFaultSignal } from '../bus.js';
+// The model is on the Rust side (rust/stm-core/src/emu/ra6e1/dmac.rs, feature 62 stage 5 ③); this class is its face.
+import { wasm, viewOf } from '../core.js';
+import { RaModel, KIND } from './rust.js';
 
 export const DMAC_EVENT = n => 0x20 + n;
-const MAX_UNITS = 1 << 20;
 
-export class Dmac {
-  constructor(soc) { this.soc = soc; this.name = 'DMAC'; this.size = 0x300; this.reset(); }
-  reset() {
-    this.ch = Array.from({ length: 8 }, () => { const bytes = new Uint8Array(0x40); return { bytes, dv: new DataView(bytes.buffer) }; });
-    this.dmast = 0; this.common = new Uint8Array(0x100); this.transfers = 0;
-  }
-  reg(n, off, size = 4) { const dv = this.ch[n].dv; return size === 4 ? dv.getUint32(off, true) : size === 2 ? dv.getUint16(off, true) : dv.getUint8(off); }
-  put(n, off, v, size = 4) { const dv = this.ch[n].dv; if (size === 4) dv.setUint32(off, v >>> 0, true); else if (size === 2) dv.setUint16(off, v & 0xffff, true); else dv.setUint8(off, v & 0xff); }
+export class Dmac extends RaModel {
+  constructor(soc) { super(soc, 'DMAC', KIND.RA_DMAC, 0x300); this.reset(); }
+  // The channels' bytes (0x40 each) and the common block: the model's.
+  get bytes() { return viewOf(this, 'bytes', Uint8Array, wasm.stm_periph_regs(this._ptr), 0x300); }
+  get common() { return this.bytes.subarray(0x200, 0x300); }
+  reg(n, off, size = 4) { return this.call(2, n, off, size); }
   delsr(n) { return this.soc.icu.get(0x280 + n * 4, 4) & 0x1ff; }
-  active(n) { return !!(this.dmast & 1) && !!(this.reg(n, 0x1c, 1) & 1); }
+  active(n) { return this.call(3, n) !== 0; }
   /** Whether a channel waits for `event` (DELSR with DCTG = 01b and DTE set). */
-  listens(event) { for (let n = 0; n < 8; n++) if (this.active(n) && (this.reg(n, 0x10, 2) & 3) === 1 && this.delsr(n) === event) return true; return false; }
-  event(event) { for (let n = 0; n < 8; n++) if (this.active(n) && (this.reg(n, 0x10, 2) & 3) === 1 && this.delsr(n) === event) this.request(n); }
-  read(off, size) {
-    this.soc.sync();
-    if (off >= 0x200) { if (off === 0x200) return this.dmast; return this.common[off - 0x200] ?? 0; }
-    const n = off >> 6, r = off & 0x3f;
-    if (r === 0x1e) return this.reg(n, 0x1e, 1) & 0x11; // DMSTS: ACT reads 0 (a transfer takes no time)
-    return this.reg(n, r, size);
-  }
-  peek(off, size) { return this.read(off, size); }
-  write(off, v, size) {
-    this.soc.sync();
-    if (off >= 0x200) { if (off === 0x200) { this.dmast = v & 1; this.soc.listenersChanged?.(); } else this.common[off - 0x200] = v & 0xff; return; }
-    const n = off >> 6, r = off & 0x3f;
-    if (size === 4 && (r === 0x1c)) { this.write(off, v & 0xff, 1); this.write(off + 1, (v >>> 8) & 0xff, 1); this.write(off + 2, (v >>> 16) & 0xff, 1); return; }
-    if (r === 0x1e) { const old = this.reg(n, 0x1e, 1); this.put(n, 0x1e, old & v & 0x11, 1); return; } // flags clear by writing 0
-    this.put(n, r, v, size);
-    if (r === 0x1c) this.soc.listenersChanged?.();
-    if (r === 0x1d && (v & 1)) this.software(n);
-  }
-  access(fn) {
-    try { return fn(); } catch (error) {
-      if (!(error instanceof BusFaultSignal)) throw error;
-      return null;
-    }
-  }
+  listens(event) { return this.call(0, event) !== 0; }
+  event(event) { this.call(1, event); }
   // DMREQ.SWREQ with DCTG = 00b: one request, or (CLRS) requests until the channel stops.
-  software(n) {
-    if (!this.active(n) || (this.reg(n, 0x10, 2) & 3) !== 0) return;
-    const repeat = !!(this.reg(n, 0x1d, 1) & 0x10);
-    // A request that moves nothing (repeat-block mode, 8-byte size: not modelled) ends the loop.
-    let units = 0, moved;
-    do { moved = this.request(n); units += moved; } while (moved && repeat && this.active(n) && (this.reg(n, 0x1d, 1) & 1) && units < MAX_UNITS);
-    if (!repeat || !this.active(n)) this.put(n, 0x1d, this.reg(n, 0x1d, 1) & ~1, 1);
-  }
+  software(n) { this.call(4, n); }
   // One request on channel n; returns the units moved.
-  request(n) {
-    const bus = this.soc.bus, tmd = this.reg(n, 0x10, 2), amd = this.reg(n, 0x14, 2), md = (tmd >> 14) & 3, sz = (tmd >> 8) & 3, dts = (tmd >> 12) & 3;
-    if (md === 3 || sz === 3) return 0;
-    const bytes = 1 << sz, sm = (amd >> 14) & 3, dm = (amd >> 6) & 3, ofr = this.reg(n, 0x18) | 0;
-    const step = m => (m === 1 ? ofr : m === 2 ? bytes : m === 3 ? -bytes : 0);
-    let sar = this.reg(n, 0x00), dar = this.reg(n, 0x04), units = 0, stop = false;
-    const move = () => {
-      const s = sar >>> 0, d = dar >>> 0;
-      const v = this.access(() => (bytes === 1 ? bus.read8(s) : bytes === 2 ? bus.read16(s) : bus.read32(s)));
-      if (v == null || this.access(() => { if (bytes === 1) bus.write8(d, v); else if (bytes === 2) bus.write16(d, v); else bus.write32(d, v); return true; }) == null) { stop = true; return; }
-      sar = (sar + step(sm)) >>> 0; dar = (dar + step(dm)) >>> 0; units++; this.transfers++;
-    };
-    const cra = this.reg(n, 0x08), crah = (cra >>> 16) & 0x3ff, size = crah || 1024;
-    const back = (address, mode) => (address - step(mode) * size) >>> 0;
-    let end = false, escape = false;
-    if (md === 0) {
-      move();
-      const c = ((cra & 0x3ffffff) - 1) >>> 0; this.put(n, 0x08, c & 0x3ffffff); end = (c & 0x3ffffff) === 0;
-    } else {
-      const crb = this.reg(n, 0x0c) & 0xffff;
-      let cral = cra & 0xffff, blocksLeft = crb || 0x10000, wrapped = false;
-      if (md === 1) { move(); cral = (cral || size) - 1; if (cral === 0) { cral = crah; wrapped = true; } }
-      else { for (let i = 0; i < size && !stop; i++) move(); wrapped = true; }
-      if (wrapped) {
-        if (dts === 1) sar = back(sar, sm); else if (dts === 0) dar = back(dar, dm);
-        blocksLeft--; this.put(n, 0x0c, blocksLeft & 0xffff, 4);
-        if (blocksLeft === 0) end = true; else if (this.reg(n, 0x13, 1) & 0x04) escape = true;
-      }
-      this.put(n, 0x08, ((crah << 16) | (cral & 0xffff)) >>> 0);
-    }
-    this.put(n, 0x00, sar); this.put(n, 0x04, dar);
-    if (stop) { this.put(n, 0x1c, 0, 1); return units; }
-    const dmint = this.reg(n, 0x13, 1);
-    if (end) { this.put(n, 0x1c, 0, 1); this.put(n, 0x1e, this.reg(n, 0x1e, 1) | 0x10, 1); if (dmint & 0x10) this.soc.raiseEvent(DMAC_EVENT(n)); }
-    else if (escape) { this.put(n, 0x1c, 0, 1); this.put(n, 0x1e, this.reg(n, 0x1e, 1) | 0x01, 1); this.soc.raiseEvent(DMAC_EVENT(n)); }
-    return units;
+  request(n) { return this.call(5, n); }
+  get dmast() { return this.call(6); }
+  get transfers() { return this.call(7); }
+  // What the model asks of the chip: a channel's activation event, a change of who listens, an event to raise.
+  _face(what, a) {
+    if (what === 0) return this.delsr(a);
+    if (what === 1) this.soc.listenersChanged?.();
+    else this.soc.raiseEvent(a);
+    return 0;
   }
 }

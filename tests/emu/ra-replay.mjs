@@ -32,6 +32,14 @@ export const VIEWS = {
     return { adc: [Array.from(a.r.subarray(0, 0x40)), a.scans, a.elcScans ?? 0, !!a.ev, a.channels(), a.continuous(), a.bits(), a.scanUs(), a.peek(0x20, 2), a.peek(0x21, 1), a.code(0), a.code(13), a.code(9)],
       dtc: [d.dtccr, d.dtcvbr, d.dtcadmod, d.dtcst, d.transfers, d.activations, d.enabled()], elc: soc.elc.links, ram };
   },
+  // The DMAC with the memory its transfers move, and the RTC with its calendar (`trace.options` sets where it starts).
+  dmacRtc(m, soc, { events }) {
+    const d = soc.dmac, r = soc.rtc, ch = [];
+    for (let n = 0; n < 8; n++) { const regs = []; for (let off = 0; off < 0x20; off += 4) regs.push(d.reg(n, off) >>> 0); ch.push([regs, d.active(n), d.delsr(n)]); }
+    let ram = 0; for (const b of m.readMemory(0x20000800, 0x1000)) ram = (Math.imul(ram, 31) + b) >>> 0;
+    return { dmac: [ch, d.dmast, d.transfers, events.map(e => d.listens(e) ? 1 : 0).join(''), Array.from(d.common.subarray(0, 16))],
+      rtc: [{ ...r.f }, r.fields(), r.anchor, !!r.running, !!r.matched, !!r.tick, !!r.periodic, Array.from(r.b.subarray(0, 0x48)), [0, 2, 4, 6, 8, 0xa, 0xc, 0xe, 0x10].map(o => r.counter(o)), r.alarmMatch()], ram };
+  },
 };
 /** Runs `ops` on a new chip of `Ra6e1` (on a bus of `RaBus`) and answers [[result, state digest], …]. */
 export function replay({ Ra6e1, RaBus }, trace) {
@@ -56,6 +64,9 @@ export function replay({ Ra6e1, RaBus }, trace) {
       else if (op[0] === 'V') { volts[op[1]] = op[2]; result = 0; }
       else if (op[0] === 'X') { const a = soc.adc0; result = op[1] === 0 ? (a.elcTrigger('A'), 0) : op[1] === 1 ? (a.elcTrigger('B'), 0) : (a.start(), 0); }
       else if (op[0] === 'T') result = soc.dtc.activate(op[1]);
+      // A method of the RTC, and a request on a DMAC channel (by itself, or as its software start).
+      else if (op[0] === 'C') { const r = soc.rtc; result = op[1] === 0 ? (r.plan(), 0) : op[1] === 1 ? (r.stop(), 0) : (r.start(), 0); }
+      else if (op[0] === 'Q') result = op[2] ? (soc.dmac.software(op[1]), 0) : soc.dmac.request(op[1]);
       // A method of a GPT timer, and of a watchdog.
       else if (op[0] === 'G') { const t = soc.gpts[op[1]]; result = op[2] === 0 ? (t.plan(), 0) : op[2] === 1 ? t.count() : (t.setCount(op[3]), t.outputKey()); }
       else if (op[0] === 'D') { const d = soc[op[1]]; result = op[2] === 0 ? d.freeze() : op[2] === 1 ? (d.thaw(), 0) : (d.clockChanged(), 0); }

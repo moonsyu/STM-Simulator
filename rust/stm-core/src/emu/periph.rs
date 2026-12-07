@@ -631,6 +631,8 @@ pub const KIND_RA_WDT: u32 = 34;
 pub const KIND_RA_GPT: u32 = 35;
 pub const KIND_RA_ADC: u32 = 36;
 pub const KIND_RA_DTC: u32 = 37;
+pub const KIND_RA_DMAC: u32 = 38;
+pub const KIND_RA_RTC: u32 = 39;
 
 pub struct Periph(Box<dyn Model>);
 
@@ -677,7 +679,9 @@ fn make(kind: u32) -> Box<dyn Model> {
         KIND_RA_WDT => Box::new(ra6e1::wdt::Watchdog::new()),
         KIND_RA_GPT => Box::new(ra6e1::gpt::Gpt::new()),
         KIND_RA_ADC => Box::new(ra6e1::adc::Adc12::new()),
-        _ => Box::new(ra6e1::dtc::Dtc::new()),
+        KIND_RA_DTC => Box::new(ra6e1::dtc::Dtc::new()),
+        KIND_RA_DMAC => Box::new(ra6e1::dmac::Dmac::new()),
+        _ => Box::new(ra6e1::rtc::Rtc::new()),
     }
 }
 

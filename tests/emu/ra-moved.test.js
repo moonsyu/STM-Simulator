@@ -1,4 +1,4 @@
-// The RA6E1 peripheral models that moved to Rust (feature 62 stage 5 ③; the ELC, the AGT and GPT timers, the watchdogs, the ADC, the DTC) give what the
+// The RA6E1 peripheral models that moved to Rust (feature 62 stage 5 ③; the ELC, the AGT and GPT timers, the watchdogs, the ADC, the DTC, the DMAC, the RTC) give what the
 // JavaScript models gave: the traces were recorded with the models of the version in the fixture's name.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +9,7 @@ import { Ra6e1, RaBus } from '../../src/emu/ra6e1/soc.js';
 
 // The faces keep what the chip, the low power model and the session read from a model.
 test('the faces of the moved RA6E1 models keep the members other code reads', () => {
-  const m = new Machine({ bus: new RaBus() }), soc = new Ra6e1(m, {}, {});
+  const m = new Machine({ bus: new RaBus() }), soc = new Ra6e1(m, {}, { rtcStart: 'SIMULATION' });
   m.reset();
   const elc = soc.elc;
   assert.deepEqual([elc.name, elc.size, elc.enabled(), elc.listens(0x40), elc.links, elc.elcr, elc.elsegr, elc.elsr.length], ['ELC', 0x80, false, false, 0, 0, [0, 0], 23]);
@@ -26,6 +26,13 @@ test('the faces of the moved RA6E1 models keep the members other code reads', ()
   // The ELC triggers the ADC; the ICU hands an event to the DTC.
   const adc = soc.adc0;
   assert.deepEqual([adc.name, adc.size, adc.r.length, adc.get(0), adc.channels(), adc.continuous(), adc.bits(), adc.code(0), adc.scanUs(), adc.scans, adc.elcScans, adc.ev, adc.peek(0x1c, 2), adc.elcTrigger('A')], ['ADC0', 0x200, 0x100, 0, [], false, 12, 0, 1, 0, undefined, null, 0, undefined]);
+  // The chip gives an event to the DMAC; the low power model and the interpreter's adapter read and set the RTC.
+  const dmac = soc.dmac;
+  assert.deepEqual([dmac.name, dmac.size, dmac.listens(0x20), dmac.active(0), dmac.reg(0, 0x10, 2), dmac.delsr(0), dmac.dmast, dmac.transfers, dmac.common.length, typeof dmac.request, typeof dmac.software], ['DMAC', 0x300, false, false, 0, 0, 0, 0, 0x100, 'function', 'function']);
+  const rtc = soc.rtc;
+  assert.deepEqual([rtc.name, rtc.running, rtc.b.length, rtc.b[0x24], rtc.f, rtc.fields(), rtc.anchor, rtc.matched, rtc.tick, rtc.periodic, rtc.counter(0x0e), rtc.alarmMatch(), rtc.now()], ['RTC', true, 0x100, 0x41, { y: 2000, mon: 1, day: 1, h: 0, m: 0, s: 0, wd: 6 }, { y: 2000, mon: 1, day: 1, h: 0, m: 0, s: 0, wd: 6 }, 0, false, null, null, 0, false, 0]);
+  rtc.matched = true; assert.equal(rtc.matched, true); rtc.matched = false;
+  for (const name of ['start', 'stop', 'plan', 'setField', 'clockChanged']) assert.equal(typeof rtc[name], 'function', name);
   const dtc = soc.dtc;
   assert.deepEqual([dtc.name, dtc.enabled(), dtc.dtccr, dtc.dtcvbr, dtc.dtcadmod, dtc.dtcst, dtc.transfers, dtc.activations, dtc.activate(0)], ['DTC', false, 0x08, 0, 0, 0, 0, 0, { cpu: true, clearDtce: false }]);
 });

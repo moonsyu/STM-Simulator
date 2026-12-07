@@ -4,7 +4,9 @@
 
 pub mod adc;
 pub mod agt;
+pub mod dmac;
 pub mod dtc;
 pub mod elc;
 pub mod gpt;
+pub mod rtc;
 pub mod wdt;
