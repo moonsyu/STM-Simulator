@@ -1,6 +1,17 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.23**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.24**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.24 기능 목록 62번: Rust 마이그레이션 5단계 ② — ELF 읽기
+
+- **옮긴 것**: Rust `emu/elf.rs` ← `src/emu/elf.js`의 읽기(ELF 머리말·세그먼트·섹션·심볼, 함수 목록, 이름으로 찾을 심볼 고르기, DWARF `.debug_line` v2~v5의 줄 프로그램, 구간·줄 진입 지점 만들기, `normalizePath`·`fileMatches`).
+- **파일 바이트 넘기기**: `rustBytes(what, bytes)`(`rust-core.js`) — 바이트를 WebAssembly 메모리에 복사하고 export `stm_call_bytes`를 부른다(`what` 0이 ELF). 답은 `stm_call`처럼 JSON 글이다.
+- **답은 표**: 머리말, 세그먼트·섹션(자리와 크기), 심볼 `[이름, 값, 크기, 종류, 바인딩, 섹션]`, 함수 `[심볼 자리, 시작, 끝]`, 이름별 심볼 자리, 줄 표(파일 이름 표 + 행·구간·진입 지점의 숫자 목록). `elf.js`가 받은 파일 위에 `data`(subarray)를 얹고 객체로 만든다. 결과 객체의 모양(`segments`·`sections`·`symbols`·`functions`의 `sym`·`lineTable`의 키)은 전과 같다.
+- **JavaScript에 남긴 것**: 표에서 찾는 일 — `functionAt`·`addrToLine`(이진 탐색), `symbolize`, `findSymbol`, `lineToAddrs`·`resolveBreakpoint`. 디버거가 단계마다 부르므로 표를 JavaScript에 두고 찾는다. `lineToAddrs`의 파일 이름 비교는 Rust에 한 번 묻는다(`elf_files_matching`: 줄 표의 파일 이름 가운데 어느 것이 맞는지, 물은 이름별로 기억).
+- **깨진 파일**: 끝을 넘는 읽기는 전과 같은 오류가 된다(머리말·심볼은 "손상되었거나 잘렸습니다", 줄 표는 빈 표와 `error`). 전의 코드는 줄 표의 한 바이트 읽기가 끝을 넘으면 `undefined`로 계속 갔는데, 그 동작도 옮겼다(`Reader::byte`가 NaN을 답한다). 폼 값 읽기에서 끝을 넘는 드문 경우는 오류로 끝난다.
+- `parseDebugLine` export는 없앴다(파일 안에서만 쓰였다).
+- **시간**: ELF 73개를 읽는 합이 168 → 654 ms(파일 하나 평균 2.3 → 9 ms). 표를 JSON으로 주고받는 비용이다. 빌드나 파일 열기 때 한 번이라 받아들였다(61번 후보).
+- WebAssembly 크기: 약 2.83 MB → 2.89 MB.
 
 ## 1.63.23 기능 목록 62번: Rust 마이그레이션 5단계 ① — CPU 코어, 메모리, SCS·NVIC
 
