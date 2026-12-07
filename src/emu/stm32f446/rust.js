@@ -14,7 +14,7 @@ const NAME_INDEX = new Map(NAMES.map((name, i) => [name, i]));
 export const nameIndex = name => NAME_INDEX.get(name) ?? -1;
 
 // The kinds of model (`KIND_*` of periph.rs).
-export const KIND = { RCC: 0, RCC_F1: 1, FLASH: 2, PWR: 3, SYSCFG: 4, EXTI: 5, DBGMCU: 6, CRC: 7, IWDG: 8, WWDG: 9, TIMER: 10, DAC: 11, DMA: 12, DMA_F1: 13, ADC: 14, ADC_F1: 15, RTC: 16, RTC_F1: 17, BKP_F1: 18, AFIO: 19, FLASH_F1: 20, DBGMCU_F1: 21, PWR_F1: 22, USART: 23, SPI: 24, I2C: 25, CAN: 26, SDIO: 27, DCMI: 28, GPIO: 29, GPIO_F1: 30, ADC_COMMON: 31 };
+export const KIND = { RCC: 0, RCC_F1: 1, FLASH: 2, PWR: 3, SYSCFG: 4, EXTI: 5, DBGMCU: 6, CRC: 7, IWDG: 8, WWDG: 9, TIMER: 10, DAC: 11, DMA: 12, DMA_F1: 13, ADC: 14, ADC_F1: 15, RTC: 16, RTC_F1: 17, BKP_F1: 18, AFIO: 19, FLASH_F1: 20, DBGMCU_F1: 21, PWR_F1: 22, USART: 23, SPI: 24, I2C: 25, CAN: 26, SDIO: 27, DCMI: 28, GPIO: 29, GPIO_F1: 30, ADC_COMMON: 31, RA_ELC: 32, RA_AGT: 33 };
 
 // Whose call is under way (calls nest: a clock change inside RCC makes a timer ask RCC again).
 let current = null;
@@ -37,6 +37,9 @@ export class RustPeripheral extends Peripheral {
   call(method, a = 0, b = 0, c = 0) { return this._in(() => wasm.stm_periph_call(this._ptr, method, a, b, c)); }
   _event(n) { this._in(() => wasm.stm_periph_event(this._ptr, n)); }
 }
+
+/** Runs `call` as a call of `dev` (what the model asks of its chip meanwhile is answered from `dev.soc`). */
+export function within(dev, call) { const before = current; current = dev; try { return call(); } finally { current = before; } }
 
 // A timed event of a model: `kept` ones can be cancelled by their handle.
 function timed(dev, make, n, kept) {

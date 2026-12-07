@@ -19,6 +19,7 @@ pub mod elf;
 mod exec;
 mod fp;
 pub mod periph;
+pub mod ra6e1;
 pub mod scs;
 pub mod stm32;
 pub mod timecore;

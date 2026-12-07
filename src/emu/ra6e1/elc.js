@@ -7,44 +7,27 @@
 // peripheral (GPT start/stop, ADC group B, DAC, I/O ports) is kept as written and does nothing.
 // R_ELC_SoftwareEventGenerate writes ELSEGRn 0x00 → 0x40 → 0x41: the SEG write with WE set raises
 // ELC_SOFTWARE_EVENT_n (0xB5 + n), which goes to every consumer of events (ICU, DTC, DMAC, other ELC links).
+// The model is on the Rust side (rust/stm-core/src/emu/ra6e1/elc.rs, feature 62 stage 5 ③); this class is its face.
+import { RaModel, KIND } from './rust.js';
+
 export const ELC_SOFTWARE_EVENT = n => 0xb5 + n;
 const ELSR_COUNT = 23;
 
-export class Elc {
-  constructor(soc) { this.soc = soc; this.name = 'ELC'; this.size = 0x80; this.reset(); }
-  reset() { this.elcr = 0; this.elsegr = [0, 0]; this.elsr = new Uint16Array(ELSR_COUNT); this.links = 0; }
-  enabled() { return !!(this.elcr & 0x80); }
+export class Elc extends RaModel {
+  constructor(soc) { super(soc, 'ELC', KIND.RA_ELC, 0x80); this.reset(); }
+  enabled() { return this.call(0) !== 0; }
   /** Whether a link takes `event` (a model schedules an event only when something consumes it). */
-  listens(event) { return this.enabled() && this.elsr.includes(event); }
-  event(event) {
-    if (!this.enabled()) return;
-    for (let n = 0; n < ELSR_COUNT; n++) if (this.elsr[n] === event) this.deliver(n);
-  }
-  deliver(n) {
-    this.links++;
-    if (n === 8) this.soc.adc0.elcTrigger('A');
-  }
-  read(off, size) {
-    this.soc.sync();
-    if (off === 0x00) return this.elcr;
-    if (off === 0x02 || off === 0x04) return this.elsegr[(off - 2) >> 1];
-    if (off >= 0x10 && off < 0x10 + ELSR_COUNT * 4) { const v = (off & 3) === 0 ? this.elsr[(off - 0x10) >> 2] : 0; return size === 1 ? v & 0xff : v; }
+  listens(event) { return this.call(1, event) !== 0; }
+  event(event) { this.call(2, event); }
+  get links() { return this.call(3); }
+  get elcr() { return this.call(4); }
+  get elsegr() { return [this.call(5, 0), this.call(5, 1)]; }
+  get elsr() { return Uint16Array.from({ length: ELSR_COUNT }, (_, n) => this.call(6, n)); }
+  // What the model asks of the chip: the links changed, an event is raised, the link to ADC0 fired.
+  _face(what, a) {
+    if (what === 0) this.soc.listenersChanged?.();
+    else if (what === 1) this.soc.raiseEvent(a);
+    else this.soc.adc0.elcTrigger('A');
     return 0;
-  }
-  peek(off, size) { return this.read(off, size); }
-  write(off, v, size) {
-    this.soc.sync();
-    if (off === 0x00) { this.elcr = v & 0x80; this.soc.listenersChanged?.(); return; }
-    if (off === 0x02 || off === 0x04) {
-      // WE can be changed only while WI is written 0; SEG takes a 1 only while WE is already set (r_elc's three writes).
-      const n = (off - 2) >> 1, old = this.elsegr[n];
-      if (v & 0x80) return;
-      const generate = (v & 0x40) && (old & 0x40) && (v & 1);
-      this.elsegr[n] = v & 0x40;
-      if (generate) this.soc.raiseEvent(ELC_SOFTWARE_EVENT(n));
-      return;
-    }
-    if (off >= 0x10 && off < 0x10 + ELSR_COUNT * 4 && (off & 3) === 0) { this.elsr[(off - 0x10) >> 2] = v & 0x1ff; this.soc.listenersChanged?.(); }
-    void size;
   }
 }

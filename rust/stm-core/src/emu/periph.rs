@@ -625,10 +625,13 @@ pub const KIND_DCMI: u32 = 28;
 pub const KIND_GPIO: u32 = 29;
 pub const KIND_GPIO_F1: u32 = 30;
 pub const KIND_ADC_COMMON: u32 = 31;
+pub const KIND_RA_ELC: u32 = 32;
+pub const KIND_RA_AGT: u32 = 33;
 
 pub struct Periph(Box<dyn Model>);
 
 fn make(kind: u32) -> Box<dyn Model> {
+    use super::ra6e1;
     use super::stm32::{
         adc, can, dac, dcmi, dma, f1sys, gpio, i2c, rcc, rtc, sdio, spi, system, timer, usart,
     };
@@ -664,7 +667,9 @@ fn make(kind: u32) -> Box<dyn Model> {
         KIND_DCMI => Box::new(dcmi::Dcmi::new()),
         KIND_GPIO => Box::new(gpio::Gpio::new(false)),
         KIND_GPIO_F1 => Box::new(gpio::Gpio::new(true)),
-        _ => Box::new(adc::AdcCommon::new()),
+        KIND_ADC_COMMON => Box::new(adc::AdcCommon::new()),
+        KIND_RA_ELC => Box::new(ra6e1::elc::Elc::new()),
+        _ => Box::new(ra6e1::agt::Agt::new()),
     }
 }
 
