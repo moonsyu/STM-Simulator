@@ -11,7 +11,7 @@
   - 옮기기 전 모델과 한 단계씩 비교하는 스크립트를 만들었다. 처음 비교는 클록이 꺼진 장치의 쓰기가 무시돼 워치독·PWR을 거의 지나지 않아, 클록을 켜고 시나리오를 섞은 비교를 더했다.
   - 옮기기 전 모델로 기록한 조작을 재현하는 시험을 저장소에 넣었다(`tests/emu/stm32-periph-moved.test.js`). 기록 파일은 함수 호출 기록(`tests/fixtures/moved`)과 형식이 달라 `tests/fixtures/moved-emu`에 둔다.
 - 검증: VERIFICATION 1.63.25.
-- 커밋·릴리스: 게시 뒤 기록.
+- 커밋·릴리스: `69656ef`(구현), `d607482`(문서·버전). CI 실행 47765273408 성공(작업 18개, toolchain 포함), Release v1.63.25 게시(자산 5개: EXE, ZIP, SHA256.txt, BUILD-INFO.json, update-manifest.json — API로 확인).
 - 남은 사항: 5단계 ③의 나머지(GPIO·AFIO·RTC → 타이머 → DMA·ADC·DAC → 통신 → 칩·실행 루프 → RA6E1). 이어서 6~8단계.
 
 ## 2026-12-07 · 1.63.24 Rust 마이그레이션 5단계 ②: ELF 읽기(기능 목록 62번)
