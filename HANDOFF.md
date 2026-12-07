@@ -1,6 +1,15 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.27**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.28**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.28 기능 목록 62번: Rust 마이그레이션 5단계 ③-4 — RTC, F103 시스템 블록 (1.63.27의 CI 실패 수정 포함)
+
+- **1.63.27은 게시되지 않았다**: CI의 toolchain 묶음 7/7이 실패했다(실행 47777185011). `tests/toolchain/adc-sampling.test.mjs`가 ADC 모델의 `sampleCycles(ch)`·`conversionUs(ch)`를 직접 부르는데 새 껍데기 클래스에 없었다. 이 PC에는 ARM GCC가 없어 그 시험을 돌리지 못한다. 1.63.28에서 두 메서드와 `resolution()`·`on()`을 껍데기에 더했고(Rust 호출), 1.63.27의 내용(DAC·DMA·ADC)은 1.63.28에 함께 들어 있다.
+- **다시 일어나지 않게**: ① 모델을 옮기기 전에 `tests/toolchain`·`tests/e2e`와 앱 코드가 그 모델에서 읽는 멤버를 찾아 껍데기에 남긴다. ② 로컬에서 도는 시험(`tests/emu/stm32-periph-moved.test.js`의 "the faces … keep the members other code reads")에 그 멤버들을 적어 둔다.
+- **옮긴 것**: Rust `emu/stm32/rtc.rs` ← `stm32f446/system.js`의 `Rtc`(달력, 초기화 모드, 쓰기 잠금, 알람 A/B, 웨이크업 타이머, 백업 레지스터)와 `stm32f103/rtc.js`(`RtcF1`: 초 카운터·프리스케일러·알람·설정 모드, `BkpF1`), `emu/stm32/f1sys.rs` ← `stm32f103/gpio.js`의 `Afio`·`FlashF1`·`DbgmcuF1`·`PwrF1`. 이로써 `system.js`에는 `SystemMemory`(쓰이지 않는 표)만 JavaScript로 남았다.
+- **달력 계산**: JavaScript의 `Date`를 쓰던 곳(`Date.UTC`, `getUTC*`)을 날짜 계산으로 옮겼다 — 범위를 벗어난 필드(13월, 0일, 25시 등)가 넘어가는 방식까지 같다.
+- **칩에 묻는 것 추가**(`emu.soc` 47~50번): RCC 레지스터 읽기(RTC 클록 선택), EXTI 입력(RTC 알람·웨이크업 선), 백업 영역 쓰기 허용(`pwr.backupAccess`), 핀 리맵 변경.
+- WebAssembly 크기: 약 2.96 MB → 2.97 MB.
 
 ## 1.63.27 기능 목록 62번: Rust 마이그레이션 5단계 ③-3 — DAC, DMA, ADC
 
