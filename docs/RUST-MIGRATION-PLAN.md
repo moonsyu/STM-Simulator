@@ -65,6 +65,18 @@
 - `endpointInfo`·`holeInfo`·`endpoints`처럼 "프로젝트의 부품 목록 + id"로 찾는 함수와 회로 풀이(`engine`)는 호출마다 프로젝트를 JSON으로 넘길 수 없다. Rust 쪽에 회로(부품·전선·표면)를 올려 두고 핸들로 묻는 구조가 필요하다. JavaScript의 프로젝트 객체는 화면 곳곳에서 제자리에서 고쳐지므로, "언제 다시 올릴지"를 정하는 것이 핵심이다: 편집 동작이 끝나는 지점(app-core의 변경 알림)에서 한 번 올리고, 그 사이의 조회는 올려 둔 것을 쓴다. 이 구조는 `project.js`(검사) → `pins`의 조회 → `circuit-topology` → `engine` 순으로 같은 핸들 위에 쌓는다.
 - `l298n`의 함수, `button-bounce`, `wireless`의 클래스는 회로 풀이·세션과 한 몸이라 그때 함께 옮긴다.
 
+## 5단계(에뮬레이터)의 경계 (2026-12-07 구현 세션이 정함)
+
+규모: `src/emu` 44개 파일 약 0.58 MB. `cpu.js`(2,210줄: Thumb/Thumb-2, DSP, FPv4-SP, 예외 모델), `bus.js`(383줄), `scs.js`(646줄: NVIC·SysTick·SCB), `machine.js`(601줄)가 중심이고, 나머지는 계열별 주변장치 모델이다. 주변장치 모델은 `cpu`·`bus`·`machine`의 필드를 직접 읽고 쓴다.
+
+- **묶는 단위**: CPU, 메모리(Flash·SRAM·ROM), SCS(NVIC·SysTick·SCB)는 한 번에 옮긴다. 명령마다 메모리를 읽고 예외 진입 때 NVIC 우선순위를 보므로, 이 셋 사이에 WebAssembly 경계가 있으면 느려진다.
+- **상태는 Rust에**: 레지스터·플래그·FP 레지스터·사이클 수와 메모리는 WebAssembly 메모리에 둔다. JavaScript의 `Cpu`·`Bus`는 같은 이름의 필드를 가진 껍데기로 남기고, 필드는 그 메모리를 보는 TypedArray(`cpu.r`, `bus.flash`, `bus.sram` …)나 숫자 export를 부르는 getter/setter로 바꾼다 — 주변장치 모델·디버거·세션은 그대로 둔다. WebAssembly 메모리가 자라면 TypedArray가 끊기므로, 에뮬레이터의 메모리는 기계를 만들 때 한 번 잡고 보기는 getter가 그때그때 만든다.
+- **실행**: `cpu.run(endCycles)`는 Rust의 한 번 호출이다. 멈춘 이유(STOP)와 사이클 수를 숫자로 답한다.
+- **주변장치 접근**: Flash·SRAM·ROM 밖의 주소는 Rust가 가져온 함수(`emu.read(addr, size)`, `emu.write(addr, value, size)`)로 JavaScript의 `Bus`에 묻는다. `Bus`의 장치 찾기(pages·large)와 `onDeviceAccess`는 주변장치를 옮길 때까지 JavaScript에 남는다. 버스 오류(`BusFaultSignal`)는 예외 대신 상태 값으로 돌려준다.
+- **CPU가 부르는 것**: `onBkpt`, `machine`의 세미호스팅·정지 요청처럼 JavaScript로 나가는 호출도 가져온 함수로 한다. 중단점 집합은 Rust 쪽에 둔다.
+- **순서**: ① CPU·메모리·SCS → ② `machine`·`elf` → ③ 계열별 주변장치(F446 → F103 → RA6E1), 장치 하나씩 Rust로 옮기며 그 장치의 주소 범위는 Rust 안에서 처리한다. ①이 끝나기 전에는 게시하지 않는다(중간 상태는 느리다).
+- **확인**: `tests/emu`(ELF 고정 결과, CPU 단위, SCS, machine), `tests/firmware`, toolchain 묶음(CI)이 그대로 통과해야 한다. `cpu-perf.test.js`로 옮기기 전후 속도를 적는다. 3단계에서 미뤄 둔 `ra-lpm`·`ra-data-flash`는 ③에서 함께 옮긴다.
+
 ## 확인할 것
 
 - 실행 중 경로(5~7단계)는 옮긴 뒤 속도를 잰다 — WebAssembly 경계를 넘는 횟수가 많으면 오히려 느려지므로, 한 프레임의 일을 한 번의 호출로 묶는다.
