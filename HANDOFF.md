@@ -1,6 +1,16 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.26**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.27**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.27 기능 목록 62번: Rust 마이그레이션 5단계 ③-3 — DAC, DMA, ADC
+
+- **옮긴 것**: Rust `emu/stm32/dac.rs` ← `stm32f446/dac.js`(DAC 두 채널: 트리거, 잡음·삼각파, DMA 요청), `emu/stm32/dma.rs` ← `stm32f446/dma.js`(DMA1/2: 스트림 8개, 요청 매핑, P2M·M2P·M2M, 순환·이중 버퍼, 바이트 FIFO, 플래그와 인터럽트)와 `stm32f103/dma.js`(채널 7개), `emu/stm32/adc.rs` ← `stm32f446/adc.js`의 `Adc`와 `stm32f103/adc.js`(단일·연속·스캔, 정규·주입 시퀀스, 트리거, EOC·오버런, 아날로그 워치독, DMA, 내부 채널, F1의 보정 비트와 ADON 재시작).
+- **JavaScript에 남긴 것**: `AdcCommon`(옆의 ADC 레지스터를 읽는 공통 레지스터 — 칩과 함께 옮긴다), ADC의 단일 변환 안내 문구, DMA 요청 이름 표(`tables.js`).
+- **모델 자신의 얼굴**(`_face`): 모델만 아는 것을 JavaScript 클래스에 묻는 길을 `emu.soc` 33번으로 뒀다 — DMA의 인터럽트 이름(`DMA1_Stream3`), ADC 클록(공통 블록의 분주, F1은 `clock.adc`), ADC_CCR, 안내 문구. 그 밖에 34~46번: 버스 읽기·쓰기(DMA 전송; 버스 오류를 답으로 받을지 그대로 내보낼지 고른다), `dmaKick`, GPIO 다시 내보내기, 트리거 수요 변경, 이름 붙은 DMA 요청, 옵션(온도·VBAT·ADC 잡음), ADC 채널의 아날로그 입력, `signals.random`, DMA 요청선.
+- **이름을 번호로**: DMA 요청 이름은 JavaScript 클래스가 번호를 매겨(`requestId`) 스트림·채널이 받는 번호를 모델에 알려 준다. `service(name)`·`remaining(name)`은 번호와 데이터 레지스터 주소를 넘긴다(주소는 이름별로 기억). DAC·ADC의 트리거 이름은 TSEL·EXTSEL·JEXTSEL 값으로 바꿔 넘긴다(표는 Rust의 `emu_stm32_tables`).
+- **그대로 옮긴 특이 동작**: ADC에서 주입 변환이 예약된 채 정규 변환을 시작하면 변환 끝이 두 번 예약되는 것(뒤의 것이 끝난 주입 시퀀스를 정규로 처리한다)을 시퀀스의 동일성까지 그대로 옮겼다. DMA의 예약 크기 코드(8바이트)는 전처럼 바이트로 읽고 쓴다.
+- **달라진 것**: DMA 전송의 버스 접근이 그 전송 자신을 끝내는 경우(스트림의 자기 제어 레지스터에 쓰거나, 스케줄러 밖에서 같은 요청을 겹쳐 서비스) 전에는 TypeError로 멈췄고 지금은 그 요청이 조용히 끝난다. 칩의 스케줄러를 거치는 정상 경로에서는 일어나지 않는다.
+- WebAssembly 크기: 약 2.93 MB → 2.96 MB.
 
 ## 1.63.26 기능 목록 62번: Rust 마이그레이션 5단계 ③-2 — 타이머
 
