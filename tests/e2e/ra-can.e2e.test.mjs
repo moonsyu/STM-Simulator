@@ -98,6 +98,8 @@ test('New Stack → Connectivity → CAN (r_can): the g_can0 card without a hint
   await win.click('[data-ra-tab="summary"]');assert.match(await win.textContent('#ra-summary'),/g_can0 \(r_can\)/);
   await win.click('#ra-pinout-apply');await win.waitForFunction(()=>!document.getElementById('ra-pinout-dialog').open);
   const targets=()=>win.evaluate(()=>[...document.querySelectorAll('#serial-target option')].map(o=>[o.value,o.textContent]));
+  // The list is drawn again a moment after the dialog closes (a slow machine reads the list of before otherwise).
+  await win.waitForFunction(()=>[...document.querySelectorAll('#serial-target option')].some(o=>o.value==='can:node'));
   assert.deepEqual(await targets(),[['can:node','CAN 가상 노드']]);
   // Undo takes the stack (and the target) away, redo brings it back; saved and opened again, the project keeps it.
   await win.click('#undo');await win.waitForFunction(()=>![...document.querySelectorAll('#serial-target option')].some(o=>o.value==='can:node'));
