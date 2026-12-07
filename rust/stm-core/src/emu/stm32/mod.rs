@@ -10,3 +10,4 @@ pub mod rtc;
 pub mod signals;
 pub mod system;
 pub mod timer;
+pub mod usart;

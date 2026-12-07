@@ -222,6 +222,11 @@ pub mod soc {
     pub const EXTI_INPUT: u32 = 48;
     pub const BACKUP_ACCESS: u32 = 49;
     pub const REMAPPED: u32 = 50;
+    pub const DMA_LINE_OF: u32 = 51;
+
+    /// The request lines of a model by number (`dma_line_of`): its name and this ending.
+    pub const SUFFIX_TX: u32 = 0;
+    pub const SUFFIX_RX: u32 = 1;
 
     /// The options of the chip by number (`option`), with what an absent one counts as.
     pub const OPTION_TEMPERATURE: u32 = 0;
@@ -483,6 +488,15 @@ pub mod soc {
     pub fn remapped() {
         ask(REMAPPED, 0.0, 0.0, 0.0);
     }
+    /// `soc.dmaLine(this.name + '_TX' / '_RX', active)`.
+    pub fn dma_line_of(suffix: u32, active: bool) {
+        ask(
+            DMA_LINE_OF,
+            f64::from(suffix),
+            f64::from(u8::from(active)),
+            0.0,
+        );
+    }
     /// A line of the EXTI model's log: `source` is a port and pin (`port * 16 + pin`) or -1 for the text the caller
     /// of `input` gave.
     pub fn exti_log(line: u32, level: f64, source: f64) {
@@ -592,11 +606,12 @@ pub const KIND_AFIO: u32 = 19;
 pub const KIND_FLASH_F1: u32 = 20;
 pub const KIND_DBGMCU_F1: u32 = 21;
 pub const KIND_PWR_F1: u32 = 22;
+pub const KIND_USART: u32 = 23;
 
 pub struct Periph(Box<dyn Model>);
 
 fn make(kind: u32) -> Box<dyn Model> {
-    use super::stm32::{adc, dac, dma, f1sys, rcc, rtc, system, timer};
+    use super::stm32::{adc, dac, dma, f1sys, rcc, rtc, system, timer, usart};
     match kind {
         KIND_RCC => Box::new(rcc::Rcc::new()),
         KIND_RCC_F1 => Box::new(rcc::RccF1::new()),
@@ -620,7 +635,8 @@ fn make(kind: u32) -> Box<dyn Model> {
         KIND_AFIO => Box::new(f1sys::Afio::new()),
         KIND_FLASH_F1 => Box::new(f1sys::FlashF1::new()),
         KIND_DBGMCU_F1 => Box::new(f1sys::DbgmcuF1::new()),
-        _ => Box::new(f1sys::PwrF1::new()),
+        KIND_PWR_F1 => Box::new(f1sys::PwrF1::new()),
+        _ => Box::new(usart::Usart::new()),
     }
 }
 
