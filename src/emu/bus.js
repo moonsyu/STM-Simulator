@@ -3,6 +3,8 @@
 // 시스템 메모리·OTP·옵션 바이트(읽기 전용), 비트밴드 별칭, 주변장치 디코딩.
 // 순수 JavaScript, Node/브라우저 공용. 호스트는 little-endian이라고 가정합니다(x86/ARM 공통).
 
+import { wasm, owns, viewOf, faultClasses } from './core.js';
+
 export const FLASH_BASE = 0x08000000;
 export const FLASH_SIZE = 0x80000;
 export const SRAM_BASE = 0x20000000;
@@ -26,24 +28,22 @@ export class BusFaultSignal {
   }
 }
 
+// Which chip's memory a Bus is on the Rust side: where flash and SRAM are and how much of them there is.
+export const BUS_F446 = 0, BUS_F103 = 1, BUS_RA6E1 = 2;
+// The blocks of a bus on the Rust side: [which, bytes] for flash, SRAM and system memory (8 spare bytes each).
+const BLOCKS = { flash: 0, sram: 1, rom: 2 };
+const blockSize = (kind, which) => (kind === BUS_RA6E1 ? [0x100000, 0x40000, 0] : [FLASH_SIZE, SRAM_SIZE, ROM_SIZE])[which] + 8;
+// The typed arrays over a block: made again when the WebAssembly memory has grown.
+const VIEWS = { flash: ['flash', Uint8Array, 1], flash16: ['flash', Uint16Array, 2], flash32: ['flash', Int32Array, 4], flashDV: ['flash', DataView, 1],
+  sram: ['sram', Uint8Array, 1], sram16: ['sram', Uint16Array, 2], sram32: ['sram', Int32Array, 4], sramDV: ['sram', DataView, 1],
+  rom: ['rom', Uint8Array, 1], romDV: ['rom', DataView, 1] };
+
 export class Bus {
-  constructor() {
-    const fbuf = new ArrayBuffer(FLASH_SIZE + 8);
-    this.flash = new Uint8Array(fbuf);
-    this.flash.fill(0xff);
-    this.flash16 = new Uint16Array(fbuf);
-    this.flash32 = new Int32Array(fbuf);
-    this.flashDV = new DataView(fbuf);
-
-    const sbuf = new ArrayBuffer(SRAM_SIZE + 8);
-    this.sram = new Uint8Array(sbuf);
-    this.sram16 = new Uint16Array(sbuf);
-    this.sram32 = new Int32Array(sbuf);
-    this.sramDV = new DataView(sbuf);
-
-    const rbuf = new ArrayBuffer(ROM_SIZE + 8);
-    this.rom = new Uint8Array(rbuf);
-    this.romDV = new DataView(rbuf);
+  // The memory is on the Rust side (rust/stm-core/src/emu, feature 62 stage 5): the core reads and writes it there,
+  // and the typed arrays here (flash, sram, rom and their 16/32-bit and DataView forms) are views of the same bytes.
+  constructor(kind = BUS_F446) {
+    this._kind = kind;
+    this._ptr = owns(this, 'stm_emu_bus_free', wasm.stm_emu_bus_new(kind));
     this._initRom();
 
     this.pages = new Map();
@@ -363,11 +363,20 @@ export class Bus {
   }
 }
 
+for (const [name, [block, Type, bytes]] of Object.entries(VIEWS)) {
+  Object.defineProperty(Bus.prototype, name, { configurable: true, get() {
+    const size = blockSize(this._kind, BLOCKS[block]);
+    return viewOf(this, name, Type, wasm.stm_emu_bus_block(this._ptr, BLOCKS[block]), Type === DataView ? size : size / bytes);
+  } });
+}
+faultClasses(BusFaultSignal, null);
+
 // STM32F103RB (medium density): 128 KB flash and 20 KB SRAM. The shared buffers are the F446 size; an access past the
 // real end faults as on the chip, so a stack or buffer that outgrows 20 KB shows up instead of silently working.
 export const F103_FLASH_SIZE = 0x20000;
 export const F103_SRAM_SIZE = 0x5000;
 export class BusF103 extends Bus {
+  constructor() { super(BUS_F103); }
   _check(a, write, size) {
     if ((a >>> 17) === 0x1000) { if ((a & 0x1ffff) >= F103_SRAM_SIZE) throw new BusFaultSignal(a, write, size); return; }
     const hi = a >>> 19;

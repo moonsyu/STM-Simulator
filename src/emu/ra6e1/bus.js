@@ -3,7 +3,7 @@
 // OFS0 at 0x0100_A100 starts the IWDT/WDT at reset), peripherals from 0x4000_0000.
 // Cortex-M33 has no bit-band. Same interface as the STM32 Bus (fast CPU paths, slow device paths, debugger peek/poke,
 // ELF loading), so the CPU, machine and debugger use it unchanged.
-import { Bus, BusFaultSignal } from '../bus.js';
+import { Bus, BusFaultSignal, BUS_RA6E1 } from '../bus.js';
 import { RaDataFlash } from '../../ra-data-flash.js';
 
 export const RA_FLASH_SIZE = 0x100000;
@@ -17,12 +17,8 @@ export const RA_OPTION_SETTING = 0x0100a100, RA_OPTION_SETTING_SIZE = 0x200;
 
 export class RaBus extends Bus {
   constructor() {
-    super();
-    const fbuf = new ArrayBuffer(RA_FLASH_SIZE + 8);
-    this.flash = new Uint8Array(fbuf); this.flash.fill(0xff);
-    this.flash16 = new Uint16Array(fbuf); this.flash32 = new Int32Array(fbuf); this.flashDV = new DataView(fbuf);
-    const sbuf = new ArrayBuffer(RA_SRAM_SIZE + 8);
-    this.sram = new Uint8Array(sbuf); this.sram16 = new Uint16Array(sbuf); this.sram32 = new Int32Array(sbuf); this.sramDV = new DataView(sbuf);
+    // Code flash (1 MB, erased) and SRAM (256 KB) are on the Rust side, with the core.
+    super(BUS_RA6E1);
     const dbuf = new ArrayBuffer(RA_DATA_FLASH_SIZE + 8);
     this.dataFlash = new Uint8Array(dbuf); this.dataFlash.fill(0xff); this.dataFlashDV = new DataView(dbuf);
     // The data flash contents with their blank state (erased units): the flash sequencer model (flash.js) programs
