@@ -1,6 +1,21 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.21**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.22**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.22 기능 목록 62번: Rust 마이그레이션 4단계 — 끝점 조회, 배선 끝, 회로 편집
+
+- **옮긴 것**: Rust `ends.rs` ← `pins.js`의 조회 가운데 회로 전체를 보는 것(`endpointInfo`·`endpoints`의 Rust 판)과 `wire-ends.js`(`endpointBlocked`·`endpointAt`·`moveWireEnd`·`freeEquivalent`·`legalizeWireEnds`). Rust `cedit.rs` ← `circuit-edit.js`의 `boxSelection`·`insertWirePoint`·`pasteSelection`.
+- **끝점 조회의 구조**(계획 문서의 "남은 4단계 모듈의 설계 메모"에서 정하지 못했던 것): 편집할 때 한 번 불리는 함수는 다른 4단계 모듈(`find_mount`, `occupied_holes`)처럼 호출마다 회로를 보낸다 — `[부품 보기, surfaces, 편집 중인 보드 id]`(`wire-ends.js`의 `circuitOf`). Rust의 `Ends`가 그 회로의 끝점(편집 중인 보드의 헤더 핀 → 구멍 → 추가 보드의 핀 → 부품 단자, `pins.js`의 `endpoints`와 같은 순서)을 만들고 id로 찾는다. handle로 올려 두는 구조는 쓰지 않았다: 프로젝트 객체가 제자리에서 바뀌어 "언제 다시 올릴지"를 정해야 하는데, 호출마다 보내도 충분히 빠르다(아래 시간).
+  - 그릴 때마다 불리는 조회(`pins.js`의 `endpointInfo`·`holeInfo`·`endpoints`, `circuit-edit.js`의 `wirePoints`)는 화면 코드로 JavaScript에 남긴다. 이미 Rust가 답한 표·구멍 좌표·부품 모양을 부품 객체별로 기억해 이어 붙이는 층이다. 같은 좌표가 두 곳에서 나오므로, 옮기기 전과의 비교(아래)가 두 쪽이 같은지도 본다.
+  - 다른 보드 배치의 핀(`PIN_BY_ID`는 모든 배치의 핀을 안다)은 Rust도 id로는 찾되 끝점 목록에는 넣지 않는다.
+- **자동 배선**: `route_wires`에 좌표를 보내던 것을 `route_project`로 바꿨다 — 회로와 깔 배선·남는 배선을 보내면 Rust가 끝점을 찾아 깐다. `wire-router.js`는 답을 Map으로 바꾸는 일만 한다.
+- **프로젝트를 고치는 함수**: Rust는 바뀔 것만 답하고 JavaScript 층이 프로젝트 객체에 쓴다. `move_wire_end` → 옮겨도 되는지(true/false, 안 되면 오류 문구), `legalize_wire_ends` → `[배선 자리, 'from'|'to', 새 끝점]` 목록, `insert_wire_point` → 꺾임점을 넣을 자리(`index`)와 꺾임점이 없던 배선의 기본 꺾임점 둘(`bends`), `paste_selection` → 넣을 부품·배선과 빠진 배선 수.
+- **붙여넣기의 id**: `uid`는 JavaScript 함수라, 층이 부품·배선 수만큼 먼저 만들어 보낸다(부품 전부, 그다음 배선 전부 — 전과 같은 순서). 한도 오류일 때도 id를 만들지만 `uid`는 난수라 달라지는 것이 없다.
+- **JavaScript에 남긴 `circuit-edit.js`의 것**: 선택 상태 도우미(`selectedIds`·`isSelected`·`toggleSelection`, 화면 상태), `wirePoints`(그리기), `mountSelection`·`moveSelection`(이미 Rust인 `findMount`·`moveBreadboard`를 부품마다 부르는 층), `connectedNet`·`copySelection`(넷 구성이 `catalog-model.js`를 거치므로 7단계에서 그 모듈과 함께 옮긴다).
+- **시간**(이 PC, 호출 한 번 평균): `endpointAt` 0.16 → 0.74 ms, `freeEquivalent` 0.23 → 0.72 ms, `boxSelection` 0.015 → 0.35 ms(드래그 중 마우스 이동마다 불린다), `endpointBlocked` 0.03 → 0.05 ms, `legalizeWireEnds` 1.96 → 1.58 ms, `pasteSelection` 1.97 → 1.07 ms, 자동 배선 8.4 → 6.6 ms. 처음에는 `endpointAt`이 9 ms였다 — 호출마다 핀·구멍 표를 새로 만들던 것을 한 번만 만들게 했다(`pins::shared`, 보드 모델의 핀은 모델별로 기억). 남은 비용은 회로를 JSON으로 보내고 읽는 것이다(61번).
+- `moved-to-rust.test.js`: 인자 `'<uid>'`는 id를 만드는 함수(pN0, pN1 …)다.
+- 4단계에서 남은 것: `circuit-diagnostics`(6단계의 `irq-duplicates`와 함께), `catalog-model`과 그 위의 `connectedNet`·`copySelection`(7단계), `catalog-*`의 예제(8단계). 4단계만의 일은 끝났다.
+- WebAssembly 크기: 약 2.64 MB → 2.72 MB.
 
 ## 1.63.21 기능 목록 62번: Rust 마이그레이션 4단계 — 자동 배선, 핀 허용 전압
 
