@@ -1,6 +1,14 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.29**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.30**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.30 기능 목록 62번: Rust 마이그레이션 5단계 ③-6 — USART
+
+- **옮긴 것**: Rust `emu/stm32/usart.rs` ← `src/emu/stm32f446/usart.js`의 레지스터와 상태 — SR·DR·BRR·CR1~3의 읽기·쓰기 규칙(DR을 읽으면 RXNE와, SR을 읽은 뒤라면 오류 플래그까지 지움; rc_w0), 보레이트(BRR·OVER8·APB 클록), 프레임 형식(비트 수·정지 비트·패리티), 송신 상태 기계(유휴 프리앰블, TXE·TC, 대기 바이트, 패리티 비트 계산, 브레이크), 수신 저장(오버런·패리티·프레이밍·잡음 플래그), 인터럽트와 DMA 요청선. F103의 USART1~3도 이 모델이다.
+- **JavaScript에 남긴 것**: 핀(`txPins`·`rxPins`: AF 경로), 신호선에 프레임 그리기(`asyncTransfer`·`syncTransfer`·브레이크 — 선은 세션이 이름으로 쥔 객체다), 수신기 연결(`UartReceiver`에 주는 `sources`·`config`), 바깥과 주고받기(터미널에 알리는 `uartEvent`, 동기 버스의 장치 `usartSync`). 모델이 `_face`로 "이 프레임을 선에 올려라 → 끝나는 시각"을 묻는다.
+- **껍데기에 남긴 멤버**(세션·다른 보드 연결·시험이 읽는다): `baud()`·`frameBits()`·`stopBits()`·`parity()`·`enabled()`·`txEnabled()`·`rxEnabled()`·`syncMode()`·`frameUs()`·`txPins()`·`rxPins()`·`rxConfig()`·`rxSources()`·`afOutput()`·`stats`·`receiver`·`rdr`·`txBusy`·`received()`·`storeRx()`.
+- **칩에 묻는 것 추가**(`emu.soc` 51번): 모델 이름에 `_TX`·`_RX`를 붙인 DMA 요청선.
+- WebAssembly 크기: 약 2.98 MB → 2.99 MB.
 
 ## 1.63.29 기능 목록 62번: Rust 마이그레이션 5단계 ③-5 — 신호 기록(선, 잡음, 해석, UART 수신)
 
