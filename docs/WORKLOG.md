@@ -10,7 +10,7 @@
   - 정한 것: 표에서 찾는 일(`functionAt` 등)은 JavaScript에 둔다 — 디버거가 단계마다 부른다. 파일 바이트는 JSON이 아니라 메모리로 넘긴다(`rustBytes`).
   - 1.63.23 게시 기록을 푸시할 때 Git Credential Manager가 응답 없이 멈췄다. gh에 로그인된 `moonsyu` 계정의 자격 증명으로 푸시했다(`git -c credential.helper= -c credential.helper='!gh auth git-credential' push`). 이후 푸시도 이 방법을 쓴다.
 - 검증: VERIFICATION 1.63.24.
-- 커밋·릴리스: 구현과 문서·버전을 따로 커밋해 푸시. 게시 결과는 다음 기록에 적는다.
+- 커밋·릴리스: `9f452e5`(구현), `0692eab`(문서·버전). CI 실행 47745586892 성공(작업 18개, toolchain 포함), Release v1.63.24 게시(자산 5개: EXE, ZIP, SHA256.txt, BUILD-INFO.json, update-manifest.json — API로 확인).
 - 남은 사항: 5단계 ③ 주변장치(F446 → F103 → RA6E1)와 `machine`·`Bus`의 장치 찾기. 이어서 6~8단계.
 
 ## 2026-12-07 · 1.63.23 Rust 마이그레이션 5단계 ①: CPU 코어, 메모리, SCS·NVIC(기능 목록 62번)
