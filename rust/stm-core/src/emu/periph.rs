@@ -93,6 +93,8 @@ pub const NAMES: &[&str] = &[
     "rcc",
     "wwdg",
     "exti",
+    "DAC1",
+    "DAC2",
 ];
 /// The number of a name of `NAMES`.
 pub fn name(text: &str) -> u32 {
@@ -139,6 +141,8 @@ pub mod soc {
                 super::PENDING_CSR | super::LSI_HZ => f64::NAN,
                 super::OPTION_HSE => 1.0,
                 super::CLOCK | super::CLOCK_FIELD => 16e6,
+                super::BUS_READ => -1.0,
+                super::BUS_WRITE => 1.0,
                 super::GPIO_INPUT_BIT => -1.0,
                 _ => 0.0,
             }
@@ -198,6 +202,25 @@ pub mod soc {
     pub const HALTED: u32 = 30;
     pub const DBG_FROZEN_INDEX: u32 = 31;
     pub const IRQ_NUMBER_INDEX: u32 = 32;
+    pub const FACE: u32 = 33;
+    pub const BUS_READ: u32 = 34;
+    pub const BUS_WRITE: u32 = 35;
+    pub const DMA_KICK: u32 = 36;
+    pub const GPIO_PUBLISH: u32 = 37;
+    pub const TRIGGERS_CHANGED: u32 = 38;
+    pub const DMA_PULSE_NAMED: u32 = 39;
+    pub const OPTION: u32 = 40;
+    pub const ANALOG_IN: u32 = 41;
+    pub const SIGNALS_RANDOM: u32 = 42;
+    pub const DMA_LINE: u32 = 43;
+    pub const DMA_LINE_ACTIVE: u32 = 44;
+    pub const DMA_REMAINING: u32 = 45;
+    pub const IRQ_NUMBER_OWN: u32 = 46;
+
+    /// The options of the chip by number (`option`), with what an absent one counts as.
+    pub const OPTION_TEMPERATURE: u32 = 0;
+    pub const OPTION_VBAT: u32 = 1;
+    pub const OPTION_ADC_NOISE: u32 = 2;
 
     /// The fields of `soc.clock` by number (`clock`).
     pub const CLOCK_HCLK: u32 = 1;
@@ -362,6 +385,81 @@ pub mod soc {
             f64::from(u8::from(active)),
         );
     }
+    /// What only the model's JavaScript class can answer (its `_face(what, a, b)`): names it makes texts of, another
+    /// peripheral's registers.
+    pub fn face(what: u32, a: f64, b: f64) -> f64 {
+        ask(FACE, f64::from(what), a, b)
+    }
+    /// `soc.bus.read32 / read16 / read8`. `guarded`: a bus error is the answer None; else it leaves through the call
+    /// under way, as an error of the access did in the JavaScript model.
+    pub fn bus_read(addr: u32, size: u32, guarded: bool) -> Option<u32> {
+        let v = ask(
+            BUS_READ,
+            f64::from(addr),
+            f64::from(size),
+            f64::from(u8::from(guarded)),
+        );
+        (v >= 0.0).then_some(v as u32)
+    }
+    /// `soc.bus.write32 / write16 / write8`, likewise.
+    pub fn bus_write(addr: u32, value: u32, size: u32, guarded: bool) -> Option<()> {
+        let v = ask(
+            BUS_WRITE,
+            f64::from(addr),
+            f64::from(value),
+            f64::from(size | if guarded { 0x100 } else { 0 }),
+        );
+        (v == 0.0).then_some(())
+    }
+    /// `soc.dmaKick()`.
+    pub fn dma_kick() {
+        ask(DMA_KICK, 0.0, 0.0, 0.0);
+    }
+    /// `soc.gpio?.[port]?.publish(mask)` (port 0 is A).
+    pub fn gpio_publish(port: u32, mask: u32) {
+        ask(GPIO_PUBLISH, f64::from(port), f64::from(mask), 0.0);
+    }
+    /// `soc.triggersChanged?.()`.
+    pub fn triggers_changed() {
+        ask(TRIGGERS_CHANGED, 0.0, 0.0, 0.0);
+    }
+    /// `soc.dmaPulse(name)` of a request named in `NAMES`.
+    pub fn dma_pulse_named(name: &str) {
+        ask(DMA_PULSE_NAMED, f64::from(super::name(name)), 0.0, 0.0);
+    }
+    /// `soc.options.temperature ?? 25`, `vbat ?? 3.3`, `adcNoise ?? 0`.
+    pub fn option(which: u32) -> f64 {
+        ask(OPTION, f64::from(which), 0.0, 0.0)
+    }
+    /// `soc.analogIn(pin) ?? 0` of the pin of an ADC channel (0..15).
+    pub fn analog_in(channel: u32) -> f64 {
+        ask(ANALOG_IN, f64::from(channel), 0.0, 0.0)
+    }
+    /// `soc.signals.random()`.
+    pub fn signals_random() -> f64 {
+        ask(SIGNALS_RANDOM, 0.0, 0.0, 0.0)
+    }
+    /// `soc.dmaLine(this.name, active)`.
+    pub fn dma_line(active: bool) {
+        ask(DMA_LINE, f64::from(u8::from(active)), 0.0, 0.0);
+    }
+    /// `soc.dmaLineActive(this.name)`.
+    pub fn dma_line_active() -> bool {
+        ask(DMA_LINE_ACTIVE, 0.0, 0.0, 0.0) != 0.0
+    }
+    /// `soc.dmaRemaining(this.name)`.
+    pub fn dma_remaining() -> f64 {
+        ask(DMA_REMAINING, 0.0, 0.0, 0.0)
+    }
+    /// `soc.irqNumber(irq, this.name, active)`.
+    pub fn irq_number_own(irq: u32, active: bool) {
+        ask(
+            IRQ_NUMBER_OWN,
+            f64::from(irq),
+            f64::from(u8::from(active)),
+            0.0,
+        );
+    }
     /// A line of the EXTI model's log: `source` is a port and pin (`port * 16 + pin`) or -1 for the text the caller
     /// of `input` gave.
     pub fn exti_log(line: u32, level: f64, source: f64) {
@@ -459,11 +557,16 @@ pub const KIND_CRC: u32 = 7;
 pub const KIND_IWDG: u32 = 8;
 pub const KIND_WWDG: u32 = 9;
 pub const KIND_TIMER: u32 = 10;
+pub const KIND_DAC: u32 = 11;
+pub const KIND_DMA: u32 = 12;
+pub const KIND_DMA_F1: u32 = 13;
+pub const KIND_ADC: u32 = 14;
+pub const KIND_ADC_F1: u32 = 15;
 
 pub struct Periph(Box<dyn Model>);
 
 fn make(kind: u32) -> Box<dyn Model> {
-    use super::stm32::{rcc, system, timer};
+    use super::stm32::{adc, dac, dma, rcc, system, timer};
     match kind {
         KIND_RCC => Box::new(rcc::Rcc::new()),
         KIND_RCC_F1 => Box::new(rcc::RccF1::new()),
@@ -475,7 +578,12 @@ fn make(kind: u32) -> Box<dyn Model> {
         KIND_CRC => Box::new(system::Crc::new()),
         KIND_IWDG => Box::new(system::Iwdg::new()),
         KIND_WWDG => Box::new(system::Wwdg::new()),
-        _ => Box::new(timer::Timer::new()),
+        KIND_TIMER => Box::new(timer::Timer::new()),
+        KIND_DAC => Box::new(dac::Dac::new()),
+        KIND_DMA => Box::new(dma::Dma::new()),
+        KIND_DMA_F1 => Box::new(dma::DmaF1::new()),
+        KIND_ADC => Box::new(adc::Adc::new(false)),
+        _ => Box::new(adc::Adc::new(true)),
     }
 }
 

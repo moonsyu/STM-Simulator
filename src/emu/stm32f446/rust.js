@@ -14,7 +14,7 @@ const NAME_INDEX = new Map(NAMES.map((name, i) => [name, i]));
 export const nameIndex = name => NAME_INDEX.get(name) ?? -1;
 
 // The kinds of model (`KIND_*` of periph.rs).
-export const KIND = { RCC: 0, RCC_F1: 1, FLASH: 2, PWR: 3, SYSCFG: 4, EXTI: 5, DBGMCU: 6, CRC: 7, IWDG: 8, WWDG: 9, TIMER: 10 };
+export const KIND = { RCC: 0, RCC_F1: 1, FLASH: 2, PWR: 3, SYSCFG: 4, EXTI: 5, DBGMCU: 6, CRC: 7, IWDG: 8, WWDG: 9, TIMER: 10, DAC: 11, DMA: 12, DMA_F1: 13, ADC: 14, ADC_F1: 15 };
 
 // Whose call is under way (calls nest: a clock change inside RCC makes a timer ask RCC again).
 let current = null;
@@ -84,6 +84,32 @@ const OPS = [
   /* halted */ (dev, soc) => soc.halted ? 1 : 0,
   /* dbg.frozen by number */ (dev, soc, name) => soc.dbg?.frozen(NAMES[name]) ? 1 : 0,
   /* irqNumber by key number */ (dev, soc, irq, key, active) => { soc.irqNumber(irq, NAMES[key], !!active); return 0; },
+  /* the model's own face */ (dev, soc, what, a, b) => dev._face(what, a, b),
+  /* bus read */ (dev, soc, addr, size, guarded) => {
+    const bus = soc.bus;
+    try { return size === 4 ? bus.read32(addr) >>> 0 : size === 2 ? bus.read16(addr) : bus.read8(addr); }
+    catch (e) { if (!guarded || e?.constructor?.name !== 'BusFaultSignal') throw e; return -1; }
+  },
+  /* bus write */ (dev, soc, addr, value, sizeAndGuard) => {
+    const bus = soc.bus, size = sizeAndGuard & 0xff;
+    try { if (size === 4) bus.write32(addr, value | 0); else if (size === 2) bus.write16(addr, value & 0xffff); else bus.write8(addr, value & 0xff); return 0; }
+    catch (e) { if (!(sizeAndGuard & 0x100) || e?.constructor?.name !== 'BusFaultSignal') throw e; return 1; }
+  },
+  /* dmaKick */ (dev, soc) => { soc.dmaKick(); return 0; },
+  /* gpio[port].publish */ (dev, soc, port, mask) => { soc.gpio?.['ABCDEFGH'[port]]?.publish(mask); return 0; },
+  /* triggersChanged */ (dev, soc) => { soc.triggersChanged?.(); return 0; },
+  /* dmaPulse by name number */ (dev, soc, name) => { soc.dmaPulse(NAMES[name]); return 0; },
+  /* options */ (dev, soc, which) => which === 0 ? soc.options.temperature ?? 25 : which === 1 ? soc.options.vbat ?? 3.3 : soc.options.adcNoise ?? 0,
+  /* analogIn of an ADC channel */ (dev, soc, channel) => soc.analogIn(ADC_PINS[channel]) ?? 0,
+  /* signals.random */ (dev, soc) => soc.signals.random(),
+  /* dmaLine */ (dev, soc, active) => { soc.dmaLine(dev.name, !!active); return 0; },
+  /* dmaLineActive */ (dev, soc) => soc.dmaLineActive(dev.name) ? 1 : 0,
+  /* dmaRemaining */ (dev, soc) => soc.dmaRemaining(dev.name),
+  /* irqNumber keyed by the model's name */ (dev, soc, irq, active) => { soc.irqNumber(irq, dev.name, !!active); return 0; },
 ];
+// The pins of the ADC channels 0..15.
+export const ADC_PINS = ['PA0', 'PA1', 'PA2', 'PA3', 'PA4', 'PA5', 'PA6', 'PA7', 'PB0', 'PB1', 'PC0', 'PC1', 'PC2', 'PC3', 'PC4', 'PC5'];
+// The triggers the DAC and ADC models select by number, as the names the chip calls them.
+export const TABLES = rustTable('emu_stm32_tables');
 const CLOCK_FIELDS = ['sysclk', 'hclk', 'pclk1', 'pclk2', 'tim1', 'tim2', 'pll48', 'adc'];
 emuHost.soc = (op, a, b, c) => OPS[op](current, current.soc, a, b, c);

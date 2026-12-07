@@ -1,5 +1,5 @@
 // Replays a recorded trace of register accesses, time steps and EXTI inputs on a chip model and answers what each
-// step gave and a digest of the state after it (a trace with `timers` is of those timers, pin edges included). The traces of tests/fixtures/moved-emu/periph-*.json were recorded
+// step gave and a digest of the state after it (a trace with `timers` is of those timers, pin edges included; one with `analog` is of the ADCs, the DAC and the DMA controllers). The traces of tests/fixtures/moved-emu/periph-*.json were recorded
 // with the JavaScript models as they were before they moved to Rust (feature 62 stage 5 ③); the test
 // (stm32-periph-moved.test.js) replays them on the models of today.
 import { createHash } from 'node:crypto';
@@ -25,12 +25,21 @@ export function timerStateOf(m, soc, names, asked) {
   out.pins = [...soc.pins].filter(([, s]) => s.mode === 'OUTPUT' || s.pwm).map(([p, s]) => [p, s]);
   return out;
 }
+/** The same for a trace of the analog blocks and DMA (`trace.analog`): the ADCs, the DMA controllers, the DAC, the request lines and the memory the transfers write. */
+export function analogStateOf(m, soc, warns, { adcs, dmas, triggers, requests }) {
+  const out = { cycles: m.cpu.cycles, next: soc.scheduler.next(), size: soc.scheduler.size, pending: Array.from(m.nvic.pending), irq: [...soc.irqSources].map(([k, v]) => [k, [...v]]), lines: [...soc.dmaLines], warns: warns.splice(0) };
+  for (const a of adcs) { const d = soc.peripherals.get(a); out[a] = [Array.from(d.r.subarray(0, 20)), d.stats.conversions, triggers.map(t => d.wants(t) ? 1 : 0).join('')]; }
+  for (const d of dmas) { const dev = soc.peripherals.get(d), regs = []; for (let off = 0; off < 0xd0; off += 4) regs.push(dev.readReg(off) >>> 0); out[d] = [regs, dev.stats.transfers, requests.map(r => dev.remaining(r))]; }
+  if (soc.dac) { const dac = soc.dac; out.DAC = [Array.from(dac.r.subarray(0, 14)), dac.readReg(0x2c), dac.readReg(0x30), dac.output('PA4'), dac.output('PA5'), dac.output('PA6'), triggers.map(t => dac.wants(t) ? 1 : 0).join(''), soc.pins.get('PA4'), soc.pins.get('PA5')]; }
+  let sum = 0; const ram = m.bus.sram; for (let i = 0x400; i < 0xa00; i++) sum = (Math.imul(sum, 31) + ram[i]) >>> 0; out.ram = sum;
+  return out;
+}
 const digest = value => createHash('sha1').update(JSON.stringify(value)).digest('hex').slice(0, 16);
 
 /** Runs `ops` on a new chip of `Soc` and answers [[result, state digest], …]. */
-export function replay(Soc, { family, options, blocks, timers, ops }) {
-  const levels = {}, asked = [];
-  const m = new Machine(family === 'f103' ? { bus: new BusF103() } : {}), soc = new Soc(m, { digitalIn: pin => levels[pin] ?? null }, options);
+export function replay(Soc, { family, options, blocks, timers, analog, ops }) {
+  const levels = {}, asked = [], volts = {}, warns = [];
+  const m = new Machine(family === 'f103' ? { bus: new BusF103() } : {}), soc = new Soc(m, { digitalIn: pin => levels[pin] ?? null, analogIn: pin => volts[pin] ?? null, warn: w => warns.push(w) }, options);
   m.reset();
   if (timers) for (const [mark, method] of [['T', 'trigger'], ['D', 'dmaPulse']]) { const own = soc[method].bind(soc); soc[method] = name => { asked.push(mark + name); return own(name); }; }
   return ops.map(op => {
@@ -44,10 +53,14 @@ export function replay(Soc, { family, options, blocks, timers, ops }) {
       else if (op[0] === 'm') { m.bus.write32(op[1] | 0, (m.bus.read32(op[1] | 0) & ~op[2]) | op[3]); result = 0; }
       else if (op[0] === 'e') { levels[op[1]] = op[2]; soc.inputsUpdated(); result = 0; }
       else if (op[0] === 'h') { soc.halted = !!op[1]; result = 0; }
+      else if (op[0] === 'v') { volts[op[1]] = op[2]; result = 0; }
+      // A trigger and a DMA request reach the models from a scheduled event, as the timers send them.
+      else if (op[0] === 'T') { soc.defer(() => soc.trigger(op[1])); soc.sync(); result = 0; }
+      else if (op[0] === 'q') { if (op[2] === 0) { soc.defer(() => soc.dmaPulse(op[1])); soc.sync(); result = 0; } else if (op[2] === 1) { soc.dmaLine(op[1], !!op[3]); result = 0; } else result = soc.dmaRemaining(op[1]); }
       else { soc.exti.routingChanged(); soc.exti.updateIrq(); result = 0; }
     } catch (e) { result = 'throw:' + (e?.constructor?.name ?? e) + ':' + (e?.address ?? e?.message); }
     // A requested reset is done as the run loop would.
     if (m._resetPending) { m.cpu.stop = 0; m._doReset(); }
-    return [result, digest(timers ? timerStateOf(m, soc, timers, asked) : stateOf(m, soc, blocks))];
+    return [result, digest(analog ? analogStateOf(m, soc, warns, analog) : timers ? timerStateOf(m, soc, timers, asked) : stateOf(m, soc, blocks))];
   });
 }

@@ -681,6 +681,12 @@ pub fn call(name: &str, _args: &[Value]) -> Option<Result<Value, String>> {
         "emu_periph_names" => Some(Ok(json!(periph::NAMES))),
         // `PERIPHERAL_BUS` of rcc.js: [name, bus] in the order of the enable registers.
         "emu_peripheral_bus" => Some(Ok(json!(stm32::rcc::peripheral_bus()))),
+        // The triggers the DAC and ADC models select by number, as the names the chip calls them.
+        "emu_stm32_tables" => Some(Ok(json!({
+            "dacTsel": stm32::dac::TSEL,
+            "adcExtsel": stm32::adc::EXTSEL, "adcJextsel": stm32::adc::JEXTSEL,
+            "adcExtselF1": stm32::adc::EXTSEL_F1, "adcJextselF1": stm32::adc::JEXTSEL_F1,
+        }))),
         _ => None,
     }
 }
