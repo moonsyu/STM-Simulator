@@ -627,6 +627,8 @@ pub const KIND_GPIO_F1: u32 = 30;
 pub const KIND_ADC_COMMON: u32 = 31;
 pub const KIND_RA_ELC: u32 = 32;
 pub const KIND_RA_AGT: u32 = 33;
+pub const KIND_RA_WDT: u32 = 34;
+pub const KIND_RA_GPT: u32 = 35;
 
 pub struct Periph(Box<dyn Model>);
 
@@ -669,7 +671,9 @@ fn make(kind: u32) -> Box<dyn Model> {
         KIND_GPIO_F1 => Box::new(gpio::Gpio::new(true)),
         KIND_ADC_COMMON => Box::new(adc::AdcCommon::new()),
         KIND_RA_ELC => Box::new(ra6e1::elc::Elc::new()),
-        _ => Box::new(ra6e1::agt::Agt::new()),
+        KIND_RA_AGT => Box::new(ra6e1::agt::Agt::new()),
+        KIND_RA_WDT => Box::new(ra6e1::wdt::Watchdog::new()),
+        _ => Box::new(ra6e1::gpt::Gpt::new()),
     }
 }
 

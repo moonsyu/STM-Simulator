@@ -14,9 +14,9 @@ export class RaModel {
     this._events = new Map();
   }
   reset() { within(this, () => wasm.stm_periph_reset(this._ptr)); }
-  read(off, size) { this.soc.sync(); return within(this, () => wasm.stm_periph_read_reg(this._ptr, off, size, 0)) >>> 0; }
+  read(off, size) { this.soc.sync?.(); return within(this, () => wasm.stm_periph_read_reg(this._ptr, off, size, 0)) >>> 0; }
   peek(off, size) { return this.read(off, size); }
-  write(off, value, size) { this.soc.sync(); within(this, () => wasm.stm_periph_write_reg(this._ptr, off, value, 0, size)); }
+  write(off, value, size) { this.soc.sync?.(); within(this, () => wasm.stm_periph_write_reg(this._ptr, off, value, 0, size)); }
   /** A method of the model by its number. */
   call(method, a = 0, b = 0, c = 0) { return within(this, () => wasm.stm_periph_call(this._ptr, method, a, b, c)); }
   _event(n) { within(this, () => wasm.stm_periph_event(this._ptr, n)); }
