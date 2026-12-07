@@ -9,9 +9,13 @@ import {execFile} from 'node:child_process';
 export const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 // The test window is dark and sits behind the user's windows: the app starts it hidden (CIRCUIT_LAB_TEST_BACKGROUND),
 // the harness puts it at the bottom of the z-order and shows it without focus, so it really renders but never covers the
-// screen. E2E_SHOW=1 shows it in front instead; CI only shows it.
+// screen. It opens on display 3 (\\.\DISPLAY3; E2E_DISPLAY names another number) when the PC has that display and
+// stays where the app put it otherwise (the user's rule of 2026-12-07). Playwright's clicks and keys go to the page
+// itself: the mouse pointer is not moved. E2E_SHOW=1 shows the window in front instead; CI only shows it.
+const DISPLAY=/^[1-9]\d?$/.test(process.env.E2E_DISPLAY||'')?process.env.E2E_DISPLAY:'3';
+// HWND_BOTTOM (1) with SWP_NOSIZE | SWP_NOACTIVATE (0x11), and SWP_NOMOVE (0x2) too when the display is not there.
 const sendToBack=hwnd=>new Promise(resolve=>execFile('powershell.exe',['-NoProfile','-NonInteractive','-Command',
- `Add-Type -Namespace E2E -Name Z -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetWindowPos(System.IntPtr h, System.IntPtr after, int x, int y, int cx, int cy, uint flags);'; [void][E2E.Z]::SetWindowPos([System.IntPtr]${hwnd}, [System.IntPtr]1, 0, 0, 0, 0, 0x13)`],{windowsHide:true},()=>resolve()));
+ `Add-Type -Namespace E2E -Name Z -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetWindowPos(System.IntPtr h, System.IntPtr after, int x, int y, int cx, int cy, uint flags);'; Add-Type -AssemblyName System.Windows.Forms; $s=[System.Windows.Forms.Screen]::AllScreens | Where-Object { $_.DeviceName -match 'DISPLAY${DISPLAY}$' } | Select-Object -First 1; if($s){ [void][E2E.Z]::SetWindowPos([System.IntPtr]${hwnd}, [System.IntPtr]1, $s.WorkingArea.X, $s.WorkingArea.Y, 0, 0, 0x11) } else { [void][E2E.Z]::SetWindowPos([System.IntPtr]${hwnd}, [System.IntPtr]1, 0, 0, 0, 0, 0x13) }`],{windowsHide:true},()=>resolve()));
 export async function launch({profile,env={},size={width:1600,height:900},toolsNotice=false,simEngine='interpreter'}={}){
  const dir=profile||await mkdtemp(path.join(tmpdir(),'stm-e2e-'));
  const args=[...(process.platform==='linux'?['--no-sandbox']:[]),root];
@@ -21,7 +25,7 @@ export async function launch({profile,env={},size={width:1600,height:900},toolsN
  win.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
  await app.evaluate(({BrowserWindow},s)=>{const w=BrowserWindow.getAllWindows()[0];w.setSize(s.width,s.height);},size);
  if(process.env.E2E_SHOW!=='1'){
-  // HWND_BOTTOM with SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE while hidden, then shown without activation.
+  // To the bottom of the z-order (and onto display 3) without activation while hidden, then shown without activation.
   const hwnd=await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].getNativeWindowHandle().readBigUInt64LE().toString());
   if(process.platform==='win32'&&!process.env.CI)await sendToBack(hwnd);
   await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].showInactive());
