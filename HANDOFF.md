@@ -1,6 +1,19 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.20**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.21**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.21 기능 목록 62번: Rust 마이그레이션 4단계 — 자동 배선, 핀 허용 전압
+
+- **옮긴 것**: Rust `route.rs` ← `wire-router.js`(`routeWires`), Rust `tolerance.rs` ← `pin-tolerance.js`(`pinStructure`·`pinLimit`·`overVoltagePins`, 상수 `VDD`·`TT_MAX`·`FT_MAX`·`VIN_MIN`).
+- **자동 배선의 경계**: 끝점의 위치는 아직 JavaScript가 찾는다(`pins.js`의 `endpointInfo` — 프로젝트를 Rust에 올려 두는 구조와 함께 옮길 것). `wire-router.js`는 배선 끝·남는 배선의 끝·헤더 핀·부품 단자의 좌표와 부품 몸통 상자를 숫자 목록으로 보내고(`route_wires(ends, fixed, pins, leads, bodies, origin x, origin y, passes)`), Rust가 격자·A* 탐색·다시 깔기를 한 뒤 `{points, crossings}`(배선마다 꺾임점의 x, y 목록) 또는 `{failed}`(길을 못 찾은 배선의 자리)를 답한다. 오류 문구와 `e.wire`는 전과 같다.
+  - 같은 답을 내려고 지킨 것: 힙의 올림·내림 순서(우선순위가 같은 상태가 나오는 순서), 합을 더하는 순서, 배선을 시도하는 세 가지 순서의 안정 정렬, `Math.round(v*100)/100`, `Math.hypot`(`jsmath::hypot_fast` — V8과 같은 방법이라 호스트를 부르지 않는다).
+  - 시간(이 PC, 예제 260개를 적용하며 부른 345건의 합): 12.7초 → 9.8초.
+- **핀 허용 전압의 경계**: `overVoltagePins`는 전압을 묻는 함수(`voltageOf`)를 받으므로, JavaScript 층이 정격이 있는 핀(구조를 Rust에 물어 기억한 답)만 한 번씩 전압을 물어 `[끝점, 핀, 기능, 전압]` 줄로 보내고 Rust가 한계·문구를 만든다. 전압을 묻는 핀과 순서는 전과 같다. `toFixed(2)`(반은 0에서 먼 쪽)는 `tolerance.rs`의 `to_fixed2`.
+- `pins.rs`의 `ALIASES`를 크레이트 안에서 쓰게 했다(Arduino 이름을 문구에 붙인다).
+- **시험 창**(2026-12-07 사용자 규칙): E2E 하네스가 창을 3번 디스플레이(`\.\DISPLAY3`)의 작업 영역 왼쪽 위로 옮긴 뒤 맨 뒤에서 포커스 없이 보여 준다. `E2E_DISPLAY`로 다른 번호를 줄 수 있고, 그 디스플레이가 없으면 옮기지 않는다. 다크 모드와 맨 뒤 표시는 전과 같다.
+- **이 PC의 도구**(2026-12-07, 새로 받은 저장소): Node.js 24.22.2를 `%LOCALAPPDATA%\Programs\node-v24.22.2-win-x64`에 다시 풀었다(공식 ZIP, SHA-256 확인). Rust는 기존 rustup(`%USERPROFILE%\.cargo`)에 1.100.0 + wasm32를 더했다(`rust/rust-toolchain.toml`이 고른다). npm 11은 의존 패키지의 설치 스크립트를 막으므로 `npm ci` 뒤에 `node node_modules/esbuild/install.js`, `node node_modules/electron/install.js`, `npm run build:editor`를 따로 돌린다. ARM GCC·STM32Cube·FSP는 이 PC에 없어 toolchain 시험은 건너뛰고 CI가 본다.
+- 4단계에서 남은 것: `pins.js`의 조회(`endpointInfo` 등)와 그 위의 `wire-ends`·`circuit-edit`·`circuit-diagnostics`, `catalog-*`의 모델·예제.
+- WebAssembly 크기: 약 2.58 MB → 2.64 MB.
 
 ## 1.63.20 기능 목록 62번: Rust 마이그레이션 4단계 — 회로의 넷 구성과 풀이
 
