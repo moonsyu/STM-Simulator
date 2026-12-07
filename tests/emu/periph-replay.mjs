@@ -1,5 +1,5 @@
 // Replays a recorded trace of register accesses, time steps and EXTI inputs on a chip model and answers what each
-// step gave and a digest of the state after it (a trace with `timers` is of those timers, pin edges included; one with `analog` is of the ADCs, the DAC and the DMA controllers; one with `clock` is of the RTC and the blocks beside it; one with `usart` is of those USARTs, frames from outside included; one with `spi` is of those SPIs). The traces of tests/fixtures/moved-emu/periph-*.json were recorded
+// step gave and a digest of the state after it (a trace with `timers` is of those timers, pin edges included; one with `analog` is of the ADCs, the DAC and the DMA controllers; one with `clock` is of the RTC and the blocks beside it; one with `usart` is of those USARTs, frames from outside included; one with `spi` is of those SPIs; one with `i2c` is of those I2Cs, as master of a device and as slave of another board). The traces of tests/fixtures/moved-emu/periph-*.json were recorded
 // with the JavaScript models as they were before they moved to Rust (feature 62 stage 5 ③); the test
 // (stm32-periph-moved.test.js) replays them on the models of today.
 import { createHash } from 'node:crypto';
@@ -57,17 +57,34 @@ export function spiStateOf(m, soc, names, told) {
   out.sig = [...soc.signals.lines].map(([name, l]) => [name, l.edges.length, l.edges.slice(-6), l.end, l.protocol]);
   return out;
 }
+/** The same for a trace of I2Cs (`trace.i2c`: their names and the device on the bus): the registers and state, the lines and what the device was asked. */
+export function i2cStateOf(m, soc, { names, address }, told) {
+  const out = { cycles: m.cpu.cycles, next: soc.scheduler.next(), size: soc.scheduler.size, pending: Array.from(m.nvic.pending), irq: [...soc.irqSources].map(([k, v]) => [k, [...v]]), lines: [...soc.dmaLines], told: told.splice(0), channels: soc.signals.channels(), noise: { ...soc.signals.stats }, frames: [...soc.signals.frames].map(([k, v]) => [k, v.length, v.at(-1)]) };
+  for (const n of names) { const i = soc.i2cs[n]; out[n] = [Array.from(i.r.subarray(0, 9)), i.state, i.slaveState ?? null, !!i.busy(), i.enabled(), i.sclHz(), i.bitUs(), i.pins(), i.afOutput('SCL'), i.afOutput('X'), !!i.device, i.log.length, i.log.at(-1), i.slaveListens(0x30), i.slaveListens(address)]; }
+  out.sig = [...soc.signals.lines].map(([name, l]) => [name, l.edges.length, l.edges.slice(-6), l.end, l.protocol]);
+  return out;
+}
 const digest = value => createHash('sha1').update(JSON.stringify(value)).digest('hex').slice(0, 16);
 
 /** Runs `ops` on a new chip of `Soc` and answers [[result, state digest], …]. */
-export function replay(Soc, { family, options, blocks, timers, analog, clock, usart, spi, ops }) {
+export function replay(Soc, { family, options, blocks, timers, analog, clock, usart, spi, i2c, ops }) {
   const levels = {}, asked = [], volts = {}, warns = [], told = [];
   const m = new Machine(family === 'f103' ? { bus: new BusF103() } : {});
   const soc = new Soc(m, { digitalIn: pin => levels[pin] ?? null, analogIn: pin => volts[pin] ?? null, warn: w => warns.push(w),
     // What a USART tells the outside, the line an RX pin listens to (`ext:<pin>`), and the device on a synchronous bus.
     uartEvent: e => told.push(['uart', e.instance, e.direction, e.bytes, e.micros]), lineSources: pin => { const l = soc.signals.lines.get('ext:' + pin); return l ? [l] : []; }, usartSync: (name, pins, byte) => { told.push(['sync', name, pins, byte]); return (byte ^ (usart?.answer ?? 0)) & 0xff; },
     // The device on an SPI bus (it answers the byte XOR a key, or nothing), the chip select of SPI1, an I2S amplifier.
-    spiTransfer: (name, pins, byte, cfg) => { told.push(['spi', name, pins, byte, { ...cfg, pins: undefined }]); return spi?.absent ? null : (byte ^ (spi?.key ?? 0)) & 0xff; }, chipSelect: name => name === 'SPI1' ? 'gpio:PA4' : null, i2sSamples: (name, samples, rate) => told.push(['i2s', name, samples.length, samples.slice(0, 4), rate]) }, options);
+    spiTransfer: (name, pins, byte, cfg) => { told.push(['spi', name, pins, byte, { ...cfg, pins: undefined }]); return spi?.absent ? null : (byte ^ (spi?.key ?? 0)) & 0xff; }, chipSelect: name => name === 'SPI1' ? 'gpio:PA4' : null, i2sSamples: (name, samples, rate) => told.push(['i2s', name, samples.length, samples.slice(0, 4), rate]),
+    // The device on an I2C bus: it answers its address, acknowledges a number of writes, gives a counter back and may
+    // stretch the clock every few reads; a bare one has no stop / restart / nack.
+    i2cBus: (name, pins) => {
+      told.push(['bus', name, pins]); if (!i2c || i2c.absent) return null;
+      let written = 0, reads = 0;
+      const device = { address: (a, read) => { told.push(['addr', a, read]); return a === i2c.address; }, write: b => { told.push(['w', b]); return written++ < (i2c.nackAfter ?? Infinity); },
+        read: () => { reads++; if (i2c.stretchEvery && reads % i2c.stretchEvery === 0 && !device.gave) { device.gave = true; told.push(['stretch']); return null; } device.gave = false; const v = (reads * 17 + 3) & 0xff; told.push(['r', v]); return v; } };
+      if (!i2c.bare) Object.assign(device, { stop: () => told.push(['stop']), restart: () => told.push(['restart']), nack: () => told.push(['nack']) });
+      return device;
+    } }, options);
   m.reset();
   if (timers) for (const [mark, method] of [['T', 'trigger'], ['D', 'dmaPulse']]) { const own = soc[method].bind(soc); soc[method] = name => { asked.push(mark + name); return own(name); }; }
   return ops.map(op => {
@@ -86,6 +103,8 @@ export function replay(Soc, { family, options, blocks, timers, analog, clock, us
       else if (op[0] === 'u') { const port = soc.usarts[op[1]], pin = port.rxPins()[0]; if (!pin) result = 'nopin'; else { const cfg = op[4] && port.baud() ? { baud: port.baud(), dataBits: port.frameBits(), parity: port.parity(), stopBits: port.stopBits() } : op[5], line = soc.signals.line('ext:' + pin); line.protocol = 'uart'; let at = Math.max(soc.nowUs(), line.end); for (let i = 0; i < op[2]; i++) at = soc.signals.uartFrame(line, at + op[6], (op[3] + 77 * i) & 511, cfg); result = at; } }
       else if (op[0] === 'n') result = soc.signals.setNoise(op[1]);
       // Another board's master clocks a byte through an SPI that is a selected slave.
+      // Another board's master on an I2C of this one as a slave: listen and take the address, a byte written, a byte read, a NACK, a stop.
+      else if (op[0] === 'i') { const port = soc.i2cs[op[1]]; result = op[2] === 0 ? (port.slaveListens(op[3]) ? port.slaveAddress(!!op[4]) : 'deaf') : op[2] === 1 ? port.slaveWrite(op[3]) : op[2] === 2 ? port.slaveRead() : op[2] === 3 ? (port.slaveNack(), 0) : op[2] === 4 ? (port.slaveStop(), 0) : port.slaveListens(op[3]); }
       else if (op[0] === 's') { const port = soc.spis[op[1]]; result = port.slaveSelected() ? port.slaveExchange(op[2]) : 'not selected'; }
       // A trigger and a DMA request reach the models from a scheduled event, as the timers send them.
       else if (op[0] === 'T') { soc.defer(() => soc.trigger(op[1])); soc.sync(); result = 0; }
@@ -94,6 +113,6 @@ export function replay(Soc, { family, options, blocks, timers, analog, clock, us
     } catch (e) { result = 'throw:' + (e?.constructor?.name ?? e) + ':' + (e?.address ?? e?.message); }
     // A requested reset is done as the run loop would.
     if (m._resetPending) { m.cpu.stop = 0; m._doReset(); }
-    return [result, digest(spi ? spiStateOf(m, soc, spi.names, told) : usart ? usartStateOf(m, soc, usart.names, told) : clock ? clockStateOf(m, soc, clock) : analog ? analogStateOf(m, soc, warns, analog) : timers ? timerStateOf(m, soc, timers, asked) : stateOf(m, soc, blocks))];
+    return [result, digest(i2c ? i2cStateOf(m, soc, i2c, told) : spi ? spiStateOf(m, soc, spi.names, told) : usart ? usartStateOf(m, soc, usart.names, told) : clock ? clockStateOf(m, soc, clock) : analog ? analogStateOf(m, soc, warns, analog) : timers ? timerStateOf(m, soc, timers, asked) : stateOf(m, soc, blocks))];
   });
 }

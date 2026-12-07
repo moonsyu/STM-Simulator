@@ -5,6 +5,7 @@ pub mod adc;
 pub mod dac;
 pub mod dma;
 pub mod f1sys;
+pub mod i2c;
 pub mod rcc;
 pub mod rtc;
 pub mod signals;

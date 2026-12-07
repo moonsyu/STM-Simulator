@@ -1,4 +1,4 @@
-import { Peripheral, bit, field } from './core.js';
+import { RustPeripheral, KIND } from './rust.js';
 import { IRQ } from './tables.js';
 
 // I2C1..3 master mode (RM0390 section 24): START/SB, address phase with
@@ -9,225 +9,59 @@ import { IRQ } from './tables.js';
 // Slave mode, for another emulated board's master: own address OAR1 with ACK set,
 // ADDR/TRA, RxNE (bytes the program has not read yet wait, like a stretched clock),
 // TxE (the master's read waits for the program to write DR), STOPF and AF.
-const CR1 = 0x00, CR2 = 0x04, OAR1 = 0x08, DR = 0x10, SR1 = 0x14, SR2 = 0x18, CCR = 0x1c, TRISE = 0x20;
+// The registers and the sequencing are on the Rust side (rust/stm-core/src/emu/stm32/i2c.rs, feature 62 stage 5 ③).
+// This class is the model's face and keeps what is of this side: the pins, the device on the bus (an object of the
+// session), the waveform on the signal lines and the log.
+const STATES = ['idle', 'address', 'nack', 'tx-addr', 'rx-addr', 'tx', 'rx'];
+const SLAVE_STATES = [null, 'tx-addr', 'rx-addr', 'tx', 'rx'];
 
-export class I2c extends Peripheral {
-  constructor(soc, name) { super(soc, name); this.reset(); }
-  reset() {
-    super.reset();
-    this.set(TRISE, 0x0002);
-    this.event?.cancel(); this.event = null;
-    this.state = 'idle'; this.shifting = false; this.txHold = null; this.rxShift = null;
-    this.sr1Read = false; this.pendingStart = false; this.pendingStop = false; this.transmitter = false;
-    this.device = null; this.prevAck = 1; this.lastAck = 1; this.t = 0; this.log = [];
-    this.slaveState = null; this.held = []; this.stopSeen = false;
-  }
+export class I2c extends RustPeripheral {
+  constructor(soc, name) { super(soc, name, KIND.I2C); this.device = null; this.log = []; this.reset(); }
   pclk() { return this.soc.clock.pclk1; }
-  sclHz() {
-    const ccr = this.get(CCR), value = ccr & 0xfff || 4;
-    if (!bit(ccr, 15)) return this.pclk() / (2 * value);
-    return this.pclk() / ((bit(ccr, 14) ? 25 : 3) * value);
-  }
+  sclHz() { return this.call(0); }
   bitUs() { return 1e6 / this.sclHz(); }
   pins() { return { scl: this.soc.routedPins(this.name + '_SCL')[0] ?? null, sda: this.soc.routedPins(this.name + '_SDA')[0] ?? null }; }
   afOutput(role) { return role === 'SCL' || role === 'SDA' ? { level: 1, openDrain: true } : null; }
-  enabled() { return !!bit(this.get(CR1), 0); }
-  // ------------------------------------------------------------ registers
-  readReg(off) {
-    if (off === SR1) { this.sr1Read = true; return this.get(SR1); }
-    if (off === SR2) {
-      const v = this.get(SR2);
-      if (this.sr1Read && bit(this.get(SR1), 1)) { this.clearBits(SR1, 2); if (this.slaveState) this.slaveAddrCleared(); else this.addrCleared(); }
-      this.sr1Read = false;
-      return v;
-    }
-    if (off === DR) {
-      const v = this.get(DR);
-      this.clearBits(SR1, 1 << 6);
-      if (this.sr1Read && bit(this.get(SR1), 2)) this.clearBits(SR1, 4);
-      this.sr1Read = false;
-      this.afterDrRead();
-      this.update();
-      return v;
-    }
-    return this.get(off);
-  }
-  writeReg(off, value, mask) {
-    const old = this.get(off), v = this.merge(off, value, mask);
-    switch (off) {
-      case CR1: {
-        if (bit(v, 15)) { this.reset(); this.set(CR1, 0x8000); return; }
-        this.set(CR1, v);
-        if (this.sr1Read && bit(this.get(SR1), 4)) { this.clearBits(SR1, 1 << 4); this.sr1Read = false; } // STOPF: SR1 read, then CR1 write
-        if (!bit(v, 0)) { this.abortAll(); this.set(SR1, 0); this.set(SR2, 0); this.set(CR1, v & ~0x300); break; }
-        if (bit(v, 8) && !bit(old, 8)) this.requestStart();
-        if (bit(v, 9) && !bit(old, 9)) this.requestStop();
-        break;
-      }
-      case SR1: this.set(SR1, old & (v | ~0xdf00)); break; // error flags rc_w0
-      case DR: this.writeDr(v & 0xff); break;
-      default: this.set(off, v);
-    }
-    this.update();
-  }
-  // ------------------------------------------------------------ sequencing
-  abortAll() { this.event?.cancel(); this.event = null; this.state = 'idle'; this.shifting = false; this.txHold = null; this.rxShift = null; this.pendingStart = this.pendingStop = false; this.device?.stop?.(); this.device = null; }
-  busy() { return this.shifting || !!this.event; }
-  requestStart() {
-    if (!this.enabled()) return;
-    if (this.shifting) { this.pendingStart = true; return; }
-    this.generateStart();
-  }
-  generateStart() {
-    this.pendingStart = false;
-    const repeated = this.state !== 'idle';
-    if (repeated) this.device?.restart?.();
-    this.device = this.soc.i2cBus(this.name, this.pins());
-    this.wave('start', repeated);
-    this.after(1, () => {
-      this.clearBits(CR1, 1 << 8);
-      this.setBits(SR1, 1); this.setBits(SR2, 3); // SB, MSL, BUSY
-      this.state = 'address'; this.transmitter = false;
-    });
-  }
-  requestStop() {
-    if (this.state === 'idle') { this.clearBits(CR1, 1 << 9); return; }
-    if (this.shifting) { this.pendingStop = true; return; }
-    this.generateStop();
-  }
-  generateStop() {
-    this.pendingStop = false;
-    this.wave('stop');
-    this.device?.stop?.(); this.device = null;
-    this.after(1, () => {
-      this.clearBits(CR1, 1 << 9); this.clearBits(SR2, 0x07); this.clearBits(SR1, 0x84);
-      this.state = 'idle'; this.txHold = null; this.rxShift = null;
-    });
-  }
-  after(bits, fn) {
-    this.event?.cancel();
-    this.event = this.soc.after(bits * this.bitUs(), () => { this.event = null; fn(); this.update(); });
-  }
-  writeDr(byte) {
-    this.set(DR, byte);
-    if (this.slaveState === 'tx') { if (this.sr1Read && bit(this.get(SR1), 2)) this.clearBits(SR1, 4); this.sr1Read = false; this.clearBits(SR1, 0x80); return; }
-    const sr1 = this.get(SR1);
-    if (this.state === 'address' && bit(sr1, 0)) { // SB cleared by SR1 read + DR write
-      if (this.sr1Read) this.clearBits(SR1, 1);
-      this.sr1Read = false;
-      this.sendAddress(byte);
-      return;
-    }
-    if (this.sr1Read && bit(sr1, 2)) this.clearBits(SR1, 4);
-    this.sr1Read = false;
-    if (this.state !== 'tx') return;
-    if (!this.shifting && !bit(this.get(SR1), 1)) this.shiftOut(byte);
-    else { this.txHold = byte; this.clearBits(SR1, 1 << 7); }
-  }
-  sendAddress(byte) {
-    this.shifting = true;
-    const read = byte & 1, addr = byte >> 1;
-    const wire = this.corrupt(byte);
-    const ack = !!this.device && wire >> 1 === addr && this.device.address(wire >> 1, !!(wire & 1));
-    this.wave('byte', byte, ack);
-    this.log.push({ us: this.soc.nowUs(), type: 'address', addr, read: !!read, ack });
-    this.after(9, () => {
-      this.shifting = false;
-      if (!ack) { this.setBits(SR1, 1 << 10); this.state = 'nack'; this.afterByte(); return; }
-      this.transmitter = !read;
-      if (read) this.clearBits(SR2, 4); else this.setBits(SR2, 4);
-      this.setBits(SR1, read ? 2 : 2 | 0x80);
-      this.state = read ? 'rx-addr' : 'tx-addr';
-      this.prevAck = bit(this.get(CR1), 10);
-      this.afterByte();
-    });
-  }
-  addrCleared() {
-    if (this.state === 'tx-addr') { this.state = 'tx'; this.setBits(SR1, 0x80); if (this.txHold != null) { const b = this.txHold; this.txHold = null; this.shiftOut(b); } }
-    else if (this.state === 'rx-addr') { this.state = 'rx'; this.receiveNext(); }
-  }
-  shiftOut(byte) {
-    this.shifting = true; this.setBits(SR1, 0x80);
-    const wire = this.corrupt(byte);
-    const ack = this.device ? this.device.write(wire) !== false : false;
-    this.wave('byte', byte, ack);
-    this.after(9, () => {
-      this.shifting = false;
-      if (!ack) { this.setBits(SR1, 1 << 10); this.afterByte(); return; }
-      if (this.txHold != null && !this.pendingStop && !this.pendingStart) { const b = this.txHold; this.txHold = null; this.shiftOut(b); }
-      else if (this.txHold == null) { this.setBits(SR1, 0x84); } // TxE + BTF
-      this.afterByte();
-    });
-  }
-  receiveNext() {
-    if (this.state !== 'rx' || this.shifting || this.pendingStop || this.pendingStart) return;
-    this.shifting = true;
-    this.readByte();
-  }
-  readByte() {
-    let byte = this.device ? this.device.read() : 0xff;
-    // A slave board stretching SCL: the byte is still in progress (a STOP waits for it); ask again a bit later,
-    // and give up after a second like a stuck bus.
-    if (byte == null) { this.stretch = (this.stretch ?? 0) + 1; if (this.stretch * this.bitUs() < 1e6) { this.after(1, () => this.readByte()); return; } byte = 0xff; }
-    this.stretch = 0;
-    byte = this.corrupt(byte);
-    this.after(9, () => {
-      this.shifting = false;
-      const cr1 = this.get(CR1), pos = bit(cr1, 11);
-      let ack = pos ? this.prevAck : bit(cr1, 10);
-      if (bit(this.get(CR2), 12) && bit(this.get(CR2), 11) && this.soc.dmaRemaining(this.name + '_RX') <= 1) ack = 0; // LAST
-      this.prevAck = bit(cr1, 10);
-      this.lastAck = ack;
-      this.wave('byte', byte, !!ack, true);
-      if (!ack) this.device?.nack?.();
-      if (!bit(this.get(SR1), 6)) { this.set(DR, byte); this.setBits(SR1, 1 << 6); }
-      else { this.rxShift = byte; this.setBits(SR1, 1 << 2); }
-      this.afterByte();
-      if (ack && this.rxShift == null) this.receiveNext();
-    });
-  }
-  afterDrRead() {
-    if (this.slaveState === 'rx') { if (this.held.length) { this.set(DR, this.held.shift()); this.setBits(SR1, 1 << 6); } else if (this.stopSeen) this.slaveRxDone(); return; }
-    if (this.state === 'rx' && this.rxShift != null) {
-      this.set(DR, this.rxShift); this.rxShift = null; this.setBits(SR1, 1 << 6); this.clearBits(SR1, 4);
-      if (this.lastAck) this.receiveNext();
-    }
-  }
-  afterByte() {
-    if (this.pendingStart) { this.clearBits(SR1, 0x84); this.generateStart(); return; }
-    if (this.pendingStop) { this.generateStop(); }
-  }
+  enabled() { return this.call(1) !== 0; }
+  get state() { return STATES[this.call(2)]; }
+  get slaveState() { return SLAVE_STATES[this.call(3)]; }
+  busy() { return this.call(4) !== 0; }
+  update() { this.call(11); }
   // ------------------------------------------------------------ slave side (soc.i2cPeers on the master's board)
-  slaveListens(addr) { return !this.slaveState && this.enabled() && !!bit(this.get(CR1), 10) && this.state === 'idle' && ((this.get(OAR1) >> 1) & 0x7f) === addr && !bit(this.get(OAR1), 15); }
-  slaveAddress(read) {
-    this.slaveState = read ? 'tx-addr' : 'rx-addr'; this.held = []; this.stopSeen = false;
-    this.setBits(SR1, 2); this.setBits(SR2, read ? 6 : 2); if (!read) this.clearBits(SR2, 4);
-    this.update(); return true;
-  }
-  slaveAddrCleared() {
-    if (this.slaveState === 'tx-addr') { this.slaveState = 'tx'; this.setBits(SR1, 0x80); }
-    else if (this.slaveState === 'rx-addr') { this.slaveState = 'rx'; if (this.held.length) { this.set(DR, this.held.shift()); this.setBits(SR1, 1 << 6); } else if (this.stopSeen) this.slaveRxDone(); }
-  }
-  slaveWrite(byte) {
-    if (!this.slaveState?.startsWith('rx')) return false;
-    if (this.slaveState === 'rx' && !bit(this.get(SR1), 6)) { this.set(DR, byte); this.setBits(SR1, 1 << 6); }
-    else if (this.held.length < 256) this.held.push(byte); else return false;
-    this.update(); return !!bit(this.get(CR1), 10);
-  }
+  slaveListens(addr) { return this.call(5, addr) !== 0; }
+  slaveAddress(read) { this.call(6, read ? 1 : 0); return true; }
+  slaveWrite(byte) { return this.call(7, byte) !== 0; }
   // null: the program has not written DR yet; the master keeps the clock low and asks again.
-  slaveRead() {
-    if (this.slaveState !== 'tx' || bit(this.get(SR1), 7)) return null;
-    const byte = this.get(DR); this.setBits(SR1, 0x80); this.update(); return byte;
-  }
-  slaveNack() { if (this.slaveState === 'tx') { this.setBits(SR1, 1 << 10); this.update(); } }
-  // The master may finish before this board's program has read everything: STOPF comes once it has.
-  slaveStop() {
-    if (!this.slaveState) return;
-    if (this.slaveState.startsWith('rx')) { this.stopSeen = true; if (this.slaveState === 'rx' && !this.held.length && !bit(this.get(SR1), 6)) this.slaveRxDone(); return; }
-    this.slaveState = null; this.clearBits(SR2, 6); this.clearBits(SR1, 0x80); this.update();
-  }
-  slaveRxDone() { this.slaveState = null; this.stopSeen = false; this.setBits(SR1, 1 << 4); this.clearBits(SR2, 6); this.update(); }
+  slaveRead() { const byte = this.call(8); return byte < 0 ? null : byte; }
+  slaveNack() { this.call(9); }
+  slaveStop() { this.call(10); }
   corrupt(byte) { let b = byte; for (let i = 0; i < 8; i++) if (this.soc.signals.flip() || this.soc.signals.glitch()) b ^= 1 << i; return b; }
+  // ------------------------------------------------------------ what the model asks
+  _face(what, a, b) {
+    switch (what) {
+      case 0: this.device = null; this.log = []; return 0;
+      // A start condition (a: repeated).
+      case 1: if (a) this.device?.restart?.(); this.device = this.soc.i2cBus(this.name, this.pins()); this.wave('start', !!a); return 0;
+      case 2: this.wave('stop'); this.device?.stop?.(); this.device = null; return 0;
+      case 3: this.device?.stop?.(); this.device = null; return 0;
+      // The address byte: whether a device acknowledged it.
+      case 4: {
+        const read = a & 1, addr = a >> 1, wire = this.corrupt(a);
+        const ack = !!this.device && wire >> 1 === addr && this.device.address(wire >> 1, !!(wire & 1));
+        this.wave('byte', a, ack);
+        this.log.push({ us: this.soc.nowUs(), type: 'address', addr, read: !!read, ack });
+        return ack ? 1 : 0;
+      }
+      // A data byte: whether the device acknowledged it.
+      case 5: { const wire = this.corrupt(a), ack = this.device ? this.device.write(wire) !== false : false; this.wave('byte', a, ack); return ack ? 1 : 0; }
+      // The device gives a byte: -1 while it stretches the clock.
+      case 6: { const byte = this.device ? this.device.read() : 0xff; return byte == null ? -1 : byte; }
+      case 7: return this.corrupt(a);
+      // The byte read, with the acknowledge the master gave.
+      case 8: this.wave('byte', a, !!b, true); if (!b) this.device?.nack?.(); return 0;
+      default: this.soc.irqNumber(IRQ[this.name + (a ? '_ER' : '_EV')], this.name + (a ? 'er' : ''), !!b); return 0;
+    }
+  }
   // ------------------------------------------------------------ waveforms
   wave(kind, value, ack, fromDevice) {
     const { scl, sda } = this.pins(); if (!scl || !sda) return;
@@ -249,16 +83,5 @@ export class I2c extends Peripheral {
       sig.annotate(this.name, { t: t0, protocol: 'i2c', value, ack });
     }
     for (const r of sig.receivers) r.poke(D);
-  }
-  // ------------------------------------------------------------ irq / dma
-  update() {
-    const sr1 = this.get(SR1), cr2 = this.get(CR2);
-    const evt = bit(cr2, 9) && ((sr1 & 0x1f) || (bit(cr2, 10) && (sr1 & 0xc0)));
-    const err = bit(cr2, 8) && (sr1 & 0xdf00);
-    this.soc.irqNumber(IRQ[this.name + '_EV'], this.name, !!evt);
-    this.soc.irqNumber(IRQ[this.name + '_ER'], this.name + 'er', !!err);
-    const dma = bit(cr2, 11);
-    this.soc.dmaLine(this.name + '_TX', !!(dma && this.state === 'tx' && bit(sr1, 7) && !bit(sr1, 2) && this.txHold == null));
-    this.soc.dmaLine(this.name + '_RX', !!(dma && bit(sr1, 6)));
   }
 }

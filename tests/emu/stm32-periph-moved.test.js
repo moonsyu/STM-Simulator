@@ -1,4 +1,4 @@
-// The peripheral models that moved to Rust (feature 62 stage 5 ③; the system blocks, the timers, the ADC / DAC / DMA, the RTC and the F103 system blocks, the USART, the SPI) give what the JavaScript models gave: the traces
+// The peripheral models that moved to Rust (feature 62 stage 5 ③; the system blocks, the timers, the ADC / DAC / DMA, the RTC and the F103 system blocks, the USART, the SPI, the I2C) give what the JavaScript models gave: the traces
 // were recorded with the models of the version in the fixture's name, before the move.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,11 +30,14 @@ test('the faces of the moved models keep the members other code reads', async ()
     const spi = soc.spis.SPI1, cfg = spi.config();
     assert.deepEqual([cfg.cpol, cfg.cpha, cfg.lsbFirst, spi.bits(), spi.master(), spi.slaveSelected(), spi.stats], [0, 0, false, 8, false, false, { frames: 0 }]);
     assert.deepEqual(Object.keys(spi.pins()), ['sck', 'mosi', 'miso', 'nss']);
+    // The link between boards asks an I2C whether it listens to an address and where its pins are.
+    const i2c = soc.i2cs.I2C1;
+    assert.deepEqual([i2c.slaveListens(0x50), Object.keys(i2c.pins()), i2c.state, i2c.slaveState, i2c.log, i2c.enabled()], [false, ['scl', 'sda'], 'idle', null, [], false]);
   }
 });
 
 const dir = new URL('../fixtures/moved-emu/', import.meta.url);
-for (const file of readdirSync(dir).filter(f => /^(periph|timer|analog|clock|usart|spi)-.*\.json$/.test(f))) {
+for (const file of readdirSync(dir).filter(f => /^(periph|timer|analog|clock|usart|spi|i2c)-.*\.json$/.test(f))) {
   const { traces } = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
   for (const [i, trace] of traces.entries()) {
     test(`${file} trace ${i + 1}: ${trace.ops.length} steps on the ${trace.family} give what the JavaScript models gave`, () => {
