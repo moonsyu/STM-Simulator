@@ -1,28 +1,51 @@
-import { Peripheral, bit, field } from '../stm32f446/core.js';
 import { RustPeripheral, KIND, nameIndex } from '../stm32f446/rust.js';
 
 // GPIO port of the STM32F103 (RM0008 9.2): 4-bit CNF/MODE fields in CRL/CRH, pull direction from ODR,
 // IDR/ODR/BSRR/BRR/LCKR. Alternate-function outputs carry whichever peripheral the AFIO remap routes
 // to the pin; inputs (including peripheral inputs such as USART RX) are always connected on the F1.
 // Pin states use the same shape as the F446 model so the circuit bridge is shared.
-export class GpioPortF1 extends Peripheral {
+// The registers, the set / reset writes and the lock are on the Rust side (rust/stm-core/src/emu/stm32/gpio.rs,
+// feature 62 stage 5 ③); this class is the port's face, as the F446's is.
+export class GpioPortF1 extends RustPeripheral {
   constructor(soc, port) {
-    super(soc, 'GPIO' + port);
+    super(soc, 'GPIO' + port, KIND.GPIO_F1);
     this.port = port; this.index = 'ABCDE'.indexOf(port);
-    this.inputs = 0; this.lock = { state: 0, value: 0 };
+    this.call(0, this.index);
     this.reset();
   }
-  reset() {
-    super.reset();
-    this.set(0x00, 0x44444444); this.set(0x04, 0x44444444); // floating inputs
-    this.lock = { state: 0, value: 0 };
-    this.publishAll();
-  }
+  // What the model keeps for the class: the levels at the last look, and the lock sequence.
+  get inputs() { return this.call(4); }
+  get lock() { return { state: this.call(5), value: this.call(6) }; }
   pin(n) { return `P${this.port}${n}`; }
-  cfg(n) { return field(this.get(n < 8 ? 0x00 : 0x04), (n & 7) * 4, 4); }
-  // F4-style view used by shared code: 0 input, 1 output, 2 alternate function, 3 analog.
-  moder(n) { const c = this.cfg(n), mode = c & 3, cnf = c >> 2; return mode === 0 ? (cnf === 0 ? 3 : 0) : cnf >= 2 ? 2 : 1; }
-  pupd(n) { const c = this.cfg(n); return (c & 3) === 0 && c >> 2 === 2 ? (this.outputBit(n) ? 1 : 2) : 0; }
+  // A pin in one number (the model's `describe`): mode, pull, open drain, output bit, alternate function / CNF+MODE.
+  _pin(n) { return this.call(1, n); }
+  moder(n) { return this._pin(n) & 3; }
+  pupd(n) { return (this._pin(n) >> 2) & 3; }
+  outputBit(n) { return (this._pin(n) >> 5) & 1; }
+  locked(n) { return this.call(2, n); }
+  publish(mask) {
+    for (let n = 0; n < 16; n++) if (mask & (1 << n)) this.soc.pinState(this.pin(n), this.state(n));
+  }
+  publishAll() { this.publish(0xffff); }
+  idr() { let v = 0; for (let n = 0; n < 16; n++) v |= this.inputBit(n) << n; return v; }
+  // Called after the circuit is re-solved: detect input edges for EXTI and timers.
+  refreshInputs() {
+    const now = this.idr(), changed = this.call(3, now);
+    if (!changed) return;
+    for (let n = 0; n < 16; n++) if (changed & (1 << n)) {
+      const level = (now >> n) & 1;
+      this.soc.exti.gpioInput(this.index, n, level);
+      this.soc.inputEdge(this.pin(n), level);
+    }
+  }
+  _face(what, a) {
+    // The model tells which pins a write changed, and reads the inputs through the class.
+    if (what === 0) { this.publish(a); return 0; }
+    if (what === 1) { this.soc.routingChanged(this, a); return 0; }
+    this.soc.beforeInputRead?.();
+    return this.idr();
+  }
+  cfg(n) { return (this._pin(n) >> 6) & 15; }
   af() { return 0; }
   // The routed signal driving an alternate-function output: the first remap candidate whose peripheral drives it.
   signal(n) {
@@ -30,90 +53,26 @@ export class GpioPortF1 extends Peripheral {
     const candidates = this.soc.pinSignals(this.pin(n));
     return candidates.find(s => this.soc.afOutput(s)) ?? candidates[0] ?? null;
   }
-  outputBit(n) { return (this.get(0x0c) >> n) & 1; }
   state(n) {
-    const c = this.cfg(n), mode = c & 3, cnf = c >> 2, pull = this.pupd(n);
+    const d = this._pin(n), c = (d >> 6) & 15, mode = c & 3, cnf = c >> 2, pull = (d >> 2) & 3;
     if (mode === 0) {
       if (cnf === 0) return { mode: 'ANALOG', value: 0 };
       return { mode: pull === 1 ? 'INPUT_PULLUP' : pull === 2 ? 'INPUT_PULLDOWN' : 'INPUT', value: 0 };
     }
     const openDrain = !!(cnf & 1);
-    if (cnf < 2) return { mode: 'OUTPUT', value: this.outputBit(n) ? 3.3 : 0, openDrain, pull: 0 };
+    if (cnf < 2) return { mode: 'OUTPUT', value: (d >> 5) & 1 ? 3.3 : 0, openDrain, pull: 0 };
     const out = this.soc.afOutput(this.signal(n), this.pin(n));
     if (!out) return { mode: 'INPUT', value: 0 };
     return { mode: 'OUTPUT', value: out.value ?? (out.level ? 3.3 : 0), openDrain: openDrain || !!out.openDrain, pull: 0, ...(out.pwm ? { pwm: out.pwm } : {}), ...(out.clock ? { clock: out.clock } : {}) };
   }
-  publish(mask) { for (let n = 0; n < 16; n++) if (mask & (1 << n)) this.soc.pinState(this.pin(n), this.state(n)); }
-  publishAll() { this.publish(0xffff); }
   inputBit(n) {
-    if (this.moder(n) === 3) return 0;
+    const d = this._pin(n);
+    if ((d & 3) === 3) return 0;
     const level = this.soc.digitalIn(this.pin(n));
     if (level != null) return level;
     const s = this.state(n);
     if (s.mode === 'OUTPUT' && !(s.openDrain && s.value > 0)) return s.value > 1.65 ? 1 : 0;
-    return this.pupd(n) === 1 ? 1 : 0;
-  }
-  idr() { let v = 0; for (let n = 0; n < 16; n++) v |= this.inputBit(n) << n; return v; }
-  readReg(off) {
-    if (off === 0x08) { this.soc.beforeInputRead?.(); return this.idr(); }
-    if (off === 0x10 || off === 0x14) return 0;
-    return this.get(off);
-  }
-  setOutputs(next) {
-    const before = this.get(0x0c); this.set(0x0c, next & 0xffff);
-    const changed = before ^ this.get(0x0c);
-    if (changed) this.outputsChanged(changed);
-  }
-  writeReg(off, value, mask) {
-    if (off === 0x10) { // BSRR: set wins over reset
-      const set = value & 0xffff & (mask & 0xffff), clear = (value >>> 16) & (mask >>> 16);
-      this.setOutputs((this.get(0x0c) & ~clear) | set);
-      return;
-    }
-    if (off === 0x14) { this.setOutputs(this.get(0x0c) & ~(value & mask & 0xffff)); return; }
-    if (off === 0x08) return;
-    if (off === 0x18) { this.lockWrite(this.merge(off, value, mask)); return; }
-    let v = this.merge(off, value, mask);
-    const old = this.get(off);
-    if (off <= 0x04 && (this.lock.value >> 16) & 1) {
-      const locked = this.get(0x18) & 0xffff;
-      let wide = 0;
-      for (let i = 0; i < 8; i++) if ((locked >> ((off === 0 ? 0 : 8) + i)) & 1) wide |= 0xf << (i * 4);
-      v = ((old & wide) | (v & ~wide)) >>> 0;
-    }
-    if (off === 0x0c) { this.setOutputs(v); return; }
-    this.set(off, v);
-    const diff = (old ^ v) >>> 0;
-    if (!diff || off > 0x04) return;
-    let pins = 0;
-    for (let i = 0; i < 8; i++) if ((diff >>> (i * 4)) & 15) pins |= 1 << ((off === 0 ? 0 : 8) + i);
-    this.publish(pins); this.soc.routingChanged(this, pins);
-  }
-  // ODR drives general-purpose outputs and selects pull-up/pull-down of pulled inputs.
-  outputsChanged(mask) {
-    let pins = 0;
-    for (let n = 0; n < 16; n++) if (mask & (1 << n)) { const c = this.cfg(n); if (((c & 3) && c >> 2 < 2) || ((c & 3) === 0 && c >> 2 === 2)) pins |= 1 << n; }
-    if (pins) this.publish(pins);
-  }
-  lockWrite(v) {
-    // LCKR key sequence: LCKK=1, LCKK=0, LCKK=1 with the same LCK[15:0], then read.
-    const lckk = (v >> 16) & 1, keys = v & 0xffff, s = this.lock;
-    if ((s.value >> 16) & 1) return;
-    if (s.state === 0 && lckk) { s.state = 1; s.keys = keys; }
-    else if (s.state === 1 && !lckk && keys === s.keys) s.state = 2;
-    else if (s.state === 2 && lckk && keys === s.keys) { s.state = 0; s.value = 0x10000 | keys; this.set(0x18, s.value); return; }
-    else s.state = 0;
-    this.set(0x18, keys);
-  }
-  refreshInputs() {
-    const now = this.idr(), changed = now ^ this.inputs;
-    this.inputs = now;
-    if (!changed) return;
-    for (let n = 0; n < 16; n++) if (changed & (1 << n)) {
-      const level = (now >> n) & 1;
-      this.soc.exti.gpioInput(this.index, n, level);
-      this.soc.inputEdge(this.pin(n), level);
-    }
+    return ((d >> 2) & 3) === 1 ? 1 : 0;
   }
 }
 

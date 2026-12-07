@@ -1,4 +1,4 @@
-// The peripheral models that moved to Rust (feature 62 stage 5 ③; the system blocks, the timers, the ADC / DAC / DMA, the RTC and the F103 system blocks, the USART, the SPI, the I2C, the CAN, the SDIO and the SD card, the DCMI) give what the JavaScript models gave: the traces
+// The peripheral models that moved to Rust (feature 62 stage 5 ③; the system blocks, the timers, the ADC / DAC / DMA, the RTC and the F103 system blocks, the USART, the SPI, the I2C, the CAN, the SDIO and the SD card, the DCMI, the GPIO ports) give what the JavaScript models gave: the traces
 // were recorded with the models of the version in the fixture's name, before the move.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,6 +38,10 @@ test('the faces of the moved models keep the members other code reads', async ()
     // The chip hands a frame from one CAN controller to the other.
     const can = soc.can1;
     assert.deepEqual([can.initMode(), can.stats, can.fifos, can.sent, can.receive({ tir: 0, ide: 0, rtr: 0, stid: 0, exid: 0, dlc: 0, tdlr: 0, tdhr: 0 })], [false, { tx: 0, rx: 0, ackErrors: 0 }, [[], []], [], false]);
+    // The chip, the EXTI model and the session read a port's pins.
+    const port = soc.gpio.C;
+    assert.deepEqual([port.pin(13), port.moder(13) === (Soc === Stm32f103 ? 0 : 0), port.af(13), port.outputBit(13), port.signal(13), port.state(13), port.inputBit(13), port.inputs, port.lock, port.idr()], ['PC13', true, 0, 0, null, { mode: 'INPUT', value: 0 }, 0, 0, { state: 0, value: 0 }, 0]);
+    assert.equal(typeof port.publish, 'function'); assert.equal(typeof port.refreshInputs, 'function');
     // The session makes a card over an image or the project's block device, reads whether it was written and talks to
     // it in SPI mode; the tests give it commands directly.
     if (soc.sdio) {
@@ -52,7 +56,7 @@ test('the faces of the moved models keep the members other code reads', async ()
 });
 
 const dir = new URL('../fixtures/moved-emu/', import.meta.url);
-for (const file of readdirSync(dir).filter(f => /^(periph|timer|analog|clock|usart|spi|i2c|can|sd|dcmi)-.*\.json$/.test(f))) {
+for (const file of readdirSync(dir).filter(f => /^(periph|timer|analog|clock|usart|spi|i2c|can|sd|dcmi|gpio)-.*\.json$/.test(f))) {
   const { traces } = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
   for (const [i, trace] of traces.entries()) {
     test(`${file} trace ${i + 1}: ${trace.ops.length} steps on the ${trace.family} give what the JavaScript models gave`, () => {

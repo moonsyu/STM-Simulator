@@ -616,3 +616,57 @@ impl Model for Adc {
         0.0
     }
 }
+
+/// The common registers of the ADCs (ADC_CSR, ADC_CCR, ADC_CDR): the status and data of the ADCs beside them are
+/// read through the JavaScript class, which knows them.
+pub struct AdcCommon {
+    regs: Regs,
+}
+/// What the JavaScript class does for the common block (`_face`): how many ADCs there are, the status register of
+/// the ADC `a`, its data register.
+const COMMON_COUNT: u32 = 0;
+const COMMON_SR: u32 = 1;
+const COMMON_DR: u32 = 2;
+impl Default for AdcCommon {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+impl AdcCommon {
+    pub fn new() -> AdcCommon {
+        AdcCommon {
+            regs: Regs::new(0x100),
+        }
+    }
+}
+impl Model for AdcCommon {
+    fn regs(&self) -> &Regs {
+        &self.regs
+    }
+    fn reset(&self) {
+        self.regs.clear();
+    }
+    fn read_reg(&self, off: u32, _size: u32, _shift: u32) -> u32 {
+        match off {
+            0x00 => {
+                let count = soc::face(COMMON_COUNT, 0.0, 0.0) as u32;
+                (0..count).fold(0, |v, i| {
+                    v | (soc::face(COMMON_SR, f64::from(i), 0.0) as u32 & 0x3f) << (i * 8)
+                })
+            }
+            0x08 => {
+                (soc::face(COMMON_DR, 0.0, 0.0) as u32 & 0xffff)
+                    | (soc::face(COMMON_DR, 1.0, 0.0) as u32 & 0xffff) << 16
+            }
+            _ => self.regs.get(off),
+        }
+    }
+    fn write_reg(&self, off: u32, value: u32, mask: u32, _size: u32) {
+        self.regs.set(off, self.regs.merge(off, value, mask));
+    }
+    fn event(&self, _n: u32) {}
+    /// 0 `prescaler()`: what ADC_CCR divides PCLK2 by.
+    fn call(&self, _method: u32, _a: f64, _b: f64, _c: f64) -> f64 {
+        f64::from((field(self.regs.get(0x04), 16, 2) + 1) * 2)
+    }
+}

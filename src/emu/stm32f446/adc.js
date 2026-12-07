@@ -1,22 +1,18 @@
-import { Peripheral, field } from './core.js';
 import { RustPeripheral, KIND, TABLES, ADC_PINS } from './rust.js';
 
 // ADC1/2/3 + common registers (RM0390 section 13): single / continuous / scan,
 // regular and injected sequences, software and timer triggers, EOC/EOCS,
 // overrun, analog watchdog, DMA (DDS) and internal temperature / VREFINT.
 // The model of an ADC is on the Rust side (rust/stm-core/src/emu/stm32/adc.rs, feature 62 stage 5 ③); `Adc` is its
-// face. The common registers read the ADCs beside them and stay here until the chip moves.
+// face, and `AdcCommon` that of the common registers (they read the ADCs beside them through this side).
 const SR = 0x00, DR = 0x4c;
 export { ADC_PINS };
 
-export class AdcCommon extends Peripheral {
-  constructor(soc) { super(soc, 'ADC_COMMON', 0x100); this.reset(); }
-  readReg(off) {
-    if (off === 0x00) { let v = 0; this.soc.adcs.forEach((a, i) => { v |= (a.get(SR) & 0x3f) << (i * 8); }); return v; }
-    if (off === 0x08) return (this.soc.adcs[0].get(DR) & 0xffff) | ((this.soc.adcs[1].get(DR) & 0xffff) << 16);
-    return this.get(off);
-  }
-  prescaler() { return (field(this.get(0x04), 16, 2) + 1) * 2; }
+export class AdcCommon extends RustPeripheral {
+  constructor(soc) { super(soc, 'ADC_COMMON', KIND.ADC_COMMON, 0x100); this.reset(); }
+  prescaler() { return this.call(0); }
+  // The ADCs beside the common block: how many, and the status / data register of one.
+  _face(what, a) { return what === 0 ? this.soc.adcs.length : this.soc.adcs[a].get(what === 1 ? SR : DR); }
 }
 
 export class Adc extends RustPeripheral {

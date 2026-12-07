@@ -622,12 +622,15 @@ pub const KIND_I2C: u32 = 25;
 pub const KIND_CAN: u32 = 26;
 pub const KIND_SDIO: u32 = 27;
 pub const KIND_DCMI: u32 = 28;
+pub const KIND_GPIO: u32 = 29;
+pub const KIND_GPIO_F1: u32 = 30;
+pub const KIND_ADC_COMMON: u32 = 31;
 
 pub struct Periph(Box<dyn Model>);
 
 fn make(kind: u32) -> Box<dyn Model> {
     use super::stm32::{
-        adc, can, dac, dcmi, dma, f1sys, i2c, rcc, rtc, sdio, spi, system, timer, usart,
+        adc, can, dac, dcmi, dma, f1sys, gpio, i2c, rcc, rtc, sdio, spi, system, timer, usart,
     };
     match kind {
         KIND_RCC => Box::new(rcc::Rcc::new()),
@@ -658,7 +661,10 @@ fn make(kind: u32) -> Box<dyn Model> {
         KIND_I2C => Box::new(i2c::I2c::new()),
         KIND_CAN => Box::new(can::Can::new()),
         KIND_SDIO => Box::new(sdio::Sdio::new()),
-        _ => Box::new(dcmi::Dcmi::new()),
+        KIND_DCMI => Box::new(dcmi::Dcmi::new()),
+        KIND_GPIO => Box::new(gpio::Gpio::new(false)),
+        KIND_GPIO_F1 => Box::new(gpio::Gpio::new(true)),
+        _ => Box::new(adc::AdcCommon::new()),
     }
 }
 

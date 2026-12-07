@@ -7,6 +7,7 @@ pub mod dac;
 pub mod dcmi;
 pub mod dma;
 pub mod f1sys;
+pub mod gpio;
 pub mod i2c;
 pub mod rcc;
 pub mod rtc;
