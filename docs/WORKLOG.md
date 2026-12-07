@@ -11,7 +11,7 @@
   - 버전: 1.63.27은 Release가 없으므로 덮어쓰지 않고, 수정과 다음 묶음(RTC·F103 시스템 블록)을 1.63.28로 게시한다.
   - RTC(F446의 달력, F103의 초 카운터와 백업 레지스터)와 F103의 AFIO·FLASH·DBGMCU·PWR을 옮겼다(구조는 HANDOFF 1.63.28). JavaScript `Date`로 하던 달력 계산은 날짜 계산으로 옮기고 범위를 벗어난 필드의 넘어감까지 맞췄다.
 - 검증: VERIFICATION 1.63.28.
-- 커밋·릴리스: 게시 뒤 기록.
+- 커밋·릴리스: `29c7e04`(구현), `4b667c7`(문서·버전). CI 실행 47781795379 성공(작업 18개 — 1.63.27에서 실패한 toolchain 7/7 포함), Release v1.63.28 게시(자산 5개: EXE, ZIP, SHA256.txt, BUILD-INFO.json, update-manifest.json — API로 확인).
 - 남은 사항: 5단계 ③의 나머지(USART·SPI·I2C·CAN·SDIO·DCMI·신호 기록 → GPIO·칩·실행 루프 → RA6E1). 이어서 6~8단계. 사용자 확인: 32비트 타이머 ARR 결함을 고칠지(1.63.26).
 
 ## 2026-12-07 · 1.63.27 Rust 마이그레이션 5단계 ③-3: DAC, DMA, ADC(기능 목록 62번)

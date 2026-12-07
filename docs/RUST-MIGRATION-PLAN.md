@@ -77,6 +77,13 @@
 - **순서**: ① CPU·메모리·SCS → ② `machine`·`elf` → ③ 계열별 주변장치(F446 → F103 → RA6E1), 장치 하나씩 Rust로 옮기며 그 장치의 주소 범위는 Rust 안에서 처리한다. ①이 끝나기 전에는 게시하지 않는다(중간 상태는 느리다).
 - **확인**: `tests/emu`(ELF 고정 결과, CPU 단위, SCS, machine), `tests/firmware`, toolchain 묶음(CI)이 그대로 통과해야 한다. `cpu-perf.test.js`로 옮기기 전후 속도를 적는다. 3단계에서 미뤄 둔 `ra-lpm`·`ra-data-flash`는 ③에서 함께 옮긴다.
 
+### 5단계 ③의 남은 묶음: 신호 기록과 통신 장치 (2026-12-07, 1.63.28 뒤에 본 것)
+
+- 남은 F446·F103 모델: `signals.js`(신호선 `Line`, 잡음, UART·I2C·SPI 해석, `UartReceiver`), `usart.js`, `i2c.js`, `spi.js`, `can.js`, `sdio.js`·`sdcard.js`·`fat.js`, `dcmi.js`, `gpio.js`(F446·F103), `AdcCommon`, 그리고 칩(`soc.js`)·`machine.js`·`Bus`의 장치 찾기.
+- 통신 장치는 신호 기록에 얽혀 있다: USART의 송신은 `signals.uartFrame`으로 선에 파형을 쓰고, 수신은 `UartReceiver`가 선들의 파형을 읽어 해석한다. 선(`Line`) 객체는 세션(`firmware-session.js`)이 이름으로 만들고(`vcp`, `uart:부품`, `peer:…`), `lineSources(pin)`으로 다른 선들을 골라 돌려주며, 로직 분석기 화면이 `edges`를 읽는다. 선의 동일성(`lines.includes(line)`)으로 비교한다.
+- 그래서 이 묶음의 순서: ① 신호 기록을 먼저 옮긴다 — 선의 자료(가장자리 목록)와 계산(넣기, 수준 찾기, 구동·잡음, UART 프레임, 해석 세 가지, `sampleUartFrame`)을 Rust에 두고, JavaScript의 `Line`·`Signals`는 이름·동일성·덧붙은 필드(`protocol`, `rx`, `uart`)를 쥔 껍데기로 남긴다(`edges`는 읽을 때 만들어 주고, 대입은 자르기로 받는다). `UartReceiver`는 `sources()`·`config()`·`onFrame`이 세션의 클로저라 선 번호 목록을 넘겨받는 식으로 옮긴다. ② 그 위에서 USART → SPI → I2C(주변 장치 객체 `i2cBus`·`spiTransfer`는 `_face`로 묻는다) → CAN → SDIO(카드·FAT 포함) → DCMI. ③ GPIO와 `AdcCommon`, 칩, 실행 루프.
+- 껍데기에 남겨야 하는 멤버(세션·다른 보드 연결·시험이 읽는다): USART의 `baud()`·`txEnabled()`·`rxEnabled()`·`rxPins()`·`txPins()`·`frameBits()`·`parity()`·`stopBits()`·`stats`, I2C의 `slaveListens()`·`pins()`, SPI의 `slaveSelected()`·`pins()`, 그리고 `tests/toolchain`이 읽는 것(묶음마다 먼저 찾는다 — 1.63.27의 실패).
+
 ### 5단계 ③(주변장치와 machine)을 시작하기 전에 본 것 (2026-12-07)
 
 > 2026-12-07 고침(1.63.25): 아래 ①(장치 등록·찾기부터)의 순서를 바꿨다. 장치가 JavaScript인 동안 등록·찾기와 장치별 시각을 Rust로 옮기면 접근과 시간 조각마다 경계를 한 번 더 넘을 뿐이라, **장치 모델을 먼저** 하나씩 Rust 객체로 옮기고(JavaScript 클래스는 껍데기, 칩에 묻는 것은 가져온 함수 `emu.soc` 하나), 한 계열의 장치가 다 옮겨지면 칩(`soc`: 시간축·스케줄러·인터럽트 묶음·핀 경로)과 `machine`의 조각 루프·`Bus`의 장치 찾기를 옮긴다. 묶음 순서: RCC·시스템 블록(1.63.25) → GPIO·AFIO·F103의 FLASH/PWR/DBGMCU·RTC → 타이머 → DMA·ADC·DAC → USART·SPI·I2C·CAN·SDIO·DCMI → F446·F103의 칩 → RA6E1.
