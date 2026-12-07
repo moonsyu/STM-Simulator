@@ -1,5 +1,5 @@
 // Replays a recorded trace of register accesses, time steps and EXTI inputs on a chip model and answers what each
-// step gave and a digest of the state after it (a trace with `timers` is of those timers, pin edges included; one with `analog` is of the ADCs, the DAC and the DMA controllers; one with `clock` is of the RTC and the blocks beside it; one with `usart` is of those USARTs, frames from outside included). The traces of tests/fixtures/moved-emu/periph-*.json were recorded
+// step gave and a digest of the state after it (a trace with `timers` is of those timers, pin edges included; one with `analog` is of the ADCs, the DAC and the DMA controllers; one with `clock` is of the RTC and the blocks beside it; one with `usart` is of those USARTs, frames from outside included; one with `spi` is of those SPIs). The traces of tests/fixtures/moved-emu/periph-*.json were recorded
 // with the JavaScript models as they were before they moved to Rust (feature 62 stage 5 ③); the test
 // (stm32-periph-moved.test.js) replays them on the models of today.
 import { createHash } from 'node:crypto';
@@ -50,15 +50,24 @@ export function usartStateOf(m, soc, names, told) {
   out.sig = [...soc.signals.lines].map(([name, l]) => [name, l.edges.length, l.edges.slice(-6), l.end, l.protocol, l.uart ?? null]);
   return out;
 }
+/** The same for a trace of SPIs (`trace.spi`: their names): the registers and state, the lines they drive and what they exchanged with the outside. */
+export function spiStateOf(m, soc, names, told) {
+  const out = { cycles: m.cpu.cycles, next: soc.scheduler.next(), size: soc.scheduler.size, pending: Array.from(m.nvic.pending), irq: [...soc.irqSources].map(([k, v]) => [k, [...v]]), lines: [...soc.dmaLines], told: told.splice(0), channels: soc.signals.channels(), noise: { ...soc.signals.stats }, frames: [...soc.signals.frames].map(([k, v]) => [k, v.length, v.at(-1)]) };
+  for (const n of names) { const s = soc.spis[n]; out[n] = [Array.from(s.r.subarray(0, 9)), { ...s.stats }, !!s.busy, s.rxBuf, s.txBuf ?? null, s.i2s(), !!s.master(), s.enabled(), s.bits(), s.sckHz(), !!s.receiveOnly(), ['SCK', 'MOSI', 'NSS', 'MISO', 'X'].map(r => s.afOutput(r)), s.pins(), s.config(), s.slaveSelected(), s.i2sBlock.length, s.i2sRate()]; }
+  out.sig = [...soc.signals.lines].map(([name, l]) => [name, l.edges.length, l.edges.slice(-6), l.end, l.protocol]);
+  return out;
+}
 const digest = value => createHash('sha1').update(JSON.stringify(value)).digest('hex').slice(0, 16);
 
 /** Runs `ops` on a new chip of `Soc` and answers [[result, state digest], …]. */
-export function replay(Soc, { family, options, blocks, timers, analog, clock, usart, ops }) {
+export function replay(Soc, { family, options, blocks, timers, analog, clock, usart, spi, ops }) {
   const levels = {}, asked = [], volts = {}, warns = [], told = [];
   const m = new Machine(family === 'f103' ? { bus: new BusF103() } : {});
   const soc = new Soc(m, { digitalIn: pin => levels[pin] ?? null, analogIn: pin => volts[pin] ?? null, warn: w => warns.push(w),
     // What a USART tells the outside, the line an RX pin listens to (`ext:<pin>`), and the device on a synchronous bus.
-    uartEvent: e => told.push(['uart', e.instance, e.direction, e.bytes, e.micros]), lineSources: pin => { const l = soc.signals.lines.get('ext:' + pin); return l ? [l] : []; }, usartSync: (name, pins, byte) => { told.push(['sync', name, pins, byte]); return (byte ^ (usart?.answer ?? 0)) & 0xff; } }, options);
+    uartEvent: e => told.push(['uart', e.instance, e.direction, e.bytes, e.micros]), lineSources: pin => { const l = soc.signals.lines.get('ext:' + pin); return l ? [l] : []; }, usartSync: (name, pins, byte) => { told.push(['sync', name, pins, byte]); return (byte ^ (usart?.answer ?? 0)) & 0xff; },
+    // The device on an SPI bus (it answers the byte XOR a key, or nothing), the chip select of SPI1, an I2S amplifier.
+    spiTransfer: (name, pins, byte, cfg) => { told.push(['spi', name, pins, byte, { ...cfg, pins: undefined }]); return spi?.absent ? null : (byte ^ (spi?.key ?? 0)) & 0xff; }, chipSelect: name => name === 'SPI1' ? 'gpio:PA4' : null, i2sSamples: (name, samples, rate) => told.push(['i2s', name, samples.length, samples.slice(0, 4), rate]) }, options);
   m.reset();
   if (timers) for (const [mark, method] of [['T', 'trigger'], ['D', 'dmaPulse']]) { const own = soc[method].bind(soc); soc[method] = name => { asked.push(mark + name); return own(name); }; }
   return ops.map(op => {
@@ -76,6 +85,8 @@ export function replay(Soc, { family, options, blocks, timers, analog, clock, us
       // Frames from outside on the line a USART's RX pin listens to: in the port's own format (op[4]) or the given one.
       else if (op[0] === 'u') { const port = soc.usarts[op[1]], pin = port.rxPins()[0]; if (!pin) result = 'nopin'; else { const cfg = op[4] && port.baud() ? { baud: port.baud(), dataBits: port.frameBits(), parity: port.parity(), stopBits: port.stopBits() } : op[5], line = soc.signals.line('ext:' + pin); line.protocol = 'uart'; let at = Math.max(soc.nowUs(), line.end); for (let i = 0; i < op[2]; i++) at = soc.signals.uartFrame(line, at + op[6], (op[3] + 77 * i) & 511, cfg); result = at; } }
       else if (op[0] === 'n') result = soc.signals.setNoise(op[1]);
+      // Another board's master clocks a byte through an SPI that is a selected slave.
+      else if (op[0] === 's') { const port = soc.spis[op[1]]; result = port.slaveSelected() ? port.slaveExchange(op[2]) : 'not selected'; }
       // A trigger and a DMA request reach the models from a scheduled event, as the timers send them.
       else if (op[0] === 'T') { soc.defer(() => soc.trigger(op[1])); soc.sync(); result = 0; }
       else if (op[0] === 'q') { if (op[2] === 0) { soc.defer(() => soc.dmaPulse(op[1])); soc.sync(); result = 0; } else if (op[2] === 1) { soc.dmaLine(op[1], !!op[3]); result = 0; } else result = soc.dmaRemaining(op[1]); }
@@ -83,6 +94,6 @@ export function replay(Soc, { family, options, blocks, timers, analog, clock, us
     } catch (e) { result = 'throw:' + (e?.constructor?.name ?? e) + ':' + (e?.address ?? e?.message); }
     // A requested reset is done as the run loop would.
     if (m._resetPending) { m.cpu.stop = 0; m._doReset(); }
-    return [result, digest(usart ? usartStateOf(m, soc, usart.names, told) : clock ? clockStateOf(m, soc, clock) : analog ? analogStateOf(m, soc, warns, analog) : timers ? timerStateOf(m, soc, timers, asked) : stateOf(m, soc, blocks))];
+    return [result, digest(spi ? spiStateOf(m, soc, spi.names, told) : usart ? usartStateOf(m, soc, usart.names, told) : clock ? clockStateOf(m, soc, clock) : analog ? analogStateOf(m, soc, warns, analog) : timers ? timerStateOf(m, soc, timers, asked) : stateOf(m, soc, blocks))];
   });
 }

@@ -607,11 +607,12 @@ pub const KIND_FLASH_F1: u32 = 20;
 pub const KIND_DBGMCU_F1: u32 = 21;
 pub const KIND_PWR_F1: u32 = 22;
 pub const KIND_USART: u32 = 23;
+pub const KIND_SPI: u32 = 24;
 
 pub struct Periph(Box<dyn Model>);
 
 fn make(kind: u32) -> Box<dyn Model> {
-    use super::stm32::{adc, dac, dma, f1sys, rcc, rtc, system, timer, usart};
+    use super::stm32::{adc, dac, dma, f1sys, rcc, rtc, spi, system, timer, usart};
     match kind {
         KIND_RCC => Box::new(rcc::Rcc::new()),
         KIND_RCC_F1 => Box::new(rcc::RccF1::new()),
@@ -636,7 +637,8 @@ fn make(kind: u32) -> Box<dyn Model> {
         KIND_FLASH_F1 => Box::new(f1sys::FlashF1::new()),
         KIND_DBGMCU_F1 => Box::new(f1sys::DbgmcuF1::new()),
         KIND_PWR_F1 => Box::new(f1sys::PwrF1::new()),
-        _ => Box::new(usart::Usart::new()),
+        KIND_USART => Box::new(usart::Usart::new()),
+        _ => Box::new(spi::Spi::new()),
     }
 }
 

@@ -14,7 +14,7 @@ const NAME_INDEX = new Map(NAMES.map((name, i) => [name, i]));
 export const nameIndex = name => NAME_INDEX.get(name) ?? -1;
 
 // The kinds of model (`KIND_*` of periph.rs).
-export const KIND = { RCC: 0, RCC_F1: 1, FLASH: 2, PWR: 3, SYSCFG: 4, EXTI: 5, DBGMCU: 6, CRC: 7, IWDG: 8, WWDG: 9, TIMER: 10, DAC: 11, DMA: 12, DMA_F1: 13, ADC: 14, ADC_F1: 15, RTC: 16, RTC_F1: 17, BKP_F1: 18, AFIO: 19, FLASH_F1: 20, DBGMCU_F1: 21, PWR_F1: 22, USART: 23 };
+export const KIND = { RCC: 0, RCC_F1: 1, FLASH: 2, PWR: 3, SYSCFG: 4, EXTI: 5, DBGMCU: 6, CRC: 7, IWDG: 8, WWDG: 9, TIMER: 10, DAC: 11, DMA: 12, DMA_F1: 13, ADC: 14, ADC_F1: 15, RTC: 16, RTC_F1: 17, BKP_F1: 18, AFIO: 19, FLASH_F1: 20, DBGMCU_F1: 21, PWR_F1: 22, USART: 23, SPI: 24 };
 
 // Whose call is under way (calls nest: a clock change inside RCC makes a timer ask RCC again).
 let current = null;

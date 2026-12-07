@@ -1,4 +1,4 @@
-// The peripheral models that moved to Rust (feature 62 stage 5 ③; the system blocks, the timers, the ADC / DAC / DMA, the RTC and the F103 system blocks, the USART) give what the JavaScript models gave: the traces
+// The peripheral models that moved to Rust (feature 62 stage 5 ③; the system blocks, the timers, the ADC / DAC / DMA, the RTC and the F103 system blocks, the USART, the SPI) give what the JavaScript models gave: the traces
 // were recorded with the models of the version in the fixture's name, before the move.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,11 +26,15 @@ test('the faces of the moved models keep the members other code reads', async ()
     const usart = soc.usarts.USART2;
     assert.deepEqual([usart.baud(), usart.txEnabled(), usart.rxEnabled(), usart.frameBits(), usart.parity(), usart.stopBits(), usart.syncMode()], [0, false, false, 8, 'none', 1, false]);
     assert.deepEqual([usart.rxPins().length >= 0, usart.txPins().length >= 0, usart.stats, usart.rxConfig()], [true, true, { tx: 0, rx: 0, errors: 0 }, null]);
+    // A test of built firmware reads an SPI's configuration; the link between boards asks whether it is a selected slave.
+    const spi = soc.spis.SPI1, cfg = spi.config();
+    assert.deepEqual([cfg.cpol, cfg.cpha, cfg.lsbFirst, spi.bits(), spi.master(), spi.slaveSelected(), spi.stats], [0, 0, false, 8, false, false, { frames: 0 }]);
+    assert.deepEqual(Object.keys(spi.pins()), ['sck', 'mosi', 'miso', 'nss']);
   }
 });
 
 const dir = new URL('../fixtures/moved-emu/', import.meta.url);
-for (const file of readdirSync(dir).filter(f => /^(periph|timer|analog|clock|usart)-.*\.json$/.test(f))) {
+for (const file of readdirSync(dir).filter(f => /^(periph|timer|analog|clock|usart|spi)-.*\.json$/.test(f))) {
   const { traces } = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
   for (const [i, trace] of traces.entries()) {
     test(`${file} trace ${i + 1}: ${trace.ops.length} steps on the ${trace.family} give what the JavaScript models gave`, () => {
