@@ -1,6 +1,16 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.33**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.34**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.34 기능 목록 62번: Rust 마이그레이션 5단계 ③-10 — SD 카드와 SDIO
+
+- **옮긴 것**: Rust `emu/stm32/sdcard.rs` ← `src/emu/stm32f446/sdcard.js`의 모델 — SD 버스 명령 집합(CMD0·2·3·6·7·8·9·10·12·13·16·17·18·24·25·32·33·38·55, ACMD6·13·22·23·41·42·51)과 카드 상태, CID·CSD·SCR, SPI 모드(명령 프레임, R1·R3·R7 응답, 데이터 토큰, 여러 블록 읽기·쓰기, 바쁨). Rust `emu/stm32/sdio.rs` ← `src/emu/stm32f446/sdio.js` 전부 — 명령 경로(짧은/긴 응답, 시간 초과), 데이터 경로(32워드 FIFO, 블록 전송, 방향·길이), 폴링·인터럽트·DMA 요청.
+- **JavaScript에 남긴 것**: 카드의 블록. 디스크 이미지(Uint8Array)나 프로젝트의 블록 장치(`{sectors, read, write}`)는 세션과 화면이 같이 쓰는 객체라 `SdCard` 껍데기가 쥐고, 모델이 새 가져오기 `emu.card(op, id, a, b)`로 블록 읽기(0)·쓰기(1)·지우기(2)를 카드 번호로 청한다. 카드는 약한 참조 표에 있고 수거되면 잊힌다. SDIO 껍데기는 슬롯의 카드(`soc.sdCard()`)와 명령 기록(`log`)만 쥔다.
+- **두 모델 사이**: SDIO 모델이 카드 모델을 Rust 안에서 바로 부른다(껍데기는 카드의 포인터만 알려 준다).
+- **달라진 것**: 옛 모델은 카드 끝을 넘는 블록을 읽는 전송에서 TypeError로 멈췄다(없는 블록의 `null`을 FIFO에 넣다가). 지금은 전송을 조용히 끝낸다. 그 밖의 레지스터·응답·블록 내용은 같다.
+- **껍데기에 남긴 멤버**: 카드 — `device`·`image`·`blocks`·`dirty`·`state`·`app`·`rca`·`width`·`blockLen`·`stats`·`spi`·`status()`·`cid()`·`csd()`·`scr()`·`command()`(답을 객체로 다시 만든다)·`spiByte()`·`deselect()`·`readBlock()`·`writeBlock()`·`erase()`. SDIO — `card()`·`log`·`xfer`·`fifo`·`clockHz()`·`width()`·`afOutput()`·`update()`.
+- **아직 JavaScript**: FAT 도구(`src/emu/stm32f446/fat.js`, 시험만 쓴다)는 7단계의 `src/sdcard.js`와 함께 옮긴다.
+- WebAssembly 크기: 약 3.03 MB(변화 약 25 KB).
 
 ## 1.63.33 기능 목록 62번: Rust 마이그레이션 5단계 ③-9 — CAN
 

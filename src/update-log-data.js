@@ -1,5 +1,6 @@
 // User-facing update log shown in 도움말 → 업데이트 로그: one entry per released version (date = the release tag's commit date).
 export const UPDATE_LOG=Object.freeze([
+ {version:'1.63.34',date:'2026-12-07',items:['내부 정리: 에뮬레이터의 SD 카드·SDIO 모델을 Rust로 옮김 — 화면·동작은 그대로']},
  {version:'1.63.33',date:'2026-12-07',items:['내부 정리: 에뮬레이터의 CAN 모델을 Rust로 옮김 — 화면·동작은 그대로']},
  {version:'1.63.32',date:'2026-12-07',items:['내부 정리: 에뮬레이터의 I2C 모델을 Rust로 옮김 — 화면·동작은 그대로']},
  {version:'1.63.31',date:'2026-12-07',items:['내부 정리: 에뮬레이터의 SPI 모델을 Rust로 옮김 — 화면·동작은 그대로']},
