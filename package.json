@@ -1,6 +1,6 @@
 {
   "name": "stm-simulator",
-  "version": "1.63.22",
+  "version": "1.63.23",
   "description": "STM32 learning IDE with an integrated circuit simulator and Cortex-M firmware emulator",
   "author": "moonsyu",
   "license": "MIT",

@@ -1,6 +1,23 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.22**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.23**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.23 기능 목록 62번: Rust 마이그레이션 5단계 ① — CPU 코어, 메모리, SCS·NVIC
+
+- **옮긴 것**: Rust `emu/` ← `src/emu/cpu.js`(Thumb/Thumb-2, DSP, FPv4-SP, 예외 모델, 실행 루프), `scs.js`(NVIC, SCB, SysTick, DWT, ITM, CoreDebug, FPU 제어), `bus.js`의 메모리(Flash·SRAM·시스템 메모리)와 CPU용 빠른 경로. 파일: `emu/mod.rs`(메모리, 가져오는 함수, export), `cpu.rs`(상태·실행 루프·예외), `exec.rs`(명령어), `fp.rs`(부동소수점), `scs.rs`(NVIC·SCS).
+- **구조**(계획 문서 "5단계(에뮬레이터)의 경계"대로):
+  - 상태는 WebAssembly 메모리에 있다. `Cpu`·`Scs`·`Nvic`·`Bus` 클래스는 이름과 필드를 그대로 둔 껍데기다 — 필드는 `emu_layout`이 알려 주는 자리의 Rust 상태를 읽고 쓰고(`src/emu/core.js`의 `defineFields`), 메서드는 export를 부른다. 주변장치 모델·`machine.js`·디버거·세션은 고치지 않았다.
+  - `bus.flash`·`sram`·`rom`과 16/32비트·DataView 형태, `cpu.r`·`cpu.s`, `nvic.pending` 등은 같은 바이트를 보는 TypedArray다. WebAssembly 메모리가 자라면 끊기므로 getter가 그때 다시 만든다(`viewOf`).
+  - Flash·SRAM 밖의 주소(주변장치, 비트밴드, 시스템 메모리 읽기, Flash 쓰기)는 Rust가 가져온 함수 `emu.read`·`emu.write`로 JavaScript의 `bus.slowRead`·`slowWrite`에 묻는다. `Bus`의 장치 찾기와 `onDeviceAccess`는 JavaScript에 남아 있다. 장치 접근에서 난 `BusFaultSignal`·`FaultSignal`은 export `stm_emu_fault`로 표시해 돌려주고, 그 밖의 오류는 Rust 호출을 그대로 지나 호출한 쪽으로 나간다.
+  - 가져오는 함수는 "지금 누구의 호출인지"(`hosted`: {bus, cpu, machine})를 보고 답한다. 호출은 겹칠 수 있다(실행 중 장치 읽기 → SCS 쓰기).
+  - JavaScript가 Rust 호출 도중에 상태를 바꿀 수 있어(가져온 함수 안에서 인터럽트를 걸거나 세미호스팅이 r0을 씀), Rust의 상태 필드는 모두 `Cell`이고 메서드는 `&self`다. 메모리 블록은 원시 포인터로만 읽고 쓴다.
+  - 칩별 메모리: `Bus(kind)` — F446(Flash 512 KB, SRAM 128 KB), F103(같은 블록에 128 KB·20 KB 한계), RA6E1(코드 Flash 1 MB, SRAM 256 KB). RA의 데이터 Flash·옵션 메모리는 JavaScript에 남아 있다.
+  - 중단점은 `cpu.breakpoints`(Set)를 실행을 시작할 때 Rust로 보낸다. `cpu.lastFault`·`cpu.lockup`은 읽을 때 Rust 상태로 객체를 만든다.
+  - Rust 객체는 JavaScript 객체가 수거될 때 해제한다(`FinalizationRegistry`). 쉬는 틈이 있으면 회수된다(기계 200개씩 만들면 139 → 279 MB에서 멈춤). 쉬지 않고 한 번에 1,500개를 만들면 1.3 GB까지 늘고 WebAssembly 메모리는 줄지 않는다 — 앱은 실행할 때 기계 하나를 만들므로 문제가 없지만, 명시적으로 해제하는 길은 61번에서 본다.
+- **달라진 것**: `cpu.fpscr`·`cpu.msp` 등은 부호 없는 32비트 수로 읽힌다(전에는 비트 연산 결과라 N 플래그가 서면 음수였다). 비트는 같다. `scs.dwtRegs`·`scs.misc`는 읽기(`get`)만 되는 객체다.
+- **속도**(이 PC, `cpu-perf.test.js`의 perf.elf 2,438만 명령): 42.2 → 52.0 MIPS. 명령 수와 사이클 수(41,083,784)는 같다.
+- 5단계에서 남은 것: ② `machine`·`elf`, ③ 계열별 주변장치와 `Bus`의 장치 찾기·느린 경로, `ra-lpm`·`ra-data-flash`.
+- WebAssembly 크기: 약 2.72 MB → 2.83 MB.
 
 ## 1.63.22 기능 목록 62번: Rust 마이그레이션 4단계 — 끝점 조회, 배선 끝, 회로 편집
 
