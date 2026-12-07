@@ -29,6 +29,18 @@ export function rustText(text){
  wasm.stm_free(address,length);
  return answer;
 }
+/** A request about a file's bytes (`what` 0: read them as an ELF): the answer, or an Error with its message. */
+export function rustBytes(what,bytes){
+ const input=wasm.stm_alloc(bytes.length);
+ new Uint8Array(wasm.memory.buffer,input,bytes.length).set(bytes);
+ const packed=wasm.stm_call_bytes(what,input,bytes.length);
+ wasm.stm_free(input,bytes.length);
+ const address=Number(packed>>32n),length=Number(packed&0xffffffffn);
+ const answer=JSON.parse(decoder.decode(new Uint8Array(wasm.memory.buffer,address,length)));
+ wasm.stm_free(address,length);
+ if('error' in answer)throw new Error(answer.error);
+ return answer.ok;
+}
 export function rustCall(name,args={}){
  const answer=JSON.parse(rustText(JSON.stringify({fn:name,args})));
  if('error' in answer)throw new Error(answer.error);

@@ -333,6 +333,7 @@ pub fn dispatch(name: &str, args: &Value) -> Result<Value, String> {
                     .or_else(|| ends::call(name, list))
                     .or_else(|| cedit::call(name, list))
                     .or_else(|| emu::call(name, list))
+                    .or_else(|| emu::elf::call(name, list))
                     .or_else(|| tolerance::call(name, list))
             })
             .unwrap_or_else(|| Err(format!("stm-core: 알 수 없는 함수입니다: {name}"))),
@@ -486,6 +487,30 @@ pub unsafe extern "C" fn stm_call(pointer: *const u8, len: usize) -> u64 {
     if bytes.is_empty() {
         bytes.push(b' ');
     }
+    let length = bytes.len() as u64;
+    let address = bytes.as_mut_ptr() as u64;
+    std::mem::forget(bytes);
+    (address << 32) | length
+}
+
+/// Answers a request about the `len` bytes at `pointer` (a file): `what` 0 reads them as an ELF. The answer is
+/// JSON text (`{"ok": …}` or `{"error": …}`), packed and freed as an answer of `stm_call`.
+///
+/// # Safety
+/// `pointer` must address `len` readable bytes.
+#[no_mangle]
+pub unsafe extern "C" fn stm_call_bytes(what: u32, pointer: *const u8, len: usize) -> u64 {
+    let data = std::slice::from_raw_parts(pointer, len);
+    let result = match what {
+        0 => emu::elf::parse(data),
+        _ => Err(format!("stm-core: 알 수 없는 요청입니다: {what}")),
+    };
+    let answer = match result {
+        Ok(value) => json!({ "ok": value }),
+        Err(message) => json!({ "error": message }),
+    };
+    let mut bytes = answer.to_string().into_bytes();
+    bytes.shrink_to_fit();
     let length = bytes.len() as u64;
     let address = bytes.as_mut_ptr() as u64;
     std::mem::forget(bytes);

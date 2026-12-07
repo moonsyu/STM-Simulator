@@ -15,6 +15,7 @@
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 
 pub mod cpu;
+pub mod elf;
 mod exec;
 mod fp;
 pub mod scs;
