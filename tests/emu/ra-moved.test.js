@@ -1,4 +1,4 @@
-// The RA6E1 peripheral models that moved to Rust (feature 62 stage 5 ③; the ELC, the AGT and GPT timers, the watchdogs) give what the
+// The RA6E1 peripheral models that moved to Rust (feature 62 stage 5 ③; the ELC, the AGT and GPT timers, the watchdogs, the ADC, the DTC) give what the
 // JavaScript models gave: the traces were recorded with the models of the version in the fixture's name.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -23,6 +23,11 @@ test('the faces of the moved RA6E1 models keep the members other code reads', ()
   const wdt = soc.wdt;
   assert.deepEqual([wdt.name, wdt.kind, soc.iwdt.kind, wdt.running, wdt.cstpr, wdt.cr, wdt.rcr, wdt.flags, wdt.auto, wdt.armed, wdt.frozen, wdt.counter(), wdt.timeout(), wdt.freeze(), wdt.ev], ['WDT', 'WDT', 'IWDT', false, 0x80, 0x33f3, 0x80, 0, false, false, false, 0, 16384, false, null]);
   for (const name of ['thaw', 'restart', 'clockChanged', 'refresh', 'hz']) assert.equal(typeof wdt[name], 'function', name);
+  // The ELC triggers the ADC; the ICU hands an event to the DTC.
+  const adc = soc.adc0;
+  assert.deepEqual([adc.name, adc.size, adc.r.length, adc.get(0), adc.channels(), adc.continuous(), adc.bits(), adc.code(0), adc.scanUs(), adc.scans, adc.elcScans, adc.ev, adc.peek(0x1c, 2), adc.elcTrigger('A')], ['ADC0', 0x200, 0x100, 0, [], false, 12, 0, 1, 0, undefined, null, 0, undefined]);
+  const dtc = soc.dtc;
+  assert.deepEqual([dtc.name, dtc.enabled(), dtc.dtccr, dtc.dtcvbr, dtc.dtcadmod, dtc.dtcst, dtc.transfers, dtc.activations, dtc.activate(0)], ['DTC', false, 0x08, 0, 0, 0, 0, 0, { cpu: true, clearDtce: false }]);
 });
 
 const dir = new URL('../fixtures/moved-emu/', import.meta.url);

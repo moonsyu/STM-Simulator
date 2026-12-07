@@ -25,13 +25,22 @@ export const VIEWS = {
     for (const k of ['wdt', 'iwdt']) { const d = soc[k]; dogs[k] = [d.cr, d.rcr, d.cstpr, d.flags, !!d.armed, d.step, !!d.running, !!d.frozen, !!d.auto, d.count, d.t0, d.hz0, !!d.ev, d.timeout(), d.hz(), d.counter()]; }
     return { gpts, dogs, nmisr: soc.icu.nmisr, rst: { ...soc.resetStatus }, pins: [...soc.pins].filter(([, s]) => s.mode === 'OUTPUT'), resets: resets.splice(0) };
   },
+  // The ADC with the voltages on its pins, and the DTC with the memory its transfers read and write.
+  adcDtc(m, soc) {
+    const a = soc.adc0, d = soc.dtc;
+    let ram = 0; for (const b of m.readMemory(0x20000100, 0x1300)) ram = (Math.imul(ram, 31) + b) >>> 0;
+    return { adc: [Array.from(a.r.subarray(0, 0x40)), a.scans, a.elcScans ?? 0, !!a.ev, a.channels(), a.continuous(), a.bits(), a.scanUs(), a.peek(0x20, 2), a.peek(0x21, 1), a.code(0), a.code(13), a.code(9)],
+      dtc: [d.dtccr, d.dtcvbr, d.dtcadmod, d.dtcst, d.transfers, d.activations, d.enabled()], elc: soc.elc.links, ram };
+  },
 };
 /** Runs `ops` on a new chip of `Ra6e1` (on a bus of `RaBus`) and answers [[result, state digest], …]. */
 export function replay({ Ra6e1, RaBus }, trace) {
   const warns = [], resets = [], m = new Machine({ bus: new RaBus() });
   // OFS0 of the trace (the watchdogs start by themselves from it).
   if (trace.ofs0 !== undefined) m.bus.optionDV.setUint32(0, trace.ofs0, true);
-  const soc = new Ra6e1(m, { warn: w => warns.push(w), onReset: r => resets.push(r) }, trace.options ?? {});
+  // The voltages on the analog pins of the trace.
+  const volts = { ...trace.volts };
+  const soc = new Ra6e1(m, { warn: w => warns.push(w), onReset: r => resets.push(r), analogIn: pin => volts[pin] ?? null }, trace.options ?? {});
   m.reset();
   return trace.ops.map(op => {
     let result;
@@ -43,6 +52,10 @@ export function replay({ Ra6e1, RaBus }, trace) {
       // An event raised on the chip; a method of an AGT timer; an event given to the ELC alone.
       else if (op[0] === 'E') { soc.raiseEvent(op[1]); result = 0; }
       else if (op[0] === 'A') { const t = soc.agts[op[1]]; result = op[2] === 0 ? (t.plan(), 0) : t.count(); }
+      // A voltage on a pin; an ELC trigger of the ADC or its start; an activation of the DTC.
+      else if (op[0] === 'V') { volts[op[1]] = op[2]; result = 0; }
+      else if (op[0] === 'X') { const a = soc.adc0; result = op[1] === 0 ? (a.elcTrigger('A'), 0) : op[1] === 1 ? (a.elcTrigger('B'), 0) : (a.start(), 0); }
+      else if (op[0] === 'T') result = soc.dtc.activate(op[1]);
       // A method of a GPT timer, and of a watchdog.
       else if (op[0] === 'G') { const t = soc.gpts[op[1]]; result = op[2] === 0 ? (t.plan(), 0) : op[2] === 1 ? t.count() : (t.setCount(op[3]), t.outputKey()); }
       else if (op[0] === 'D') { const d = soc[op[1]]; result = op[2] === 0 ? d.freeze() : op[2] === 1 ? (d.thaw(), 0) : (d.clockChanged(), 0); }

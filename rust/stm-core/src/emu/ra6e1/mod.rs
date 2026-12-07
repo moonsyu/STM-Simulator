@@ -2,7 +2,9 @@
 //! registers are bytes and half-words at odd places: a model is given the offset and size of each access as they
 //! are (`read_reg(off, size, _)`, `write_reg(off, value, _, size)`).
 
+pub mod adc;
 pub mod agt;
+pub mod dtc;
 pub mod elc;
 pub mod gpt;
 pub mod wdt;
