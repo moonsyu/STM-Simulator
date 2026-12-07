@@ -1,5 +1,5 @@
 // Replays a recorded trace of register accesses, time steps and EXTI inputs on a chip model and answers what each
-// step gave and a digest of the state after it (a trace with `timers` is of those timers, pin edges included; one with `analog` is of the ADCs, the DAC and the DMA controllers; one with `clock` is of the RTC and the blocks beside it; one with `usart` is of those USARTs, frames from outside included; one with `spi` is of those SPIs; one with `i2c` is of those I2Cs, as master of a device and as slave of another board; one with `can` is of the CAN controllers; one with `sd` is of the SDIO host and SD cards, whose class is the third argument). The traces of tests/fixtures/moved-emu/periph-*.json were recorded
+// step gave and a digest of the state after it (a trace with `timers` is of those timers, pin edges included; one with `analog` is of the ADCs, the DAC and the DMA controllers; one with `clock` is of the RTC and the blocks beside it; one with `usart` is of those USARTs, frames from outside included; one with `spi` is of those SPIs; one with `i2c` is of those I2Cs, as master of a device and as slave of another board; one with `can` is of the CAN controllers; one with `sd` is of the SDIO host and SD cards, whose class is the third argument; one with `dcmi` is of the camera interface, the camera's class being the fourth). The traces of tests/fixtures/moved-emu/periph-*.json were recorded
 // with the JavaScript models as they were before they moved to Rust (feature 62 stage 5 ③); the test
 // (stm32-periph-moved.test.js) replays them on the models of today.
 import { createHash } from 'node:crypto';
@@ -79,10 +79,19 @@ export function sdStateOf(m, soc, w) {
   return { cycles: m.cpu.cycles, next: soc.scheduler.next(), size: soc.scheduler.size, pending: Array.from(m.nvic.pending), irq: [...soc.irqSources].map(([k, v]) => [k, [...v]]), lines: [...soc.dmaLines], regs, xfer: s.xfer ? [s.xfer.dir, s.xfer.remaining] : null, fifo: s.fifo.length, log: [s.log.length, s.log.at(-1) ?? null], clock: s.clockHz(), width: s.width(), af: ['CK', 'CMD', 'D0', 'X'].map(r => s.afOutput(r)),
     card: cardStateOf(w.card), spiCard: cardStateOf(w.spiCard), image: w.image ? sumOf(w.image) : 0, spiImage: w.spiCard ? sumOf(w.spiCard.image) : 0, dev: w.told.splice(0) };
 }
+/** The same for a trace of the DCMI (`trace.dcmi`: the camera): its registers and capture, the frame it kept, the camera's count, the DMA controller that takes the words and the memory they go to. */
+export function dcmiStateOf(m, soc, w) {
+  const d = soc.dcmi, regs = [], dma = [];
+  for (let off = 0; off < 0x28; off += 4) regs.push(d.get(off) >>> 0);
+  const dev = soc.peripherals.get('DMA2'); for (let off = 0; off < 0xd0; off += 4) dma.push(dev.readReg(off) >>> 0);
+  const f = d.lastFrame, c = d.captured;
+  return { cycles: m.cpu.cycles, next: soc.scheduler.next(), size: soc.scheduler.size, pending: Array.from(m.nvic.pending), irq: [...soc.irqSources].map(([k, v]) => [k, [...v]]), lines: [...soc.dmaLines], regs, mis: d.readReg(0x10) >>> 0, fifo: d.fifo.length, capturing: !!d.capturing, frameIndex: d.frameIndex, stats: { ...d.stats },
+    last: f ? [f.width, f.height, f.format, f.frame, f.us, f.data.length, sumOf(f.data)] : null, captured: c ? [c.width, c.height, c.frame, c.bytes.length, c.bytes.reduce((n, b) => n + b.length, 0)] : null, camera: w.camera.frame, dma, ram: sumOf(m.bus.sram.subarray(0x400, 0x2400)) };
+}
 const digest = value => createHash('sha1').update(JSON.stringify(value)).digest('hex').slice(0, 16);
 
 /** Runs `ops` on a new chip of `Soc` and answers [[result, state digest], …]. */
-export function replay(Soc, { family, options, blocks, timers, analog, clock, usart, spi, i2c, can, sd, ops }, SdCard) {
+export function replay(Soc, { family, options, blocks, timers, analog, clock, usart, spi, i2c, can, sd, dcmi, ops }, SdCard, Camera) {
   const levels = {}, asked = [], volts = {}, warns = [], told = [];
   // The cards of a trace of the SD models: one in the slot of the SDIO host (over an image, over a block device, or
   // none) and one that is talked to in SPI mode.
@@ -93,8 +102,11 @@ export function replay(Soc, { family, options, blocks, timers, analog, clock, us
     cards.card = new SdCard(sd.kind === 'device' ? device : image, sd.rca ? { rca: sd.rca } : {});
     cards.spiCard = new SdCard(new Uint8Array(32 * 512).map((_, i) => (i * 13 + sd.fill) & 0xff));
   }
+  // The camera of a trace of the DCMI: its size and rate, a picture or the moving bars, powered or not.
+  const cam = { on: false, camera: null };
+  if (dcmi) { cam.on = dcmi.on; cam.camera = new Camera(dcmi.shape); if (dcmi.picture !== undefined) cam.camera.setImage(new Uint8Array(8 * 6 * 4).map((_, i) => (i * 37 + dcmi.picture) & 0xff), 8, 6); }
   const m = new Machine(family === 'f103' ? { bus: new BusF103() } : {});
-  const soc = new Soc(m, { sdCard: () => cards.card, digitalIn: pin => levels[pin] ?? null, analogIn: pin => volts[pin] ?? null, warn: w => warns.push(w),
+  const soc = new Soc(m, { sdCard: () => cards.card, camera: () => cam.on ? cam.camera : null, digitalIn: pin => levels[pin] ?? null, analogIn: pin => volts[pin] ?? null, warn: w => warns.push(w),
     // What a USART tells the outside, the line an RX pin listens to (`ext:<pin>`), and the device on a synchronous bus.
     uartEvent: e => told.push(['uart', e.instance, e.direction, e.bytes, e.micros]), lineSources: pin => { const l = soc.signals.lines.get('ext:' + pin); return l ? [l] : []; }, usartSync: (name, pins, byte) => { told.push(['sync', name, pins, byte]); return (byte ^ (usart?.answer ?? 0)) & 0xff; },
     // The device on an SPI bus (it answers the byte XOR a key, or nothing), the chip select of SPI1, an I2S amplifier.
@@ -143,6 +155,8 @@ export function replay(Soc, { family, options, blocks, timers, analog, clock, us
         else if (op[1] === 4) { c.deselect(); result = 0; }
         else { if (op[1] === 1) for (const b of op[2]) out.push(c.spiByte(b)); else for (let i = 0; i < op[3]; i++) out.push(c.spiByte((op[2] + i * op[4]) & 0xff)); result = [sumOf(out), out.length, out.slice(0, 12)]; }
       }
+      // The camera of the DCMI: its power, its rate; and a reset of the DCMI as RCC does one.
+      else if (op[0] === 'C') { if (op[1] === 0) { cam.on = !cam.on; result = cam.on; } else if (op[1] === 1) { cam.camera.fps = op[2]; result = 0; } else { soc.resetPeripheral('DCMI'); result = 0; } }
       else if (op[0] === 's') { const port = soc.spis[op[1]]; result = port.slaveSelected() ? port.slaveExchange(op[2]) : 'not selected'; }
       // A trigger and a DMA request reach the models from a scheduled event, as the timers send them.
       else if (op[0] === 'T') { soc.defer(() => soc.trigger(op[1])); soc.sync(); result = 0; }
@@ -151,6 +165,6 @@ export function replay(Soc, { family, options, blocks, timers, analog, clock, us
     } catch (e) { result = 'throw:' + (e?.constructor?.name ?? e) + ':' + (e?.address ?? e?.message); }
     // A requested reset is done as the run loop would.
     if (m._resetPending) { m.cpu.stop = 0; m._doReset(); }
-    return [result, digest(sd ? sdStateOf(m, soc, cards) : can ? canStateOf(m, soc, told) : i2c ? i2cStateOf(m, soc, i2c, told) : spi ? spiStateOf(m, soc, spi.names, told) : usart ? usartStateOf(m, soc, usart.names, told) : clock ? clockStateOf(m, soc, clock) : analog ? analogStateOf(m, soc, warns, analog) : timers ? timerStateOf(m, soc, timers, asked) : stateOf(m, soc, blocks))];
+    return [result, digest(dcmi ? dcmiStateOf(m, soc, cam) : sd ? sdStateOf(m, soc, cards) : can ? canStateOf(m, soc, told) : i2c ? i2cStateOf(m, soc, i2c, told) : spi ? spiStateOf(m, soc, spi.names, told) : usart ? usartStateOf(m, soc, usart.names, told) : clock ? clockStateOf(m, soc, clock) : analog ? analogStateOf(m, soc, warns, analog) : timers ? timerStateOf(m, soc, timers, asked) : stateOf(m, soc, blocks))];
   });
 }

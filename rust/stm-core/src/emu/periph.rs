@@ -224,6 +224,7 @@ pub mod soc {
     pub const REMAPPED: u32 = 50;
     pub const DMA_LINE_OF: u32 = 51;
     pub const DMA_REMAINING_OF: u32 = 52;
+    pub const SERVICE_DMA: u32 = 53;
 
     /// The request lines of a model by number (`dma_line_of`): its name and this ending.
     pub const SUFFIX_TX: u32 = 0;
@@ -502,6 +503,10 @@ pub mod soc {
     pub fn dma_remaining_of(suffix: u32) -> f64 {
         ask(DMA_REMAINING_OF, f64::from(suffix), 0.0, 0.0)
     }
+    /// `soc.serviceDma()`: the requests that are up are served now.
+    pub fn service_dma() {
+        ask(SERVICE_DMA, 0.0, 0.0, 0.0);
+    }
     /// A line of the EXTI model's log: `source` is a port and pin (`port * 16 + pin`) or -1 for the text the caller
     /// of `input` gave.
     pub fn exti_log(line: u32, level: f64, source: f64) {
@@ -616,11 +621,14 @@ pub const KIND_SPI: u32 = 24;
 pub const KIND_I2C: u32 = 25;
 pub const KIND_CAN: u32 = 26;
 pub const KIND_SDIO: u32 = 27;
+pub const KIND_DCMI: u32 = 28;
 
 pub struct Periph(Box<dyn Model>);
 
 fn make(kind: u32) -> Box<dyn Model> {
-    use super::stm32::{adc, can, dac, dma, f1sys, i2c, rcc, rtc, sdio, spi, system, timer, usart};
+    use super::stm32::{
+        adc, can, dac, dcmi, dma, f1sys, i2c, rcc, rtc, sdio, spi, system, timer, usart,
+    };
     match kind {
         KIND_RCC => Box::new(rcc::Rcc::new()),
         KIND_RCC_F1 => Box::new(rcc::RccF1::new()),
@@ -649,7 +657,8 @@ fn make(kind: u32) -> Box<dyn Model> {
         KIND_SPI => Box::new(spi::Spi::new()),
         KIND_I2C => Box::new(i2c::I2c::new()),
         KIND_CAN => Box::new(can::Can::new()),
-        _ => Box::new(sdio::Sdio::new()),
+        KIND_SDIO => Box::new(sdio::Sdio::new()),
+        _ => Box::new(dcmi::Dcmi::new()),
     }
 }
 

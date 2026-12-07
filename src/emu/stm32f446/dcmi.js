@@ -1,5 +1,5 @@
-import { Peripheral, bit, field } from './core.js';
-import { IRQ } from './tables.js';
+import { wasm } from '../core.js';
+import { RustPeripheral, KIND } from './rust.js';
 
 // OV2640/OV7670-like parallel camera: generates RGB565 frames (moving color
 // bars, or an RGBA image supplied by the UI) for the DCMI.
@@ -30,91 +30,38 @@ export class Camera {
 
 // DCMI (RM0390 section 15): 8-bit embedded / hardware sync capture, snapshot
 // or continuous, crop window, frame rate control, FIFO → DMA (DMA2 S1/S7 ch1).
-const CR = 0x00, SR = 0x04, RIS = 0x08, IER = 0x0c, MIS = 0x10, ICR = 0x14, CWSTRT = 0x20, CWSIZE = 0x24, DR = 0x28;
-
-export class Dcmi extends Peripheral {
-  constructor(soc) { super(soc, 'DCMI'); this.reset(); }
-  reset() {
-    super.reset();
-    this.events?.forEach(e => e.cancel()); this.events = [];
-    this.fifo = []; this.frameIndex = 0; this.lastFrame = null; this.captured = null; this.capturing = false; this.stats = { frames: 0, lines: 0, overruns: 0 };
-  }
-  readReg(off) {
-    if (off === DR) { const v = this.fifo.shift() ?? 0; if (!this.fifo.length) { this.clearBits(SR, 4); this.soc.dmaLine('DCMI', false); } return v; }
-    if (off === MIS) return this.get(RIS) & this.get(IER);
-    return this.get(off);
-  }
-  writeReg(off, value, mask) {
-    const old = this.get(off), v = this.merge(off, value, mask);
-    if (off === ICR) { this.set(RIS, this.get(RIS) & ~(v & 0x1f)); this.updateIrq(); return; }
-    if (off === RIS || off === MIS || off === SR) return;
-    this.set(off, v);
-    if (off === CR) {
-      if (!bit(v, 14)) { this.stop(); return; }
-      if (bit(v, 0) && !bit(old, 0) || (bit(v, 14) && !bit(old, 14) && bit(v, 0))) this.startCapture();
-      if (!bit(v, 0) && bit(old, 0) && !bit(v, 1)) this.stopAfterFrame = true;
+// The model is on the Rust side (rust/stm-core/src/emu/stm32/dcmi.rs, feature 62 stage 5 ③). This class is its face:
+// it answers for the camera of the capture (an object of the session), hands its lines over and keeps the frame.
+export class Dcmi extends RustPeripheral {
+  constructor(soc) { super(soc, 'DCMI', KIND.DCMI); this.lastFrame = null; this.captured = null; this.reset(); }
+  get fifo() { return { length: this.call(0) }; }
+  get capturing() { return this.call(1) !== 0; }
+  get frameIndex() { return this.call(2); }
+  get stats() { return { frames: this.call(3), lines: this.call(4), overruns: this.call(5) }; }
+  updateIrq() { this.call(6); }
+  _face(what, a, b) {
+    // A capture starts: its camera (none when no sensor is powered) and how fast it gives frames.
+    if (what === 0) { this._camera = this.soc.camera(); return this._camera ? this._camera.fps : -1; }
+    const camera = this._camera;
+    // A frame starts (a: it is captured).
+    if (what === 1) { camera.frame++; if (a) this.captured = { width: camera.width, height: 0, bytes: [], frame: camera.frame }; return camera.height; }
+    // A line of the camera, then its bytes into the model's buffer.
+    if (what === 2) { this._line = camera.line(a); return this._line.length; }
+    if (what === 3) { new Uint8Array(wasm.memory.buffer, a, b).set(this._line); this._line = null; return 0; }
+    // A line went into the FIFO: it is a line of the frame being captured.
+    if (what === 4) { if (this.captured) { const bytes = new Uint8Array(wasm.memory.buffer, a, b).slice(); this.captured.bytes.push(bytes); this.captured.height++; this.captured.width = bytes.length / 2; } return 0; }
+    if (what === 5) {
+      if (this.captured) {
+        const total = this.captured.bytes.reduce((n, x) => n + x.length, 0), data = new Uint8Array(total);
+        let o = 0; for (const x of this.captured.bytes) { data.set(x, o); o += x.length; }
+        this.lastFrame = { width: this.captured.width, height: this.captured.height, format: 'rgb565', frame: this.captured.frame, data, us: this.soc.nowUs() };
+        this.captured = null;
+      }
+      return 0;
     }
-    if (off === IER) this.updateIrq();
+    this.lastFrame = null; this.captured = null;
+    return 0;
   }
-  stop() { this.events.forEach(e => e.cancel()); this.events = []; this.capturing = false; this.fifo = []; this.clearBits(SR, 4); this.soc.dmaLine('DCMI', false); }
-  startCapture() {
-    if (this.capturing) return;
-    const camera = this.soc.camera();
-    if (!camera) return; // no powered sensor: VSYNC never comes
-    this.capturing = true; this.stopAfterFrame = false;
-    const frameUs = 1e6 / camera.fps;
-    // Next frame starts at the next VSYNC.
-    const next = Math.ceil(this.soc.nowUs() / frameUs + 1e-9) * frameUs;
-    this.events.push(this.soc.atUs(next, () => this.frameStart(camera, frameUs)));
-  }
-  frameStart(camera, frameUs) {
-    if (!this.capturing || !bit(this.get(CR), 14)) return;
-    const fcrc = field(this.get(CR), 8, 2), skip = [1, 2, 4, 1][fcrc];
-    const use = this.frameIndex++ % skip === 0;
-    camera.frame++;
-    this.setBits(RIS, 1 << 3); // VSYNC
-    this.updateIrq();
-    const lineUs = frameUs * 0.8 / camera.height, crop = bit(this.get(CR), 2);
-    const cw = this.get(CWSTRT), cs = this.get(CWSIZE);
-    const vst = field(cw, 16, 13), hoff = field(cw, 0, 14), vlines = field(cs, 16, 14) + 1, cap = field(cs, 0, 14) + 1;
-    if (use) this.captured = { width: camera.width, height: 0, bytes: [], frame: camera.frame };
-    const lines = [];
-    for (let y = 0; y < camera.height; y++) if (!crop || (y >= vst && y < vst + vlines)) lines.push(y);
-    lines.forEach((y, i) => this.events.push(this.soc.atUs(this.soc.nowUs() + (i + 1) * lineUs, () => {
-      if (!this.capturing || !use) return;
-      let data = camera.line(y);
-      if (crop) data = data.slice(hoff, hoff + cap);
-      this.pushLine(data);
-      this.setBits(RIS, 1 << 4); this.stats.lines++;
-      this.updateIrq();
-      if (i === lines.length - 1) this.frameEnd(camera, frameUs);
-    })));
-    if (!use) this.events.push(this.soc.atUs(this.soc.nowUs() + frameUs, () => this.frameStart(camera, frameUs)));
-  }
-  pushLine(bytes) {
-    if (this.fifo.length > 4096) { this.setBits(RIS, 2); this.stats.overruns++; this.fifo = []; }
-    // Bytes are packed little-endian into 32-bit words (first byte in bits 7:0).
-    for (let i = 0; i + 3 < bytes.length; i += 4) this.fifo.push((bytes[i] | (bytes[i + 1] << 8) | (bytes[i + 2] << 16) | (bytes[i + 3] << 24)) >>> 0);
-    if (this.captured) { this.captured.bytes.push(bytes); this.captured.height++; this.captured.width = bytes.length / 2; }
-    this.setBits(SR, 4);
-    if (bit(this.get(CR), 0)) this.soc.dmaLine('DCMI', true);
-  }
-  frameEnd(camera, frameUs) {
-    this.soc.serviceDma(); // the FIFO is drained before the frame-end flag is raised
-    this.stats.frames++;
-    this.setBits(RIS, 1);
-    if (this.captured) {
-      const total = this.captured.bytes.reduce((n, b) => n + b.length, 0), data = new Uint8Array(total);
-      let o = 0; for (const b of this.captured.bytes) { data.set(b, o); o += b.length; }
-      this.lastFrame = { width: this.captured.width, height: this.captured.height, format: 'rgb565', frame: this.captured.frame, data, us: this.soc.nowUs() };
-      this.captured = null;
-    }
-    this.updateIrq();
-    if (bit(this.get(CR), 1) || this.stopAfterFrame) { this.clearBits(CR, 1); this.capturing = false; return; } // snapshot
-    this.events = this.events.filter(e => !e.cancelled);
-    this.events.push(this.soc.atUs(this.soc.nowUs() + frameUs * 0.2, () => this.frameStart(camera, frameUs)));
-  }
-  updateIrq() { this.soc.irqNumber(IRQ.DCMI, 'DCMI', !!(this.get(RIS) & this.get(IER) & 0x1f)); }
 }
 
 // RGB565 big-endian frame bytes → RGBA (for UI preview / tests).
