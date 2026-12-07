@@ -1,5 +1,6 @@
 // User-facing update log shown in 도움말 → 업데이트 로그: one entry per released version (date = the release tag's commit date).
 export const UPDATE_LOG=Object.freeze([
+ {version:'1.63.25',date:'2026-12-07',items:['내부 정리: 에뮬레이터의 RCC·FLASH·PWR·SYSCFG·EXTI·CRC·워치독 모델을 Rust로 옮김 — 화면·동작은 그대로']},
  {version:'1.63.24',date:'2026-12-07',items:['내부 정리: ELF 파일 읽기(심볼·디버그 줄 정보)를 Rust로 옮김 — 화면·동작은 그대로']},
  {version:'1.63.23',date:'2026-12-07',items:['내부 정리: 펌웨어 에뮬레이터의 CPU 코어와 메모리를 Rust로 옮김 — 화면·동작은 그대로, 실행 속도 약 20% 향상']},
  {version:'1.63.22',date:'2026-12-07',items:['내부 정리: 배선 끝 옮기기·상자 선택·붙여넣기의 계산을 Rust로 옮김 — 화면·동작은 그대로']},

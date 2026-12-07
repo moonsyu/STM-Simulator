@@ -1,6 +1,17 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.24**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.25**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.25 기능 목록 62번: Rust 마이그레이션 5단계 ③-1 — 주변장치 모델의 틀, RCC와 시스템 블록
+
+- **옮긴 것**: Rust `emu/stm32/rcc.rs` ← `src/emu/stm32f446/rcc.js`·`stm32f103/rcc.js`(RCC: 준비 플래그, SYSCLK 전환, PLL·버스 주파수, MCO, 주변장치 리셋), `emu/stm32/system.rs` ← `stm32f446/system.js`의 FLASH 인터페이스·PWR·SYSCFG·EXTI·DBGMCU·CRC·IWDG·WWDG. F103은 EXTI·CRC·IWDG·WWDG를 같이 쓴다.
+- **틀**(`emu/periph.rs`, `src/emu/stm32f446/rust.js`): 주변장치 모델 하나는 Rust 객체다(`Model` trait: 레지스터 `Regs`, `reset`, `read_reg`, `write_reg`, 예약한 일 `event(n)`, 번호로 부르는 자체 메서드 `call`). JavaScript의 같은 이름 클래스는 `RustPeripheral`(= `Peripheral`의 하위 클래스)로 남아, `r`은 Rust 레지스터를 보는 Uint32Array이고 `readReg`·`writeReg`·`reset`은 export `stm_periph_*`를 부른다. 바이트 병합, 클록 게이팅(`clocked()`), `soc.sync()`는 `Peripheral`의 것을 그대로 쓴다. 다른 모델과 `soc.js`는 고치지 않았다.
+- **모델이 칩에 묻는 것**: 가져온 함수 `emu.soc(op, a, b, c)` 하나로 묻는다(`periph.rs`의 `soc` 모듈: 시각, 예약·취소, 인터럽트 선, 클록 설정, 주변장치 리셋, 시스템 리셋, EXTI 경로 등 20가지). JavaScript는 지금 호출 중인 모델의 `soc`(`Stm32f446`)로 답한다. 칩(시간축·스케줄러·인터럽트 묶음)을 Rust로 옮길 때는 이 모듈의 안쪽만 바꾼다.
+- **예약한 일**: 클로저 대신 "모델 + 번호"다. `soc.after(us, fn)`의 `fn`은 `모델.event(n)`을 부르는 얇은 함수이고, 취소할 일만 번호표(handle)로 JavaScript가 쥔다. 이름(주변장치·인터럽트·리셋 사유)은 양쪽이 같은 목록의 번호로 주고받는다(`emu_periph_names`).
+- **순서를 바꾼 것**: 계획 문서에 "장치 등록·찾기부터"라고 적었으나 장치 모델부터 옮긴다. 장치가 JavaScript인 동안 등록·찾기를 Rust로 옮기면 접근과 시간 진행마다 경계를 한 번 더 넘어 느려지기만 한다. 한 계열의 장치가 다 옮겨지면 칩과 실행 루프를 옮긴다(계획 문서 고침).
+- **남긴 것**: `system.js`의 RTC 달력과 `SystemMemory`, F103의 FLASH·PWR·DBGMCU·AFIO(`stm32f103/gpio.js`)는 다음 묶음이다. `Exti.log`는 JavaScript 배열로 남기고 Rust가 줄을 넘긴다.
+- **시간**: 주변장치 접근 한 번이 GPIO 약 500 → 550~640 ns(클록 게이팅 확인이 Rust 호출), RCC 약 220~270 → 340~410 ns, CRC는 비슷하다. 칩을 옮기면 경계 넘기가 없어진다.
+- WebAssembly 크기: 약 2.89 MB → 2.91 MB.
 
 ## 1.63.24 기능 목록 62번: Rust 마이그레이션 5단계 ② — ELF 읽기
 
