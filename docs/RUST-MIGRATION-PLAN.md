@@ -77,6 +77,13 @@
 - **순서**: ① CPU·메모리·SCS → ② `machine`·`elf` → ③ 계열별 주변장치(F446 → F103 → RA6E1), 장치 하나씩 Rust로 옮기며 그 장치의 주소 범위는 Rust 안에서 처리한다. ①이 끝나기 전에는 게시하지 않는다(중간 상태는 느리다).
 - **확인**: `tests/emu`(ELF 고정 결과, CPU 단위, SCS, machine), `tests/firmware`, toolchain 묶음(CI)이 그대로 통과해야 한다. `cpu-perf.test.js`로 옮기기 전후 속도를 적는다. 3단계에서 미뤄 둔 `ra-lpm`·`ra-data-flash`는 ③에서 함께 옮긴다.
 
+### 5단계 ③(주변장치와 machine)을 시작하기 전에 본 것 (2026-12-07)
+
+- 지금의 실행: `machine.run`이 64사이클(`sliceCycles`)마다 `cpu.run`(Rust 한 번 호출)을 부르고, 돌아오면 `syncAll`로 모든 장치의 `tick(지난 사이클)`을 부른 뒤 예약된 이벤트(`schedule`의 JavaScript 함수)를 실행한다. 장치 레지스터 접근은 Rust → 가져온 함수 → `bus.slowRead`·`slowWrite` → `onDeviceAccess`(그 장치만 지금까지 진행) → 장치의 `read`·`write`다.
+- 그래서 남은 경계 비용은 두 가지다: 조각마다의 Rust 호출과 `syncAll`, 장치 접근마다의 왕복. 장치를 하나씩 Rust로 옮겨도 `syncAll`과 이벤트가 JavaScript에 있는 동안에는 조각 루프가 JavaScript에 남는다.
+- 순서(정한 것): ① 장치 등록과 찾기(`Bus`의 pages·large, 비트밴드, 시스템 메모리 읽기)와 장치별 "마지막으로 진행한 사이클"을 Rust로 — 장치는 "Rust 장치"이거나 "JavaScript 장치(가져온 함수로 부름)"다. ② 시간만으로 도는 장치부터 Rust 장치로(RCC·SYSCFG·PWR 같은 레지스터 보관형 → 타이머 → DMA·ADC·DAC → 통신 장치). 바깥(핀, 신호, UART 글자)과 닿는 곳은 장치마다 가져온 함수 하나로 모은다. ③ 장치가 다 옮겨진 계열부터 조각 루프와 이벤트를 Rust로 옮긴다(이벤트는 "사이클 + 장치 + 번호"로 바꾼다 — 지금은 JavaScript 함수다).
+- 장치 모델은 계열별로 44개 파일, 약 0.45 MB다(F446 16개, F103 6개, RA6E1 17개와 공용). 장치마다 옮기기 전 모델과 같은 레지스터 접근·시간 진행을 무작위로 주고 상태와 바깥 호출을 비교한다(CPU 코어와 같은 방법).
+
 ## 확인할 것
 
 - 실행 중 경로(5~7단계)는 옮긴 뒤 속도를 잰다 — WebAssembly 경계를 넘는 횟수가 많으면 오히려 느려지므로, 한 프레임의 일을 한 번의 호출로 묶는다.
