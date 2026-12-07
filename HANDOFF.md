@@ -1,6 +1,15 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.32**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.33**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.33 기능 목록 62번: Rust 마이그레이션 5단계 ③-9 — CAN
+
+- **옮긴 것**: Rust `emu/stm32/can.rs` ← `src/emu/stm32f446/can.js` 전부 — MCR·MSR의 초기화/정상/슬립 핸드셰이크(11비트 뒤 전환), 송신 메일박스 3개(요청·중단·완료, 프레임 시간, ACK 오류와 TEC·ESR, 자동 재전송 끔 NART), 수신 FIFO 2개(가득 참·넘침·잠금 RFLM, 해제), 식별자 필터(32/16비트, 마스크/목록, FIFO 배정, 필터 일치 번호), 루프백·사일런트, 인터럽트 4선. F103의 CAN1도 이 모델이다.
+- **프레임**: JavaScript에서는 객체(`{tir, ide, rtr, stid, exid, dlc, tdlr, tdhr}`)이고 모델에는 숫자 8개로 건너간다 — 버스(`soc.canBus`)와 상대 컨트롤러(`receive(frame)`)가 객체로 주고받기 때문이다. 받는 쪽은 신호 기록의 입력 버퍼를 같이 쓴다(`signals::input`).
+- **JavaScript에 남긴 것**: 프레임 객체 만들기와 버스에 올리기(`soc.canBus`), 보낸 프레임 목록(`sent`), 인터럽트 번호 표, CAN2가 CAN1의 필터 레지스터를 읽는 길(`filterBank()`).
+- **예약한 일**: 비행 중인 프레임(메일박스와 프레임 내용)을 이벤트 번호로 찾는다 — 재전송이 겹쳐도 각자의 프레임을 쓴다.
+- **껍데기에 남긴 멤버**: `receive()`·`initMode()`(칩이 CAN1⇄CAN2를 잇는다), `bitrate()`·`stats`·`fifos`·`sent`·`irqs`·`filterBank()`·`update()`.
+- WebAssembly 크기: 약 3.00 MB(변화 약 7 KB).
 
 ## 1.63.32 기능 목록 62번: Rust 마이그레이션 5단계 ③-8 — I2C
 
