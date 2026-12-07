@@ -606,7 +606,12 @@ impl Model for Adc {
                 return f64::from(u8::from(regular || injected));
             }
             3 => return self.conversions.get(),
-            _ => return f64::from(u8::from(self.event.get() != 0.0)),
+            4 => return f64::from(u8::from(self.event.get() != 0.0)),
+            // 5: `sampleCycles(ch)`; 6: `conversionUs(ch)`; 7: `resolution()`; 8: `on()`.
+            5 => return self.sample_cycles(a as u32),
+            6 => return self.conversion_us(a as u32),
+            7 => return f64::from(self.resolution()),
+            _ => return f64::from(u8::from(self.on())),
         }
         0.0
     }

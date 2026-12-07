@@ -95,6 +95,8 @@ pub const NAMES: &[&str] = &[
     "exti",
     "DAC1",
     "DAC2",
+    "RTC_WKUP",
+    "rtc",
 ];
 /// The number of a name of `NAMES`.
 pub fn name(text: &str) -> u32 {
@@ -216,6 +218,10 @@ pub mod soc {
     pub const DMA_LINE_ACTIVE: u32 = 44;
     pub const DMA_REMAINING: u32 = 45;
     pub const IRQ_NUMBER_OWN: u32 = 46;
+    pub const RCC_GET: u32 = 47;
+    pub const EXTI_INPUT: u32 = 48;
+    pub const BACKUP_ACCESS: u32 = 49;
+    pub const REMAPPED: u32 = 50;
 
     /// The options of the chip by number (`option`), with what an absent one counts as.
     pub const OPTION_TEMPERATURE: u32 = 0;
@@ -460,6 +466,23 @@ pub mod soc {
             0.0,
         );
     }
+    /// `soc.rcc.get(off)`.
+    pub fn rcc_get(off: u32) -> u32 {
+        ask(RCC_GET, f64::from(off), 0.0, 0.0) as u32
+    }
+    /// `soc.exti?.input(line, level, source)`: the source is none (0), "RTC alarm A" (1), "RTC alarm B" (2) or
+    /// "RTC alarm" (3).
+    pub fn exti_input(line: u32, level: f64, source: u32) {
+        ask(EXTI_INPUT, f64::from(line), level, f64::from(source));
+    }
+    /// `soc.pwr?.backupAccess`: the backup domain may be written (PWR_CR.DBP).
+    pub fn backup_access() -> bool {
+        ask(BACKUP_ACCESS, 0.0, 0.0, 0.0) != 0.0
+    }
+    /// `soc.routingChanged(); soc.republishAll()`: the pin remaps changed.
+    pub fn remapped() {
+        ask(REMAPPED, 0.0, 0.0, 0.0);
+    }
     /// A line of the EXTI model's log: `source` is a port and pin (`port * 16 + pin`) or -1 for the text the caller
     /// of `input` gave.
     pub fn exti_log(line: u32, level: f64, source: f64) {
@@ -562,11 +585,18 @@ pub const KIND_DMA: u32 = 12;
 pub const KIND_DMA_F1: u32 = 13;
 pub const KIND_ADC: u32 = 14;
 pub const KIND_ADC_F1: u32 = 15;
+pub const KIND_RTC: u32 = 16;
+pub const KIND_RTC_F1: u32 = 17;
+pub const KIND_BKP_F1: u32 = 18;
+pub const KIND_AFIO: u32 = 19;
+pub const KIND_FLASH_F1: u32 = 20;
+pub const KIND_DBGMCU_F1: u32 = 21;
+pub const KIND_PWR_F1: u32 = 22;
 
 pub struct Periph(Box<dyn Model>);
 
 fn make(kind: u32) -> Box<dyn Model> {
-    use super::stm32::{adc, dac, dma, rcc, system, timer};
+    use super::stm32::{adc, dac, dma, f1sys, rcc, rtc, system, timer};
     match kind {
         KIND_RCC => Box::new(rcc::Rcc::new()),
         KIND_RCC_F1 => Box::new(rcc::RccF1::new()),
@@ -583,7 +613,14 @@ fn make(kind: u32) -> Box<dyn Model> {
         KIND_DMA => Box::new(dma::Dma::new()),
         KIND_DMA_F1 => Box::new(dma::DmaF1::new()),
         KIND_ADC => Box::new(adc::Adc::new(false)),
-        _ => Box::new(adc::Adc::new(true)),
+        KIND_ADC_F1 => Box::new(adc::Adc::new(true)),
+        KIND_RTC => Box::new(rtc::Rtc::new()),
+        KIND_RTC_F1 => Box::new(rtc::RtcF1::new()),
+        KIND_BKP_F1 => Box::new(rtc::BkpF1::new()),
+        KIND_AFIO => Box::new(f1sys::Afio::new()),
+        KIND_FLASH_F1 => Box::new(f1sys::FlashF1::new()),
+        KIND_DBGMCU_F1 => Box::new(f1sys::DbgmcuF1::new()),
+        _ => Box::new(f1sys::PwrF1::new()),
     }
 }
 

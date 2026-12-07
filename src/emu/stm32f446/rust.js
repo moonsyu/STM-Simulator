@@ -14,7 +14,7 @@ const NAME_INDEX = new Map(NAMES.map((name, i) => [name, i]));
 export const nameIndex = name => NAME_INDEX.get(name) ?? -1;
 
 // The kinds of model (`KIND_*` of periph.rs).
-export const KIND = { RCC: 0, RCC_F1: 1, FLASH: 2, PWR: 3, SYSCFG: 4, EXTI: 5, DBGMCU: 6, CRC: 7, IWDG: 8, WWDG: 9, TIMER: 10, DAC: 11, DMA: 12, DMA_F1: 13, ADC: 14, ADC_F1: 15 };
+export const KIND = { RCC: 0, RCC_F1: 1, FLASH: 2, PWR: 3, SYSCFG: 4, EXTI: 5, DBGMCU: 6, CRC: 7, IWDG: 8, WWDG: 9, TIMER: 10, DAC: 11, DMA: 12, DMA_F1: 13, ADC: 14, ADC_F1: 15, RTC: 16, RTC_F1: 17, BKP_F1: 18, AFIO: 19, FLASH_F1: 20, DBGMCU_F1: 21, PWR_F1: 22 };
 
 // Whose call is under way (calls nest: a clock change inside RCC makes a timer ask RCC again).
 let current = null;
@@ -106,7 +106,13 @@ const OPS = [
   /* dmaLineActive */ (dev, soc) => soc.dmaLineActive(dev.name) ? 1 : 0,
   /* dmaRemaining */ (dev, soc) => soc.dmaRemaining(dev.name),
   /* irqNumber keyed by the model's name */ (dev, soc, irq, active) => { soc.irqNumber(irq, dev.name, !!active); return 0; },
+  /* rcc.get */ (dev, soc, off) => soc.rcc.get(off) >>> 0,
+  /* exti.input */ (dev, soc, line, level, source) => { soc.exti?.input(line, level, EXTI_SOURCES[source]); return 0; },
+  /* pwr.backupAccess */ (dev, soc) => soc.pwr?.backupAccess ? 1 : 0,
+  /* the pin remaps changed */ (dev, soc) => { soc.routingChanged(); soc.republishAll(); return 0; },
 ];
+// What the EXTI log calls an input the RTC models raise.
+const EXTI_SOURCES = [undefined, 'RTC alarm A', 'RTC alarm B', 'RTC alarm'];
 // The pins of the ADC channels 0..15.
 export const ADC_PINS = ['PA0', 'PA1', 'PA2', 'PA3', 'PA4', 'PA5', 'PA6', 'PA7', 'PB0', 'PB1', 'PC0', 'PC1', 'PC2', 'PC3', 'PC4', 'PC5'];
 // The triggers the DAC and ADC models select by number, as the names the chip calls them.

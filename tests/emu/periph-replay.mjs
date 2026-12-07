@@ -1,5 +1,5 @@
 // Replays a recorded trace of register accesses, time steps and EXTI inputs on a chip model and answers what each
-// step gave and a digest of the state after it (a trace with `timers` is of those timers, pin edges included; one with `analog` is of the ADCs, the DAC and the DMA controllers). The traces of tests/fixtures/moved-emu/periph-*.json were recorded
+// step gave and a digest of the state after it (a trace with `timers` is of those timers, pin edges included; one with `analog` is of the ADCs, the DAC and the DMA controllers; one with `clock` is of the RTC and the blocks beside it). The traces of tests/fixtures/moved-emu/periph-*.json were recorded
 // with the JavaScript models as they were before they moved to Rust (feature 62 stage 5 ③); the test
 // (stm32-periph-moved.test.js) replays them on the models of today.
 import { createHash } from 'node:crypto';
@@ -34,10 +34,19 @@ export function analogStateOf(m, soc, warns, { adcs, dmas, triggers, requests })
   let sum = 0; const ram = m.bus.sram; for (let i = 0x400; i < 0xa00; i++) sum = (Math.imul(sum, 31) + ram[i]) >>> 0; out.ram = sum;
   return out;
 }
+/** The same for a trace of the real-time clock and the blocks beside it (`trace.clock`: the names of the blocks). */
+export function clockStateOf(m, soc, blocks) {
+  const out = { cycles: m.cpu.cycles, us: soc.nowUs(), next: soc.scheduler.next(), size: soc.scheduler.size, pending: Array.from(m.nvic.pending), irq: [...soc.irqSources].map(([k, v]) => [k, [...v]]), log: soc.exti.log.length, lastLog: soc.exti.log.at(-1), levels: Array.from(soc.exti.levels) };
+  for (const n of blocks) { const d = soc.peripherals.get(n) ?? (n === 'DBGMCU' ? soc.dbg : null); if (d) out[n] = Array.from(d.r.subarray(0, n === 'DBGMCU' ? 4 : 48)); }
+  const rtc = soc.rtc, reads = []; for (let off = 0; off < 0x2c; off += 4) reads.push(rtc.readReg(off) >>> 0); out.rtcReads = reads;
+  if (soc.afio) { out.rtc = [rtc.count(), rtc.tickUs(), rtc.prl, rtc.alr]; out.misc = [soc.afio.mapr, soc.afio.extiPort(3), soc.flash.latency, soc.pwr.backupAccess, ['IWDG', 'WWDG', 'TIM1', 'TIM4', 'X'].map(n => soc.dbg.frozen(n) ? 1 : 0)]; }
+  else out.rtc = [rtc.seconds(), !!rtc.running()];
+  return out;
+}
 const digest = value => createHash('sha1').update(JSON.stringify(value)).digest('hex').slice(0, 16);
 
 /** Runs `ops` on a new chip of `Soc` and answers [[result, state digest], …]. */
-export function replay(Soc, { family, options, blocks, timers, analog, ops }) {
+export function replay(Soc, { family, options, blocks, timers, analog, clock, ops }) {
   const levels = {}, asked = [], volts = {}, warns = [];
   const m = new Machine(family === 'f103' ? { bus: new BusF103() } : {}), soc = new Soc(m, { digitalIn: pin => levels[pin] ?? null, analogIn: pin => volts[pin] ?? null, warn: w => warns.push(w) }, options);
   m.reset();
@@ -61,6 +70,6 @@ export function replay(Soc, { family, options, blocks, timers, analog, ops }) {
     } catch (e) { result = 'throw:' + (e?.constructor?.name ?? e) + ':' + (e?.address ?? e?.message); }
     // A requested reset is done as the run loop would.
     if (m._resetPending) { m.cpu.stop = 0; m._doReset(); }
-    return [result, digest(analog ? analogStateOf(m, soc, warns, analog) : timers ? timerStateOf(m, soc, timers, asked) : stateOf(m, soc, blocks))];
+    return [result, digest(clock ? clockStateOf(m, soc, clock) : analog ? analogStateOf(m, soc, warns, analog) : timers ? timerStateOf(m, soc, timers, asked) : stateOf(m, soc, blocks))];
   });
 }

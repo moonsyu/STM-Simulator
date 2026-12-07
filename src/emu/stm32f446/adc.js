@@ -28,6 +28,11 @@ export class Adc extends RustPeripheral {
   trigger(name) { this.call(1, this.extsel.indexOf(name), this.jextsel.indexOf(name)); }
   wants(name) { return this.call(2, this.extsel.indexOf(name), this.jextsel.indexOf(name)) !== 0; }
   get stats() { return { conversions: this.call(3) }; }
+  // The sample time of a channel in ADC clock cycles, and how long one conversion of it takes.
+  sampleCycles(ch) { return this.call(5, ch); }
+  conversionUs(ch) { return this.call(6, ch); }
+  resolution() { return this.call(7); }
+  on() { return this.call(8) !== 0; }
   get dmaPending() { return this.soc.dmaLineActive(this.name); }
   // What the model asks of this side: the ADC clock, ADC_CCR of the common block, and the one warning it gives.
   _face(what) {

@@ -1,4 +1,4 @@
-// The peripheral models that moved to Rust (feature 62 stage 5 ③; the system blocks, the timers, the ADC / DAC / DMA) give what the JavaScript models gave: the traces
+// The peripheral models that moved to Rust (feature 62 stage 5 ③; the system blocks, the timers, the ADC / DAC / DMA, the RTC and the F103 system blocks) give what the JavaScript models gave: the traces
 // were recorded with the models of the version in the fixture's name, before the move.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,8 +7,26 @@ import { replay } from './periph-replay.mjs';
 import { Stm32f446 } from '../../src/emu/stm32f446/soc.js';
 import { Stm32f103 } from '../../src/emu/stm32f103/soc.js';
 
+// The faces keep what the tests of built firmware (tests/toolchain, run by the CI only) and the app read from a model.
+test('the faces of the moved models keep the members other code reads', async () => {
+  const { Machine } = await import('../../src/emu/machine.js');
+  for (const Soc of [Stm32f446, Stm32f103]) {
+    const m = new Machine(), soc = new Soc(m, {}, {});
+    m.reset();
+    const adc = soc.adcs[0];
+    assert.equal(adc.sampleCycles(1), Soc === Stm32f103 ? 1.5 : 3, 'the reset sample time');
+    assert.ok(adc.conversionUs(1) > 0 && adc.resolution() === 12 && adc.on() === false);
+    assert.equal(typeof adc.stats.conversions, 'number');
+    assert.equal(soc.timers.TIM1.get(0x2c), 0xffff);
+    assert.equal(soc.timers.TIM1.counter(), 0);
+    assert.equal(typeof soc.rcc.mcoHz, 'number');
+    assert.equal(soc.rcc.clockEnabled('GPIOA'), false);
+    assert.equal(typeof soc.rtc.running === 'function' || typeof soc.rtc.count === 'function', true);
+  }
+});
+
 const dir = new URL('../fixtures/moved-emu/', import.meta.url);
-for (const file of readdirSync(dir).filter(f => /^(periph|timer|analog)-.*\.json$/.test(f))) {
+for (const file of readdirSync(dir).filter(f => /^(periph|timer|analog|clock)-.*\.json$/.test(f))) {
   const { traces } = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
   for (const [i, trace] of traces.entries()) {
     test(`${file} trace ${i + 1}: ${trace.ops.length} steps on the ${trace.family} give what the JavaScript models gave`, () => {
