@@ -1,6 +1,16 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.35**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.36**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.36 기능 목록 62번: Rust 마이그레이션 5단계 ③-12 — 칩의 스케줄러와 시간 기준
+
+- **옮긴 것**: Rust `emu/timecore.rs` ← `src/emu/stm32f446/core.js`의 `Scheduler`(이벤트 힙)와 세 칩(`stm32f446/soc.js`, 그것을 물려받는 F103, `ra6e1/soc.js`)의 시간 기준(`now`·`nowUs`·`cycleAtUs`·`atUs`의 올림, 구간 `segment`, 리셋 기준 `cycleOffset`).
+- **JavaScript에 남긴 것**: 이벤트가 할 일(함수). `Scheduler` 껍데기가 이벤트 번호로 쥐고, 순서는 Rust가 정한다(`stm_time_take`가 다음에 실행할 번호를 준다).
+- **같게 둔 것**: 같은 사이클의 이벤트는 청한 순서대로, 취소된 이벤트는 맨 위에 올 때까지 힙에 남는다(크기에 센다). 0보다 앞선 시각은 0으로.
+- **칩의 접근자**: `soc.segment`·`soc.cycleOffset`은 스케줄러의 값을 읽고 쓰는 접근자다(이름과 쓰임은 그대로).
+- **속도**: 레지스터 접근마다 하던 "처리할 이벤트가 있는가"를 호출 하나(`due`)로 묻는다. GPIO 포트는 바뀐 핀을 알릴 때 핀의 요약을 함께 넘긴다. 측정(GPIO BSRR 쓰기 100만 번 / TIM2 CNT 읽기 100만 번과 이벤트): GPIO·스케줄러를 옮기기 전 617 ms / 967 ms → 지금 824 ms / 1,071 ms. 경계를 넘는 호출 때문이며, 칩 전체가 Rust에 가면 줄어든다.
+- **칩에서 아직 JavaScript인 것**: 주변장치 조립과 주소 찾기(`build`), 인터럽트 원인 묶음(`irqSources`), 핀 상태 표와 AF 경로(`pins`·`routes`), DMA 요청선, 리셋 순서, 바깥 연결(`env`). JavaScript 객체들을 잇는 일이라 세션(7단계)과 함께 본다.
+- WebAssembly 크기: 약 3.04 MB(변화 약 3 KB).
 
 ## 1.63.35 기능 목록 62번: Rust 마이그레이션 5단계 ③-11 — DCMI, GPIO 포트, ADC 공통 레지스터
 
