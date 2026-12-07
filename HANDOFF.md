@@ -1,6 +1,20 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.34**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.35**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.35 기능 목록 62번: Rust 마이그레이션 5단계 ③-11 — DCMI, GPIO 포트, ADC 공통 레지스터
+
+- **DCMI**: Rust `emu/stm32/dcmi.rs` ← `src/emu/stm32f446/dcmi.js`의 `Dcmi` — 캡처 시작·정지, 스냅샷/연속, 프레임 건너뛰기(FCRC), 크롭 창, 줄마다 FIFO 채움과 넘침, DMA 요청, VSYNC·LINE·FRAME 플래그와 인터럽트. 한 프레임의 줄 이벤트는 예전처럼 프레임 시작 때 한꺼번에 예약한다(이벤트 번호 = 줄 순서 + 1).
+  - JavaScript에 남긴 것: 카메라(`Camera`, 그림이 화면에서 온다)와 `frameToRgba`, 캡처한 프레임(`lastFrame`·`captured`). 껍데기가 카메라의 프레임 속도·높이를 알려 주고 한 줄의 픽셀을 모델의 버퍼에 채운다. 세션(7단계)과 함께 옮긴다.
+  - 칩에 청하는 일 하나를 더했다: `SERVICE_DMA`(53, `soc.serviceDma()` — 프레임 끝 플래그 전에 FIFO를 비운다).
+  - 껍데기 멤버: `lastFrame`·`captured`·`capturing`·`frameIndex`·`fifo.length`·`stats`·`updateIrq()`.
+- **GPIO 포트**: Rust `emu/stm32/gpio.rs` ← `src/emu/stm32f446/gpio.js`와 `src/emu/stm32f103/gpio.js`의 포트 — 레지스터와 리셋 값, BSRR·BRR·ODR(set 우선), 잠금 순서와 잠긴 핀의 설정 보호, 쓰기로 바뀐 핀 계산, 입력 변화 계산. F446(MODER·OTYPER·PUPDR·AFR)과 F103(CRL·CRH의 CNF/MODE)을 한 모델이 종류로 나눠 맡는다.
+  - JavaScript에 남긴 것: 회로가 읽는 핀 상태 객체(`state(n)` — 주변장치가 내보내는 것은 `soc.afOutput`이 객체로 준다), 입력 레벨 읽기(`inputBit` — 회로의 레벨은 `soc.digitalIn`), 회로에 알리기(`publish`), 입력 변화를 EXTI·타이머에 넘기기(`refreshInputs`). 칩(`soc.js`)을 옮길 때 함께 옮긴다.
+  - 모델은 핀 하나를 숫자 하나로 알려 준다(`describe`: 모드 2비트, 풀 2, 오픈 드레인 1, 출력 비트 1, AF 또는 CNF/MODE 4). 껍데기의 `moder`·`pupd`·`af`·`outputBit`·`cfg`가 이것을 푼다.
+  - 껍데기 멤버: `pin`·`moder`·`pupd`·`af`·`cfg`(F103)·`outputBit`·`signal`·`state`·`inputBit`·`idr`·`idrSilent`(F446)·`publish`·`publishAll`·`refreshInputs`·`locked`·`inputs`·`lock`.
+- **ADC 공통 레지스터**: Rust `adc.rs`의 `AdcCommon` ← `adc.js`의 `AdcCommon`. 곁의 ADC들의 SR·DR은 껍데기가 알려 준다.
+- **F446·F103에서 아직 JavaScript인 모델**: 없다. 남은 것은 칩(`soc.js` 둘), 표(`tables.js` 둘), `core.js`(Peripheral·Scheduler), `machine.js`·`bus.js`, FAT 도구(`fat.js`), 카메라.
+- WebAssembly 크기: 약 3.03 MB(변화 약 8 KB).
 
 ## 1.63.34 기능 목록 62번: Rust 마이그레이션 5단계 ③-10 — SD 카드와 SDIO
 
