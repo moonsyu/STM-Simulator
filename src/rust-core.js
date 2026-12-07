@@ -9,9 +9,9 @@ const bytes=Uint8Array.from(atob(WASM_BASE64),c=>c.charCodeAt(0));
 // from JavaScript stay the same to the last digit.
 // The emulator core (rust/stm-core/src/emu) asks the JavaScript side for memory outside its own and for the machine's
 // callbacks through these: src/emu/core.js fills them in. `soc` is what a peripheral model on the Rust side asks of its
-// chip (src/emu/stm32f446/rust.js).
-export const emuHost={read:()=>0,write:()=>{},bkpt:()=>0,wake:()=>{},itm:()=>{},reset_request:()=>{},hclk:()=>16e6,soc:()=>0};
-const emu={read:(a,size)=>emuHost.read(a,size),write:(a,v,size)=>emuHost.write(a,v,size),bkpt:imm=>emuHost.bkpt(imm),wake:n=>emuHost.wake(n),itm:(port,byte)=>emuHost.itm(port,byte),reset_request:()=>emuHost.reset_request(),hclk:()=>emuHost.hclk(),soc:(op,a,b,c)=>emuHost.soc(op,a,b,c)};
+// chip (src/emu/stm32f446/rust.js), `card` what an SD card model asks of its blocks (src/emu/stm32f446/sdcard.js).
+export const emuHost={read:()=>0,write:()=>{},bkpt:()=>0,wake:()=>{},itm:()=>{},reset_request:()=>{},hclk:()=>16e6,soc:()=>0,card:()=>0};
+const emu={read:(a,size)=>emuHost.read(a,size),write:(a,v,size)=>emuHost.write(a,v,size),bkpt:imm=>emuHost.bkpt(imm),wake:n=>emuHost.wake(n),itm:(port,byte)=>emuHost.itm(port,byte),reset_request:()=>emuHost.reset_request(),hclk:()=>emuHost.hclk(),soc:(op,a,b,c)=>emuHost.soc(op,a,b,c),card:(op,id,a,b)=>emuHost.card(op,id,a,b)};
 const {exports:wasm}=new WebAssembly.Instance(new WebAssembly.Module(bytes),{math:{pow:Math.pow,exp:Math.exp,sin:Math.sin,cos:Math.cos,tan:Math.tan,atan:Math.atan,atan2:Math.atan2,hypot:Math.hypot},emu});
 /** The module's exports and memory, for the code that keeps state on the Rust side (src/emu/core.js). */
 export const rustExports=wasm;

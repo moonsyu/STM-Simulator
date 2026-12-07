@@ -9,6 +9,8 @@ pub mod f1sys;
 pub mod i2c;
 pub mod rcc;
 pub mod rtc;
+pub mod sdcard;
+pub mod sdio;
 pub mod signals;
 pub mod spi;
 pub mod system;

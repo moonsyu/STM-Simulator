@@ -1,5 +1,5 @@
 // Replays a recorded trace of register accesses, time steps and EXTI inputs on a chip model and answers what each
-// step gave and a digest of the state after it (a trace with `timers` is of those timers, pin edges included; one with `analog` is of the ADCs, the DAC and the DMA controllers; one with `clock` is of the RTC and the blocks beside it; one with `usart` is of those USARTs, frames from outside included; one with `spi` is of those SPIs; one with `i2c` is of those I2Cs, as master of a device and as slave of another board; one with `can` is of the CAN controllers). The traces of tests/fixtures/moved-emu/periph-*.json were recorded
+// step gave and a digest of the state after it (a trace with `timers` is of those timers, pin edges included; one with `analog` is of the ADCs, the DAC and the DMA controllers; one with `clock` is of the RTC and the blocks beside it; one with `usart` is of those USARTs, frames from outside included; one with `spi` is of those SPIs; one with `i2c` is of those I2Cs, as master of a device and as slave of another board; one with `can` is of the CAN controllers; one with `sd` is of the SDIO host and SD cards, whose class is the third argument). The traces of tests/fixtures/moved-emu/periph-*.json were recorded
 // with the JavaScript models as they were before they moved to Rust (feature 62 stage 5 ③); the test
 // (stm32-periph-moved.test.js) replays them on the models of today.
 import { createHash } from 'node:crypto';
@@ -70,13 +70,31 @@ export function canStateOf(m, soc, told) {
   for (const n of ['can1', 'can2']) { const c = soc[n]; if (!c) continue; const regs = []; for (let off = 0; off < 0x320; off += 4) regs.push(c.readReg(off) >>> 0); out[n] = [regs, { ...c.stats }, c.fifos.map(f => f.map(x => ({ ...x }))), c.sent.length, c.sent.at(-1) ?? null, c.initMode(), c.bitrate()]; }
   return out;
 }
+/** The same for a trace of the SD card and the SDIO host (`trace.sd`): the host's registers and transfer, the card in the slot, a second card in SPI mode and the blocks of both. */
+const sumOf = bytes => { let s = 0; for (let i = 0; i < bytes.length; i++) s = (Math.imul(s, 31) + bytes[i]) >>> 0; return s; };
+const cardStateOf = c => c ? [c.state, c.app, c.rca, c.width, c.blockLen, { ...c.stats }, c.status(), !!c.dirty, !!c.spi.mode, !!c.spi.ready, c.busyPolls] : null;
+export function sdStateOf(m, soc, w) {
+  const s = soc.sdio, regs = [];
+  for (const off of [0, 4, 8, 0xc, 0x10, 0x14, 0x18, 0x1c, 0x20, 0x24, 0x28, 0x2c, 0x30, 0x34, 0x3c, 0x48]) regs.push(s.readReg(off) >>> 0);
+  return { cycles: m.cpu.cycles, next: soc.scheduler.next(), size: soc.scheduler.size, pending: Array.from(m.nvic.pending), irq: [...soc.irqSources].map(([k, v]) => [k, [...v]]), lines: [...soc.dmaLines], regs, xfer: s.xfer ? [s.xfer.dir, s.xfer.remaining] : null, fifo: s.fifo.length, log: [s.log.length, s.log.at(-1) ?? null], clock: s.clockHz(), width: s.width(), af: ['CK', 'CMD', 'D0', 'X'].map(r => s.afOutput(r)),
+    card: cardStateOf(w.card), spiCard: cardStateOf(w.spiCard), image: w.image ? sumOf(w.image) : 0, spiImage: w.spiCard ? sumOf(w.spiCard.image) : 0, dev: w.told.splice(0) };
+}
 const digest = value => createHash('sha1').update(JSON.stringify(value)).digest('hex').slice(0, 16);
 
 /** Runs `ops` on a new chip of `Soc` and answers [[result, state digest], …]. */
-export function replay(Soc, { family, options, blocks, timers, analog, clock, usart, spi, i2c, can, ops }) {
+export function replay(Soc, { family, options, blocks, timers, analog, clock, usart, spi, i2c, can, sd, ops }, SdCard) {
   const levels = {}, asked = [], volts = {}, warns = [], told = [];
+  // The cards of a trace of the SD models: one in the slot of the SDIO host (over an image, over a block device, or
+  // none) and one that is talked to in SPI mode.
+  const cards = { told, card: null, spiCard: null, image: null };
+  if (sd && sd.kind !== 'none') {
+    const image = cards.image = new Uint8Array(sd.blocks * 512); for (let i = 0; i < image.length; i++) image[i] = (i * 7 + sd.fill + (i >> 9)) & 0xff;
+    const device = { sectors: sd.blocks, read: n => { told.push(['dr', n]); return image.slice(n * 512, n * 512 + 512); }, write: (n, data) => { told.push(['dw', n, sumOf(data)]); image.set(data, n * 512); } };
+    cards.card = new SdCard(sd.kind === 'device' ? device : image, sd.rca ? { rca: sd.rca } : {});
+    cards.spiCard = new SdCard(new Uint8Array(32 * 512).map((_, i) => (i * 13 + sd.fill) & 0xff));
+  }
   const m = new Machine(family === 'f103' ? { bus: new BusF103() } : {});
-  const soc = new Soc(m, { digitalIn: pin => levels[pin] ?? null, analogIn: pin => volts[pin] ?? null, warn: w => warns.push(w),
+  const soc = new Soc(m, { sdCard: () => cards.card, digitalIn: pin => levels[pin] ?? null, analogIn: pin => volts[pin] ?? null, warn: w => warns.push(w),
     // What a USART tells the outside, the line an RX pin listens to (`ext:<pin>`), and the device on a synchronous bus.
     uartEvent: e => told.push(['uart', e.instance, e.direction, e.bytes, e.micros]), lineSources: pin => { const l = soc.signals.lines.get('ext:' + pin); return l ? [l] : []; }, usartSync: (name, pins, byte) => { told.push(['sync', name, pins, byte]); return (byte ^ (usart?.answer ?? 0)) & 0xff; },
     // The device on an SPI bus (it answers the byte XOR a key, or nothing), the chip select of SPI1, an I2S amplifier.
@@ -115,6 +133,16 @@ export function replay(Soc, { family, options, blocks, timers, analog, clock, us
       else if (op[0] === 'i') { const port = soc.i2cs[op[1]]; result = op[2] === 0 ? (port.slaveListens(op[3]) ? port.slaveAddress(!!op[4]) : 'deaf') : op[2] === 1 ? port.slaveWrite(op[3]) : op[2] === 2 ? port.slaveRead() : op[2] === 3 ? (port.slaveNack(), 0) : op[2] === 4 ? (port.slaveStop(), 0) : port.slaveListens(op[3]); }
       // A frame from the bus reaches a CAN controller.
       else if (op[0] === 'c') result = soc[op[1]].receive(op[2]);
+      // The SD models: a command given to the card itself, bytes clocked through the card in SPI mode (given, or a
+      // run of them), its deselect, and words through the host's FIFO.
+      else if (op[0] === 'S') {
+        const c = op[1] === 0 ? cards.card : cards.spiCard, out = [];
+        if (op[1] === 0) { const r = c?.command(op[2], op[3]); result = r ? { ...r, data: r.data ? { ...r.data, bytes: r.data.bytes ? Array.from(r.data.bytes) : undefined, count: String(r.data.count) } : undefined } : r ?? null; }
+        else if (op[1] >= 5) { for (let i = 0; i < op[3]; i++) { if (op[1] === 5) m.bus.write32(op[2] | 0, (op[4] + Math.imul(i, op[5])) >>> 0); else out.push(m.bus.read32(op[2] | 0) >>> 0); } result = [sumOf(out), out.length, out.slice(0, 12)]; }
+        else if (!c) result = 'no card';
+        else if (op[1] === 4) { c.deselect(); result = 0; }
+        else { if (op[1] === 1) for (const b of op[2]) out.push(c.spiByte(b)); else for (let i = 0; i < op[3]; i++) out.push(c.spiByte((op[2] + i * op[4]) & 0xff)); result = [sumOf(out), out.length, out.slice(0, 12)]; }
+      }
       else if (op[0] === 's') { const port = soc.spis[op[1]]; result = port.slaveSelected() ? port.slaveExchange(op[2]) : 'not selected'; }
       // A trigger and a DMA request reach the models from a scheduled event, as the timers send them.
       else if (op[0] === 'T') { soc.defer(() => soc.trigger(op[1])); soc.sync(); result = 0; }
@@ -123,6 +151,6 @@ export function replay(Soc, { family, options, blocks, timers, analog, clock, us
     } catch (e) { result = 'throw:' + (e?.constructor?.name ?? e) + ':' + (e?.address ?? e?.message); }
     // A requested reset is done as the run loop would.
     if (m._resetPending) { m.cpu.stop = 0; m._doReset(); }
-    return [result, digest(can ? canStateOf(m, soc, told) : i2c ? i2cStateOf(m, soc, i2c, told) : spi ? spiStateOf(m, soc, spi.names, told) : usart ? usartStateOf(m, soc, usart.names, told) : clock ? clockStateOf(m, soc, clock) : analog ? analogStateOf(m, soc, warns, analog) : timers ? timerStateOf(m, soc, timers, asked) : stateOf(m, soc, blocks))];
+    return [result, digest(sd ? sdStateOf(m, soc, cards) : can ? canStateOf(m, soc, told) : i2c ? i2cStateOf(m, soc, i2c, told) : spi ? spiStateOf(m, soc, spi.names, told) : usart ? usartStateOf(m, soc, usart.names, told) : clock ? clockStateOf(m, soc, clock) : analog ? analogStateOf(m, soc, warns, analog) : timers ? timerStateOf(m, soc, timers, asked) : stateOf(m, soc, blocks))];
   });
 }

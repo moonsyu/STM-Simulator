@@ -1,4 +1,4 @@
-// The peripheral models that moved to Rust (feature 62 stage 5 ③; the system blocks, the timers, the ADC / DAC / DMA, the RTC and the F103 system blocks, the USART, the SPI, the I2C, the CAN) give what the JavaScript models gave: the traces
+// The peripheral models that moved to Rust (feature 62 stage 5 ③; the system blocks, the timers, the ADC / DAC / DMA, the RTC and the F103 system blocks, the USART, the SPI, the I2C, the CAN, the SDIO and the SD card) give what the JavaScript models gave: the traces
 // were recorded with the models of the version in the fixture's name, before the move.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,6 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { replay } from './periph-replay.mjs';
 import { Stm32f446 } from '../../src/emu/stm32f446/soc.js';
 import { Stm32f103 } from '../../src/emu/stm32f103/soc.js';
+import { SdCard } from '../../src/emu/stm32f446/sdcard.js';
 
 // The faces keep what the tests of built firmware (tests/toolchain, run by the CI only) and the app read from a model.
 test('the faces of the moved models keep the members other code reads', async () => {
@@ -36,16 +37,24 @@ test('the faces of the moved models keep the members other code reads', async ()
     // The chip hands a frame from one CAN controller to the other.
     const can = soc.can1;
     assert.deepEqual([can.initMode(), can.stats, can.fifos, can.sent, can.receive({ tir: 0, ide: 0, rtr: 0, stid: 0, exid: 0, dlc: 0, tdlr: 0, tdhr: 0 })], [false, { tx: 0, rx: 0, ackErrors: 0 }, [[], []], [], false]);
+    // The session makes a card over an image or the project's block device, reads whether it was written and talks to
+    // it in SPI mode; the tests give it commands directly.
+    if (soc.sdio) {
+      const disk = { sectors: 64, read: () => new Uint8Array(512), write() {} }, card = new SdCard(disk), raw = new SdCard(new Uint8Array(64 * 512));
+      assert.deepEqual([card.dirty, card.blocks, card.device === disk, raw.image.length, card.state, card.rca, card.stats], [undefined, 64, true, 64 * 512, 'idle', 0, { reads: 0, writes: 0, commands: 0 }]);
+      assert.deepEqual([card.command(8, 0x1aa).type, card.command(8, 0x1aa).resp, typeof card.spiByte(0xff), card.deselect()], ['r7', [0x1aa], 'number', undefined]);
+      assert.deepEqual([soc.sdio.card(), soc.sdio.log, soc.sdio.xfer, soc.sdio.fifo.length, soc.sdio.width()], [null, [], null, 0, 1]);
+    }
   }
 });
 
 const dir = new URL('../fixtures/moved-emu/', import.meta.url);
-for (const file of readdirSync(dir).filter(f => /^(periph|timer|analog|clock|usart|spi|i2c|can)-.*\.json$/.test(f))) {
+for (const file of readdirSync(dir).filter(f => /^(periph|timer|analog|clock|usart|spi|i2c|can|sd)-.*\.json$/.test(f))) {
   const { traces } = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
   for (const [i, trace] of traces.entries()) {
     test(`${file} trace ${i + 1}: ${trace.ops.length} steps on the ${trace.family} give what the JavaScript models gave`, () => {
-      const got = replay(trace.family === 'f103' ? Stm32f103 : Stm32f446, trace);
-      for (const [n, step] of got.entries()) assert.deepEqual(step, trace.expected[n], `step ${n}: ${JSON.stringify(trace.ops[n])}`);
+      const got = replay(trace.family === 'f103' ? Stm32f103 : Stm32f446, trace, SdCard);
+      for (const [n, step] of got.entries()) assert.deepEqual(JSON.parse(JSON.stringify(step)), trace.expected[n], `step ${n}: ${JSON.stringify(trace.ops[n])}`);
     });
   }
 }
