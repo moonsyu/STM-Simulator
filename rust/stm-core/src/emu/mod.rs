@@ -21,6 +21,7 @@ mod fp;
 pub mod periph;
 pub mod scs;
 pub mod stm32;
+pub mod timecore;
 
 use std::cell::Cell;
 

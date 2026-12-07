@@ -429,14 +429,19 @@ export class Ra6e1 {
   peripheral(name) { return this.peripherals.get(name); }
   irqChannel(pin) { return this.irqPins[pin]; }
   // ------------------------------------------------------------ time
-  now() { const c = this.machine.cycles; if (c < this.cycleOffset) this.cycleOffset = 0; return c - this.cycleOffset; }
-  nowUs(cycle = this.now()) { return this.segment.us + (cycle - this.segment.cycle) * 1e6 / this.segment.hz; }
-  cycleAtUs(us) { return this.segment.cycle + (us - this.segment.us) * this.segment.hz / 1e6; }
+  // The time base is the scheduler's (rust/stm-core/src/emu/timecore.rs): the segment and the offset are read and set through it.
+  get segment() { return this.scheduler.segment; }
+  set segment(v) { this.scheduler.segment = v; }
+  get cycleOffset() { return this.scheduler.offset; }
+  set cycleOffset(v) { this.scheduler.offset = v; }
+  now() { return this.scheduler.now(this.machine.cycles); }
+  nowUs(cycle = this.now()) { return this.scheduler.nowUs(cycle); }
+  cycleAtUs(us) { return this.scheduler.cycleAtUs(us); }
   at(cycle, fn) { return this.scheduler.at(Math.max(cycle, this.now()), fn); }
-  atUs(us, fn) { return this.at(Math.ceil(this.cycleAtUs(us) - 1e-6), fn); }
+  atUs(us, fn) { return this.at(this.scheduler.cycleForUs(us), fn); }
   after(us, fn) { return this.atUs(this.nowUs() + Math.max(0, us), fn); }
   defer(fn) { return this.scheduler.at(this.now(), fn); }
-  sync() { if (this.syncing) return; const now = this.now(); if (this.scheduler.next() > now) return; this.syncing = true; try { this.scheduler.run(now); } finally { this.syncing = false; } }
+  sync() { if (this.syncing) return; const now = this.scheduler.due(this.machine.cycles); if (now < 0) return; this.syncing = true; try { this.scheduler.run(now); } finally { this.syncing = false; } }
   setClock(c) {
     const clock = { ...c, sysclk: c.iclk, hclk: c.iclk, pclk1: c.pclkb, pclk2: c.pclka };
     const now = this.now();

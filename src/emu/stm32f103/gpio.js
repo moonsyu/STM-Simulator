@@ -38,9 +38,9 @@ export class GpioPortF1 extends RustPeripheral {
       this.soc.inputEdge(this.pin(n), level);
     }
   }
-  _face(what, a) {
-    // The model tells which pins a write changed, and reads the inputs through the class.
-    if (what === 0) { this.publish(a); return 0; }
+  _face(what, a, b) {
+    // The model tells each pin a write changed (with its description), and reads the inputs through the class.
+    if (what === 0) { this.soc.pinState(this.pin(a), this.state(a, b)); return 0; }
     if (what === 1) { this.soc.routingChanged(this, a); return 0; }
     this.soc.beforeInputRead?.();
     return this.idr();
@@ -53,8 +53,8 @@ export class GpioPortF1 extends RustPeripheral {
     const candidates = this.soc.pinSignals(this.pin(n));
     return candidates.find(s => this.soc.afOutput(s)) ?? candidates[0] ?? null;
   }
-  state(n) {
-    const d = this._pin(n), c = (d >> 6) & 15, mode = c & 3, cnf = c >> 2, pull = (d >> 2) & 3;
+  state(n, d = this._pin(n)) {
+    const c = (d >> 6) & 15, mode = c & 3, cnf = c >> 2, pull = (d >> 2) & 3;
     if (mode === 0) {
       if (cnf === 0) return { mode: 'ANALOG', value: 0 };
       return { mode: pull === 1 ? 'INPUT_PULLUP' : pull === 2 ? 'INPUT_PULLDOWN' : 'INPUT', value: 0 };

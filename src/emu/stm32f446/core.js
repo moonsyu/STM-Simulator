@@ -2,6 +2,8 @@
 // Register files are word arrays; byte / half-word accesses are merged so that
 // HAL's 8-bit DR accesses and bit-band read-modify-writes behave like hardware.
 
+import { wasm, owns } from '../core.js';
+
 export const bit = (value, n) => (value >>> n) & 1;
 export const field = (value, shift, width) => (value >>> shift) & ((width >= 32 ? 0xffffffff : (1 << width) - 1) >>> 0);
 
@@ -40,50 +42,45 @@ export class Peripheral {
   reset() { this.r.fill(0); }
 }
 
-// Binary heap of timed callbacks keyed by absolute core cycle.
+// Timed callbacks keyed by absolute core cycle, and the time base of a chip (cycles ↔ µs across clock changes).
+// The order of the events and the arithmetic of the time base are on the Rust side (rust/stm-core/src/emu/timecore.rs,
+// feature 62 stage 5 ③). This class is their face: it keeps the function of each event under the event's number.
 export class Scheduler {
-  constructor() { this.heap = []; this.seq = 0; }
-  get size() { return this.heap.length; }
+  constructor(hz = 16e6) { this._ptr = owns(this, 'stm_time_free', wasm.stm_time_new(hz)); this.events = new Map(); }
+  get size() { return wasm.stm_time_size(this._ptr); }
   at(cycle, fn, label = '') {
-    const event = { at: Math.max(0, cycle), seq: this.seq++, fn, label, cancelled: false, cancel() { this.cancelled = true; } };
-    const h = this.heap; h.push(event);
-    let i = h.length - 1;
-    while (i > 0) { const p = (i - 1) >> 1; if (this.less(h[p], h[i])) break; [h[p], h[i]] = [h[i], h[p]]; i = p; }
+    const seq = wasm.stm_time_at(this._ptr, cycle), scheduler = this;
+    const event = { at: Math.max(0, cycle), seq, fn, label, cancelled: false, cancel() { this.cancelled = true; if (scheduler.events.delete(seq)) wasm.stm_time_cancel(scheduler._ptr, seq); } };
+    this.events.set(seq, event);
     return event;
   }
-  less(a, b) { return a.at < b.at || (a.at === b.at && a.seq < b.seq); }
-  peek() {
-    const h = this.heap;
-    while (h.length && h[0].cancelled) this.pop();
-    return h[0];
-  }
-  next() { return this.peek()?.at ?? Infinity; }
-  pop() {
-    const h = this.heap, top = h[0], last = h.pop();
-    if (h.length) {
-      h[0] = last; let i = 0;
-      for (;;) {
-        const l = i * 2 + 1, r = l + 1; let m = i;
-        if (l < h.length && this.less(h[l], h[m])) m = l;
-        if (r < h.length && this.less(h[r], h[m])) m = r;
-        if (m === i) break; [h[m], h[i]] = [h[i], h[m]]; i = m;
-      }
-    }
-    return top;
-  }
+  next() { return wasm.stm_time_next(this._ptr); }
   // Fire every event due at or before `cycle`, in time order. Callbacks may schedule more.
   run(cycle, limit = 1e6) {
     let count = 0;
     for (;;) {
-      const top = this.peek();
-      if (!top || top.at > cycle) break;
-      this.pop();
+      const seq = wasm.stm_time_take(this._ptr, cycle);
+      if (seq < 0) break;
+      const event = this.events.get(seq); this.events.delete(seq);
       if (++count > limit) throw new Error('주변장치 이벤트가 너무 많습니다.');
-      top.fn(top.at);
+      event.fn(event.at);
     }
     return count;
   }
-  clear() { this.heap = []; }
+  clear() { wasm.stm_time_clear(this._ptr); this.events.clear(); }
+  // ---- the time base
+  /** The cycles since the last reset, of the machine's count. */
+  now(machineCycles) { return wasm.stm_time_now(this._ptr, machineCycles); }
+  /** `now` when an event is due at or before it, -1 otherwise. */
+  due(machineCycles) { return wasm.stm_time_due(this._ptr, machineCycles); }
+  nowUs(cycle) { return wasm.stm_time_now_us(this._ptr, cycle); }
+  cycleAtUs(us) { return wasm.stm_time_cycle_at_us(this._ptr, us); }
+  /** The cycle an event asked for at `us` is put at. */
+  cycleForUs(us) { return wasm.stm_time_cycle_for_us(this._ptr, us); }
+  get segment() { const p = this._ptr; return { cycle: wasm.stm_time_get(p, 0), us: wasm.stm_time_get(p, 1), hz: wasm.stm_time_get(p, 2) }; }
+  set segment({ cycle, us, hz }) { wasm.stm_time_segment(this._ptr, cycle, us, hz); }
+  get offset() { return wasm.stm_time_get(this._ptr, 3); }
+  set offset(v) { wasm.stm_time_set_offset(this._ptr, v); }
 }
 
 // Deterministic PRNG (mulberry32) for reproducible noise.

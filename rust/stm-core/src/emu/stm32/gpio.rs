@@ -7,7 +7,7 @@ use crate::emu::periph::{soc, Model, Regs};
 use std::cell::Cell;
 
 /// What the JavaScript class does for the model (`_face`).
-/// The pins of the mask `a` are told to the circuit again (`publish`).
+/// The pin `a`, which `b` describes, is told to the circuit again (`publish` of one pin).
 const FACE_PUBLISH: u32 = 0;
 /// The configuration of the pins of the mask `a` changed (`soc.routingChanged`).
 const FACE_ROUTING: u32 = 1;
@@ -156,7 +156,9 @@ impl Gpio {
             | (if self.f1 { self.cfg(n) } else { self.af(n) }) << 6
     }
     fn publish(&self, pins: u32) {
-        soc::face(FACE_PUBLISH, f64::from(pins), 0.0);
+        for n in (0..16).filter(|n| pins & (1 << n) != 0) {
+            soc::face(FACE_PUBLISH, f64::from(n), f64::from(self.describe(n)));
+        }
     }
     /// The output data changed for the pins of `mask`: those it shows on are told again.
     fn outputs_changed(&self, mask: u32) {
@@ -398,10 +400,10 @@ mod tests {
     fn a_set_wins_over_a_reset_and_only_outputs_are_told() {
         let g = port(false, 2);
         g.write_reg(0x00, 0b0101, u32::MAX, 4); // pins 0 and 1 are outputs
-        assert_eq!(published(), [3.0]);
+        assert_eq!(published(), [0.0, 1.0]);
         g.write_reg(0x18, 0x0001_0007, u32::MAX, 4);
         assert_eq!(g.get(0x14), 7, "bit 0 is set though it is reset as well");
-        assert_eq!(published(), [3.0], "pin 2 is an input");
+        assert_eq!(published(), [0.0, 1.0], "pin 2 is an input");
         assert_eq!(g.read_reg(0x18, 4, 0), 0);
     }
 
@@ -435,7 +437,7 @@ mod tests {
         g.write_reg(0x00, 0x8, 0xf, 4); // pin 0: input with pull
         published();
         g.write_reg(0x10, 1, u32::MAX, 4);
-        assert_eq!(published(), [1.0]);
+        assert_eq!(published(), [0.0]);
         assert_eq!((g.describe(0) >> 2) & 3, 1, "pulled up");
         g.write_reg(0x14, 1, u32::MAX, 4);
         assert_eq!((g.describe(0) >> 2) & 3, 2, "pulled down");
