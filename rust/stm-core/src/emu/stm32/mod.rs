@@ -2,6 +2,7 @@
 //! before the move.
 
 pub mod adc;
+pub mod can;
 pub mod dac;
 pub mod dma;
 pub mod f1sys;

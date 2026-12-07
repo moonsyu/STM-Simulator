@@ -1,5 +1,5 @@
 // Replays a recorded trace of register accesses, time steps and EXTI inputs on a chip model and answers what each
-// step gave and a digest of the state after it (a trace with `timers` is of those timers, pin edges included; one with `analog` is of the ADCs, the DAC and the DMA controllers; one with `clock` is of the RTC and the blocks beside it; one with `usart` is of those USARTs, frames from outside included; one with `spi` is of those SPIs; one with `i2c` is of those I2Cs, as master of a device and as slave of another board). The traces of tests/fixtures/moved-emu/periph-*.json were recorded
+// step gave and a digest of the state after it (a trace with `timers` is of those timers, pin edges included; one with `analog` is of the ADCs, the DAC and the DMA controllers; one with `clock` is of the RTC and the blocks beside it; one with `usart` is of those USARTs, frames from outside included; one with `spi` is of those SPIs; one with `i2c` is of those I2Cs, as master of a device and as slave of another board; one with `can` is of the CAN controllers). The traces of tests/fixtures/moved-emu/periph-*.json were recorded
 // with the JavaScript models as they were before they moved to Rust (feature 62 stage 5 ③); the test
 // (stm32-periph-moved.test.js) replays them on the models of today.
 import { createHash } from 'node:crypto';
@@ -64,10 +64,16 @@ export function i2cStateOf(m, soc, { names, address }, told) {
   out.sig = [...soc.signals.lines].map(([name, l]) => [name, l.edges.length, l.edges.slice(-6), l.end, l.protocol]);
   return out;
 }
+/** The same for a trace of the CAN controllers (`trace.can`): their registers (the FIFO and mailbox views included), their frames and what went on the bus. */
+export function canStateOf(m, soc, told) {
+  const out = { cycles: m.cpu.cycles, next: soc.scheduler.next(), size: soc.scheduler.size, pending: Array.from(m.nvic.pending), irq: [...soc.irqSources].map(([k, v]) => [k, [...v]]), told: told.splice(0) };
+  for (const n of ['can1', 'can2']) { const c = soc[n]; if (!c) continue; const regs = []; for (let off = 0; off < 0x320; off += 4) regs.push(c.readReg(off) >>> 0); out[n] = [regs, { ...c.stats }, c.fifos.map(f => f.map(x => ({ ...x }))), c.sent.length, c.sent.at(-1) ?? null, c.initMode(), c.bitrate()]; }
+  return out;
+}
 const digest = value => createHash('sha1').update(JSON.stringify(value)).digest('hex').slice(0, 16);
 
 /** Runs `ops` on a new chip of `Soc` and answers [[result, state digest], …]. */
-export function replay(Soc, { family, options, blocks, timers, analog, clock, usart, spi, i2c, ops }) {
+export function replay(Soc, { family, options, blocks, timers, analog, clock, usart, spi, i2c, can, ops }) {
   const levels = {}, asked = [], volts = {}, warns = [], told = [];
   const m = new Machine(family === 'f103' ? { bus: new BusF103() } : {});
   const soc = new Soc(m, { digitalIn: pin => levels[pin] ?? null, analogIn: pin => volts[pin] ?? null, warn: w => warns.push(w),
@@ -77,6 +83,8 @@ export function replay(Soc, { family, options, blocks, timers, analog, clock, us
     spiTransfer: (name, pins, byte, cfg) => { told.push(['spi', name, pins, byte, { ...cfg, pins: undefined }]); return spi?.absent ? null : (byte ^ (spi?.key ?? 0)) & 0xff; }, chipSelect: name => name === 'SPI1' ? 'gpio:PA4' : null, i2sSamples: (name, samples, rate) => told.push(['i2s', name, samples.length, samples.slice(0, 4), rate]),
     // The device on an I2C bus: it answers its address, acknowledges a number of writes, gives a counter back and may
     // stretch the clock every few reads; a bare one has no stop / restart / nack.
+    // Another controller on the CAN bus: it acknowledges a frame, does not, or says nothing (`can.hook`).
+    ...(can && can.hook !== 'none' ? { canBus: (port, frame) => { told.push(['bus', port.name, { ...frame }]); return can.hook === 'ack' ? true : can.hook === 'nack' ? false : undefined; }, canConnected: () => true } : {}),
     i2cBus: (name, pins) => {
       told.push(['bus', name, pins]); if (!i2c || i2c.absent) return null;
       let written = 0, reads = 0;
@@ -105,6 +113,8 @@ export function replay(Soc, { family, options, blocks, timers, analog, clock, us
       // Another board's master clocks a byte through an SPI that is a selected slave.
       // Another board's master on an I2C of this one as a slave: listen and take the address, a byte written, a byte read, a NACK, a stop.
       else if (op[0] === 'i') { const port = soc.i2cs[op[1]]; result = op[2] === 0 ? (port.slaveListens(op[3]) ? port.slaveAddress(!!op[4]) : 'deaf') : op[2] === 1 ? port.slaveWrite(op[3]) : op[2] === 2 ? port.slaveRead() : op[2] === 3 ? (port.slaveNack(), 0) : op[2] === 4 ? (port.slaveStop(), 0) : port.slaveListens(op[3]); }
+      // A frame from the bus reaches a CAN controller.
+      else if (op[0] === 'c') result = soc[op[1]].receive(op[2]);
       else if (op[0] === 's') { const port = soc.spis[op[1]]; result = port.slaveSelected() ? port.slaveExchange(op[2]) : 'not selected'; }
       // A trigger and a DMA request reach the models from a scheduled event, as the timers send them.
       else if (op[0] === 'T') { soc.defer(() => soc.trigger(op[1])); soc.sync(); result = 0; }
@@ -113,6 +123,6 @@ export function replay(Soc, { family, options, blocks, timers, analog, clock, us
     } catch (e) { result = 'throw:' + (e?.constructor?.name ?? e) + ':' + (e?.address ?? e?.message); }
     // A requested reset is done as the run loop would.
     if (m._resetPending) { m.cpu.stop = 0; m._doReset(); }
-    return [result, digest(i2c ? i2cStateOf(m, soc, i2c, told) : spi ? spiStateOf(m, soc, spi.names, told) : usart ? usartStateOf(m, soc, usart.names, told) : clock ? clockStateOf(m, soc, clock) : analog ? analogStateOf(m, soc, warns, analog) : timers ? timerStateOf(m, soc, timers, asked) : stateOf(m, soc, blocks))];
+    return [result, digest(can ? canStateOf(m, soc, told) : i2c ? i2cStateOf(m, soc, i2c, told) : spi ? spiStateOf(m, soc, spi.names, told) : usart ? usartStateOf(m, soc, usart.names, told) : clock ? clockStateOf(m, soc, clock) : analog ? analogStateOf(m, soc, warns, analog) : timers ? timerStateOf(m, soc, timers, asked) : stateOf(m, soc, blocks))];
   });
 }

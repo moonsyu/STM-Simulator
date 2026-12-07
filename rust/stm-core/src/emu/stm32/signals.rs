@@ -477,6 +477,13 @@ thread_local! {
     /// What a call answers that is more than one number.
     static OUTPUT: RefCell<Vec<f64>> = const { RefCell::new(Vec::new()) };
 }
+/// The first `n` numbers of the input, for another model that takes a list (a CAN frame).
+pub fn input<T>(n: usize, read: impl FnOnce(&[f64]) -> T) -> T {
+    INPUT.with(|i| {
+        let input = i.borrow();
+        read(&input[..n.min(input.len())])
+    })
+}
 fn answer(fill: impl FnOnce(&mut Vec<f64>)) -> u32 {
     OUTPUT.with(|o| {
         let mut out = o.borrow_mut();
