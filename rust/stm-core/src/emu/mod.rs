@@ -18,7 +18,9 @@ pub mod cpu;
 pub mod elf;
 mod exec;
 mod fp;
+pub mod periph;
 pub mod scs;
+pub mod stm32;
 
 use std::cell::Cell;
 
@@ -673,5 +675,12 @@ pub fn layout() -> Value {
 }
 /// One of this module's functions by name (`src/rust-core.js` `rustTable`).
 pub fn call(name: &str, _args: &[Value]) -> Option<Result<Value, String>> {
-    (name == "emu_layout").then(|| Ok(layout()))
+    match name {
+        "emu_layout" => Some(Ok(layout())),
+        // The names the peripheral models and their JavaScript classes tell each other by number.
+        "emu_periph_names" => Some(Ok(json!(periph::NAMES))),
+        // `PERIPHERAL_BUS` of rcc.js: [name, bus] in the order of the enable registers.
+        "emu_peripheral_bus" => Some(Ok(json!(stm32::rcc::peripheral_bus()))),
+        _ => None,
+    }
 }

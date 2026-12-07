@@ -1,0 +1,41 @@
+// Replays a recorded trace of register accesses, time steps and EXTI inputs on a chip model and answers what each
+// step gave and a digest of the state after it. The traces of tests/fixtures/moved-emu/periph-*.json were recorded
+// with the JavaScript models as they were before they moved to Rust (feature 62 stage 5 ③); the test
+// (stm32-periph-moved.test.js) replays them on the models of today.
+import { createHash } from 'node:crypto';
+import { Machine } from '../../src/emu/machine.js';
+import { BusF103 } from '../../src/emu/bus.js';
+
+/** What a trace compares after every step: the registers of the moved blocks and what the chip shows of them. */
+export function stateOf(m, soc, blocks) {
+  const out = { clock: { ...soc.clock }, mclock: { ...m.clock }, reset: m._resetPending, cycles: m.cpu.cycles, us: soc.nowUs(), next: soc.scheduler.next(), size: soc.scheduler.size,
+    pending: Array.from(m.nvic.pending), irq: [...soc.irqSources].map(([k, v]) => [k, [...v]]), log: soc.exti.log.length, lastLog: soc.exti.log.at(-1), mco: soc.rcc.mcoHz, event: m.cpu.eventReg, pcsr: soc.pendingCsr };
+  for (const n of blocks) { const d = soc.peripherals.get(n); if (d) out[n] = Array.from(d.r); }
+  out.levels = Array.from(soc.exti.levels); out.latency = soc.flash.latency; out.backup = soc.pwr.backupAccess;
+  out.iw = [soc.iwdg.unlocked, soc.iwdg.running, soc.iwdg.periodUs()]; out.ww = [soc.wwdg.counter(), soc.wwdg.tickUs(), soc.wwdg.anchor.value, soc.wwdg.anchor.us];
+  out.en = ['GPIOA', 'TIM2', 'ADC', 'ADC_COMMON', 'RCC', 'USART1', 'AFIO', 'NOPE', 'SPI4'].map(n => soc.rcc.clockEnabled(n));
+  out.fr = ['TIM2', 'IWDG', 'WWDG', 'TIM1', 'X'].map(n => soc.dbg.frozen(n) ? 1 : 0);
+  if (soc.syscfg.extiPort) out.ep = Array.from({ length: 16 }, (_, n) => soc.syscfg.extiPort(n));
+  return out;
+}
+const digest = value => createHash('sha1').update(JSON.stringify(value)).digest('hex').slice(0, 16);
+
+/** Runs `ops` on a new chip of `Soc` and answers [[result, state digest], …]. */
+export function replay(Soc, { family, options, blocks, ops }) {
+  const m = new Machine(family === 'f103' ? { bus: new BusF103() } : {}), soc = new Soc(m, {}, options);
+  m.reset();
+  return ops.map(op => {
+    let result;
+    try {
+      if (op[0] === 'w') { m.bus['write' + op[2] * 8](op[1] | 0, op[3]); result = 0; }
+      else if (op[0] === 'r') result = m.bus['read' + op[2] * 8](op[1] | 0) >>> 0;
+      else if (op[0] === 't') { m.cpu.cycles += op[1]; m.syncAll(); m._fireEvents(); result = m.cpu.cycles; }
+      else if (op[0] === 'g') { soc.exti.gpioInput(op[1], op[2], op[3]); result = 0; }
+      else if (op[0] === 'x') { soc.exti.input(op[1], op[2], op[3]); result = 0; }
+      else { soc.exti.routingChanged(); soc.exti.updateIrq(); result = 0; }
+    } catch (e) { result = 'throw:' + (e?.constructor?.name ?? e) + ':' + (e?.address ?? e?.message); }
+    // A requested reset is done as the run loop would.
+    if (m._resetPending) { m.cpu.stop = 0; m._doReset(); }
+    return [result, digest(stateOf(m, soc, blocks))];
+  });
+}

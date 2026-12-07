@@ -1,0 +1,452 @@
+//! The peripheral models of the chips (feature 62, stage 5 ③): what they share.
+//!
+//! A model keeps its registers and its state here; the JavaScript class of the same name (`src/emu/stm32f446/*.js`,
+//! through `src/emu/stm32f446/rust.js`) is its face: `r` is a view of the registers, `readReg`, `writeReg`, `reset`
+//! and the model's own methods call the exports at the end of this file.
+//!
+//! What a model asks of its chip — the time, a timed event, an interrupt line, another peripheral — goes through
+//! `soc`. While the chip (`Stm32f446` of soc.js) is JavaScript, that is the import `emu.soc`, answered for the
+//! model whose call is under way; when the chip itself is here, only `soc` changes.
+//!
+//! A model may be entered again while one of its calls is under way (setting the clock makes the timers ask whether
+//! their clock is enabled), so its state is in `Cell`s and its methods take `&self`.
+
+use std::cell::Cell;
+
+/// The names the two sides tell each other by number: peripherals, interrupt lines, the keys of interrupt sources
+/// and the reasons of a reset. `src/emu/stm32f446/rust.js` reads the list (`emu_periph_names`).
+pub const NAMES: &[&str] = &[
+    "RCC",
+    "FLASH",
+    "EXTI",
+    "DBGMCU",
+    "IWDG",
+    "RTC",
+    "SYSTEM",
+    "SCHED",
+    "GPIOA",
+    "GPIOB",
+    "GPIOC",
+    "GPIOD",
+    "GPIOE",
+    "GPIOF",
+    "GPIOG",
+    "GPIOH",
+    "CRC",
+    "BKPSRAM",
+    "DMA1",
+    "DMA2",
+    "OTGHS",
+    "DCMI",
+    "OTGFS",
+    "FMC",
+    "QSPI",
+    "TIM2",
+    "TIM3",
+    "TIM4",
+    "TIM5",
+    "TIM6",
+    "TIM7",
+    "TIM12",
+    "TIM13",
+    "TIM14",
+    "WWDG",
+    "SPI2",
+    "SPI3",
+    "SPDIFRX",
+    "USART2",
+    "USART3",
+    "UART4",
+    "UART5",
+    "I2C1",
+    "I2C2",
+    "I2C3",
+    "FMPI2C1",
+    "CAN1",
+    "CAN2",
+    "CEC",
+    "PWR",
+    "DAC",
+    "TIM1",
+    "TIM8",
+    "USART1",
+    "USART6",
+    "ADC1",
+    "ADC2",
+    "ADC3",
+    "SDIO",
+    "SPI1",
+    "SPI4",
+    "SYSCFG",
+    "TIM9",
+    "TIM10",
+    "TIM11",
+    "SAI1",
+    "SAI2",
+    "ADC",
+    "ADC_COMMON",
+    "SRAM",
+    "FLITF",
+    "AFIO",
+    "USB",
+    "BKP",
+    "rcc",
+    "wwdg",
+    "exti",
+];
+/// The number of a name of `NAMES`.
+pub fn name(text: &str) -> u32 {
+    NAMES
+        .iter()
+        .position(|n| *n == text)
+        .unwrap_or_else(|| panic!("no name {text}")) as u32
+}
+/// The name of a number the JavaScript side gave ("" when it is none of the list).
+pub fn named(index: f64) -> &'static str {
+    if index >= 0.0 && (index as usize) < NAMES.len() {
+        NAMES[index as usize]
+    } else {
+        ""
+    }
+}
+
+/// What a model asks of its chip.
+pub mod soc {
+    #[cfg(target_arch = "wasm32")]
+    mod imp {
+        #[link(wasm_import_module = "emu")]
+        extern "C" {
+            pub fn soc(op: u32, a: f64, b: f64, c: f64) -> f64;
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub mod mock {
+        //! The chip of the tests: the time is set by hand, the calls are kept.
+        use std::cell::{Cell, RefCell};
+        thread_local! {
+            pub static NOW_US: Cell<f64> = const { Cell::new(0.0) };
+            pub static CALLS: RefCell<Vec<(u32, f64, f64, f64)>> = const { RefCell::new(Vec::new()) };
+            static HANDLE: Cell<f64> = const { Cell::new(0.0) };
+        }
+        pub fn soc(op: u32, a: f64, b: f64, c: f64) -> f64 {
+            CALLS.with(|l| l.borrow_mut().push((op, a, b, c)));
+            match op {
+                super::AFTER | super::AT_US => HANDLE.with(|h| {
+                    h.set(h.get() + 1.0);
+                    h.get()
+                }),
+                super::NOW_US => NOW_US.with(Cell::get),
+                super::PENDING_CSR | super::LSI_HZ => f64::NAN,
+                super::OPTION_HSE => 1.0,
+                super::CLOCK => 16e6,
+                super::GPIO_INPUT_BIT => -1.0,
+                _ => 0.0,
+            }
+        }
+        /// The calls of one kind since the last `take`.
+        pub fn take(op: u32) -> Vec<(f64, f64, f64)> {
+            CALLS.with(|l| {
+                let mut list = l.borrow_mut();
+                let out = list
+                    .iter()
+                    .filter(|c| c.0 == op)
+                    .map(|c| (c.1, c.2, c.3))
+                    .collect();
+                list.clear();
+                out
+            })
+        }
+    }
+    fn ask(op: u32, a: f64, b: f64, c: f64) -> f64 {
+        #[cfg(target_arch = "wasm32")]
+        // SAFETY: an import of the module (src/rust-core.js provides it); it takes and answers plain numbers.
+        return unsafe { imp::soc(op, a, b, c) };
+        #[cfg(not(target_arch = "wasm32"))]
+        mock::soc(op, a, b, c)
+    }
+
+    pub const AFTER: u32 = 0;
+    pub const AT_US: u32 = 1;
+    pub const CANCEL: u32 = 2;
+    pub const IRQ: u32 = 3;
+    pub const IRQ_NUMBER: u32 = 4;
+    pub const SET_CLOCK: u32 = 5;
+    pub const MCO_CHANGED: u32 = 6;
+    pub const RESET_PERIPHERAL: u32 = 7;
+    pub const SYSTEM_RESET: u32 = 8;
+    pub const NOW_US: u32 = 9;
+    pub const EVENT: u32 = 10;
+    pub const OPTION_HSE: u32 = 11;
+    pub const PENDING_CSR: u32 = 12;
+    pub const LSI_HZ: u32 = 13;
+    pub const CLOCK: u32 = 14;
+    pub const DBG_FROZEN: u32 = 15;
+    pub const EXTI_ROUTING_CHANGED: u32 = 16;
+    pub const GPIO_INPUT_BIT: u32 = 17;
+    pub const EXTI_PORT: u32 = 18;
+    pub const EXTI_LOG: u32 = 19;
+
+    /// `soc.after(us, fn)`: the model's `event(n)` is called then. `kept`: the answer is a handle `cancel` takes
+    /// (0 otherwise: the event cannot be taken back and the JavaScript side keeps nothing for it).
+    pub fn after(us: f64, n: u32, kept: bool) -> f64 {
+        ask(AFTER, us, f64::from(n), f64::from(u8::from(kept)))
+    }
+    /// `soc.atUs(us, fn)`, kept.
+    pub fn at_us(us: f64, n: u32) -> f64 {
+        ask(AT_US, us, f64::from(n), 1.0)
+    }
+    /// `event.cancel()` of a kept event (0: none).
+    pub fn cancel(handle: f64) {
+        if handle != 0.0 {
+            ask(CANCEL, handle, 0.0, 0.0);
+        }
+    }
+    /// `soc.irq(name, key, active)`.
+    pub fn irq(name: &str, key: &str, active: bool) {
+        ask(
+            IRQ,
+            f64::from(super::name(name)),
+            f64::from(super::name(key)),
+            f64::from(u8::from(active)),
+        );
+    }
+    /// `soc.irqNumber(irq, key, active)`.
+    pub fn irq_number(irq: u32, key: &str, active: bool) {
+        ask(
+            IRQ_NUMBER,
+            f64::from(irq),
+            f64::from(super::name(key)),
+            f64::from(u8::from(active)),
+        );
+    }
+    /// `soc.setClock({sysclk, hclk, pclk1, pclk2, tim1, tim2, pll48[, adc]})`: the values are at `values`.
+    pub fn set_clock(values: &[f64]) {
+        ask(
+            SET_CLOCK,
+            values.as_ptr() as usize as f64,
+            values.len() as f64,
+            0.0,
+        );
+    }
+    /// `soc.mcoChanged?.()`.
+    pub fn mco_changed() {
+        ask(MCO_CHANGED, 0.0, 0.0, 0.0);
+    }
+    /// `soc.resetPeripheral(name)`.
+    pub fn reset_peripheral(name: &str) {
+        ask(RESET_PERIPHERAL, f64::from(super::name(name)), 0.0, 0.0);
+    }
+    /// `soc.systemReset(reason)`.
+    pub fn system_reset(reason: &str) {
+        ask(SYSTEM_RESET, f64::from(super::name(reason)), 0.0, 0.0);
+    }
+    /// `soc.nowUs()`.
+    pub fn now_us() -> f64 {
+        ask(NOW_US, 0.0, 0.0, 0.0)
+    }
+    /// `soc.event?.()`: the event register of the core (WFE).
+    pub fn event() {
+        ask(EVENT, 0.0, 0.0, 0.0);
+    }
+    /// `soc.options.hse !== false`.
+    pub fn option_hse() -> bool {
+        ask(OPTION_HSE, 0.0, 0.0, 0.0) != 0.0
+    }
+    /// `soc.pendingCsr`, taken (the chip forgets it): the reset flags the next RCC_CSR starts with.
+    pub fn pending_csr() -> Option<u32> {
+        let v = ask(PENDING_CSR, 0.0, 0.0, 0.0);
+        (!v.is_nan()).then_some(v as u32)
+    }
+    /// `soc.lsiHz ?? 32000`.
+    pub fn lsi_hz() -> f64 {
+        let v = ask(LSI_HZ, 0.0, 0.0, 0.0);
+        if v.is_nan() {
+            32000.0
+        } else {
+            v
+        }
+    }
+    /// `soc.clock.pclk1`.
+    pub fn pclk1() -> f64 {
+        ask(CLOCK, 0.0, 0.0, 0.0)
+    }
+    /// `soc.dbg?.frozen(name)`.
+    pub fn dbg_frozen(name: &str) -> bool {
+        ask(DBG_FROZEN, f64::from(super::name(name)), 0.0, 0.0) != 0.0
+    }
+    /// `soc.exti?.routingChanged()`.
+    pub fn exti_routing_changed() {
+        ask(EXTI_ROUTING_CHANGED, 0.0, 0.0, 0.0);
+    }
+    /// `soc.gpio[port]?.inputBit(n)`: None when the chip has no such port.
+    pub fn gpio_input_bit(port: u32, n: u32) -> Option<f64> {
+        let v = ask(GPIO_INPUT_BIT, f64::from(port), f64::from(n), 0.0);
+        (v >= 0.0).then_some(v)
+    }
+    /// `soc.syscfg.extiPort(n)`: the port (0 = A) the EXTI line `n` listens to.
+    pub fn exti_port(n: u32) -> f64 {
+        ask(EXTI_PORT, f64::from(n), 0.0, 0.0)
+    }
+    /// A line of the EXTI model's log: `source` is a port and pin (`port * 16 + pin`) or -1 for the text the caller
+    /// of `input` gave.
+    pub fn exti_log(line: u32, level: f64, source: f64) {
+        ask(EXTI_LOG, f64::from(line), level, source);
+    }
+}
+
+/// The registers of a model: 32-bit words by offset (`Peripheral.r` of core.js). An offset past the end reads 0
+/// and is not written, as with the typed array.
+pub struct Regs {
+    words: Box<[Cell<u32>]>,
+}
+impl Regs {
+    pub fn new(bytes: usize) -> Regs {
+        Regs {
+            words: (0..bytes / 4).map(|_| Cell::new(0)).collect(),
+        }
+    }
+    pub fn pointer(&self) -> *const u32 {
+        self.words.as_ptr().cast()
+    }
+    #[inline]
+    pub fn get(&self, off: u32) -> u32 {
+        self.words.get((off >> 2) as usize).map_or(0, Cell::get)
+    }
+    #[inline]
+    pub fn set(&self, off: u32, value: u32) {
+        if let Some(w) = self.words.get((off >> 2) as usize) {
+            w.set(value);
+        }
+    }
+    pub fn set_bits(&self, off: u32, bits: u32) {
+        self.set(off, self.get(off) | bits);
+    }
+    pub fn clear_bits(&self, off: u32, bits: u32) {
+        self.set(off, self.get(off) & !bits);
+    }
+    /// `merge(off, value, mask)`: the register with the written bytes replaced.
+    pub fn merge(&self, off: u32, value: u32, mask: u32) -> u32 {
+        (self.get(off) & !mask) | (value & mask)
+    }
+    pub fn clear(&self) {
+        for w in self.words.iter() {
+            w.set(0);
+        }
+    }
+}
+/// `bit(value, n)`.
+#[inline]
+pub fn bit(value: u32, n: u32) -> u32 {
+    (value >> n) & 1
+}
+/// `field(value, shift, width)`.
+#[inline]
+pub fn field(value: u32, shift: u32, width: u32) -> u32 {
+    (value >> shift)
+        & if width >= 32 {
+            u32::MAX
+        } else {
+            (1 << width) - 1
+        }
+}
+
+/// A peripheral model.
+pub trait Model {
+    fn regs(&self) -> &Regs;
+    /// `reset()`.
+    fn reset(&self);
+    /// `readReg(off, size, shift)`: the whole register word.
+    fn read_reg(&self, off: u32, _size: u32, _shift: u32) -> u32 {
+        self.regs().get(off)
+    }
+    /// `writeReg(off, value, mask, size)`: `value` is shifted to its place in the word and masked.
+    fn write_reg(&self, off: u32, value: u32, mask: u32, _size: u32) {
+        let regs = self.regs();
+        regs.set(off, regs.merge(off, value, mask));
+    }
+    /// A timed event of the model fell due.
+    fn event(&self, _n: u32) {}
+    /// One of the model's own methods (the JavaScript class knows their numbers).
+    fn call(&self, _method: u32, _a: f64, _b: f64, _c: f64) -> f64 {
+        0.0
+    }
+}
+
+/// The kinds `stm_periph_new` makes.
+pub const KIND_RCC: u32 = 0;
+pub const KIND_RCC_F1: u32 = 1;
+pub const KIND_FLASH: u32 = 2;
+pub const KIND_PWR: u32 = 3;
+pub const KIND_SYSCFG: u32 = 4;
+pub const KIND_EXTI: u32 = 5;
+pub const KIND_DBGMCU: u32 = 6;
+pub const KIND_CRC: u32 = 7;
+pub const KIND_IWDG: u32 = 8;
+pub const KIND_WWDG: u32 = 9;
+
+pub struct Periph(Box<dyn Model>);
+
+fn make(kind: u32) -> Box<dyn Model> {
+    use super::stm32::{rcc, system};
+    match kind {
+        KIND_RCC => Box::new(rcc::Rcc::new()),
+        KIND_RCC_F1 => Box::new(rcc::RccF1::new()),
+        KIND_FLASH => Box::new(system::FlashInterface::new()),
+        KIND_PWR => Box::new(system::Pwr::new()),
+        KIND_SYSCFG => Box::new(system::Syscfg::new()),
+        KIND_EXTI => Box::new(system::Exti::new()),
+        KIND_DBGMCU => Box::new(system::Dbgmcu::new()),
+        KIND_CRC => Box::new(system::Crc::new()),
+        KIND_IWDG => Box::new(system::Iwdg::new()),
+        _ => Box::new(system::Wwdg::new()),
+    }
+}
+
+// SAFETY of every export below: the pointer is the one `stm_periph_new` answered, kept by the JavaScript class and
+// freed by `stm_periph_free` only when that object is collected.
+macro_rules! at {
+    ($p:expr) => {
+        unsafe { &*$p }
+    };
+}
+/// A model of `kind`, not yet reset (its JavaScript class calls `reset()` as the constructor did).
+#[no_mangle]
+pub extern "C" fn stm_periph_new(kind: u32) -> *mut Periph {
+    Box::into_raw(Box::new(Periph(make(kind))))
+}
+#[no_mangle]
+pub extern "C" fn stm_periph_free(p: *mut Periph) {
+    // SAFETY: see `at!`.
+    drop(unsafe { Box::from_raw(p) });
+}
+/// Where the registers are (32-bit words).
+#[no_mangle]
+pub extern "C" fn stm_periph_regs(p: *const Periph) -> *const u32 {
+    at!(p).0.regs().pointer()
+}
+#[no_mangle]
+pub extern "C" fn stm_periph_reset(p: *const Periph) {
+    at!(p).0.reset();
+}
+#[no_mangle]
+pub extern "C" fn stm_periph_read_reg(p: *const Periph, off: u32, size: u32, shift: u32) -> u32 {
+    at!(p).0.read_reg(off, size, shift)
+}
+#[no_mangle]
+pub extern "C" fn stm_periph_write_reg(
+    p: *const Periph,
+    off: u32,
+    value: u32,
+    mask: u32,
+    size: u32,
+) {
+    at!(p).0.write_reg(off, value, mask, size);
+}
+#[no_mangle]
+pub extern "C" fn stm_periph_event(p: *const Periph, n: u32) {
+    at!(p).0.event(n);
+}
+#[no_mangle]
+pub extern "C" fn stm_periph_call(p: *const Periph, method: u32, a: f64, b: f64, c: f64) -> f64 {
+    at!(p).0.call(method, a, b, c)
+}
