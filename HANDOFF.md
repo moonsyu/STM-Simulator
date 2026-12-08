@@ -1,6 +1,19 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.37**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.38**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.38 기능 목록 62번: Rust 마이그레이션 5단계 ③-14 — RA6E1의 DMAC, RTC, SCI, RSPI
+
+- **옮긴 것**(JavaScript 파일 → Rust `emu/ra6e1/`):
+  - `dmac.js` → `dmac.rs`: 8채널. 일반·반복·블록 전송, 주소 모드(고정·오프셋·증가·감소), 반복 영역 되돌리기, 끝·반복 끝 인터럽트, 소프트웨어 시작(CLRS), DELSR 이벤트. 모델이 버스를 직접 읽고 쓴다. 채널의 바이트는 모델의 메모리.
+  - `rtc.js` → `rtc.rs`: 필드로 둔 달력과 START 뒤 센 초, 2000~2099년 반복 달력, 알람, 1 Hz 작업과 주기 인터럽트. 날짜 계산은 Rust가 `Date.UTC`와 같은 넘침 규칙으로 한다(31일 2월 → 3월 3일). 전원 켤 때의 시각은 껍데기가 PC 시계·시간대로 읽어 달력 초로 넘긴다(`rtcPowerOn`·`rtcSeconds`는 JavaScript에 남음).
+  - `sci.js` → `sci.rs`: UART 프레임 형식·보드레이트, 송수신 플래그와 TXI·TEI·RXI·ERI, 간이 SPI. 껍데기: TXD 핀 신호선에 프레임 그리기, RXD 선을 읽는 수신기(`UartReceiver`), SPI 부품과의 교환, `spiLog`.
+  - `spi.js` → `spi.rs`: RSPI 마스터. 버퍼·시프트 레지스터, SPTEF·SPRF·OVRF·CENDF·IDLNF, RSPCK 자동 정지로 붙든 프레임, SSL0. 껍데기: 프레임 교환(`exchangeFrame`)과 파형(`spiWave`), `log`.
+- **껍데기를 거치는 길 하나**: RSPI 모델은 SSL0을 바꿀 때 껍데기의 `selectSlave`를 부르고, 그 메서드가 모델의 값을 바꾼다 — 펌웨어 시험이 그 메서드를 바꿔 끼워 SSL0 변화를 보기 때문이다.
+- **인터프리터도 쓰는 모델**: `fsp-interp.js`가 RTC 모델을 가짜 칩으로 만들어 쓰고 `matched`를 써넣는다(껍데기에 설정자가 있다).
+- **달라진 것**: 옛 DMAC는 채널 블록 끝을 넘는 접근(예: 0x3E에서 4바이트)에서 RangeError로 멈췄다. 지금은 블록 밖 바이트를 0으로 읽고 쓰기는 버린다.
+- **RA6E1에서 아직 JavaScript인 모델**: `iic.js`, `flash.js`, `can.js`, `usbfs.js`, `lpm.js`, `bus.js`, 칩(`soc.js`의 System·Ports·Icu 포함).
+- WebAssembly 크기: 약 3.07 MB(변화 약 17 KB).
 
 ## 1.63.37 기능 목록 62번: Rust 마이그레이션 5단계 ③-13 — RA6E1의 ELC, AGT, 워치독, GPT, ADC12, DTC
 

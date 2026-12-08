@@ -1,5 +1,6 @@
 // User-facing update log shown in 도움말 → 업데이트 로그: one entry per released version (date = the release tag's commit date).
 export const UPDATE_LOG=Object.freeze([
+ {version:'1.63.38',date:'2026-12-08',items:['내부 정리: RA6E1 에뮬레이터의 DMAC·RTC·SCI·SPI 모델을 Rust로 옮김 — 화면·동작은 그대로']},
  {version:'1.63.37',date:'2026-12-07',items:['내부 정리: RA6E1 에뮬레이터의 ELC·AGT·워치독·GPT·ADC·DTC 모델을 Rust로 옮김 — 화면·동작은 그대로']},
  {version:'1.63.36',date:'2026-12-07',items:['내부 정리: 에뮬레이터 칩의 이벤트 스케줄러와 시간 기준을 Rust로 옮김 — 화면·동작은 그대로']},
  {version:'1.63.35',date:'2026-12-07',items:['내부 정리: 에뮬레이터의 DCMI·GPIO 포트·ADC 공통 레지스터 모델을 Rust로 옮김 — 화면·동작은 그대로']},
