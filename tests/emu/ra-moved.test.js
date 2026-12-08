@@ -1,4 +1,4 @@
-// The RA6E1 peripheral models that moved to Rust (feature 62 stage 5 ③; the ELC, the AGT and GPT timers, the watchdogs, the ADC, the DTC, the DMAC, the RTC, the SCI, the RSPI, the RIIC, the flash sequencer) give what the
+// The RA6E1 peripheral models that moved to Rust (feature 62 stage 5 ③; the ELC, the AGT and GPT timers, the watchdogs, the ADC, the DTC, the DMAC, the RTC, the SCI, the RSPI, the RIIC, the flash sequencer, the CAN) give what the
 // JavaScript models gave: the traces were recorded with the models of the version in the fixture's name.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -56,6 +56,11 @@ test('the faces of the moved RA6E1 models keep the members other code reads', ()
     ['FACI', 0, 0x98, 0, 0, 0, 1, 0xffff, 0, null, null, 0, 0x8000, true, undefined]);
   faci.blankNoted = true; assert.equal(faci.blankNoted, true);
   for (const name of ['command', 'dataRead', 'assigned', 'outside', 'settle', 'warn']) assert.equal(typeof faci[name], 'function', name);
+  // The session sends lines to the virtual CAN node and shows what it heard; the interpreter's adapter keeps the node's lines.
+  const can = soc.can;
+  assert.deepEqual([can.name, can.size, can.mem.length, can.mode, can.test, can.ctlr, can.canm, can.sleeping, can.idfm, can.hearsBus(), can.str(), can.search(), can.busy, can.nextMailbox(), can.mctl.length, can.mctl[0], can.node.output, can.node.queue, can.node.send('zz'), can.node.send('123 01')],
+    ['CAN0', 0x85c, 0x85c, 'sleep', 'normal', 0x0500, 1, true, 0, false, 0x0500, 0x80, null, -1, 32, { flag: 0, lost: 0, oneshot: 0, recreq: 0, trmreq: 0, active: 0 }, [], [], 0, 6]);
+  const kept = ['100 [1] 07']; can.node.output = kept; assert.equal(can.node.output, kept);
   const dtc = soc.dtc;
   assert.deepEqual([dtc.name, dtc.enabled(), dtc.dtccr, dtc.dtcvbr, dtc.dtcadmod, dtc.dtcst, dtc.transfers, dtc.activations, dtc.activate(0)], ['DTC', false, 0x08, 0, 0, 0, 0, 0, { cpu: true, clearDtce: false }]);
 });

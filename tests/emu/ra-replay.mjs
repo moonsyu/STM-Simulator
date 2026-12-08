@@ -59,6 +59,14 @@ export const VIEWS = {
     const f = soc.faci, st = soc.dataFlash, sum = bytes => { let s = 0; for (let i = 0; i < bytes.length; i++) s = (Math.imul(s, 31) + bytes[i]) >>> 0; return s; };
     return { faci: [f.fastat, f.faeint, f.frdyie, f.fsaddr, f.feaddr, f.errors, f.fentryr, f.fbccnt, f.fbcstat, f.fbcaddr, f.fcpsr, f.fpckar, f.fmeprot, f.fsuinitr, f.fcmdr, f.op ? f.op.until : null, !!f.seq, !!f.errLine, f.peek(0x80, 4), f.peek(0x10, 1), f.peek(0x81, 1), !!f.blankNoted, !!f.assignNoted, !!f.outsideNoted], store: [sum(st.bytes), sum(st.blank), !!st.changed] };
   },
+  // The CAN module with its mailboxes, the frame on the bus and the virtual node (what it showed, what waits).
+  can(m, soc) {
+    const c = soc.can, mb = [], b = c.busy; let mem = 0;
+    for (let j = 0; j < 32; j++) mb.push(c.mctlByte(j));
+    for (const v of c.mem.subarray(0, 0x840)) mem = (Math.imul(mem, 31) + v) >>> 0;
+    return { can: [c.mode, c.test, c.ctlr, c.eifr, c.ecsr, c.msmr, c.tcr, c.tsBase, c.canm, c.sleeping, c.idfm, c.hearsBus(), c.str(), c.search(), c.bitUs(), c.tsr(), c.stopped(), c.nextMailbox(), mb, mem, b ? [b.from, b.mailbox ?? null, b.frame, !!b.dropped] : null, c.peek(0x842, 2), c.peek(0x204, 4)],
+      node: [c.node.output.length, c.node.output.at(-1) ?? null, c.node.queue.length, c.node.queue[0] ?? null, c.node.queue.at(-1) ?? null] };
+  },
 };
 /** Runs `ops` on a new chip of `Ra6e1` (on a bus of `RaBus`) and answers [[result, state digest], …]. */
 export function replay({ Ra6e1, RaBus }, trace) {
@@ -104,6 +112,9 @@ export function replay({ Ra6e1, RaBus }, trace) {
       else if (op[0] === 'U') { const port = soc.scis[op[1]], pin = port.rxPins()[0]; if (!pin) result = 'nopin'; else { const cfg = op[4] && port.baud() ? { baud: port.baud(), dataBits: port.frameBits(), parity: port.parity(), stopBits: port.stopBits() } : op[5], line = soc.signals.line('ext:' + pin); line.protocol = 'uart'; let at = Math.max(soc.nowUs(), line.end); for (let i = 0; i < op[2]; i++) at = soc.signals.uartFrame(line, at + op[6], (op[3] + 77 * i) & 511, cfg); result = at; } }
       // Another board's master on an RIIC channel as a slave: the address (write, read), a byte written, a byte read, a NACK, a stop, the state.
       else if (op[0] === 'I') { const p = soc.iics[op[1]]; result = op[2] === 0 ? (p.slaveListens(op[3]) ? p.slaveAddress(false) : 'deaf') : op[2] === 1 ? (p.slaveListens(op[3]) ? p.slaveAddress(true) : 'deaf') : op[2] === 2 ? p.slaveWrite(op[3]) : op[2] === 3 ? p.slaveRead() : op[2] === 4 ? (p.slaveNack(), 0) : op[2] === 5 ? (p.slaveStop(), 0) : [p.slaveBusy(), p.slaveSettled()]; }
+      // The virtual CAN node sends a line typed in the serial monitor; a method of the CAN model.
+      else if (op[0] === 'N') result = soc.can.node.send(op[1]);
+      else if (op[0] === 'K') { const c = soc.can; result = op[1] === 0 ? (c.kick(), 0) : op[1] === 1 ? c.receive(op[2]) : c.peek(op[2], 1); }
       // A method of the flash sequencer.
       else if (op[0] === 'F') { const f = soc.faci; result = op[1] === 0 ? f.busyUs() : op[1] === 1 ? (f.settle(), 0) : f.peek(0x80, 2); }
       // A method of the RTC, and a request on a DMAC channel (by itself, or as its software start).

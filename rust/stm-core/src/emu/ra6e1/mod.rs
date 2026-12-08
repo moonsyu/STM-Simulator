@@ -4,6 +4,7 @@
 
 pub mod adc;
 pub mod agt;
+pub mod can;
 pub mod dmac;
 pub mod dtc;
 pub mod elc;

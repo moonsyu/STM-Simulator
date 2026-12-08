@@ -39,17 +39,23 @@
 //   (assumed); transmit requests wait for CAN operation mode again (CAN reset mode clears them, above).
 // The module does nothing in the module-stop state (MSTPCRB bit 2): reads 0, writes are ignored, the node's frames are lost.
 
+import { wasm, viewOf } from '../core.js';
+import { RaModel, KIND } from './rust.js';
+
 export const CAN_EVENT = Object.freeze({ ERROR: 0xa1, FIFO_RX: 0xa2, FIFO_TX: 0xa3, MAILBOX_RX: 0xa4, MAILBOX_TX: 0xa5 });
-const SIZE = 0x85c, MB = 0x200, MKR = 0x400, MKIVLR = 0x428, MIER = 0x42c, MCTL = 0x820;
-const CTLR = 0x840, STR = 0x842, BCR = 0x844, EIER = 0x84c, EIFR = 0x84d, RECR = 0x84e, TECR = 0x84f, ECSR = 0x850, CSSR = 0x851, MSSR = 0x852, MSMR = 0x853, TSR = 0x854, TCR = 0x858;
-const CTLR_RESET = 0x0500; // CANM 01b (reset), SLPM 1 (sleep)
-const OUTPUT_LINES = 1000;
+const SIZE = 0x85c, OUTPUT_LINES = 1000;
+const MODES = ['operation', 'halt', 'reset', 'sleep'], TESTS = ['normal', 'listen', 'external', 'internal'];
+// A frame the model gives in four numbers (the ID, the flags, the data as two words): null when the ID is below 0.
+const frameOf = get => {
+  const id = get(0); if (id < 0) return null;
+  const flags = get(1), remote = !!(flags & 2), dlc = flags >>> 2, low = get(2), high = get(3), data = [];
+  for (let i = 0; i < (remote ? 0 : Math.min(8, dlc)); i++) data.push(((i < 4 ? low : high) >>> (8 * (i & 3))) & 0xff);
+  return { id, extended: !!(flags & 1), remote, dlc, data };
+};
+const word = (data, at) => ((data[at] ?? 0) | ((data[at + 1] ?? 0) << 8) | ((data[at + 2] ?? 0) << 16) | ((data[at + 3] ?? 0) << 24)) >>> 0;
 
 /** Bits a frame takes on the bus, with the interframe space and without stuff bits. */
 export const canFrameBits = f => (f.extended ? 67 : 47) + (f.remote ? 0 : 8 * Math.min(8, f.dlc));
-// The arbitration field as a number: the lower wins (base ID, then a standard data frame before a standard remote frame
-// before an extended frame, then the extended ID, then data before remote).
-const arbitration = f => { const sid = f.extended ? (f.id >>> 18) & 0x7ff : f.id & 0x7ff; return ((sid * 4 + (f.extended ? 2 : f.remote ? 1 : 0)) * 0x40000 + (f.extended ? f.id & 0x3ffff : 0)) * 2 + (f.extended && f.remote ? 1 : 0); };
 
 /** A line the serial monitor sends to the virtual CAN node as a frame, or null when it is not one: hexadecimal tokens —
  *  the ID (an extended 29-bit ID when written with 4 or more digits or above 0x7FF), then 0-8 data bytes, or R and the
@@ -75,204 +81,74 @@ export function formatCanFrame(f) {
   return `${id} [${f.dlc}]${f.remote ? ' R' : f.data.slice(0, Math.min(8, f.dlc)).map(b => ' ' + b.toString(16).toUpperCase().padStart(2, '0')).join('')}`;
 }
 
-export class Can {
-  constructor(soc) { this.soc = soc; this.name = 'CAN0'; this.size = SIZE; this.node = new CanNode(this); this.gen = 0; this.reset(); }
-  reset() {
-    this.mem = new Uint8Array(SIZE); this.dv = new DataView(this.mem.buffer);
-    this.ctlr = CTLR_RESET; this.eifr = 0; this.ecsr = 0; this.msmr = 0; this.tcr = 0; this.tsBase = 0;
-    this.mctl = Array.from({ length: 32 }, () => ({ flag: 0, lost: 0, oneshot: 0, recreq: 0, trmreq: 0, active: 0 }));
-    this.gen++; this.busy = null; this.node?.reset();
-  }
+// The registers, the mailboxes and the bus (arbitration, frame times, reception) are on the Rust side
+// (rust/stm-core/src/emu/ra6e1/can.rs, feature 62 stage 5 ③). This class is the model's face; the lines the virtual node
+// shows are kept by `CanNode` below.
+export class Can extends RaModel {
+  constructor(soc) { super(soc, 'CAN0', KIND.RA_CAN, SIZE); this.node = new CanNode(this); this.reset(); }
+  // The bytes of the block as they were written: the model's.
+  get mem() { return viewOf(this, 'mem', Uint8Array, wasm.stm_periph_regs(this._ptr), SIZE); }
   stopped() { const m = this.soc.mstp; return !!m && !!(m.peek(0x4, 4) & (1 << 2)); }
+  // The debugger's view (no time passes).
+  peek(off, size) { return this._read(off, size); }
   // ------------------------------------------------------------ state
+  get ctlr() { return this.call(8, 0); }
+  get eifr() { return this.call(8, 1); }
+  get ecsr() { return this.call(8, 2); }
+  get msmr() { return this.call(8, 3); }
+  get tcr() { return this.call(8, 4); }
+  get tsBase() { return this.call(8, 5); }
   get canm() { return (this.ctlr >> 8) & 3; }
   get sleeping() { return !!(this.ctlr & 0x400) && this.canm !== 0; }
   /** 'operation', 'halt', 'reset' or 'sleep'. */
-  get mode() { if (this.sleeping) return 'sleep'; const m = this.canm; return m === 0 ? 'operation' : m === 2 ? 'halt' : 'reset'; }
+  get mode() { return MODES[this.call(0)]; }
   /** The test mode TCR selects: 'normal', 'listen', 'external' (loopback) or 'internal' (loopback). */
-  get test() { return this.tcr & 1 ? ['normal', 'listen', 'external', 'internal'][(this.tcr >> 1) & 3] : 'normal'; }
+  get test() { return TESTS[this.call(1)]; }
   get idfm() { return (this.ctlr >> 1) & 3; }
   /** Whether the board takes the node's frames now (CAN operation mode, not internal loopback, the module running). */
-  hearsBus() { return !this.stopped() && this.mode === 'operation' && this.test !== 'internal'; }
-  str() {
-    let v = 0;
-    for (const m of this.mctl) {
-      if (m.flag) v |= m.recreq ? 0x0001 : 0x0002;
-      if (m.lost) v |= m.recreq ? 0x0010 : 0x0040;
-    }
-    const mode = this.mode, under = this.canm === 2 ? 'halt' : 'reset';
-    if (mode === 'reset' || mode === 'sleep' && under === 'reset') v |= 0x0100;
-    if (mode === 'halt' || mode === 'sleep' && under === 'halt') v |= 0x0200;
-    if (mode === 'sleep') v |= 0x0400;
-    if (this.busy?.from === 'board') v |= 0x2000;
-    if (this.busy?.from === 'node' && this.hearsBus()) v |= 0x4000;
-    return v;
-  }
-  mctlByte(j) { const m = this.mctl[j]; return m.flag | (m.recreq ? 0 : m.active << 1) | (m.lost << 2) | (m.oneshot << 4) | (m.recreq << 6) | (m.trmreq << 7); }
-  search() {
-    const mode = this.msmr & 3;
-    if (mode === 3) { const c = this.mem[CSSR]; for (let i = 0; i < 8; i++) if (c & (1 << i)) return i; return 0x80; }
-    for (let j = 0; j < 32; j++) {
-      const m = this.mctl[j];
-      if (mode === 0 && m.recreq && m.flag || mode === 1 && !m.recreq && m.flag || mode === 2 && m.recreq && m.lost) return j;
-    }
-    return 0x80;
-  }
-  bitUs() {
-    const bcr = this.dv.getUint32(BCR, true), hz = bcr & 1 ? 0 : this.soc.clock?.pclkb; // CANMCLK: the board has no main crystal
-    if (!hz) return 0;
-    const brp = ((bcr >>> 16) & 0x3ff) + 1, tq = 1 + ((bcr >>> 28) & 0xf) + 1 + ((bcr >>> 8) & 7) + 1;
-    return brp * tq * 1e6 / hz;
-  }
-  tsr() { const bit = this.bitUs(); if (!bit) return 0; const div = 1 << ((this.ctlr >> 6) & 3); return Math.floor((this.soc.nowUs() - this.tsBase) / bit / div) & 0xffff; }
-  // ------------------------------------------------------------ registers
-  byte(a) {
-    if (a >= MCTL && a < MCTL + 32) return this.mctlByte(a - MCTL);
-    switch (a) {
-      case CTLR: return this.ctlr & 0xff; case CTLR + 1: return this.ctlr >> 8;
-      case STR: return this.str() & 0xff; case STR + 1: return this.str() >> 8;
-      case EIFR: return this.eifr; case RECR: case TECR: return 0; case ECSR: return this.ecsr;
-      case MSSR: return this.search(); case MSMR: return this.msmr;
-      case TSR: return this.tsr() & 0xff; case TSR + 1: return this.tsr() >> 8;
-      case TCR: return this.tcr;
-      default: return this.mem[a];
-    }
-  }
-  read(off, size) {
-    this.soc.sync?.();
-    if (this.stopped() || off < 0 || off + size > SIZE) return 0;
-    let v = 0; for (let i = 0; i < size; i++) v |= this.byte(off + i) << (8 * i);
-    return v >>> 0;
-  }
-  // The debugger's view (no time passes).
-  peek(off, size) { if (this.stopped() || off < 0 || off + size > SIZE) return 0; let v = 0; for (let i = 0; i < size; i++) v |= this.byte(off + i) << (8 * i); return v >>> 0; }
-  write(off, value, size) {
-    this.soc.sync?.();
-    if (this.stopped() || off < 0 || off + size > SIZE) return;
-    const before = this.ctlr;
-    for (let i = 0; i < size; i++) this.writeByte(off + i, (value >>> (8 * i)) & 0xff);
-    if (off < CTLR + 2 && off + size > CTLR) this.ctlrWritten(before);
-    this.kick();
-  }
-  writeByte(a, b) {
-    if (a >= MCTL && a < MCTL + 32) { this.mctlWrite(a - MCTL, b); return; }
-    switch (a) {
-      case CTLR: this.ctlr = (this.ctlr & 0xff00) | b; return;
-      case CTLR + 1: this.ctlr = (this.ctlr & 0x00ff) | (b << 8); return;
-      case STR: case STR + 1: case RECR: case TECR: case MSSR: case TSR: case TSR + 1: return; // read only
-      case EIFR: this.eifr &= b; return; // a 0 clears a flag, a 1 leaves it (assumed)
-      case ECSR: this.ecsr = (this.ecsr & b & 0x7f) | (b & 0x80); return; // error flags: 0 clears; EDPM as written
-      case MSMR: this.msmr = b & 3; return;
-      case TCR: this.tcr = b & 7; return;
-      default: this.mem[a] = b;
-    }
-  }
-  ctlrWritten(before) {
-    if (this.ctlr & 0x20) { this.ctlr &= ~0x20; this.tsBase = this.soc.nowUs(); } // TSRC: the counter restarts, the bit reads 0
-    if (this.ctlr & 0x400 && this.canm === 0) this.ctlr &= ~0x400; // SLPM in CAN operation mode: ignored (assumed)
-    const wasReset = (before >> 8) & 1, isReset = this.canm & 1;
-    if (isReset && !wasReset) this.enterReset();
-  }
-  enterReset() {
-    for (const m of this.mctl) Object.assign(m, { flag: 0, lost: 0, oneshot: 0, recreq: 0, trmreq: 0, active: 0 });
-    if (this.busy?.from === 'board') this.busy.dropped = true;
-    this.eifr = 0; this.msmr = 0; this.ecsr &= 0x80; this.tsBase = this.soc.nowUs();
-  }
-  mctlWrite(j, b) {
-    const m = this.mctl[j], hadTrm = m.trmreq;
-    if (!(b & 1) && (m.recreq || !hadTrm)) m.flag = 0;
-    if (!(b & 4)) m.lost = 0;
-    m.oneshot = (b >> 4) & 1; m.recreq = (b >> 6) & 1; m.trmreq = m.recreq ? 0 : (b >> 7) & 1;
-  }
-  // ------------------------------------------------------------ the bus
-  frameOf(j) {
-    const id = this.dv.getUint32(MB + 16 * j, true), idfm = this.idfm, extended = idfm === 1 || idfm === 2 && !!(id >>> 31);
-    // A remote frame carries no data.
-    const remote = !!(id & 0x40000000), dlc = this.mem[MB + 16 * j + 4] & 0xf, data = remote ? [] : [...this.mem.subarray(MB + 16 * j + 6, MB + 16 * j + 6 + Math.min(8, dlc))];
-    return { id: extended ? id & 0x1fffffff : (id >>> 18) & 0x7ff, extended, remote, dlc, data };
-  }
+  hearsBus() { return this.call(2) !== 0; }
+  str() { return this.call(3); }
+  mctlByte(j) { return this.call(4, j); }
+  // The message control of each mailbox, as its byte says it.
+  get mctl() { return Array.from({ length: 32 }, (_, j) => { const b = this.mctlByte(j); return { flag: b & 1, lost: (b >> 2) & 1, oneshot: (b >> 4) & 1, recreq: (b >> 6) & 1, trmreq: (b >> 7) & 1, active: (b >> 1) & 1 }; }); }
+  search() { return this.call(5); }
+  bitUs() { return this.call(6); }
+  tsr() { return this.call(7); }
   /** The transmit mailbox that wins the bus next, or -1. */
-  nextMailbox() {
-    let best = -1, key = Infinity;
-    for (let j = 0; j < 32; j++) {
-      const m = this.mctl[j]; if (!m.trmreq || m.recreq || m.flag || m.active) continue;
-      const k = this.ctlr & 0x10 ? j : arbitration(this.frameOf(j));
-      if (k < key) { key = k; best = j; }
-    }
-    return best;
-  }
+  nextMailbox() { return this.call(20); }
   /** Starts the next frame when the bus is free: the board's best mailbox or the node's next frame, by arbitration. */
-  kick() {
-    if (this.busy) return;
-    const bit = this.bitUs();
-    if (!bit) return;
-    const sends = !this.stopped() && this.mode === 'operation' && this.test !== 'listen';
-    const j = sends ? this.nextMailbox() : -1, board = j >= 0 ? this.frameOf(j) : null, node = this.node.queue[0] ?? null;
-    let pick = null;
-    if (board && (!node || arbitration(board) <= arbitration(node))) pick = { from: 'board', mailbox: j, frame: board };
-    else if (node) { this.node.queue.shift(); pick = { from: 'node', frame: node }; }
-    if (!pick) return;
-    if (pick.from === 'board') this.mctl[j].active = 1;
-    const gen = this.gen; this.busy = pick;
-    this.soc.after(canFrameBits(pick.frame) * bit, () => { if (gen === this.gen && this.busy === pick) this.finish(pick); });
-  }
-  finish(f) {
-    this.busy = null;
-    // The mailbox is no longer on the bus, whether or not the module was stopped meanwhile.
-    if (f.from === 'board') this.mctl[f.mailbox].active = 0;
-    if (f.from === 'board' && !f.dropped && !this.stopped()) {
-      const m = this.mctl[f.mailbox];
-      const test = this.test;
-      if (test === 'internal' || test === 'external') this.receive(f.frame);
-      if (test !== 'internal') this.node.heard(f.frame);
-      if (m.trmreq) { m.flag = 1; if (this.mier(f.mailbox)) this.soc.raiseEvent(CAN_EVENT.MAILBOX_TX); }
-    } else if (f.from === 'node' && this.hearsBus()) this.receive(f.frame);
-    this.kick();
-  }
-  mier(j) { return !!(this.dv.getUint32(MIER, true) & (1 << j)); }
-  /** A frame on the bus at its end: into the first receive mailbox that accepts it. */
-  receive(f) {
-    const idfm = this.idfm, mkivlr = this.dv.getUint32(MKIVLR, true);
-    for (let j = 0; j < 32; j++) {
-      const m = this.mctl[j]; if (!m.recreq) continue;
-      const reg = this.dv.getUint32(MB + 16 * j, true), ext = idfm === 1 || idfm === 2 && !!(reg >>> 31);
-      if (ext !== f.extended || !!(reg & 0x40000000) !== f.remote) continue;
-      const mask = mkivlr & (1 << j) ? 0x1fffffff : this.dv.getUint32(MKR + 4 * (j >> 2), true) & 0x1fffffff;
-      const rx = f.extended ? f.id & 0x1fffffff : (f.id & 0x7ff) << 18, own = ext ? reg & 0x1fffffff : reg & 0x1ffc0000;
-      if (((rx ^ own) & (f.extended ? mask : mask & 0x1ffc0000)) !== 0) continue;
-      if (m.flag) {
-        m.lost = 1;
-        if (this.ctlr & 0x08) { this.eifr |= 0x20; if (this.mem[EIER] & 0x20) this.soc.raiseEvent(CAN_EVENT.ERROR); return j; } // overrun: dropped
-      }
-      this.store(j, f); m.flag = 1;
-      if (this.mier(j)) this.soc.raiseEvent(CAN_EVENT.MAILBOX_RX);
-      return j;
-    }
-    return -1;
-  }
-  store(j, f) {
-    const base = MB + 16 * j, idfm = this.idfm;
-    const id = (f.extended ? f.id & 0x1fffffff : (f.id & 0x7ff) << 18) | (f.remote ? 0x40000000 : 0) | (idfm === 2 && f.extended ? 0x80000000 : 0);
-    this.dv.setUint32(base, id >>> 0, true); this.dv.setUint16(base + 4, f.dlc & 0xf, true);
-    // (a remote frame: the ID and the DLC only, the data bytes stay as they were)
-    if (!f.remote) f.data.slice(0, 8).forEach((b, i) => { this.mem[base + 6 + i] = b; });
-    this.dv.setUint16(base + 14, this.tsr(), true);
+  kick() { this.call(9); }
+  // The frame on the bus (null when it is free).
+  get busy() { const who = this.call(16); if (!who) return null; const frame = frameOf(k => this.call(15, 0, k)); return who === 1 ? { from: 'board', mailbox: this.call(17), frame, dropped: this.call(18) !== 0 } : { from: 'node', frame }; }
+  _stage(f) { this.call(10, word(f.data, 0), word(f.data, 4)); return (f.extended ? 1 : 0) | (f.remote ? 2 : 0) | (f.dlc << 2); }
+  /** A frame on the bus at its end: into the first receive mailbox that accepts it (its number, or -1). */
+  receive(f) { const flags = this._stage(f); return this.call(19, f.id, flags); }
+  // A frame of the node goes on the bus.
+  _send(f) { const flags = this._stage(f); this.call(11, f.id, flags); }
+  // What the model asks of this side: PCLKB, an event to raise, the module-stop state, a frame the node heard.
+  _face(what, a) {
+    if (what === 0) return this.soc.clock?.pclkb ?? 0;
+    if (what === 1) { this.soc.raiseEvent(a); return 0; }
+    if (what === 2) return this.stopped() ? 1 : 0;
+    this.node.heard(frameOf(k => this.call(14, 0, k)));
+    return 0;
   }
 }
 
 // The other node on the bus: it acknowledges every frame, keeps what the board sent as lines for the serial monitor, and
 // puts the frames typed there on the bus. Its bit rate is the board's. What it shows stays across a reset of the board;
-// what it had not sent yet is dropped.
+// what it had not sent yet is dropped (the frames that wait are the model's).
 export class CanNode {
-  constructor(can) { this.can = can; this.output = []; this.queue = []; }
-  reset() { this.queue = []; }
+  constructor(can) { this.can = can; this.output = []; }
+  // The frames that wait for the bus (at most OUTPUT_LINES, the oldest first).
+  get queue() { const can = this.can; return Array.from({ length: can.call(12) }, (_, i) => frameOf(k => can.call(13, i, k))); }
+  reset() { /* the model drops the waiting frames when it is reset */ }
   heard(f) { this.output.push(formatCanFrame(f)); if (this.output.length > OUTPUT_LINES) this.output.splice(0, this.output.length - OUTPUT_LINES); }
   /** A line typed in the serial monitor: the frame goes on the bus (lost when the board does not hear the bus); 0 when the
    *  line is not a frame, else the line's length. */
   send(text) {
     const f = parseCanLine(text); if (!f) return 0;
-    // At most OUTPUT_LINES frames wait (the oldest goes first).
-    if (this.can.hearsBus()) { this.queue.push(f); if (this.queue.length > OUTPUT_LINES) this.queue.splice(0, this.queue.length - OUTPUT_LINES); this.can.kick(); }
+    if (this.can.hearsBus()) this.can._send(f);
     return String(text).length;
   }
 }

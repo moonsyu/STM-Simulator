@@ -14,7 +14,9 @@ export class RaModel {
     this._events = new Map();
   }
   reset() { within(this, () => wasm.stm_periph_reset(this._ptr)); }
-  read(off, size) { this.soc.sync?.(); return within(this, () => wasm.stm_periph_read_reg(this._ptr, off, size, 0)) >>> 0; }
+  read(off, size) { this.soc.sync?.(); return this._read(off, size); }
+  /** A read of the model without letting time pass first (a debugger's view, where the model's read has no effect). */
+  _read(off, size) { return within(this, () => wasm.stm_periph_read_reg(this._ptr, off, size, 0)) >>> 0; }
   peek(off, size) { return this.read(off, size); }
   write(off, value, size) { this.soc.sync?.(); within(this, () => wasm.stm_periph_write_reg(this._ptr, off, value, 0, size)); }
   /** A method of the model by its number. */
