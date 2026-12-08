@@ -1687,4 +1687,10 @@
 ## 1.63.42 (2026-12-08)
 
 - `0d865b5` Clock 탭: "반영" 버튼을 "설정으로 HAL 코드 생성"과 같은 색으로, 오른쪽에 두고 옆의 안내 문구를 없앰 (기능 64) — clock-ui.js, preferences.css, style.css, tests/e2e
+- `b7047f0` 1.63.42: "반영" 버튼의 모양과 자리(기능 64 3차) 기록, 버전 올림 — scripts/build-codemap.mjs, update-log-data.js
 - 문서만 바꾼 커밋 1개: `a62fae7`
+
+## 1.63.43 (2026-12-08)
+
+- `d7ed4e6` CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을 실행 (기능 65, 1차) — rust:canconfig.rs, rust:couple.rs, rust:csedit.rs, rust:halgen.rs, rust:ioc.rs 외 22
+- `a79dae4` CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2차) — rust:data/catalog_tables.json, advanced-examples.js, can-bus.js, emu/stm32f103, emu/stm32f446 외 7

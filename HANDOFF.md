@@ -1,6 +1,20 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.42**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.43**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.43 기능 목록 65번: STM32 보드의 CAN — Pinout 주변장치, 단일 보드 CAN 통신, 예제
+
+- **무엇이 되나**: NUCLEO-F446RE(CAN1·CAN2)와 NUCLEO-F103RB(CAN1)에서 CAN을 Pinout으로 설정해 코드를 만들고, 내장 해석기와 에뮬레이터(빌드한 펌웨어) 둘 다에서 루프백, 가상 노드와의 통신, CAN1 ⇄ CAN2 통신을 실행한다. 보드 두 개를 잇는 CAN은 아직 없다.
+- **설정(Pinout)**: 주변장치 목록의 CAN1 / CAN2 카드 — RX·TX 핀, Operating Mode(Normal / Loopback / Silent / Loopback combined with Silent), Prescaler, Bit Segment 1·2, SJW. 카드에 비트 속도(PCLK1 ÷ (Prescaler × (1 + BS1 + BS2)))와 샘플 위치가 나온다. 1 Mbit/s를 넘거나 SJW가 BS2보다 크면 오류다. 켜면 빈 핀 묶음을 잡는다(F446: PA11/PA12 → PB8/PB9, CAN2: PB12/PB13 → PB5/PB6, F103: PA11/PA12 또는 리맵 PB8/PB9 — 둘이 함께 옮겨진다).
+  - Rust `canconfig.rs`(검증·비트 속도·문제 목록·MX_CANx_Init 본문·.ioc 키·인터럽트 줄), `mcu.rs`(핀 경로·IRQ), `halgen.rs`·`csedit.rs`(핸들·초기화·IRQ 핸들러·`HAL_CAN_RxFifo0MsgPendingCallback`), `pfiles.rs`(can.c / can.h), `ioc.rs`·`iocout.rs`. 화면은 `can-config.js`·`can-ui.js`.
+  - 이름: 두 보드 모두 `hcan1` / `MX_CAN1_Init`(F446의 CAN2는 `hcan2`). CubeMX의 F103 코드는 `hcan` / `MX_CAN_Init`인데, 예제 하나가 두 보드에서 쓰이도록 하나로 했다. `.ioc`만 F103에서 CubeMX의 이름(IP `CAN`, 신호 `CAN_RX` / `CAN_TX`)을 쓴다. F103의 인터럽트는 `USB_HP_CAN1_TX_IRQn`·`USB_LP_CAN1_RX0_IRQn`·`CAN1_RX1_IRQn`·`CAN1_SCE_IRQn`.
+  - 전에는 `.ioc`의 CAN 핀이 "실행 모델 미지원"으로 Reserved가 됐다. 이제 CAN1 / CAN2의 핀으로 들어온다.
+- **버스(`can-bus.js`, 두 실행 방식 공용)**: 컨트롤러는 전원이 들어간 CAN 트랜시버 부품(SN65HVD230 보드)의 CAN-TX(3번)가 TX 핀에, CAN-RX(4번)가 RX 핀에 연결돼 있을 때 버스에 있다. 두 트랜시버의 CANH(5번)끼리, CANL(6번)끼리 이어져 있으면 두 컨트롤러가 서로 듣는다. 트랜시버가 만든 버스에는 **가상 노드**가 있다 — 시리얼 모니터의 대상 "CAN 가상 노드": ACK를 주고, 들은 프레임을 한 줄씩 보여 주고(`123 [2] AB CD`), 적은 줄(`123 AB CD`, 확장 ID는 4자리 이상, 리모트는 `123 R 2`)을 버스에 올린다(RA6E1의 가상 노드와 같은 형식). 트랜시버가 없으면 Normal 모드의 프레임은 ACK 오류로 끝난다. Loopback은 트랜시버 없이 된다. 종단 저항은 따지지 않는다.
+- **내장 해석기(`hal-can.js`)**: 에뮬레이터의 bxCAN 모델(Rust `emu/stm32/can.rs`)을 그대로 쓰고, HAL 드라이버의 순서대로 레지스터를 다룬다 — `HAL_CAN_Init`·`DeInit`·`Start`·`Stop`·`ConfigFilter`(16/32비트, 마스크/목록, FIFO 0·1, CAN2는 뱅크 14~27)·`AddTxMessage`·`AbortTxRequest`·`GetTxMailboxesFreeLevel`·`IsTxMessagePending`·`GetRxMessage`·`GetRxFifoFillLevel`·`ActivateNotification`·`DeactivateNotification`·`IRQHandler`(TX 완료·중단, FIFO 대기·가득·넘침, 오류 콜백)·`GetState`·`GetError`·`ResetError`·`RequestSleep`·`WakeUp`. 인터럽트는 레벨로 다룬다(걸려 있는 동안 NVIC 줄이 켜져 있으면 다시 들어간다). NVIC 줄이 꺼져 있으면 한 번 알려 준다.
+  - Reserved 핀에 손으로 초기화하던 예전 CAN 예제(저장된 프로젝트)는 예전 경로(`catalog-peripherals.js`)로 그대로 실행된다.
+- **에뮬레이터**: 칩(`soc.js`)이 세션에 `canLink`(CAN1·CAN2가 한 버스인가)와 `canNode`(프레임을 가상 노드에 알림, ACK 여부)를 묻고, `firmware-session.js`가 회로 배선으로 답한다. 훅이 없는 시험 환경에서는 전과 같다.
+- **예제**: "HAL · CAN 루프백 (부품 없이 송수신)", "HAL · CAN 통신 (트랜시버 + 가상 노드)", "HAL · CAN1 ⇄ CAN2 통신 (트랜시버 2개)"(F446 전용). 부품 예제 "SN65HVD230 CAN 보드"도 Pinout CAN1 방식으로 바꿨다. 모두 500 kbit/s(16 MHz: Prescaler 2 · BS1 13 · BS2 2, F103의 8 MHz: Prescaler 1).
+- WebAssembly 크기: 약 3.15 MB.
 
 ## 1.63.42 기능 목록 64번(3차): "반영" 버튼의 모양과 자리
 

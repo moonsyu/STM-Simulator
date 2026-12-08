@@ -143,6 +143,15 @@ Analog 및 ADC 핀은 설정에 Pull 값을 보존하더라도 실제 내부 Pul
 - Micro SD 보드는 프로젝트 부품 속성 `cardImage`(희소 섹터 압축 base64, 4 MB 한도)에 저장되는 64/128/256 MB FAT32 카드입니다. 빈 값은 포맷된 카드입니다. SPI 모드(CMD0/8/55/41/58/9/10/13/16/17/18/24/25/12)와 SDIO(`HAL_SD_*`, CLK PC12·CMD PD2·D0 PC8, 4비트 시 D1~D3)를 같은 이미지로 처리합니다.
 - FatFs 함수는 카드가 SDIO 또는 SPI1 핀에 연결되어 있으면 이미지의 FAT32에 직접 접근하고 섹터 수에 비례한 시간을 소비합니다. 오류는 `FRESULT`로 반환하고 로그에 이유를 표시합니다. 8.3 파일 이름만 지원합니다.
 
+## CAN (bxCAN)
+
+- Pinout에서 CAN1(F446·F103)이나 CAN2(F446)를 켜면 `CAN_HandleTypeDef hcan1` / `hcan2`와 `MX_CAN1_Init` / `MX_CAN2_Init`이 생성됩니다. 두 보드 모두 이 이름을 씁니다(CubeMX의 F103 코드는 `hcan` / `MX_CAN_Init`).
+- 지원 함수: `HAL_CAN_Init`, `HAL_CAN_DeInit`, `HAL_CAN_Start`, `HAL_CAN_Stop`, `HAL_CAN_ConfigFilter`(16/32비트, ID 마스크/목록, FIFO 0·1), `HAL_CAN_AddTxMessage`(표준·확장 ID, 데이터·리모트 프레임), `HAL_CAN_AbortTxRequest`, `HAL_CAN_GetTxMailboxesFreeLevel`, `HAL_CAN_IsTxMessagePending`, `HAL_CAN_GetRxMessage`, `HAL_CAN_GetRxFifoFillLevel`, `HAL_CAN_ActivateNotification`, `HAL_CAN_DeactivateNotification`, `HAL_CAN_IRQHandler`, `HAL_CAN_GetState`, `HAL_CAN_GetError`, `HAL_CAN_ResetError`, `HAL_CAN_RequestSleep`, `HAL_CAN_WakeUp`, `HAL_CAN_IsSleepActive`.
+- 콜백: `HAL_CAN_RxFifo0MsgPendingCallback` / `RxFifo1MsgPendingCallback`, `RxFifo0FullCallback` / `RxFifo1FullCallback`, `TxMailbox0~2CompleteCallback`, `TxMailbox0~2AbortCallback`, `HAL_CAN_ErrorCallback`, `HAL_CAN_SleepCallback`, `HAL_CAN_WakeUpFromRxMsgCallback`. 해당 NVIC 줄(F446: `CAN1_RX0_IRQn` 등, F103: `USB_LP_CAN1_RX0_IRQn` 등)이 켜져 있어야 실행됩니다.
+- 필터 뱅크는 CAN1의 것입니다. F446에서 `SlaveStartFilterBank = 14`이면 뱅크 0~13은 CAN1, 14~27은 CAN2가 씁니다.
+- 버스: Loopback 모드는 부품 없이 동작합니다. Normal 모드의 프레임은 CAN 트랜시버 부품이 CAN 핀에 연결돼 있을 때 버스에 나가고, 직렬 모니터의 "CAN 가상 노드"와 같은 버스의 다른 컨트롤러(CAN1 ⇄ CAN2)가 받습니다. 트랜시버가 없으면 `HAL_CAN_ERROR_ACK`가 됩니다.
+- 모델하지 않는 것: 비트 단위 파형과 스터핑, 중재에서 지는 경우, 버스 오류 주입, 종단 저항, 시간 트리거 모드의 타임스탬프(0).
+
 ## UI 연동 API
 
 - `session.signals`: `channels()` → `[{id,label,protocol,lines:[{id,label}]}]`, `samples(lineId,fromUs,toUs)` → `[[us,level],…]`(첫 항목은 fromUs의 레벨), `decode(channelId[,protocol])` → `[{startUs,endUs,label,error?}]`, `noise()`, `setNoise(cfg)`(즉시 적용·project.simulation.noise에 저장), `now()`, `record(pins)`.

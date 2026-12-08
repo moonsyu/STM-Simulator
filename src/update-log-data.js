@@ -1,5 +1,6 @@
 // User-facing update log shown in 도움말 → 업데이트 로그: one entry per released version (date = the release tag's commit date).
 export const UPDATE_LOG=Object.freeze([
+ {version:'1.63.43',date:'2026-12-08',items:['STM32 보드의 CAN: Pinout에서 CAN1(F446·F103)·CAN2(F446)를 켜 핀·모드·비트 타이밍을 정하고 코드를 생성','CAN 트랜시버를 연결하면 직렬 모니터의 "CAN 가상 노드"와 프레임을 주고받고, F446은 트랜시버 두 개로 CAN1 ⇄ CAN2 통신','예제 추가: CAN 루프백, CAN 통신(트랜시버 + 가상 노드), CAN1 ⇄ CAN2 통신']},
  {version:'1.63.42',date:'2026-12-08',items:['Pinout의 Clock 탭: "반영" 버튼을 "설정으로 HAL 코드 생성"과 같은 색으로 바꾸고 오른쪽에 둠, 버튼 옆 안내 문구 삭제']},
  {version:'1.63.41',date:'2026-12-08',items:['Pinout의 Clock 탭: 원하는 클록 값을 적는 즉시 판단 — 만들 수 없는 값은 칸이 빨간 취소선이 되고 표 바로 아래에 사유와 가까운 값을 알려 줌']},
  {version:'1.63.40',date:'2026-12-08',items:['Pinout의 Clock 탭: 주파수 표에 원하는 클록 값(MHz)을 적고 "반영"을 누르면 그 값이 되도록 원본·PLL·분주 설정을 맞춤','내부 정리: RA6E1 에뮬레이터의 CAN 모델을 Rust로 옮김 — 화면·동작은 그대로']},
