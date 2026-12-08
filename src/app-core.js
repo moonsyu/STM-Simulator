@@ -28,8 +28,22 @@ export function logUart(event){
  $('console-output').scrollTop=$('console-output').scrollHeight;
 }
 export function setSaveState(text,state){$('save-state').textContent=text;$('save-state').dataset.state=state;}
-export function flushAutosave(){clearTimeout(state.saveTimer);state.saveTimer=null;localStorage.setItem('stm32lab.project.v2',JSON.stringify(state.project));if($('save-state').dataset.state==='error-file')setSaveState('파일 저장 실패','error-file');else setSaveState('자동 저장됨','saved');feedback.clear('autosave');diagnostic('project.saved',{status:state.status},true);}
-export function autosave(){clearTimeout(state.saveTimer);if($('save-state').dataset.state!=='error-file')setSaveState('저장 중…','saving');state.saveTimer=setTimeout(()=>{try{flushAutosave();}catch(error){setSaveState('자동 저장 실패',$('save-state').dataset.state==='error-file'?'error-file':'error');log('자동 저장 실패: '+error.message,'error');feedback.show('자동 저장에 실패했습니다. 파일 저장으로 작업을 보관해 주세요.','autosave');}},200);}
+export function flushAutosave(){clearTimeout(state.saveTimer);state.saveTimer=null;localStorage.setItem('stm32lab.project.v2',JSON.stringify(state.project));const foldered=state.ide?.hasFolder?.();if($('save-state').dataset.state==='error-file'){if(!foldered)setSaveState('파일 저장 실패','error-file');}else if(!foldered)setSaveState('자동 저장됨','saved');feedback.clear('autosave');diagnostic('project.saved',{status:state.status},true);}
+// Feature 68: a project in a folder is written there a second after the last change (and when the window is left, a
+// run starts or the app closes). One write at a time; a change during a write is written right after it. A file that
+// another program changed stops the writes until the user has picked a side (project-folder-ui.js).
+let folderTimer=null,folderBusy=false,folderAgain=false;
+export const folderPending=()=>folderTimer!==null||folderBusy;
+export function scheduleFolderSave(delay=1000){if(!state.ide?.hasFolder?.())return;clearTimeout(folderTimer);folderTimer=setTimeout(()=>{folderTimer=null;saveFolderNow();},delay);}
+export async function saveFolderNow(){
+ clearTimeout(folderTimer);folderTimer=null;if(!state.ide?.hasFolder?.()||state.folderConflict)return false;
+ if(folderBusy){folderAgain=true;return false;}
+ folderBusy=true;const project=state.project,data=JSON.stringify(project,null,2);
+ try{await state.ide.saveWorkspace(data);if(state.project===project&&JSON.stringify(state.project,null,2)===data)state.dirty=false;if(folderTimer===null&&!folderAgain)setSaveState('폴더에 저장됨','saved');feedback.clear('save');return true;}
+ catch(error){setSaveState('폴더 저장 실패','error-file');if(/앱 밖에서 변경/.test(error.message))state.onFolderConflict?.(error.message);else{log('폴더 저장 실패: '+error.message,'error');feedback.show('프로젝트 폴더에 저장하지 못했습니다. 폴더와 쓰기 권한을 확인하세요.','save');}return false;}
+ finally{folderBusy=false;if(folderAgain){folderAgain=false;saveFolderNow();}}
+}
+export function autosave(){scheduleFolderSave();clearTimeout(state.saveTimer);if($('save-state').dataset.state!=='error-file')setSaveState('저장 중…','saving');state.saveTimer=setTimeout(()=>{try{flushAutosave();}catch(error){setSaveState('자동 저장 실패',$('save-state').dataset.state==='error-file'?'error-file':'error');log('자동 저장 실패: '+error.message,'error');feedback.show('자동 저장에 실패했습니다. 파일 저장으로 작업을 보관해 주세요.','autosave');}},200);}
 // An undo step is the project as JSON; one that changes the RA data flash contents itself (`dataFlash`: clearing them,
 // an FSP example) is marked, so only its undo / redo moves the contents (ra-data-flash.js keepBoardDataFlash).
 const FLASH_STEP='\u0000dataFlash\u0000';

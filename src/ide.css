@@ -318,3 +318,30 @@
 
 /* Feature 45: edited generated / SDK files are marked in the project tree. */
 .tree-edited-mark{margin-left:auto;padding-left:6px;font-size:9px;color:var(--accent,#2f7df6)}
+/* Feature 68: the start screen (recent projects, make, open) and the path a new project will have. */
+.start-screen{position:fixed;inset:0;z-index:900;display:flex;align-items:flex-start;justify-content:center;padding:8vh 16px 24px;background:var(--ide-background,#f3f3f3);color:var(--ide-foreground,#1f2328);overflow:auto}
+.start-screen[hidden]{display:none}
+.start-panel{width:min(720px,100%);display:flex;flex-direction:column;gap:14px}
+.start-panel header h1{margin:0;font-size:26px;font-weight:650}
+.start-panel header p{margin:6px 0 0;font-size:13px;opacity:.75}
+.start-panel h2{margin:10px 0 0;font-size:13px;font-weight:600;opacity:.8}
+.start-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.start-actions button{padding:8px 16px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--ide-border,#c5d4cc);background:var(--ide-panel,#fff);color:inherit}
+.start-actions button.start-link{border-color:transparent;background:none;font-weight:500;text-decoration:underline;opacity:.8}
+.start-recent{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.start-recent li{display:flex;gap:6px;align-items:stretch}
+.start-project{flex:1;min-width:0;display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;padding:10px 12px;border:1px solid var(--ide-border,#c5d4cc);border-radius:8px;background:var(--ide-panel,#fff);color:inherit;cursor:pointer}
+.start-project:hover:not(:disabled),.start-project:focus-visible{border-color:var(--ide-accent,#126b4c)}
+.start-project strong{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.start-project small{font-size:11.5px;opacity:.75;white-space:nowrap}
+.start-project .start-path{grid-column:1/-1;font-size:11.5px;opacity:.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,Consolas,monospace}
+.start-recent li.missing .start-project{opacity:.55;cursor:default}
+.start-forget{width:34px;border:1px solid transparent;border-radius:8px;background:none;color:inherit;font-size:16px;cursor:pointer;opacity:.6}
+.start-forget:hover,.start-forget:focus-visible{opacity:1;border-color:var(--ide-border,#c5d4cc)}
+.start-empty{margin:0;font-size:13px;opacity:.75}
+.start-legacy{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border:1px dashed var(--ide-border,#c5d4cc);border-radius:8px}
+.start-legacy[hidden]{display:none}
+.start-legacy div{flex:1;min-width:200px;display:flex;flex-direction:column;gap:2px}
+.start-legacy small{font-size:11.5px;opacity:.75}
+.start-legacy button{padding:6px 12px;border-radius:6px;font-size:12px;cursor:pointer;border:1px solid var(--ide-border,#c5d4cc);background:var(--ide-panel,#fff);color:inherit}
+.project-path{font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere}

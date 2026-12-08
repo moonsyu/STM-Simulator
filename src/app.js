@@ -51,13 +51,14 @@ import {esc,initSvg,updateSimulationSvg} from './render.js';
 import {setupInspector} from './inspector.js';
 import {$} from './common.js';
 import {state} from './app-state.js';
-import {running,log,flushAutosave,autosave,checkpoint,changed,setMode,tab,inspectTab,editUndo} from './app-core.js';
+import {running,log,flushAutosave,autosave,checkpoint,changed,setMode,tab,inspectTab,editUndo,saveFolderNow,folderPending} from './app-core.js';
+import {setupProjectFolders} from './project-folder-ui.js';
 import {filterParts,BOARD_LIBRARY,filterExamples,replaceProject,requestReplace,onHalExampleChange} from './app-examples.js';
 import {setupFileDrop} from './file-drop.js';
 import {offerCircuit} from './ioc-circuit-ui.js';
 import {exportIoc,unexportedPins} from './ioc-export.js';
 import {syncEditor,replaceCodeText,applyFirmware,applyCircuit,editBoard,onCodeInput,onCodeResetConfirmClick,onFirmwareFilesChange} from './app-editor.js';
-import {save,open,onFileInputChange,onMainExportClick,openProjectData,noticeRemovedBoards} from './app-files.js';
+import {save,open,onFileInputChange,onMainExportClick,openProjectData,openCircuitFile,noticeRemovedBoards} from './app-files.js';
 import {refresh,updateReadouts,onSoundClick} from './app-view.js';
 import {copyCircuit,removeSelected,rotateSelected,addPart,freeSpot,addDevboard,setWireColor,onBoardResetConfirmClick} from './app-circuit.js';
 import {clickEndpoint,point,viewUpdate,release,zoom,fitView,pinSearch,focusPin,onSvgDblclick,onSvgPointermove,onSvgPointerdown,onSvgContextmenu} from './app-canvas.js';
@@ -89,7 +90,7 @@ pinout.ra=new RaPinoutPanel({getProject:()=>state.project,isRunning:running,onEr
  changed();state.ide?.invalidate?.();log('핀 설정을 적용했습니다. 다음 빌드의 ra_gen·bsp_pin_cfg.h에 반영됩니다.');},
  // Stacks → g_flash0 → "데이터 플래시 지우기": the saved data flash contents go (an edit: undo brings them back).
  clearDataFlash:()=>{if(state.session?.dataFlash)state.session.dataFlash.changed=false;if(!state.project.dataFlash)return;checkpoint({dataFlash:true});delete state.project.dataFlash;changed();log('프로젝트에 저장된 데이터 플래시 내용을 지웠습니다. 다음 실행은 지워진(빈) 데이터 플래시로 시작합니다.');}});
-export const updateBoardPicker=setupBoardPicker({getProject:()=>state.project,isRunning:running,onSelect:id=>{state.sourceFile='main.c';replaceProject(projectForBoard(id));log('선택한 보드의 기본 회로로 시작합니다.');}});
+export const updateBoardPicker=setupBoardPicker({getProject:()=>state.project,isRunning:running,onSelect:id=>{state.sourceFile='main.c';replaceProject(projectForBoard(id),{keepFolder:!!state.ide?.hasFolder?.()});log('선택한 보드의 기본 회로로 시작합니다.');}});
 export const editorSearch=setupEditorSearch({applyEdit:replaceCodeText,maxLength:()=>{
  const otherFiles=(state.project.firmware?.files||[]).filter(f=>f.name!==state.sourceFile).reduce((n,f)=>n+f.text.length,0);
  return state.sourceFile==='main.c'?300000-otherFiles:300000-state.project.code.length-otherFiles;
@@ -108,7 +109,7 @@ $('part-search').addEventListener('input',filterParts);filterParts();
 $('hal-example-search').oninput=filterExamples;filterExamples();
 export const uartLines=new Map();
 // The data flash a run (still going, or stopped on an error) left goes into the project before it is saved.
-window.addEventListener('beforeunload',event=>{try{keepDataFlash();}catch(error){log('데이터 플래시 저장 실패: '+error.message,'error');}try{flushAutosave();}catch{log('자동 저장에 실패했습니다. 파일로 저장한 뒤 종료해 주세요.','error');if(state.dirty){event.preventDefault();event.returnValue=false;}}});
+window.addEventListener('beforeunload',event=>{try{keepDataFlash();}catch(error){log('데이터 플래시 저장 실패: '+error.message,'error');}if(folderPending())saveFolderNow();try{flushAutosave();}catch{log('자동 저장에 실패했습니다. 파일로 저장한 뒤 종료해 주세요.','error');if(state.dirty){event.preventDefault();event.returnValue=false;}}});
 $('sound').onclick=onSoundClick;
 svg.addEventListener('pointerdown',onSvgPointerdown);
 svg.addEventListener('pointermove',onSvgPointermove);
@@ -185,7 +186,7 @@ $('pinout-export-ioc').onclick=async()=>{try{if(!state.project.mcu?.pins||state.
 $('pinout-circuit').onclick=()=>{if(running()){log('실행을 정지한 뒤 회로를 만드세요.','error');return;}if(!state.project.mcu?.pins){log('핀 설정이 있는 STM32 프로젝트에서 씁니다.','error');return;}$('pinout-dialog').close();offerCircuit(state.project.mcu,{getProject:()=>state.project,log,apply:applyCircuit});};
 // Files and folders dropped on the window: a project file opens, an .ioc / main.c set is imported, other sources are added.
 setupFileDrop(document,{isRunning:running,getProject:()=>state.project,log,
-  open:text=>{openProjectData(JSON.parse(text));log('놓은 프로젝트를 열었습니다.');},
+  open:text=>{openCircuitFile(JSON.parse(text)).then(()=>log('놓은 프로젝트를 열었습니다.'),error=>log('놓은 프로젝트를 열지 못했습니다: '+error.message,'error'));},
   importFiles:files=>applyFirmware(files),
   addFiles:files=>{checkpoint();const p=state.project;p.firmware??={mode:'sketch',files:[]};for(const f of files){const old=p.firmware.files.find(x=>x.name===f.name);if(old)old.text=f.text;else p.firmware.files.push({name:f.name,text:f.text});}
     state.project=validateProject(p);state.sourceFile=files[0].name;syncEditor();changed();state.ide?.invalidate?.();
@@ -203,7 +204,7 @@ window.addEventListener('keydown',onWindowKeydown);
 window.addEventListener('error',e=>log('화면 오류: '+e.message,'error'));
 document.addEventListener('ide-undo',e=>editUndo(e.detail));
 document.addEventListener('ide-find',e=>{layout.reveal('code');editorSearch.open(e.detail);});
-state.ide=setupIde({buildFirmware:()=>ensureFirmware(true).catch(error=>log(error.message,'error')),getProject:()=>state.project,getSource:()=>state.sourceFile,getSession:()=>state.runtime?state.session:null,isRunning:running,isSimulationRunning:()=>state.status==='running'||state.status==='paused',refresh,checkpoint,saveLocal:autosave,layout,log,feedback,requestReplace,replaceProject,openProjectData,debugCommand,
+state.ide=setupIde({buildFirmware:()=>ensureFirmware(true).catch(error=>log(error.message,'error')),getProject:()=>state.project,getSource:()=>state.sourceFile,getSession:()=>state.runtime?state.session:null,isRunning:running,isSimulationRunning:()=>state.status==='running'||state.status==='paused',refresh,checkpoint,saveLocal:autosave,layout,log,feedback,requestReplace,replaceProject,openProjectData,onProjectOpened:()=>state.folders?.hide?.(),debugCommand,
  stm32Runs:()=>[{name:mainBoardName(state.project),text:JSON.stringify(state.project),serial:state.project.surfaces?.board?.stlink||'',main:true},...stm32Boards(state.project).map(p=>({name:p.name,text:JSON.stringify(stm32View(state.project,p.id)),serial:p.stlink||''}))],editBoard,
  selectSource:name=>{if(name!=='main.c'&&!state.project.firmware?.files.some(f=>f.name===name))return;state.sourceFile=name;syncEditor();},
  applySources:(p,file)=>{checkpoint();state.project=validateProject(p);state.sourceFile=file;syncEditor();changed();state.ide.invalidate();}});
@@ -261,6 +262,9 @@ state.canvasKeys=setupCanvasKeyboard(svg,{
  removeBend:target=>{if(running()||state.drag||state.pending)return;const wire=state.project.wires.find(w=>w.id===target.id);if(!wire?.points?.[target.index])return;checkpoint();wire.points.splice(target.index,1);changed();},
  addBend:target=>{if(running()||state.drag||state.pending)return;const draft=structuredClone(state.project),wire=draft.wires.find(w=>w.id===target.id);if(!wire)return;try{const points=wirePoints(draft,wire),i=Math.max(1,Math.floor(points.length/2)),a=points[i-1],b=points[i],index=insertWirePoint(draft,wire,{x:(a.x+b.x)/2,y:(a.y+b.y)/2});validateProject(draft);checkpoint();state.project=draft;state.selection={type:'wire',id:target.id};changed();return {type:'bend',id:target.id,index};}catch(error){log(error.message,'error');}}
 });
+// Feature 68: projects live in folders — the start screen comes first (the desktop app; off in a test profile).
+state.folders=setupProjectFolders({state,openProjectData,isRunning:running,log,saveFolderNow,folderPending});
+state.folders.show();
 syncEditor();fitView();refresh();log(`회로를 연결하고 실행(${keyFor('run.run')}) 또는 디버그 시작(${keyFor('run.debug')})을 눌러 보세요.`);
 diagnostic('app.started',{status:state.status},true);
 setupUpdates({beforeInstall:async()=>{

@@ -28,6 +28,7 @@ async function snapshot(directory,names){const hashes=new Map();for(const name o
 async function createWorkspace(parent,name,text){
   if(!safeName(name))throw new Error('프로젝트 이름은 1~80자의 한글·영문·숫자·공백·밑줄·하이픈으로 입력하세요. Windows 예약 이름은 사용할 수 없습니다.');
   const directory=path.join(parent,name),files=await filesFor(text);
+  await fs.mkdir(parent,{recursive:true});
   try{await fs.mkdir(directory);}catch(e){if(e.code==='EEXIST')throw new Error('같은 이름의 폴더가 이미 있습니다. 다른 프로젝트 이름을 선택하세요.');throw e;}
   for(const [name,value]of files){if(name.includes('/'))await fs.mkdir(path.dirname(path.join(directory,name)),{recursive:true});await fs.writeFile(path.join(directory,name),value,{encoding:'utf8',flag:'wx'});}
   await fs.writeFile(path.join(directory,'stm-project.json'),JSON.stringify({format:'stm-simulator-workspace',version:1,document:'project.stm32lab'},null,2)+'\n',{flag:'wx'});
@@ -54,7 +55,22 @@ async function writeWorkspace(state,text){
   await transaction.commit(state.directory,files,names,actual);
   state.hashes=await snapshot(state.directory,files.keys());return state.directory;
 }
+// The project's files whose content on disk is not what the app last read or wrote (feature 68: a file edited in
+// another program while the project is open).
+async function changedFiles(state){
+  if(!state)return [];const actual=await snapshot(state.directory,state.hashes.keys());
+  return [...state.hashes.keys()].filter(name=>actual.get(name)!==(state.hashes.get(name)??null));
+}
+// The app's content over whatever is on disk now: the folder's present files become the base of the write.
+async function overwriteWorkspace(state,text){
+  if(!state)throw new Error('먼저 프로젝트 폴더를 생성하거나 여세요.');const files=await filesFor(text);
+  await transaction.recover(state.directory);
+  state.hashes=await snapshot(state.directory,new Set([...state.hashes.keys(),...files.keys()]));
+  return writeWorkspace(state,text);
+}
 const openWorkspace=directory=>serial(directory,()=>readWorkspace(directory));
+const checkWorkspace=state=>state?serial(state.directory,()=>changedFiles(state)):Promise.resolve([]);
+const forceWorkspace=(state,text)=>state?serial(state.directory,()=>overwriteWorkspace(state,text)):Promise.reject(new Error('먼저 프로젝트 폴더를 생성하거나 여세요.'));
 const saveWorkspace=(state,text)=>state?serial(state.directory,()=>writeWorkspace(state,text)):Promise.reject(new Error('먼저 프로젝트 폴더를 생성하거나 여세요.'));
 const flush=()=>Promise.allSettled([...pending.values()]);
-module.exports={createWorkspace,openWorkspace,saveWorkspace,safeName,flush};
+module.exports={createWorkspace,openWorkspace,saveWorkspace,checkWorkspace,forceWorkspace,safeName,flush};

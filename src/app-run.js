@@ -1,5 +1,5 @@
 // Running and debugging: which boards run, starting and stopping a run, firmware builds for the emulator, step commands.
-import {log,running,logUart,checkpoint,autosave} from './app-core.js';
+import {log,running,logUart,checkpoint,autosave,saveFolderNow,folderPending} from './app-core.js';
 import {state} from './app-state.js';
 import {refresh} from './app-view.js';
 import {runScope,boardOnlyRun,BOARD_ONLY_PROGRAM,monitor,uartLines,diagnostic,runStm32,feedback,firmwareKey} from './app.js';
@@ -75,6 +75,8 @@ export function stop(){recordSimulation();try{keepDataFlash();}catch(error){log(
 // The emulator target needs a built (or opened) ELF before the session can start.
 export function cancelStart(){state.starting=false;state.startToken++;window.nativeIde?.stop?.().catch(()=>{});log('펌웨어 빌드를 취소했습니다.');refresh();}
 export async function startRun(options){
+ // A project in a folder (feature 68): what waits to be written goes to the folder as the run starts.
+ if(folderPending())saveFolderNow();
  if(state.starting)return false;
  // The simulator builds with ARM GCC like the real board: missing tools are installed first (or the run falls back to
  // the built-in interpreter, or is cancelled).

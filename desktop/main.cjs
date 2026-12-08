@@ -9,6 +9,7 @@ app.setPath('userData',process.env.CIRCUIT_LAB_TEST_PROFILE||legacyUserData);
 let win;
 let chosenProjectParent=null,workspaceState=null;
 const workspace=require('./workspace.cjs');
+const {Projects}=require('./projects.cjs');
 const {NativeIde,listBoards}=require('./native-ide.cjs');
 const {PortableUpdater,RELEASES}=require('./updater.cjs');
 const updater=new PortableUpdater({version:app.getVersion(),directory:path.join(app.getPath('userData'),'updates'),target:process.env.PORTABLE_EXECUTABLE_FILE,enabled:app.isPackaged&&process.platform==='win32'&&!!process.env.PORTABLE_EXECUTABLE_FILE});
@@ -16,6 +17,11 @@ updater.on('state',state=>{if(win&&!win.isDestroyed())win.webContents.send('upda
 let updaterReady;
 const {TOOL_KEYS,detectTools,probeTools}=require('./native-build.cjs');
 const nativeIde=new NativeIde(app.getPath('userData'));
+// Feature 68: the default project folder and the start screen's list. A test names its own default folder; the start
+// screen is off in a test profile unless the test asks for it.
+const projects=new Projects(app.getPath('userData'),{defaultParent:process.env.STM_SIMULATOR_PROJECTS_DIR||undefined});
+const startScreen=!process.env.CIRCUIT_LAB_TEST_PROFILE&&process.env.CIRCUIT_LAB_SMOKE!=='1'||process.env.STM_SIMULATOR_WELCOME==='1';
+const projectInfo=text=>{try{const p=JSON.parse(text);return {name:p.name,board:p.boardId};}catch{return {};}};
 const {Diagnostics}=require('./diagnostics.cjs');
 const diagnostics=new Diagnostics(app.getPath('userData'),app.getVersion());
 ipcMain.handle('diagnostics:record',(event,input)=>{
@@ -29,7 +35,7 @@ app.on('before-quit',event=>{
  // Let the renderer synchronously persist its latest draft before its window dies.
  // A failed draft write may veto close; keep the app and tools usable in that case.
  if(win&&!win.isDestroyed()){win.close();return;}
- if(!closing){updater.close();closing=Promise.allSettled([nativeIde.close(),workspace.flush(),diagnostics.flush()]).finally(()=>{quitting=true;app.quit();});}
+ if(!closing){updater.close();closing=Promise.allSettled([nativeIde.close(),workspace.flush(),projects.flush(),diagnostics.flush()]).finally(()=>{quitting=true;app.quit();});}
 });
 function updateHandle(name,handler){ipcMain.handle('update:'+name,async(event,...args)=>{if(event.sender!==win?.webContents||event.senderFrame?.parent)throw new Error('허용하지 않는 요청입니다.');await updaterReady;return handler(...args);});}
 updateHandle('state',()=>updater.snapshot());
@@ -91,7 +97,7 @@ app.whenReady().then(()=>{
   // dark theme, so a test run does not take over the screen.
   const testBackground=!!process.env.CIRCUIT_LAB_TEST_PROFILE&&process.env.CIRCUIT_LAB_TEST_BACKGROUND==='1';
   if(testBackground)nativeTheme.themeSource='dark';
-  win=new BrowserWindow({icon:path.join(__dirname,'icons/stm-simulator.ico'),width:1540,height:1020,minWidth:900,minHeight:560,show:process.env.CIRCUIT_LAB_SMOKE!=='1'&&!testBackground,backgroundColor:nativeTheme.shouldUseDarkColors?'#202020':'#f3f3f3',title:'STM Simulator',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:!testBackground}});
+  win=new BrowserWindow({icon:path.join(__dirname,'icons/stm-simulator.ico'),width:1540,height:1020,minWidth:900,minHeight:560,show:process.env.CIRCUIT_LAB_SMOKE!=='1'&&!testBackground,backgroundColor:nativeTheme.shouldUseDarkColors?'#202020':'#f3f3f3',title:'STM Simulator',webPreferences:{preload:path.join(__dirname,'preload.cjs'),additionalArguments:startScreen?['--stm-start-screen']:[],contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:!testBackground}});
   win.setMenuBarVisibility(false);
   // Only the renderer's own panel windows (popout.js: a blank page named stm-unit-<panel>) may open; the panel DOM is moved into it.
   win.webContents.setWindowOpenHandler(({url,frameName})=>(url===''||url==='about:blank')&&/^stm-unit-\w+$/.test(frameName)?{action:'allow',overrideBrowserWindowOptions:{icon:path.join(__dirname,'icons/stm-simulator.ico'),show:!testBackground,autoHideMenuBar:true,minWidth:320,minHeight:240,backgroundColor:nativeTheme.shouldUseDarkColors?'#202020':'#f3f3f3',webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}}}:{action:'deny'});
@@ -100,9 +106,28 @@ app.whenReady().then(()=>{
   win.loadFile(path.join(__dirname,'../index.html'));
 });
 app.on('window-all-closed',()=>app.quit());
-ipcMain.handle('workspace:choose-parent',async()=>{const r=await dialog.showOpenDialog(win,{title:'프로젝트를 생성할 상위 폴더',properties:['openDirectory','createDirectory']});if(r.canceled)return null;chosenProjectParent=r.filePaths[0];return chosenProjectParent;});
-ipcMain.handle('workspace:create',async(_event,{name,text})=>{if(!chosenProjectParent)throw new Error('저장할 상위 폴더를 먼저 선택하세요.');const created=await workspace.createWorkspace(chosenProjectParent,name,text);await nativeIde.closeTerminal();workspaceState=created;return workspaceState.directory;});
-ipcMain.handle('workspace:open',async()=>{const r=await dialog.showOpenDialog(win,{title:'STM Simulator 프로젝트 폴더 열기',properties:['openDirectory']});if(r.canceled)return null;const opened=await workspace.openWorkspace(r.filePaths[0]);await nativeIde.closeTerminal();workspaceState=opened.state;return {text:opened.text,directory:workspaceState.directory};});
+const own=event=>{if(event.sender!==win?.webContents||event.senderFrame?.parent)throw new Error('허용하지 않는 요청입니다.');};
+ipcMain.handle('workspace:choose-parent',async()=>{const r=await dialog.showOpenDialog(win,{title:'프로젝트를 생성할 상위 폴더',defaultPath:await projects.parent().catch(()=>undefined),properties:['openDirectory','createDirectory']});if(r.canceled)return null;chosenProjectParent=r.filePaths[0];return chosenProjectParent;});
+// A project folder is made in the folder the user picked, or (with `parent`) in the default / remembered one.
+ipcMain.handle('workspace:create',async(event,{name,text,parent})=>{
+  own(event);let target=chosenProjectParent;
+  if(parent!==undefined){if(!(parent===chosenProjectParent||await projects.knownParent(parent)))throw new Error('프로젝트를 만들 폴더를 다시 선택하세요.');target=parent;}
+  if(!target)throw new Error('저장할 상위 폴더를 먼저 선택하세요.');
+  const created=await workspace.createWorkspace(target,name,text);await nativeIde.closeTerminal();workspaceState=created;
+  if(parent!==undefined){await projects.setParent(target);await projects.record(created.directory,projectInfo(text));}
+  return workspaceState.directory;
+});
+const openFolder=async directory=>{const opened=await workspace.openWorkspace(directory);await nativeIde.closeTerminal();workspaceState=opened.state;await projects.record(workspaceState.directory,projectInfo(opened.text));return {text:opened.text,directory:workspaceState.directory};};
+ipcMain.handle('workspace:open',async()=>{const r=await dialog.showOpenDialog(win,{title:'STM Simulator 프로젝트 폴더 열기',defaultPath:await projects.parent().catch(()=>undefined),properties:['openDirectory']});if(r.canceled)return null;return openFolder(r.filePaths[0]);});
+// Feature 68: the start screen. A folder is opened by its path only when it is one of the list's.
+ipcMain.handle('workspace:defaults',async event=>{own(event);return projects.defaults();});
+ipcMain.handle('workspace:recent',async event=>{own(event);return projects.recent();});
+ipcMain.handle('workspace:forget',async(event,directory)=>{own(event);await projects.forget(String(directory));return projects.recent();});
+ipcMain.handle('workspace:open-recent',async(event,directory)=>{own(event);if(!await projects.has(directory))throw new Error('최근 프로젝트 목록에 없는 폴더입니다.');return openFolder(directory);});
+// The files of the open folder that another program changed; the folder read again; the app's content written over it.
+ipcMain.handle('workspace:check',async event=>{own(event);return workspace.checkWorkspace(workspaceState);});
+ipcMain.handle('workspace:reload',async event=>{own(event);if(!workspaceState)return null;const opened=await workspace.openWorkspace(workspaceState.directory);workspaceState=opened.state;return {text:opened.text,directory:workspaceState.directory};});
+ipcMain.handle('workspace:overwrite',async(event,text)=>{own(event);return workspace.forceWorkspace(workspaceState,text);});
 ipcMain.handle('workspace:save',async(_event,text)=>workspace.saveWorkspace(workspaceState,text));
 ipcMain.handle('workspace:clear',async event=>{if(event.sender!==win?.webContents||event.senderFrame?.parent)throw new Error('허용하지 않는 요청입니다.');workspaceState=null;await nativeIde.closeTerminal();});
 ipcMain.handle('firmware:import',async(_event,folder)=>{
