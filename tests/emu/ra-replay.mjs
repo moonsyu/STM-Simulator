@@ -48,10 +48,25 @@ export const VIEWS = {
     for (const ch of [0, 1]) { const s = soc.rspis[ch]; spis[ch] = [Array.from(s.r.subarray(0, 0x24)), s.tx ?? null, s.rxBuf, s.frame ? (s.frame.held ? 'held' : 'run') : null, !!s.ssl, { ...s.stats }, s.log.length, s.log.at(-1) ?? null, s.bits(), s.hz(), s.enabled(), s.master(), s.config(), ['RSPCK', 'MOSI', 'SSL0', 'MISO', 'X'].map(r => s.output(r)), s.peek(3, 1), s.peek(0, 4), s.peek(4, 2), s.slaveSelected()]; }
     return { scis, spis, told: told.splice(0), pins: [...soc.pins].filter(([, s]) => s.mode === 'OUTPUT'), sig: [...soc.signals.lines].map(([name, l]) => [name, l.edges.length, l.edges.slice(-4), l.end, l.protocol]), channels: soc.signals.channels(), noise: { ...soc.signals.stats } };
   },
+  // The two RIIC channels as masters of a device on the bus (`trace.i2c`) and as slaves of another board's master.
+  iic(m, soc, trace, resets, told) {
+    const iics = {};
+    for (const ch of [0, 1]) { const i = soc.iics[ch]; iics[ch] = [Array.from(i.r.subarray(0, 0x14)), i.state, i.slaveState ?? null, i.tx ?? null, i.rx, !!i.shifting, !!i.addressPhase, !!i.reading, !!i.dummy, !!i.pendingStop, i.ops.length, i.txShift ?? null, i.txHold ?? null, !!i.outstanding, !!i.nacked, !!i.ev, !!i.condition, !!i.pumpEv, !!i.holdEv, i.lastOp, !!i.device, i.log.length, i.log.at(-1) ?? null, i.bitUs(), i.timeoutUs(), i.pins(), i.slaveAddressValue(), i.slaveListens(trace.i2c.own), i.slaveListens(0x30), i.slaveInfo(), i.slaveBusy(), i.slaveSettled(), i.peek(0x13), i.peek(9), i.output()]; }
+    return { iics, told: told.splice(0) };
+  },
+  // The flash sequencer with the data flash it programs.
+  faci(m, soc) {
+    const f = soc.faci, st = soc.dataFlash, sum = bytes => { let s = 0; for (let i = 0; i < bytes.length; i++) s = (Math.imul(s, 31) + bytes[i]) >>> 0; return s; };
+    return { faci: [f.fastat, f.faeint, f.frdyie, f.fsaddr, f.feaddr, f.errors, f.fentryr, f.fbccnt, f.fbcstat, f.fbcaddr, f.fcpsr, f.fpckar, f.fmeprot, f.fsuinitr, f.fcmdr, f.op ? f.op.until : null, !!f.seq, !!f.errLine, f.peek(0x80, 4), f.peek(0x10, 1), f.peek(0x81, 1), !!f.blankNoted, !!f.assignNoted, !!f.outsideNoted], store: [sum(st.bytes), sum(st.blank), !!st.changed] };
+  },
 };
 /** Runs `ops` on a new chip of `Ra6e1` (on a bus of `RaBus`) and answers [[result, state digest], …]. */
 export function replay({ Ra6e1, RaBus }, trace) {
   const warns = [], resets = [], m = new Machine({ bus: new RaBus() });
+  // The PC's clock a trace starts at is given as local date and time (`hostLocal`: year, month, day, hour, minute,
+  // second), so the RTC's calendar starts the same in every time zone.
+  const options = { ...trace.options };
+  if (options.hostLocal) { const [y, mon, d, h, min, s] = options.hostLocal; options.hostTime = new Date(y, mon - 1, d, h, min, s).getTime(); delete options.hostLocal; }
   // OFS0 of the trace (the watchdogs start by themselves from it).
   if (trace.ofs0 !== undefined) m.bus.optionDV.setUint32(0, trace.ofs0, true);
   // The voltages on the analog pins of the trace.
@@ -60,7 +75,16 @@ export function replay({ Ra6e1, RaBus }, trace) {
   const told = [];
   const soc = new Ra6e1(m, { warn: w => warns.push(w), onReset: r => resets.push(r), analogIn: pin => volts[pin] ?? null,
     uartEvent: e => told.push(['uart', e.instance, e.direction, e.bytes, e.micros]), lineSources: pin => { const l = soc.signals.lines.get('ext:' + pin); return l ? [l] : []; },
-    spiTransfer: (name, pins, byte, cfg) => { told.push(['spi', name, pins, byte, { ...cfg, pins: undefined }]); return trace.spi?.absent ? null : (byte ^ (trace.spi?.key ?? 0)) & 0xff; } }, trace.options ?? {});
+    // The device on an I²C bus: it answers its address, acknowledges a number of writes and gives a counter back; a bare
+    // one has no stop / restart / nack.
+    i2cBus: (name, pins) => {
+      const i2c = trace.i2c; told.push(['bus', name, pins]); if (!i2c || i2c.absent) return null;
+      let written = 0, reads = 0;
+      const device = { address: (a, read) => { told.push(['addr', a, read]); return a === i2c.address; }, write: b => { told.push(['w', b]); return written++ < (i2c.nackAfter ?? Infinity); }, read: () => { reads++; const v = (reads * 17 + 3) & 0xff; told.push(['r', v]); return v; } };
+      if (!i2c.bare) Object.assign(device, { stop: () => told.push(['stop']), restart: () => told.push(['restart']), nack: () => told.push(['nack']) });
+      return device;
+    },
+    spiTransfer: (name, pins, byte, cfg) => { told.push(['spi', name, pins, byte, { ...cfg, pins: undefined }]); return trace.spi?.absent ? null : (byte ^ (trace.spi?.key ?? 0)) & 0xff; } }, options);
   m.reset();
   return trace.ops.map(op => {
     let result;
@@ -78,6 +102,10 @@ export function replay({ Ra6e1, RaBus }, trace) {
       else if (op[0] === 'T') result = soc.dtc.activate(op[1]);
       // Frames from outside on the line an SCI channel's RXD pin listens to: in the channel's own format (op[4]) or the given one.
       else if (op[0] === 'U') { const port = soc.scis[op[1]], pin = port.rxPins()[0]; if (!pin) result = 'nopin'; else { const cfg = op[4] && port.baud() ? { baud: port.baud(), dataBits: port.frameBits(), parity: port.parity(), stopBits: port.stopBits() } : op[5], line = soc.signals.line('ext:' + pin); line.protocol = 'uart'; let at = Math.max(soc.nowUs(), line.end); for (let i = 0; i < op[2]; i++) at = soc.signals.uartFrame(line, at + op[6], (op[3] + 77 * i) & 511, cfg); result = at; } }
+      // Another board's master on an RIIC channel as a slave: the address (write, read), a byte written, a byte read, a NACK, a stop, the state.
+      else if (op[0] === 'I') { const p = soc.iics[op[1]]; result = op[2] === 0 ? (p.slaveListens(op[3]) ? p.slaveAddress(false) : 'deaf') : op[2] === 1 ? (p.slaveListens(op[3]) ? p.slaveAddress(true) : 'deaf') : op[2] === 2 ? p.slaveWrite(op[3]) : op[2] === 3 ? p.slaveRead() : op[2] === 4 ? (p.slaveNack(), 0) : op[2] === 5 ? (p.slaveStop(), 0) : [p.slaveBusy(), p.slaveSettled()]; }
+      // A method of the flash sequencer.
+      else if (op[0] === 'F') { const f = soc.faci; result = op[1] === 0 ? f.busyUs() : op[1] === 1 ? (f.settle(), 0) : f.peek(0x80, 2); }
       // A method of the RTC, and a request on a DMAC channel (by itself, or as its software start).
       else if (op[0] === 'C') { const r = soc.rtc; result = op[1] === 0 ? (r.plan(), 0) : op[1] === 1 ? (r.stop(), 0) : (r.start(), 0); }
       else if (op[0] === 'Q') result = op[2] ? (soc.dmac.software(op[1]), 0) : soc.dmac.request(op[1]);

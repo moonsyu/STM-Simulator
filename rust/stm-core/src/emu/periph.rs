@@ -635,6 +635,8 @@ pub const KIND_RA_DMAC: u32 = 38;
 pub const KIND_RA_RTC: u32 = 39;
 pub const KIND_RA_SCI: u32 = 40;
 pub const KIND_RA_SPI: u32 = 41;
+pub const KIND_RA_IIC: u32 = 42;
+pub const KIND_RA_FACI: u32 = 43;
 
 pub struct Periph(Box<dyn Model>);
 
@@ -685,7 +687,9 @@ fn make(kind: u32) -> Box<dyn Model> {
         KIND_RA_DMAC => Box::new(ra6e1::dmac::Dmac::new()),
         KIND_RA_RTC => Box::new(ra6e1::rtc::Rtc::new()),
         KIND_RA_SCI => Box::new(ra6e1::sci::Sci::new()),
-        _ => Box::new(ra6e1::spi::Rspi::new()),
+        KIND_RA_SPI => Box::new(ra6e1::spi::Rspi::new()),
+        KIND_RA_IIC => Box::new(ra6e1::iic::Iic::new()),
+        _ => Box::new(ra6e1::faci::Faci::new()),
     }
 }
 

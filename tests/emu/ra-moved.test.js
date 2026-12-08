@@ -1,4 +1,4 @@
-// The RA6E1 peripheral models that moved to Rust (feature 62 stage 5 ③; the ELC, the AGT and GPT timers, the watchdogs, the ADC, the DTC, the DMAC, the RTC, the SCI, the RSPI) give what the
+// The RA6E1 peripheral models that moved to Rust (feature 62 stage 5 ③; the ELC, the AGT and GPT timers, the watchdogs, the ADC, the DTC, the DMAC, the RTC, the SCI, the RSPI, the RIIC, the flash sequencer) give what the
 // JavaScript models gave: the traces were recorded with the models of the version in the fixture's name.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -45,6 +45,17 @@ test('the faces of the moved RA6E1 models keep the members other code reads', ()
   const seen = [], select = rspi.selectSlave.bind(rspi); rspi.selectSlave = on => { seen.push(on); select(on); };
   rspi.write(0x00, 0x48, 1); rspi.write(0x04, 0x55, 1); rspi.write(0x00, 0x08, 1);
   assert.deepEqual([seen, rspi.ssl, rspi.log.length], [[true, false], false, 1]);
+  // Another board's I²C master asks a channel whether it listens; the ports ask what it drives.
+  const iic = soc.iics[0];
+  assert.deepEqual([iic.name, iic.r.length, iic.r[0x10], iic.state, iic.slaveState, iic.device, iic.log, iic.tx, iic.rx, iic.shifting, iic.ops.length, iic.slaveListens(0x48), iic.slaveInfo(), iic.slaveBusy(), iic.slaveSettled(), iic.slaveRead(), iic.output(), iic.peek(0x13), Object.keys(iic.pins())],
+    ['IIC0', 0x20, 0xff, 'idle', null, null, [], null, 0xff, false, 0, false, null, false, true, 0xff, { level: 1, openDrain: true }, 0xff, ['scl', 'sda']]);
+  assert.ok(iic.bitUs() > 0 && iic.timeoutUs() > 0);
+  // The interpreter's adapter drives the flash sequencer through its registers and the command area, and keeps the notes it gave.
+  const faci = soc.faci;
+  assert.deepEqual([faci.name, faci.fastat, faci.faeint, faci.frdyie, faci.fentryr, faci.fpckar, faci.fmeprot, faci.fcmdr, faci.errors, faci.op, faci.seq, faci.busyUs(), faci.read(0x80, 2), faci.store === soc.dataFlash, faci.blankNoted],
+    ['FACI', 0, 0x98, 0, 0, 0, 1, 0xffff, 0, null, null, 0, 0x8000, true, undefined]);
+  faci.blankNoted = true; assert.equal(faci.blankNoted, true);
+  for (const name of ['command', 'dataRead', 'assigned', 'outside', 'settle', 'warn']) assert.equal(typeof faci[name], 'function', name);
   const dtc = soc.dtc;
   assert.deepEqual([dtc.name, dtc.enabled(), dtc.dtccr, dtc.dtcvbr, dtc.dtcadmod, dtc.dtcst, dtc.transfers, dtc.activations, dtc.activate(0)], ['DTC', false, 0x08, 0, 0, 0, 0, 0, { cpu: true, clearDtce: false }]);
 });

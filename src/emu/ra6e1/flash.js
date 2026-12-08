@@ -24,102 +24,78 @@
 // Not modelled: code flash programming (commands in code flash P/E mode end in the command-locked state with a note —
 // the ELF's code flash never changes), P/E suspend and resume, the configuration-set and lock-bit commands, ECC errors.
 import { RA_DF_BASE, RA_DF_SIZE, RA_DF_BLOCK, RA_DF_UNIT, RA_DF_TIME_US, dataFlashOutside } from '../../ra-data-flash.js';
+import { RaModel, KIND } from './rust.js';
 
 export const FCU_EVENT = Object.freeze({ FIFERR: 0x30, FRDYI: 0x31 });
 export const FACI = Object.freeze({ FASTAT: 0x10, FAEINT: 0x14, FRDYIE: 0x18, FSADDR: 0x30, FEADDR: 0x34, FMEPROT: 0x44, FSTATR: 0x80, FENTRYR: 0x84, FSUINITR: 0x8c, FCMDR: 0xa0, FBCCNT: 0xd0, FBCSTAT: 0xd4, FBCADDR: 0xd8, FCPSR: 0xe0, FPCKAR: 0xe4 });
 export const FSTATR = Object.freeze({ FRDY: 0x8000, ILGLERR: 0x4000, ERSERR: 0x2000, PRGERR: 0x1000, FLWEERR: 0x40 });
 export const FASTAT_CMDLK = 0x10;
-const FASTAT_ACCESS = 0x88, FAEINT_MASK = 0x98, ERRORS = FSTATR.ILGLERR | FSTATR.ERSERR | FSTATR.PRGERR | FSTATR.FLWEERR;
 const hex = v => '0x' + (v >>> 0).toString(16).toUpperCase().padStart(8, '0');
+const LOCKS = ' — 명령 잠금 상태(FASTAT.CMDLK, FSTATR.ILGLERR)가 됩니다.';
 
-export class Faci {
+// The registers, the command sequences and their timing are on the Rust side (rust/stm-core/src/emu/ra6e1/faci.rs,
+// feature 62 stage 5 ③). This class is the model's face: it keeps the data flash store (shared with the session and the
+// screen) and words the notes for the user.
+export class Faci extends RaModel {
   /** `soc`: nowUs(), after(us, fn), raiseEvent(event), flashWriteEnabled(), dataFlash (RaDataFlash), env.warn, sync(). */
-  constructor(soc) { this.soc = soc; this.name = 'FACI'; this.size = 0x100; this.reset(); }
-  get store() { return this.soc.dataFlash; }
-  reset() {
-    this.ev?.cancel?.(); this.ev = null; this.op = null; this.seq = null; this.errLine = false;
-    this.fastat = 0; this.faeint = FAEINT_MASK; this.frdyie = 0; this.fsaddr = 0; this.feaddr = 0; this.errors = 0; this.fentryr = 0;
-    this.fbccnt = 0; this.fbcstat = 0; this.fbcaddr = 0; this.fcpsr = 0; this.fpckar = 0; this.fmeprot = 1; this.fsuinitr = 0; this.fcmdr = 0xffff;
+  constructor(soc) {
+    super(soc, 'FACI', KIND.RA_FACI, 0x100);
+    this.call(0, RA_DF_BASE, RA_DF_SIZE, RA_DF_UNIT); this.call(1, RA_DF_TIME_US.blankCheck, RA_DF_TIME_US.erase, RA_DF_TIME_US.write);
+    this.reset();
   }
+  get store() { return this.soc.dataFlash; }
   warn(message) { this.soc.env?.warn?.('[FLASH] ' + message); }
   /** µs until FRDY returns to 1 (0 when the sequencer is ready). */
-  busyUs() { this.settle(); return this.op ? Math.max(0, this.op.until - this.soc.nowUs()) : 0; }
-  settle() { if (this.op && this.soc.nowUs() >= this.op.until - 1e-6) this.complete(); }
-  start(us, result) {
-    const op = { until: this.soc.nowUs() + us, result }; this.op = op;
-    this.ev = this.soc.after(us, () => { if (this.op === op) this.complete(); });
-  }
-  complete() {
-    const op = this.op; this.op = null; this.ev?.cancel?.(); this.ev = null;
-    op.result?.();
-    // FRDY 0 → 1: the flash-ready interrupt, then the access-error one when the command ended in an error.
-    if (this.frdyie & 1) this.soc.raiseEvent(FCU_EVENT.FRDYI);
-    this.errorLine();
-  }
-  lock(bits) { this.errors |= bits; this.fastat |= FASTAT_CMDLK; this.seq = null; }
-  errorLine() { const line = !!(this.fastat & this.faeint & FAEINT_MASK); if (line && !this.errLine) this.soc.raiseEvent(FCU_EVENT.FIFERR); this.errLine = line; }
-  illegal(why) { this.warn(`${why} — 명령 잠금 상태(FASTAT.CMDLK, FSTATR.ILGLERR)가 됩니다.`); this.lock(FSTATR.ILGLERR); this.errorLine(); }
+  busyUs() { return this.call(3); }
+  settle() { this.call(4); }
   // ------------------------------------------------------------ the command-issuing area
-  command(value, size) {
-    this.soc.sync?.(); this.settle();
-    const v = value & (size === 1 ? 0xff : 0xffff);
-    if (size === 1) this.fcmdr = ((v << 8) | (this.fcmdr >> 8)) & 0xffff;
-    if (!(this.fentryr & 0x81)) { this.warn(`P/E 모드가 아닐 때 FACI 명령 영역에 쓴 값(0x${v.toString(16).toUpperCase()})은 받아들이지 않습니다. FENTRYR로 P/E 모드에 먼저 들어가세요.`); return; }
-    // Forced stop: whatever runs ends at once; the command-locked state and the error flags are cleared.
-    if (size === 1 && v === 0xb3) {
-      const running = !!this.op; this.op = null; this.ev?.cancel?.(); this.ev = null; this.seq = null;
-      this.errors = 0; this.fastat &= ~FASTAT_CMDLK; this.errorLine();
-      if (running && (this.frdyie & 1)) this.soc.raiseEvent(FCU_EVENT.FRDYI);
-      return;
+  command(value, size) { this.soc.sync?.(); this.call(2, value, size); }
+  peek(off, size) { return this.call(5, off, size); }
+  // ------------------------------------------------------------ what the model keeps
+  _field(n) { return this.call(6, n); }
+  get fastat() { return this._field(0); }
+  get faeint() { return this._field(1); }
+  get frdyie() { return this._field(2); }
+  get fsaddr() { return this._field(3); }
+  get feaddr() { return this._field(4); }
+  get errors() { return this._field(5); }
+  get fentryr() { return this._field(6); }
+  get fbccnt() { return this._field(7); }
+  get fbcstat() { return this._field(8); }
+  get fbcaddr() { return this._field(9); }
+  get fcpsr() { return this._field(10); }
+  get fpckar() { return this._field(11); }
+  get fmeprot() { return this._field(12); }
+  get fsuinitr() { return this._field(13); }
+  get fcmdr() { return this._field(14); }
+  // The command that runs ({until}) and the one being written (null when none).
+  get op() { return this._field(15) ? { until: this._field(18) } : null; }
+  get seq() { return this._field(16) ? {} : null; }
+  get errLine() { return this._field(17) !== 0; }
+  // What the model asks of this side: a note for the user, an event, FWEPROR, and the data flash store.
+  _face(what, a, b) {
+    if (what === 1) { this.soc.raiseEvent(a); return 0; }
+    if (what === 2) return this.soc.flashWriteEnabled() ? 1 : 0;
+    if (what === 3) return this.store.firstProgrammed(a, b);
+    if (what === 4) { this.store.erase(a); return 0; }
+    if (what === 5) return this.store.program(a, [b & 0xff, (b >> 8) & 0xff, (b >> 16) & 0xff, (b >>> 24) & 0xff]) ? 1 : 0;
+    const value = '0x' + b.toString(16).toUpperCase();
+    switch (a) {
+      case 0: this.warn(`P/E 모드가 아닐 때 FACI 명령 영역에 쓴 값(${value})은 받아들이지 않습니다. FENTRYR로 P/E 모드에 먼저 들어가세요.`); break;
+      case 1: this.warn('명령이 끝나기 전(FSTATR.FRDY 0)에 쓴 FACI 명령은 받아들이지 않습니다.'); break;
+      case 2: this.warn('명령이 끝나기 전(FSTATR.FRDY 0)에는 FENTRYR를 바꿀 수 없습니다.'); break;
+      case 3: this.warn('코드 플래시 프로그래밍(코드 플래시 P/E 모드의 FACI 명령)은 시뮬레이터가 지원하지 않습니다' + LOCKS); break;
+      case 4: this.warn(`FACI 명령 ${value}는 이 모델에 없습니다(프로그램 0xE8 · 블록 지우기 0x20 · 블랭크 체크 0x71 · 강제 정지 0xB3 · 상태 지우기 0x50만 됩니다)` + LOCKS); break;
+      case 5: this.warn(`데이터 플래시 프로그램 명령의 워드 수는 ${RA_DF_UNIT / 2}(4바이트)입니다` + LOCKS); break;
+      case 6: this.warn('프로그램 명령의 데이터는 16비트로 씁니다' + LOCKS); break;
+      case 7: this.warn('FACI 명령의 마지막 바이트(0xD0)가 아닙니다' + LOCKS); break;
+      case 8: this.warn(`블랭크 체크 범위(${hex(this.fsaddr)}~${hex(this.feaddr)})가 데이터 플래시(${hex(RA_DF_BASE)}~${hex(RA_DF_BASE + RA_DF_SIZE - 1)}) 밖입니다` + LOCKS); break;
+      case 9: this.warn(`지울 주소 ${hex(this.fsaddr)}가 데이터 플래시 밖입니다` + LOCKS); break;
+      case 10: this.warn(`프로그램할 주소 ${hex(this.fsaddr)}가 데이터 플래시의 4바이트 경계가 아닙니다` + LOCKS); break;
+      case 11: this.warn('FWEPROR.FLWE가 01이 아니라 프로그램·지우기를 할 수 없습니다(FSTATR.FLWEERR).'); break;
+      default: this.warn(`${hex(this.fsaddr)}: 지우지 않은(이미 쓴) 곳에 다시 썼습니다 — 프로그램 오류(FSTATR.PRGERR)이고 이 4바이트의 내용은 보장되지 않습니다. 쓰기 전에 그 블록(${RA_DF_BLOCK}바이트)을 R_FLASH_HP_Erase로 지우세요.`);
     }
-    if (this.op) { this.warn('명령이 끝나기 전(FSTATR.FRDY 0)에 쓴 FACI 명령은 받아들이지 않습니다.'); return; }
-    // Status clear: ILGLERR and the command-locked state stay while an access violation flag (CFAE / DFAE) is set.
-    if (size === 1 && v === 0x50 && !this.seq) {
-      this.errors &= this.fastat & FASTAT_ACCESS ? FSTATR.ILGLERR : 0;
-      if (!(this.errors & ERRORS)) this.fastat &= ~FASTAT_CMDLK;
-      this.errorLine(); return;
-    }
-    if (this.fastat & FASTAT_CMDLK) return; // command-locked: nothing but status clear and forced stop
-    if ((this.fentryr & 0x81) !== 0x80) { this.illegal('코드 플래시 프로그래밍(코드 플래시 P/E 모드의 FACI 명령)은 시뮬레이터가 지원하지 않습니다'); return; }
-    const seq = this.seq;
-    if (!seq) {
-      if (size === 1 && v === 0xe8) this.seq = { kind: 'program', count: -1, words: [] };
-      else if (size === 1 && v === 0x20) this.seq = { kind: 'erase' };
-      else if (size === 1 && v === 0x71) this.seq = { kind: 'blank' };
-      else this.illegal(`FACI 명령 0x${v.toString(16).toUpperCase()}는 이 모델에 없습니다(프로그램 0xE8 · 블록 지우기 0x20 · 블랭크 체크 0x71 · 강제 정지 0xB3 · 상태 지우기 0x50만 됩니다)`);
-      return;
-    }
-    if (seq.kind === 'program') {
-      if (seq.count < 0) { if (size !== 1 || v !== RA_DF_UNIT / 2) this.illegal(`데이터 플래시 프로그램 명령의 워드 수는 ${RA_DF_UNIT / 2}(4바이트)입니다`); else seq.count = v; return; }
-      if (seq.words.length < seq.count) { if (size !== 2) this.illegal('프로그램 명령의 데이터는 16비트로 씁니다'); else seq.words.push(v); return; }
-    }
-    if (size !== 1 || v !== 0xd0) { this.illegal('FACI 명령의 마지막 바이트(0xD0)가 아닙니다'); return; }
-    this.seq = null; this.execute(seq);
-  }
-  offset(address, length = 1) { const o = (address >>> 0) - RA_DF_BASE; return o >= 0 && o + length <= RA_DF_SIZE ? o : -1; }
-  execute(seq) {
-    if (seq.kind === 'blank') {
-      const from = this.offset(this.fsaddr), to = this.offset(this.feaddr);
-      if (from < 0 || to < from) { this.illegal(`블랭크 체크 범위(${hex(this.fsaddr)}~${hex(this.feaddr)})가 데이터 플래시(${hex(RA_DF_BASE)}~${hex(RA_DF_BASE + RA_DF_SIZE - 1)}) 밖입니다`); return; }
-      const first = this.store.firstProgrammed(from, to - from + 1), units = (to >> 2) - (from >> 2) + 1;
-      this.start(RA_DF_TIME_US.blankCheck * units, () => { this.fbcstat = first < 0 ? 0 : 1; this.fbcaddr = first < 0 ? 0 : RA_DF_BASE + first; });
-      return;
-    }
-    // Program and erase need the flash P/E protect register opened (R_SYSTEM->FWEPROR = 1, flash_hp_init).
-    if (!this.soc.flashWriteEnabled()) { this.warn('FWEPROR.FLWE가 01이 아니라 프로그램·지우기를 할 수 없습니다(FSTATR.FLWEERR).'); this.lock(FSTATR.FLWEERR); this.errorLine(); return; }
-    if (seq.kind === 'erase') {
-      const at = this.offset(this.fsaddr);
-      if (at < 0) { this.illegal(`지울 주소 ${hex(this.fsaddr)}가 데이터 플래시 밖입니다`); return; }
-      this.store.erase(at); this.start(RA_DF_TIME_US.erase, null);
-      return;
-    }
-    const at = this.offset(this.fsaddr, RA_DF_UNIT);
-    if (at < 0 || at % RA_DF_UNIT) { this.illegal(`프로그램할 주소 ${hex(this.fsaddr)}가 데이터 플래시의 4바이트 경계가 아닙니다`); return; }
-    const ok = this.store.program(at, seq.words.flatMap(w => [w & 0xff, w >> 8]));
-    this.start(RA_DF_TIME_US.write, ok ? null : () => {
-      this.warn(`${hex(this.fsaddr)}: 지우지 않은(이미 쓴) 곳에 다시 썼습니다 — 프로그램 오류(FSTATR.PRGERR)이고 이 4바이트의 내용은 보장되지 않습니다. 쓰기 전에 그 블록(${RA_DF_BLOCK}바이트)을 R_FLASH_HP_Erase로 지우세요.`);
-      this.lock(FSTATR.PRGERR);
-    });
+    return 0;
   }
   // A read of the data flash area by the program (the bus calls this; a debugger's peek does not).
   dataRead(offset, size) {
@@ -144,58 +120,5 @@ export class Faci {
     if (this.outsideNoted) return;
     this.outsideNoted = true;
     this.warn(dataFlashOutside(address, size));
-  }
-  // ------------------------------------------------------------ registers
-  word(base) {
-    switch (base) {
-      case FACI.FASTAT: return this.fastat;
-      case FACI.FAEINT: return this.faeint;
-      case FACI.FRDYIE: return this.frdyie;
-      case FACI.FSADDR: return this.fsaddr;
-      case FACI.FEADDR: return this.feaddr;
-      case FACI.FMEPROT: return this.fmeprot;
-      case FACI.FSTATR: return (this.op ? 0 : FSTATR.FRDY) | this.errors;
-      case FACI.FENTRYR: return this.fentryr;
-      case FACI.FSUINITR: return this.fsuinitr;
-      case FACI.FCMDR: return this.fcmdr;
-      case FACI.FBCCNT: return this.fbccnt;
-      case FACI.FBCSTAT: return this.fbcstat;
-      case FACI.FBCADDR: return this.fbcaddr;
-      case FACI.FCPSR: return this.fcpsr;
-      case FACI.FPCKAR: return this.fpckar;
-      default: return 0;
-    }
-  }
-  read(off, size) {
-    this.soc.sync?.(); this.settle();
-    const v = this.word(off & ~3) >>> ((off & 3) * 8);
-    return size === 4 ? v >>> 0 : size === 2 ? v & 0xffff : v & 0xff;
-  }
-  peek(off, size) { const v = this.word(off & ~3) >>> ((off & 3) * 8); return size === 4 ? v >>> 0 : size === 2 ? v & 0xffff : v & 0xff; }
-  write(off, value, size) {
-    this.soc.sync?.(); this.settle();
-    if (off & 3) return; // every register starts a 4-byte slot and FSP writes each at its start
-    const v = size === 4 ? value >>> 0 : size === 2 ? value & 0xffff : value & 0xff, key = (v >> 8) & 0xff;
-    switch (off) {
-      case FACI.FASTAT: this.fastat &= v | ~FASTAT_ACCESS; this.errorLine(); break;
-      case FACI.FAEINT: this.faeint = v & FAEINT_MASK; this.errorLine(); break;
-      case FACI.FRDYIE: this.frdyie = v & 1; break;
-      case FACI.FSADDR: this.fsaddr = value >>> 0; break;
-      case FACI.FEADDR: this.feaddr = value >>> 0; break;
-      case FACI.FMEPROT: if (key === 0xd9) this.fmeprot = v & 1; break;
-      case FACI.FENTRYR: this.entry(v, key); break;
-      case FACI.FBCCNT: this.fbccnt = v & 1; break;
-      case FACI.FCPSR: this.fcpsr = v & 1; break;
-      case FACI.FPCKAR: if (key === 0x1e) this.fpckar = v & 0xff; break;
-      default: break;
-    }
-  }
-  // FENTRYR (key 0xAA): read mode ↔ one of the P/E modes; from one P/E mode to the other only through read mode.
-  entry(v, key) {
-    if (key !== 0xaa) return;
-    if (this.op) { this.warn('명령이 끝나기 전(FSTATR.FRDY 0)에는 FENTRYR를 바꿀 수 없습니다.'); return; }
-    const mode = v & 0x81;
-    if (mode === 0) { this.fentryr = 0; this.seq = null; }
-    else if (this.fentryr === 0 && (mode === 0x80 || mode === 0x01)) { this.fentryr = mode; this.seq = null; }
   }
 }
