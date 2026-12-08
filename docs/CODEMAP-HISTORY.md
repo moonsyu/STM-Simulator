@@ -1725,4 +1725,9 @@
 
 - `bb14e30` RA 프로젝트가 열린 상태에서 HAL 예제를 NUCLEO 핀으로 만들도록 고침 — hal-examples.js
 - `1c46995` 시작 화면과 새 프로젝트 화면을 피그마 시안대로, 시작 화면 창은 작게 (기능 70) — desktop/main.cjs, desktop/preload.cjs, ide-ui.js, ide.css, project-folder-ui.js 외 1
+- `31f5223` 1.63.49: 문서·버전 — 시작 화면·새 프로젝트 화면을 시안대로, 시작 화면 창 크기, RA에서의 HAL 예제 수정 (기능 70) — update-log-data.js
 - 문서만 바꾼 커밋 1개: `a0cd7ae`
+
+## 1.63.50 (2026-12-08)
+
+- `fbd4dcb` Rust 이전(62번, 5단계 ③-17): RA6E1의 USBFS 모델과 그 PC를 Rust로 — rust:emu, rust:emu/ra6e1, emu/ra6e1, emu/stm32f446, tests/emu 외 1

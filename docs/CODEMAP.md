@@ -180,8 +180,8 @@
 - 파일: `src/emu/bus.js`, `src/emu/cpu.js`, `src/emu/scs.js`, `src/emu/elf.js`, `src/emu/machine.js`, `src/emu/core.js`, `src/firmware-session.js`, `rust/stm-core/src/emu/cpu.rs`, `rust/stm-core/src/emu/exec.rs`, `rust/stm-core/src/emu/fp.rs`, `rust/stm-core/src/emu/scs.rs`, `rust/stm-core/src/emu/elf.rs`, `rust/stm-core/src/emu/mod.rs`, `rust/stm-core/src/emu/periph.rs`, `rust/stm-core/src/emu/timecore.rs`
 - 시험·문서: tests/emu, tests/firmware, tests/fixtures/moved-emu
 - 처음: `63fc2bc` (0.26.0, 2026-10-20) WIP: emulator, peripheral models and interpreter extensions in progre…
-- 최근 변경(새 것부터): `60f1bfa` 1.63.44 한 회로의 STM32 보드끼리 CAN 통신 (기능 66): F446RE ⇄ F10… · `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `2e0994f` 1.63.40 RA6E1의 CAN 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `bac51e7` 1.63.39 RA6E1의 RIIC와 플래시 시퀀서 모델을 Rust로 옮기고, RTC 기록 시험… · `2e62d6c` 1.63.38 RA6E1의 SCI와 RSPI 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `ab84ec8` 1.63.38 RA6E1의 DMAC와 RTC 모델을 Rust로 옮김 (기능 62, 5단계 ③)
-- 이력: 커밋 58개, 버전 44개(0.26.0 ~ 1.63.44). 전부 보기: `git log --oneline -- src/emu/bus.js src/emu/cpu.js src/emu/scs.js`
+- 최근 변경(새 것부터): `fbd4dcb` 1.63.50 Rust 이전(62번, 5단계 ③-17): RA6E1의 USBFS 모델과 그 PC… · `60f1bfa` 1.63.44 한 회로의 STM32 보드끼리 CAN 통신 (기능 66): F446RE ⇄ F10… · `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `2e0994f` 1.63.40 RA6E1의 CAN 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `bac51e7` 1.63.39 RA6E1의 RIIC와 플래시 시퀀서 모델을 Rust로 옮기고, RTC 기록 시험… · `2e62d6c` 1.63.38 RA6E1의 SCI와 RSPI 모델을 Rust로 옮김 (기능 62, 5단계 ③)
+- 이력: 커밋 59개, 버전 45개(0.26.0 ~ 1.63.50). 전부 보기: `git log --oneline -- src/emu/bus.js src/emu/cpu.js src/emu/scs.js`
 
 ### 에뮬레이터: STM32F446 주변장치
 
@@ -189,8 +189,8 @@
 - 파일: `src/emu/stm32f446/*`, `rust/stm-core/src/emu/stm32/*`
 - 시험·문서: tests/emu/stm32-periph-moved.test.js, tests/firmware, tests/toolchain
 - 처음: `63fc2bc` (0.26.0, 2026-10-20) WIP: emulator, peripheral models and interpreter extensions in progre…
-- 최근 변경(새 것부터): `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `2e0994f` 1.63.40 RA6E1의 CAN 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `bac51e7` 1.63.39 RA6E1의 RIIC와 플래시 시퀀서 모델을 Rust로 옮기고, RTC 기록 시험… · `2e62d6c` 1.63.38 RA6E1의 SCI와 RSPI 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `ab84ec8` 1.63.38 RA6E1의 DMAC와 RTC 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `2ecfda3` 1.63.37 RA6E1의 ADC12와 DTC 모델을 Rust로 옮김 (기능 62, 5단계 ③)
-- 이력: 커밋 37개, 버전 30개(0.26.0 ~ 1.63.43). 전부 보기: `git log --oneline -- src/emu/stm32f446/ rust/stm-core/src/emu/stm32/`
+- 최근 변경(새 것부터): `fbd4dcb` 1.63.50 Rust 이전(62번, 5단계 ③-17): RA6E1의 USBFS 모델과 그 PC… · `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `2e0994f` 1.63.40 RA6E1의 CAN 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `bac51e7` 1.63.39 RA6E1의 RIIC와 플래시 시퀀서 모델을 Rust로 옮기고, RTC 기록 시험… · `2e62d6c` 1.63.38 RA6E1의 SCI와 RSPI 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `ab84ec8` 1.63.38 RA6E1의 DMAC와 RTC 모델을 Rust로 옮김 (기능 62, 5단계 ③)
+- 이력: 커밋 38개, 버전 31개(0.26.0 ~ 1.63.50). 전부 보기: `git log --oneline -- src/emu/stm32f446/ rust/stm-core/src/emu/stm32/`
 
 ### 에뮬레이터: STM32F103 주변장치
 
@@ -207,8 +207,8 @@
 - 파일: `src/emu/ra6e1/*`, `rust/stm-core/src/emu/ra6e1/*`
 - 시험·문서: tests/emu/ra-moved.test.js, tests/unit/ra-*.test.js, tests/firmware/firmware-ra6e1.test.js
 - 처음: `ccb2a20` (1.20.0, 2026-11-06) RA6E1 펌웨어 에뮬레이터: 메모리 맵·CGC·PORT/PFS·ICU/IELSR·FCACHE·RTC
-- 최근 변경(새 것부터): `2e0994f` 1.63.40 RA6E1의 CAN 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `bac51e7` 1.63.39 RA6E1의 RIIC와 플래시 시퀀서 모델을 Rust로 옮기고, RTC 기록 시험… · `2e62d6c` 1.63.38 RA6E1의 SCI와 RSPI 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `ab84ec8` 1.63.38 RA6E1의 DMAC와 RTC 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `2ecfda3` 1.63.37 RA6E1의 ADC12와 DTC 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `30739af` 1.63.37 RA6E1의 워치독(WDT·IWDT)과 GPT 모델을 Rust로 옮김 (기능 62…
-- 이력: 커밋 54개, 버전 18개(1.20.0 ~ 1.63.40). 전부 보기: `git log --oneline -- src/emu/ra6e1/ rust/stm-core/src/emu/ra6e1/`
+- 최근 변경(새 것부터): `fbd4dcb` 1.63.50 Rust 이전(62번, 5단계 ③-17): RA6E1의 USBFS 모델과 그 PC… · `2e0994f` 1.63.40 RA6E1의 CAN 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `bac51e7` 1.63.39 RA6E1의 RIIC와 플래시 시퀀서 모델을 Rust로 옮기고, RTC 기록 시험… · `2e62d6c` 1.63.38 RA6E1의 SCI와 RSPI 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `ab84ec8` 1.63.38 RA6E1의 DMAC와 RTC 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `2ecfda3` 1.63.37 RA6E1의 ADC12와 DTC 모델을 Rust로 옮김 (기능 62, 5단계 ③)
+- 이력: 커밋 55개, 버전 19개(1.20.0 ~ 1.63.50). 전부 보기: `git log --oneline -- src/emu/ra6e1/ rust/stm-core/src/emu/ra6e1/`
 
 ### RA(FSP) 설정과 코드 생성
 
@@ -234,8 +234,8 @@
 - 파일: `src/update-ui.js`, `src/update-log.js`, `src/update-log-ui.js`, `src/update-log-data.js`
 - 시험·문서: tests/unit, docs/UPDATES.md
 - 처음: `7af1107` (0.16.0, 2026-10-14) feat: add verified portable automatic updates
-- 최근 변경(새 것부터): `a6859b4` 1.63.48 1.63.48: 문서·버전 — 회로 파일 여러 개 가져오기, 가져온 폴더 기억 (… · `53bdfec` 1.63.47 1.63.47: 보드 간 CAN 툴체인 시험 수정, 1.63.46의 내용 게시 · `d66132c` 1.63.46 1.63.46: 프로젝트를 폴더로(기능 68) 기록과 버전 올림 · `b6a02d1` 1.63.45 1.63.45: 의존성과 CI 도구를 최신으로 (기능 67, 보안) · `95c629b` 1.63.44 1.63.44: 한 회로의 STM32 보드끼리 CAN(기능 66) 기록과 버전 올림 · `3a758e9` 1.63.43 1.63.43: STM32 CAN(기능 65) 기록과 버전 올림
-- 이력: 커밋 129개, 버전 127개(0.16.0 ~ 1.63.48). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
+- 최근 변경(새 것부터): `31f5223` 1.63.49 1.63.49: 문서·버전 — 시작 화면·새 프로젝트 화면을 시안대로, 시작 화면… · `a6859b4` 1.63.48 1.63.48: 문서·버전 — 회로 파일 여러 개 가져오기, 가져온 폴더 기억 (… · `53bdfec` 1.63.47 1.63.47: 보드 간 CAN 툴체인 시험 수정, 1.63.46의 내용 게시 · `d66132c` 1.63.46 1.63.46: 프로젝트를 폴더로(기능 68) 기록과 버전 올림 · `b6a02d1` 1.63.45 1.63.45: 의존성과 CI 도구를 최신으로 (기능 67, 보안) · `95c629b` 1.63.44 1.63.44: 한 회로의 STM32 보드끼리 CAN(기능 66) 기록과 버전 올림
+- 이력: 커밋 130개, 버전 128개(0.16.0 ~ 1.63.49). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
 
 ### Rust 코어 연결
 
@@ -252,5 +252,5 @@
 - 파일: `scripts/clean-build.cjs`, `scripts/build-package.cjs`, `scripts/prepare-artifact.cjs`, `scripts/prepare-icon.cjs`, `scripts/verify-release.ps1`, `scripts/e2e-shard.mjs`, `scripts/toolchain-shard.mjs`, `scripts/build-editor.mjs`, `scripts/build-colorschemes.mjs`, `scripts/build-device-catalog.mjs`, `scripts/build-device-reference.mjs`, `scripts/build-model-gallery.mjs`, `scripts/build-codemap.mjs`, `scripts/serve.cjs`, `scripts/emu/*`, `.github/*`, `package.json`, `eslint.config.js`
 - 시험·문서: tests/release, .github/workflows/build-windows.yml
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `a6859b4` 1.63.48 1.63.48: 문서·버전 — 회로 파일 여러 개 가져오기, 가져온 폴더 기억 (… · `53bdfec` 1.63.47 1.63.47: 보드 간 CAN 툴체인 시험 수정, 1.63.46의 내용 게시 · `d66132c` 1.63.46 1.63.46: 프로젝트를 폴더로(기능 68) 기록과 버전 올림 · `b6a02d1` 1.63.45 1.63.45: 의존성과 CI 도구를 최신으로 (기능 67, 보안) · `95c629b` 1.63.44 1.63.44: 한 회로의 STM32 보드끼리 CAN(기능 66) 기록과 버전 올림 · `3a758e9` 1.63.43 1.63.43: STM32 CAN(기능 65) 기록과 버전 올림
-- 이력: 커밋 326개, 버전 214개(0.3.2 ~ 1.63.48). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`
+- 최근 변경(새 것부터): `31f5223` 1.63.49 1.63.49: 문서·버전 — 시작 화면·새 프로젝트 화면을 시안대로, 시작 화면… · `a6859b4` 1.63.48 1.63.48: 문서·버전 — 회로 파일 여러 개 가져오기, 가져온 폴더 기억 (… · `53bdfec` 1.63.47 1.63.47: 보드 간 CAN 툴체인 시험 수정, 1.63.46의 내용 게시 · `d66132c` 1.63.46 1.63.46: 프로젝트를 폴더로(기능 68) 기록과 버전 올림 · `b6a02d1` 1.63.45 1.63.45: 의존성과 CI 도구를 최신으로 (기능 67, 보안) · `95c629b` 1.63.44 1.63.44: 한 회로의 STM32 보드끼리 CAN(기능 66) 기록과 버전 올림
+- 이력: 커밋 327개, 버전 215개(0.3.2 ~ 1.63.49). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`
