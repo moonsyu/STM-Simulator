@@ -40,9 +40,13 @@ test('SPI between two emulated NUCLEO-F103RB: each byte comes back on the next e
 // Feature 66: the F446 (main) and the F103 on one CAN bus through their transceivers; both SDKs are needed.
 const skipCan=skip||(!process.env.CI_REQUIRE_TOOLCHAIN&&!await exists(path.join(tools.cube,'Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h'))&&'STM32CubeF4 not installed');
 test('CAN between an emulated NUCLEO-F446RE and NUCLEO-F103RB: the command is answered, the node hears both',{skip:skipCan,timeout:600000},async()=>{
- const {main,other,session}=await runTogether('wired-can-stm32',2600);
+ const {main,other,session}=await runTogether('wired-can-stm32',4000);
  if(process.env.CAN_DEBUG)console.log(JSON.stringify({main,other,can:session.canOutput}));
  assert.match(main,/sent ON/);assert.match(main,/sent OFF/);assert.match(main,/ack/);assert.match(other,/LED ON/);assert.match(other,/LED OFF/);
- // Every command the F103 took was answered: a 0x102 follows each 0x101 it heard.
- const heard=session.canOutput;assert.ok(heard.filter(l=>l.startsWith('102 ')).length>=3,heard.join('|'));
+ // How soon each board is up depends on the compiler's code (the first commands may go out before the F103 listens):
+ // from the F103's first answer on, every command is answered — 101, 102, 101, 102 …
+ const heard=session.canOutput,first=heard.findIndex(l=>l.startsWith('102 '));
+ assert.ok(first>0&&heard.length-first>=4,heard.join('|'));
+ const tail=heard.slice(first-1,first-1+2*Math.floor((heard.length-first+1)/2));
+ assert.ok(tail.every((l,i)=>l.startsWith(i%2?'102 ':'101 ')),heard.join('|'));
 });

@@ -1708,3 +1708,4 @@
 ## 1.63.46 (2026-12-08)
 
 - `de67239` 프로젝트를 폴더로: 시작 화면(최근 프로젝트·만들기·열기), 기본 폴더, 폴더 자동 저장 (기능 68) — desktop/main.cjs, desktop/preload.cjs, desktop/projects.cjs, desktop/workspace.cjs, app-core.js 외 9
+- `d66132c` 1.63.46: 프로젝트를 폴더로(기능 68) 기록과 버전 올림 — scripts/build-codemap.mjs, update-log-data.js
