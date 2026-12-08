@@ -20,7 +20,7 @@ const AREAS = [
   ['회로 해석: 전기 계산·진단·핀 경고', '넷 묶기와 전압·전류 계산, 회로 진단 문구, 5 V 비허용 핀 경고(5번), 빠르게 토글하는 핀의 평균 밝기(57번). 계산은 Rust.',
     ['src/engine.js', 'src/circuit-topology.js', 'src/circuit-diagnostics.js', 'src/catalog-topology.js', 'src/pin-tolerance.js', 'src/pin-duty.js', 'src/diagnostics.js', 'rust/stm-core/src/circuit.rs', 'rust/stm-core/src/tolerance.rs', 'rust/stm-core/src/duty.rs'],
     'tests/unit (engine·circuit·tolerance), tests/fixtures/moved'],
-  ['프로젝트 파일: 저장·열기·검증·가져오기', '프로젝트 폴더(68번: 시작 화면·최근 목록·폴더 자동 저장 — `project-folder-ui.js`, `app-core.js`의 `saveFolderNow`, 메인 프로세스는 `desktop/projects.cjs`·`workspace.cjs`), .stm32lab 프로젝트의 형식과 검증, 소스 파일 목록, 펌웨어·CubeIDE 프로젝트 가져오기(10번), 끌어다 놓기(12번), 파일별 고친 내용(45번). 검증·도구는 Rust.',
+  ['프로젝트 파일: 저장·열기·검증·가져오기', '프로젝트 폴더(68번: 시작 화면·최근 목록·폴더 자동 저장, 69번: 회로 파일 여러 개 가져오기 `adoptFiles`·가져온 폴더 기억 `importFolder` — `project-folder-ui.js`, `app-core.js`의 `saveFolderNow`, 메인 프로세스는 `desktop/projects.cjs`·`workspace.cjs`), .stm32lab 프로젝트의 형식과 검증, 소스 파일 목록, 펌웨어·CubeIDE 프로젝트 가져오기(10번), 끌어다 놓기(12번), 파일별 고친 내용(45번). 검증·도구는 Rust.',
     ['src/project.js', 'src/project-overrides.js', 'src/firmware-import.js', 'src/source-files.js', 'src/file-drop.js', 'src/project-folder-ui.js', 'rust/stm-core/src/project.rs', 'rust/stm-core/src/ptools.rs', 'rust/stm-core/src/overrides.rs'],
     'tests/unit (project·import·overrides)'],
   ['내장 C 해석기', '빌드 없이 C 코드를 읽어 실행하는 해석기: 구문 해석, 실행기, 세션(시간·인터럽트·부품과의 연결), C 형식 도구.',

@@ -1709,3 +1709,13 @@
 
 - `de67239` 프로젝트를 폴더로: 시작 화면(최근 프로젝트·만들기·열기), 기본 폴더, 폴더 자동 저장 (기능 68) — desktop/main.cjs, desktop/preload.cjs, desktop/projects.cjs, desktop/workspace.cjs, app-core.js 외 9
 - `d66132c` 1.63.46: 프로젝트를 폴더로(기능 68) 기록과 버전 올림 — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.63.47 (2026-12-08)
+
+- `53bdfec` 1.63.47: 보드 간 CAN 툴체인 시험 수정, 1.63.46의 내용 게시 — update-log-data.js, tests/toolchain
+
+## 1.63.48 (2026-12-08)
+
+- `942a137` 회로 파일 가져오기: 여러 개 한 번에, 마지막으로 가져온 폴더에서 열기 (기능 69) — desktop/main.cjs, desktop/preload.cjs, desktop/projects.cjs, app-files.js, app.js 외 3
+- `1cf5f0f` E2E ra-can: 불러오기 뒤 열린 프로젝트의 내용까지 기다리도록 고침 — tests/e2e
+- 문서만 바꾼 커밋 4개: `3a43783` `9ef7d84` `47c958e` `bdeb68b`

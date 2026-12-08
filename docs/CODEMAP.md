@@ -18,8 +18,8 @@
 - 파일: `src/app.js`, `src/app-*`, `src/components.js`, `src/render.js`, `src/part-render.js`, `src/part-controls.js`, `src/placement.js`, `src/pins.js`, `src/geometry.js`, `src/circuit-edit.js`, `src/wire-*`, `src/surfaces.js`, `src/surface-move.js`, `src/resize.js`, `src/resize-apply.js`, `src/canvas-*`, `src/breadboards.js`, `src/inspector.js`, `src/common.js`, `src/style.css`, `src/interaction.css`, `rust/stm-core/src/geom.rs`, `rust/stm-core/src/pins.rs`, `rust/stm-core/src/place.rs`, `rust/stm-core/src/edit.rs`, `rust/stm-core/src/cedit.rs`, `rust/stm-core/src/route.rs`, `rust/stm-core/src/ends.rs`
 - 시험·문서: tests/unit, tests/e2e (shell·canvas·wire)
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `de67239` 1.63.46 프로젝트를 폴더로: 시작 화면(최근 프로젝트·만들기·열기), 기본 폴더, 폴더 자… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `0d865b5` 1.63.42 Clock 탭: "반영" 버튼을 "설정으로 HAL 코드 생성"과 같은 색으로, 오… · `c8607ab` 1.63.41 Clock 탭: 적은 클록 값을 적는 즉시 판단 — 만들 수 없는 값은 빨간 취소… · `9de1a05` 1.63.40 Clock 탭: 원하는 클록 값을 적고 "반영"으로 설정 맞추기 (기능 64) · `32fc991` 1.63.22 Rust 마이그레이션 4단계(62번): 끝점 조회, 배선 끝(wire-ends),…
-- 이력: 커밋 178개, 버전 108개(0.3.2 ~ 1.63.46). 전부 보기: `git log --oneline -- src/app.js src/app- src/components.js`
+- 최근 변경(새 것부터): `942a137` 1.63.48 회로 파일 가져오기: 여러 개 한 번에, 마지막으로 가져온 폴더에서 열기 (기능 … · `de67239` 1.63.46 프로젝트를 폴더로: 시작 화면(최근 프로젝트·만들기·열기), 기본 폴더, 폴더 자… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `0d865b5` 1.63.42 Clock 탭: "반영" 버튼을 "설정으로 HAL 코드 생성"과 같은 색으로, 오… · `c8607ab` 1.63.41 Clock 탭: 적은 클록 값을 적는 즉시 판단 — 만들 수 없는 값은 빨간 취소… · `9de1a05` 1.63.40 Clock 탭: 원하는 클록 값을 적고 "반영"으로 설정 맞추기 (기능 64)
+- 이력: 커밋 179개, 버전 109개(0.3.2 ~ 1.63.48). 전부 보기: `git log --oneline -- src/app.js src/app- src/components.js`
 
 ### 회로 해석: 전기 계산·진단·핀 경고
 
@@ -32,12 +32,12 @@
 
 ### 프로젝트 파일: 저장·열기·검증·가져오기
 
-- 하는 일: 프로젝트 폴더(68번: 시작 화면·최근 목록·폴더 자동 저장 — `project-folder-ui.js`, `app-core.js`의 `saveFolderNow`, 메인 프로세스는 `desktop/projects.cjs`·`workspace.cjs`), .stm32lab 프로젝트의 형식과 검증, 소스 파일 목록, 펌웨어·CubeIDE 프로젝트 가져오기(10번), 끌어다 놓기(12번), 파일별 고친 내용(45번). 검증·도구는 Rust.
+- 하는 일: 프로젝트 폴더(68번: 시작 화면·최근 목록·폴더 자동 저장, 69번: 회로 파일 여러 개 가져오기 `adoptFiles`·가져온 폴더 기억 `importFolder` — `project-folder-ui.js`, `app-core.js`의 `saveFolderNow`, 메인 프로세스는 `desktop/projects.cjs`·`workspace.cjs`), .stm32lab 프로젝트의 형식과 검증, 소스 파일 목록, 펌웨어·CubeIDE 프로젝트 가져오기(10번), 끌어다 놓기(12번), 파일별 고친 내용(45번). 검증·도구는 Rust.
 - 파일: `src/project.js`, `src/project-overrides.js`, `src/firmware-import.js`, `src/source-files.js`, `src/file-drop.js`, `src/project-folder-ui.js`, `rust/stm-core/src/project.rs`, `rust/stm-core/src/ptools.rs`, `rust/stm-core/src/overrides.rs`
 - 시험·문서: tests/unit (project·import·overrides)
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `de67239` 1.63.46 프로젝트를 폴더로: 시작 화면(최근 프로젝트·만들기·열기), 기본 폴더, 폴더 자… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `917ed79` 1.63.18 Rust 마이그레이션 4단계(62번): 프로젝트 도구(코드·보드 초기화, Cube… · `5400090` 1.63.17 Rust 마이그레이션 4단계(62번): 프로젝트 검사와 빈 프로젝트(project… · `2e53497` 1.63.11 Rust 마이그레이션 4단계(62번): 고친 생성 파일의 재생성 처리(projec… · `e346e40` 1.63.5 C 소스 편집·소스 파일 목록·IRQ 핸들러를 Rust로 옮김(기능 목록 62번 …
-- 이력: 커밋 58개, 버전 53개(0.3.2 ~ 1.63.46). 전부 보기: `git log --oneline -- src/project.js src/project-overrides.js src/firmware-import.js`
+- 최근 변경(새 것부터): `942a137` 1.63.48 회로 파일 가져오기: 여러 개 한 번에, 마지막으로 가져온 폴더에서 열기 (기능 … · `de67239` 1.63.46 프로젝트를 폴더로: 시작 화면(최근 프로젝트·만들기·열기), 기본 폴더, 폴더 자… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `917ed79` 1.63.18 Rust 마이그레이션 4단계(62번): 프로젝트 도구(코드·보드 초기화, Cube… · `5400090` 1.63.17 Rust 마이그레이션 4단계(62번): 프로젝트 검사와 빈 프로젝트(project… · `2e53497` 1.63.11 Rust 마이그레이션 4단계(62번): 고친 생성 파일의 재생성 처리(projec…
+- 이력: 커밋 59개, 버전 54개(0.3.2 ~ 1.63.48). 전부 보기: `git log --oneline -- src/project.js src/project-overrides.js src/firmware-import.js`
 
 ### 내장 C 해석기
 
@@ -171,8 +171,8 @@
 - 파일: `desktop/*`, `src/build-environment.js`, `rust/stm-core/src/buildenv.rs`, `scripts/build-tool-manifest.mjs`, `scripts/setup-native-tools.ps1`
 - 시험·문서: tests/toolchain (CI만), tests/release
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `de67239` 1.63.46 프로젝트를 폴더로: 시작 화면(최근 프로젝트·만들기·열기), 기본 폴더, 폴더 자… · `58b7d8f` 1.63.8 Rust 마이그레이션 3단계(62번): .ioc 내보내기와 빌드 환경을 Rust로 · `07309dc` 1.63.0 기능 목록 56번: 탐색기 — 프로젝트 전체를 한 트리로(Includes·it.h… · `ac6c81f` 1.62.1 기능 목록 54번: 편집 → 설정에 "빌드 수준" 탭 — CubeIDE Optim… · `55e3ecc` 1.60.0 기능 목록 41번 수정(1): USB 스택이 없는 RA 프로젝트의 ARM 빌드는 … · `9a0e4ad` 1.60.0 기능 목록 41번: USB PCDC 빌드 경로 — g_basic0 설정·생성(ha…
-- 이력: 커밋 96개, 버전 67개(0.3.2 ~ 1.63.46). 전부 보기: `git log --oneline -- desktop/ src/build-environment.js rust/stm-core/src/buildenv.rs`
+- 최근 변경(새 것부터): `942a137` 1.63.48 회로 파일 가져오기: 여러 개 한 번에, 마지막으로 가져온 폴더에서 열기 (기능 … · `de67239` 1.63.46 프로젝트를 폴더로: 시작 화면(최근 프로젝트·만들기·열기), 기본 폴더, 폴더 자… · `58b7d8f` 1.63.8 Rust 마이그레이션 3단계(62번): .ioc 내보내기와 빌드 환경을 Rust로 · `07309dc` 1.63.0 기능 목록 56번: 탐색기 — 프로젝트 전체를 한 트리로(Includes·it.h… · `ac6c81f` 1.62.1 기능 목록 54번: 편집 → 설정에 "빌드 수준" 탭 — CubeIDE Optim… · `55e3ecc` 1.60.0 기능 목록 41번 수정(1): USB 스택이 없는 RA 프로젝트의 ARM 빌드는 …
+- 이력: 커밋 97개, 버전 68개(0.3.2 ~ 1.63.48). 전부 보기: `git log --oneline -- desktop/ src/build-environment.js rust/stm-core/src/buildenv.rs`
 
 ### 펌웨어 에뮬레이터: Cortex-M 코어와 틀
 
@@ -234,8 +234,8 @@
 - 파일: `src/update-ui.js`, `src/update-log.js`, `src/update-log-ui.js`, `src/update-log-data.js`
 - 시험·문서: tests/unit, docs/UPDATES.md
 - 처음: `7af1107` (0.16.0, 2026-10-14) feat: add verified portable automatic updates
-- 최근 변경(새 것부터): `d66132c` 1.63.46 1.63.46: 프로젝트를 폴더로(기능 68) 기록과 버전 올림 · `b6a02d1` 1.63.45 1.63.45: 의존성과 CI 도구를 최신으로 (기능 67, 보안) · `95c629b` 1.63.44 1.63.44: 한 회로의 STM32 보드끼리 CAN(기능 66) 기록과 버전 올림 · `3a758e9` 1.63.43 1.63.43: STM32 CAN(기능 65) 기록과 버전 올림 · `b7047f0` 1.63.42 1.63.42: "반영" 버튼의 모양과 자리(기능 64 3차) 기록, 버전 올림 · `98e1c74` 1.63.41 1.63.41: 적은 클록 값을 적는 즉시 판단(기능 64 2차)과 코드 지도 기…
-- 이력: 커밋 127개, 버전 125개(0.16.0 ~ 1.63.46). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
+- 최근 변경(새 것부터): `53bdfec` 1.63.47 1.63.47: 보드 간 CAN 툴체인 시험 수정, 1.63.46의 내용 게시 · `d66132c` 1.63.46 1.63.46: 프로젝트를 폴더로(기능 68) 기록과 버전 올림 · `b6a02d1` 1.63.45 1.63.45: 의존성과 CI 도구를 최신으로 (기능 67, 보안) · `95c629b` 1.63.44 1.63.44: 한 회로의 STM32 보드끼리 CAN(기능 66) 기록과 버전 올림 · `3a758e9` 1.63.43 1.63.43: STM32 CAN(기능 65) 기록과 버전 올림 · `b7047f0` 1.63.42 1.63.42: "반영" 버튼의 모양과 자리(기능 64 3차) 기록, 버전 올림
+- 이력: 커밋 128개, 버전 126개(0.16.0 ~ 1.63.47). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
 
 ### Rust 코어 연결
 
@@ -252,5 +252,5 @@
 - 파일: `scripts/clean-build.cjs`, `scripts/build-package.cjs`, `scripts/prepare-artifact.cjs`, `scripts/prepare-icon.cjs`, `scripts/verify-release.ps1`, `scripts/e2e-shard.mjs`, `scripts/toolchain-shard.mjs`, `scripts/build-editor.mjs`, `scripts/build-colorschemes.mjs`, `scripts/build-device-catalog.mjs`, `scripts/build-device-reference.mjs`, `scripts/build-model-gallery.mjs`, `scripts/build-codemap.mjs`, `scripts/serve.cjs`, `scripts/emu/*`, `.github/*`, `package.json`, `eslint.config.js`
 - 시험·문서: tests/release, .github/workflows/build-windows.yml
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `d66132c` 1.63.46 1.63.46: 프로젝트를 폴더로(기능 68) 기록과 버전 올림 · `b6a02d1` 1.63.45 1.63.45: 의존성과 CI 도구를 최신으로 (기능 67, 보안) · `95c629b` 1.63.44 1.63.44: 한 회로의 STM32 보드끼리 CAN(기능 66) 기록과 버전 올림 · `3a758e9` 1.63.43 1.63.43: STM32 CAN(기능 65) 기록과 버전 올림 · `b7047f0` 1.63.42 1.63.42: "반영" 버튼의 모양과 자리(기능 64 3차) 기록, 버전 올림 · `98e1c74` 1.63.41 1.63.41: 적은 클록 값을 적는 즉시 판단(기능 64 2차)과 코드 지도 기…
-- 이력: 커밋 324개, 버전 212개(0.3.2 ~ 1.63.46). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`
+- 최근 변경(새 것부터): `53bdfec` 1.63.47 1.63.47: 보드 간 CAN 툴체인 시험 수정, 1.63.46의 내용 게시 · `d66132c` 1.63.46 1.63.46: 프로젝트를 폴더로(기능 68) 기록과 버전 올림 · `b6a02d1` 1.63.45 1.63.45: 의존성과 CI 도구를 최신으로 (기능 67, 보안) · `95c629b` 1.63.44 1.63.44: 한 회로의 STM32 보드끼리 CAN(기능 66) 기록과 버전 올림 · `3a758e9` 1.63.43 1.63.43: STM32 CAN(기능 65) 기록과 버전 올림 · `b7047f0` 1.63.42 1.63.42: "반영" 버튼의 모양과 자리(기능 64 3차) 기록, 버전 올림
+- 이력: 커밋 325개, 버전 213개(0.3.2 ~ 1.63.47). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`
