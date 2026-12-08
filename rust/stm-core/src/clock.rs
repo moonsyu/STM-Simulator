@@ -453,6 +453,305 @@ pub fn validate(family: &str, raw: &Value) -> Result<Map<String, Value>, String>
     Ok(out)
 }
 
+/// The frequencies a tree can be asked for (`solve`): the PLL output, SYSCLK, HCLK, PCLK1 and its timer clock, PCLK2
+/// and its timer clock, and the ADC clock.
+pub const TARGETS: [&str; 8] = [
+    "pll", "sysclk", "hclk", "pclk1", "tim1", "pclk2", "tim2", "adc",
+];
+/// A frequency meets what was asked when it is this close (the screen shows MHz with three decimals).
+const SOLVE_TOLERANCE_HZ: f64 = 500.0;
+
+/// How good a tree is for what was asked: whether it misses a frequency, then how far off it is (or, when it
+/// misses none, how much of the tree it changes), then how much it changes.
+type Rank = (bool, f64, f64);
+
+/// One setting of the PLL: the F103's (`a` HSE Prediv, `b` PLLMul) or the F446's (`a` PLLM, `b` PLLN, `c` PLLP).
+#[derive(Clone, Copy)]
+struct PllSetting {
+    hse: bool,
+    a: f64,
+    b: f64,
+    c: f64,
+    out: f64,
+    /// How far it is from the tree as it stands (fewer changed fields first).
+    cost: f64,
+}
+/// Every PLL setting inside CubeMX's limits.
+fn pll_settings(family: &str, limit: &Limits, t: &Map<String, Value>) -> Vec<PllSetting> {
+    let was_hse = word(t, "pllSource") == "HSE";
+    let differs = |value: f64, key: &str| f64::from(u8::from(value != num(t, key)));
+    let source = |hse: bool| if hse != was_hse { 3.0 } else { 0.0 };
+    let mut out = Vec::new();
+    if is_f1(family) {
+        let (low, high) = (limit.pll_mul[0] as u32, limit.pll_mul[1] as u32);
+        // HSI / 2 (HSE Prediv is not in its path and keeps its value), then HSE / 1 and HSE / 2.
+        for (hse, prediv, input) in [
+            (false, num(t, "hsePrediv"), hsi_hz(family) / 2.0),
+            (true, 1.0, HSE_HZ),
+            (true, 2.0, HSE_HZ / 2.0),
+        ] {
+            for mul in (low..=high).map(f64::from) {
+                let pll = input * mul;
+                if pll > limit.pll[1] {
+                    continue;
+                }
+                out.push(PllSetting {
+                    hse,
+                    a: prediv,
+                    b: mul,
+                    c: 0.0,
+                    out: pll,
+                    cost: source(hse) + differs(prediv, "hsePrediv") + differs(mul, "pllMul"),
+                });
+            }
+        }
+        return out;
+    }
+    for hse in [false, true] {
+        let input = if hse { HSE_HZ } else { hsi_hz(family) };
+        for m in (limit.pll_m[0] as u32..=limit.pll_m[1] as u32).map(f64::from) {
+            let vco_in = input / m;
+            if vco_in < limit.vco_in[0] || vco_in > limit.vco_in[1] {
+                continue;
+            }
+            for n in (limit.pll_n[0] as u32..=limit.pll_n[1] as u32).map(f64::from) {
+                let vco = vco_in * n;
+                if vco < limit.vco[0] || vco > limit.vco[1] {
+                    continue;
+                }
+                for p in PLLP_VALUES {
+                    let pll = vco / p;
+                    if pll < limit.pll[0] || pll > limit.pll[1] {
+                        continue;
+                    }
+                    // Among equal settings the one with the 2 MHz VCO input (what CubeMX picks) comes first.
+                    out.push(PllSetting {
+                        hse,
+                        a: m,
+                        b: n,
+                        c: p,
+                        out: pll,
+                        cost: source(hse)
+                            + differs(m, "pllM")
+                            + differs(n, "pllN")
+                            + differs(p, "pllP")
+                            + (vco_in - 2e6).abs() / 1e6 * 0.1,
+                    });
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The tree whose frequencies are the ones asked for (`targets`: Hz by the names of `TARGETS`), changing as little of
+/// `current` as it can and staying inside CubeMX's limits. `adc_on`: ADC1 is used, so the ADC clock must be inside
+/// its limit too (it is preferred otherwise). The answer is `{exact, tree, changed, frequencies}`: when no tree gives
+/// the frequencies exactly, `exact` is false and the tree is the nearest one.
+pub fn solve(
+    family: &str,
+    current: &Map<String, Value>,
+    targets: &Map<String, Value>,
+    adc_on: bool,
+) -> Result<Value, String> {
+    let limit = limits(family)?;
+    let t = validate(family, &Value::Object(current.clone()))?;
+    let mut want = [f64::NAN; 8];
+    for (key, value) in targets {
+        let Some(at) = TARGETS.iter().position(|name| name == key) else {
+            return Err(format!("맞출 수 없는 클록입니다: {key}"));
+        };
+        match value.as_f64() {
+            Some(hz) if hz.is_finite() && hz > 0.0 => want[at] = hz,
+            _ => return Err("클록 값은 0보다 큰 수로 적으세요.".into()),
+        }
+    }
+    if want.iter().all(|v| v.is_nan()) {
+        return Err("바꿀 클록 값을 적으세요.".into());
+    }
+    let [want_pll, want_sysclk, ..] = want;
+    let error_of = |value: f64, at: usize| {
+        if want[at].is_nan() {
+            0.0
+        } else {
+            (value - want[at]).abs() / want[at]
+        }
+    };
+    let missed =
+        |value: f64, at: usize| !want[at].is_nan() && (value - want[at]).abs() > SOLVE_TOLERANCE_HZ;
+
+    // What SYSCLK can be: its source and, with it, the PLL setting (none: the PLL keeps its fields).
+    let plls = pll_settings(family, limit, &t);
+    let was_source = word(&t, "sysclkSource").to_string();
+    let source_cost = |name: &str| if name == was_source { 0.0 } else { 4.0 };
+    struct Option_ {
+        source: &'static str,
+        sysclk: f64,
+        pll: Option<PllSetting>,
+        cost: f64,
+        error: f64,
+        missed: bool,
+    }
+    let mut options: Vec<Option_> = Vec::new();
+    // The PLL as the source: one setting for each frequency it can give (the nearest to the tree as it stands).
+    let mut by_frequency: std::collections::BTreeMap<u64, PllSetting> =
+        std::collections::BTreeMap::new();
+    for p in &plls {
+        let slot = by_frequency.entry(p.out.round() as u64).or_insert(*p);
+        if p.cost < slot.cost {
+            *slot = *p;
+        }
+    }
+    for p in by_frequency.values() {
+        options.push(Option_ {
+            source: "PLLCLK",
+            sysclk: p.out,
+            pll: Some(*p),
+            cost: source_cost("PLLCLK") + p.cost,
+            error: error_of(p.out, 0),
+            missed: missed(p.out, 0),
+        });
+    }
+    // An oscillator as the source: the PLL is set only when its output is asked for (and SYSCLK too, with another
+    // value — a PLL frequency alone means the PLL is to be the system clock).
+    if want_pll.is_nan() || !want_sysclk.is_nan() {
+        for (source, hz) in [("HSI", hsi_hz(family)), ("HSE", HSE_HZ)] {
+            let mut pll = None;
+            let (mut cost, mut error, mut miss) = (source_cost(source), 0.0, false);
+            if !want_pll.is_nan() {
+                let nearest = plls.iter().copied().min_by(|x, y| {
+                    (error_of(x.out, 0), x.cost)
+                        .partial_cmp(&(error_of(y.out, 0), y.cost))
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                });
+                let Some(p) = nearest else { continue };
+                cost += p.cost;
+                error = error_of(p.out, 0);
+                miss = missed(p.out, 0);
+                pll = Some(p);
+            }
+            options.push(Option_ {
+                source,
+                sysclk: hz,
+                pll,
+                cost,
+                error,
+                missed: miss,
+            });
+        }
+    }
+
+    // Every divider under each of them: the exact tree with the fewest changes, or else the nearest tree.
+    let index_of =
+        |list: &[f64], key: &str| list.iter().position(|v| *v == num(&t, key)).unwrap_or(0);
+    let was = [
+        index_of(&AHB_DIVIDERS, "ahb"),
+        index_of(&APB_DIVIDERS, "apb1"),
+        index_of(&APB_DIVIDERS, "apb2"),
+        index_of(&ADC_PRESCALERS, "adcPrescaler"),
+    ];
+    let adc_must = adc_on || !want[7].is_nan();
+    // (missed, error or cost, cost) — the smaller the better.
+    let mut best: Option<(Rank, usize, [usize; 4])> = None;
+    for (o, option) in options.iter().enumerate() {
+        if option.sysclk > limit.sysclk {
+            continue;
+        }
+        let (error0, miss0) = (
+            option.error + error_of(option.sysclk, 1),
+            option.missed || missed(option.sysclk, 1),
+        );
+        for (i, ahb) in AHB_DIVIDERS.iter().enumerate() {
+            let hclk = option.sysclk / ahb;
+            if hclk > limit.hclk {
+                continue;
+            }
+            let (error1, miss1) = (error0 + error_of(hclk, 2), miss0 || missed(hclk, 2));
+            // A divider that stays is free. One that changes costs more the higher it sits (the AHB divider slows
+            // everything under it; the ADC prescaler only the ADC), and among equal ones the smaller comes first.
+            let moved = |at: usize, to: usize| {
+                if to == was[at] {
+                    0.0
+                } else {
+                    [3.0, 1.0, 1.0, 0.5][at] + to as f64 * 0.01
+                }
+            };
+            for (j, apb1) in APB_DIVIDERS.iter().enumerate() {
+                let pclk1 = hclk / apb1;
+                if pclk1 > limit.pclk1 {
+                    continue;
+                }
+                let tim1 = if *apb1 == 1.0 { pclk1 } else { pclk1 * 2.0 };
+                let (error2, miss2) = (
+                    error1 + error_of(pclk1, 3) + error_of(tim1, 4),
+                    miss1 || missed(pclk1, 3) || missed(tim1, 4),
+                );
+                for (k, apb2) in APB_DIVIDERS.iter().enumerate() {
+                    let pclk2 = hclk / apb2;
+                    if pclk2 > limit.pclk2 {
+                        continue;
+                    }
+                    let tim2 = if *apb2 == 1.0 { pclk2 } else { pclk2 * 2.0 };
+                    let (error3, miss3) = (
+                        error2 + error_of(pclk2, 5) + error_of(tim2, 6),
+                        miss2 || missed(pclk2, 5) || missed(tim2, 6),
+                    );
+                    for (l, prescaler) in ADC_PRESCALERS.iter().enumerate() {
+                        let adc = pclk2 / prescaler;
+                        let over = adc > limit.adc;
+                        if over && adc_must {
+                            continue;
+                        }
+                        let miss = miss3 || missed(adc, 7);
+                        let error = error3 + error_of(adc, 7);
+                        let cost = option.cost
+                            + moved(0, i)
+                            + moved(1, j)
+                            + moved(2, k)
+                            + moved(3, l)
+                            + if over { 2.0 } else { 0.0 };
+                        let key = (miss, if miss { error } else { cost }, cost);
+                        if best.as_ref().is_none_or(|(b, ..)| key < *b) {
+                            best = Some((key, o, [i, j, k, l]));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let Some(((miss, ..), o, [i, j, k, l])) = best else {
+        return Err("CubeMX의 한계 안에서 만들 수 있는 클록 설정이 없습니다.".into());
+    };
+    let option = &options[o];
+    let mut tree = t.clone();
+    tree.insert("sysclkSource".into(), json!(option.source));
+    if let Some(p) = option.pll {
+        tree.insert("pllSource".into(), json!(if p.hse { "HSE" } else { "HSI" }));
+        if is_f1(family) {
+            tree.insert("hsePrediv".into(), number(p.a));
+            tree.insert("pllMul".into(), number(p.b));
+        } else {
+            tree.insert("pllM".into(), number(p.a));
+            tree.insert("pllN".into(), number(p.b));
+            tree.insert("pllP".into(), number(p.c));
+        }
+    }
+    tree.insert("ahb".into(), number(AHB_DIVIDERS[i]));
+    tree.insert("apb1".into(), number(APB_DIVIDERS[j]));
+    tree.insert("apb2".into(), number(APB_DIVIDERS[k]));
+    tree.insert("adcPrescaler".into(), number(ADC_PRESCALERS[l]));
+    let changed: Vec<&String> = tree
+        .keys()
+        .filter(|key| tree.get(*key) != t.get(*key))
+        .collect();
+    Ok(json!({
+        "exact": !miss,
+        "changed": changed,
+        "frequencies": frequencies_json(&frequencies(family, &tree)),
+        "tree": tree,
+    }))
+}
+
 /// The RCC keys of a .ioc that are settings (the computed *Freq_Value numbers alone do not make a tree).
 const IOC_SETTINGS: [&str; 11] = [
     "RCC.SYSCLKSource",
@@ -691,5 +990,97 @@ mod tests {
         );
         assert_eq!(trailing_number("RCC_PLL_MUL16"), Some(16.0));
         assert_eq!(as_number("abc"), 0.0);
+    }
+    #[test]
+    fn a_tree_is_found_from_the_frequencies_asked_for() {
+        // The NUCLEO-F103RB default (HSI / 2 x 16 = 64 MHz): 72 MHz with PCLK1 36 MHz needs the HSE.
+        let f1 = object(
+            json!({"sysclkSource":"PLLCLK","pllSource":"HSI","hsePrediv":1,"pllMul":16,"ahb":1,"apb1":2,"apb2":1,"adcPrescaler":6}),
+        );
+        let got = solve(
+            F1,
+            &f1,
+            &object(json!({"sysclk": 72e6, "pclk1": 36e6})),
+            false,
+        )
+        .unwrap();
+        assert_eq!(got["exact"], json!(true));
+        assert_eq!(
+            got["tree"],
+            json!({"sysclkSource":"PLLCLK","pllSource":"HSE","hsePrediv":1,"pllMul":9,"ahb":1,"apb1":2,"apb2":1,"adcPrescaler":6})
+        );
+        assert_eq!(got["changed"], json!(["pllSource", "pllMul"]));
+        assert_eq!(got["frequencies"]["adc"], json!(12e6));
+        // Only what is asked changes: the ADC clock alone moves its prescaler.
+        let got = solve(F1, &f1, &object(json!({"adc": 8e6})), false).unwrap();
+        assert_eq!(
+            (&got["exact"], &got["changed"]),
+            (&json!(true), &json!(["adcPrescaler"]))
+        );
+        // A PLL frequency alone makes the PLL the system clock; with SYSCLK beside it the oscillator stays.
+        let hsi = default_tree(F1);
+        let got = solve(F1, &hsi, &object(json!({"pll": 48e6})), false).unwrap();
+        assert_eq!(
+            (&got["tree"]["sysclkSource"], &got["frequencies"]["sysclk"]),
+            (&json!("PLLCLK"), &json!(48e6))
+        );
+        let got = solve(
+            F1,
+            &hsi,
+            &object(json!({"pll": 48e6, "sysclk": 8e6})),
+            false,
+        )
+        .unwrap();
+        assert_eq!(
+            (
+                &got["exact"],
+                &got["tree"]["sysclkSource"],
+                &got["frequencies"]["pll"]
+            ),
+            (&json!(true), &json!("HSI"), &json!(48e6))
+        );
+    }
+
+    #[test]
+    fn the_f446_pll_is_set_inside_its_limits_and_a_frequency_out_of_reach_gives_the_nearest() {
+        let f4 = default_tree(F4);
+        let got = solve(F4, &f4, &object(json!({"sysclk": 180e6})), true).unwrap();
+        assert_eq!(got["exact"], json!(true));
+        let q = &got["frequencies"];
+        assert_eq!((&q["sysclk"], &q["hclk"]), (&json!(180e6), &json!(180e6)));
+        assert!(
+            q["pclk1"].as_f64().unwrap() <= 45e6
+                && q["pclk2"].as_f64().unwrap() <= 90e6
+                && q["adc"].as_f64().unwrap() <= 36e6
+        );
+        assert!(problems(F4, &object(got["tree"].clone()))
+            .unwrap()
+            .is_empty());
+        let got = solve(
+            F4,
+            &f4,
+            &object(json!({"hclk": 84e6, "pclk1": 42e6, "tim1": 84e6})),
+            false,
+        )
+        .unwrap();
+        assert_eq!(
+            (&got["exact"], &got["frequencies"]["tim1"]),
+            (&json!(true), &json!(84e6))
+        );
+        // 73 MHz is over the F103's limit: the nearest tree is told, not an exact one.
+        let got = solve(
+            F1,
+            &default_tree(F1),
+            &object(json!({"sysclk": 73e6})),
+            false,
+        )
+        .unwrap();
+        assert_eq!(
+            (&got["exact"], &got["frequencies"]["sysclk"]),
+            (&json!(false), &json!(72e6))
+        );
+        assert!(solve(F1, &default_tree(F1), &object(json!({})), false).is_err());
+        assert!(solve(F1, &default_tree(F1), &object(json!({"sysclk": -1})), false).is_err());
+        assert!(solve(F1, &default_tree(F1), &object(json!({"vco": 1e6})), false).is_err());
     }
 }

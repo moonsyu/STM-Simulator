@@ -361,9 +361,16 @@ dialog h1{font-size:21px;margin:8px 0 18px;letter-spacing:-.5px}
 .clock-presets button:hover{border-color:#126b4c}
 .clock-table{width:100%;border-collapse:collapse;font-size:11px;margin-top:6px}
 .clock-table th,.clock-table td{text-align:left;padding:3px 4px;border-bottom:1px solid #d8e2dd}
-.clock-table td:last-child{color:#5a6d64}
+.clock-table td:nth-child(3){color:#5a6d64}
 .clock-table tr.clock-over td{color:#a82c2c;font-weight:700}
 .clock-problems{color:#a82c2c;font-size:11px;line-height:1.6}
+.clock-table td{white-space:nowrap}
+.clock-table td:last-child{width:1%;padding-right:0}
+.clock-table input.clock-target{width:52px;font-size:11px;padding:1px 3px;box-sizing:border-box}
+.clock-solve{display:flex;flex-direction:column;gap:4px;align-items:flex-start;margin:6px 0}
+.clock-solve button{font-size:11px;padding:4px 12px;border:1px solid #c5d4cc;border-radius:5px;background:#f3f7f5;cursor:pointer;white-space:nowrap}
+.clock-solve button:hover{border-color:#126b4c}
+.clock-solve-status{font-size:11px;line-height:1.6;margin:2px 0}
 
 /* 핀 설정으로 회로 만들기 (ioc-circuit-ui.js) */
 .ioc-circuit-list{display:grid;gap:6px;max-height:50vh;overflow:auto;margin:8px 0}.ioc-circuit-list .check-label{align-items:flex-start}.ioc-circuit-list small{display:block;opacity:.75}.ioc-circuit-list details{margin-top:6px}.ioc-circuit-list details p{margin:4px 0 4px 12px}

@@ -41,3 +41,37 @@ test('Clock tab: tree on, HSE 72 MHz preset, APB1 limit in red, generated System
   assert.deepEqual(s.errors,[]);
  }finally{await s.close();}
 });
+
+// Feature 64: a wanted value written beside a frequency, and "반영" finds the settings.
+test('Clock tab: wanted values beside the frequencies and 반영 set the tree; a value out of reach changes nothing',{timeout:120000},async()=>{
+ const s=await launch();
+ try{
+  const {win}=s;
+  await win.evaluate(()=>document.getElementById('pinout-open').click());await win.waitForSelector('#pinout-dialog[open]');
+  await win.evaluate(()=>document.getElementById('pinout-tab-clock').click());
+  await win.waitForSelector('#pinout-clock-panel:not([hidden]) #clock-tree-on');
+  await win.evaluate(()=>document.getElementById('clock-tree-on').click());
+  await win.waitForSelector('#clock-solve');
+  assert.deepEqual(await win.evaluate(()=>[...document.querySelectorAll('[data-clock-target]')].map(el=>el.dataset.clockTarget)),['pll','sysclk','hclk','pclk1','tim1','pclk2','tim2','adc']);
+  // Nothing written: a note, no change.
+  await win.click('#clock-solve');
+  assert.match(await text(win,'#clock-solve-status'),/원하는 값을 적은 줄이 없습니다/);
+  // SYSCLK 72 MHz with PCLK1 36 MHz: the HSE PLL x9 with APB1 /2.
+  await win.fill('[data-clock-target="sysclk"]','72');await win.fill('[data-clock-target="pclk1"]','36');
+  await win.click('#clock-solve');
+  await win.waitForFunction(()=>/SYSCLK72 MHz/.test(document.querySelector('.clock-table')?.textContent||''));
+  assert.match(await text(win,'#clock-solve-status'),/^반영했습니다: System Clock Mux PLLCLK, PLL Source HSE, PLLMul ×9, APB1 \/2/);
+  assert.deepEqual(await win.evaluate(()=>['sysclkSource','pllSource','pllMul','apb1'].map(f=>document.querySelector(`[data-clock-field="${f}"]`).value)),['PLLCLK','HSE','9','2']);
+  assert.match(await text(win,'.clock-table'),/APB1 \(PCLK1\)36 MHz/);assert.equal(await text(win,'#clock-problems'),'');
+  assert.equal(await win.inputValue('[data-clock-target="sysclk"]'),'','the boxes are empty again');
+  // 73 MHz cannot be made: the settings stay, the nearest value is told.
+  await win.fill('[data-clock-target="sysclk"]','73');await win.click('#clock-solve');
+  assert.match(await text(win,'#clock-solve-status'),/정확히 맞는 설정이 없어 바꾸지 않았습니다\. 가장 가까운 값: SYSCLK 72 MHz/);
+  assert.match(await text(win,'.clock-table'),/SYSCLK72 MHz/);
+  // The ADC clock alone: only its prescaler moves.
+  await win.fill('[data-clock-target="sysclk"]','');await win.fill('[data-clock-target="adc"]','9');await win.click('#clock-solve');
+  await win.waitForFunction(()=>/ADC9 MHz/.test(document.querySelector('.clock-table')?.textContent||''));
+  assert.equal(await text(win,'#clock-solve-status'),'반영했습니다: ADC Prescaler /8.');
+  assert.deepEqual(s.errors,[]);
+ }finally{await s.close();}
+});

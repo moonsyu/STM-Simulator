@@ -70,3 +70,25 @@ test('.ioc RCC values: an HSE tree is kept as the Clock Configuration; the CubeM
  const c=importIoc(f1);assert.deepEqual(c.config.clock,preset(F1,'max'));assert.equal(c.config.timerClockHz,72e6);
  assert.equal(clockTreeFromIoc(F4,{'Mcu.Family':'STM32F4'}),null);
 });
+
+// Feature 64: the tree is found from the frequencies the user writes in the Clock panel.
+test('a clock tree is found from the frequencies asked for: fewest changes, CubeMX limits kept, the nearest when none is exact',async()=>{
+ const {solveClockTree}=await import('../../src/clock-tree.js');
+ const board=CLOCK_PRESETS.STM32F103RB.find(p=>p.id==='board').tree;
+ const found=solveClockTree('STM32F103RB',board,{sysclk:72e6,pclk1:36e6},false);
+ assert.equal(found.exact,true);assert.deepEqual(found.tree,CLOCK_PRESETS.STM32F103RB.find(p=>p.id==='max').tree,'the HSE 72 MHz tree');
+ assert.deepEqual(found.changed,['pllSource','pllMul']);assert.deepEqual(clockTreeProblems('STM32F103RB',found.tree),[]);
+ assert.deepEqual(solveClockTree('STM32F103RB',board,{adc:8e6},false).changed,['adcPrescaler'],'only what was asked');
+ assert.deepEqual(solveClockTree('STM32F103RB',board,{sysclk:64e6},false).changed,[],'already so');
+ const none=solveClockTree('STM32F103RB',board,{sysclk:73e6},false);
+ assert.equal(none.exact,false);assert.equal(none.frequencies.sysclk,72e6,'the nearest');
+ // The F446: every frequency of a full table at once, and the limits of the buses when only SYSCLK is asked.
+ const f4=defaultClockTree('STM32F446RE'),full=solveClockTree('STM32F446RE',f4,{pll:84e6,sysclk:84e6,hclk:84e6,pclk1:42e6,tim1:84e6,pclk2:84e6,tim2:84e6,adc:21e6},true);
+ assert.equal(full.exact,true);const q=clockFrequencies('STM32F446RE',full.tree);
+ assert.deepEqual([q.sysclk,q.hclk,q.pclk1,q.tim1,q.pclk2,q.adc],[84e6,84e6,42e6,84e6,84e6,21e6]);
+ const fast=solveClockTree('STM32F446RE',f4,{sysclk:180e6},true);
+ assert.equal(fast.exact,true);assert.deepEqual(clockTreeProblems('STM32F446RE',fast.tree),[]);assert.equal(adcClockProblem('STM32F446RE',fast.tree),null);
+ assert.equal(clockFrequencies('STM32F446RE',fast.tree).hclk,180e6,'the buses under it slow down, not HCLK');
+ assert.throws(()=>solveClockTree('STM32F103RB',board,{},false),/바꿀 클록 값을 적으세요/);
+ assert.throws(()=>solveClockTree('STM32F103RB',board,{sysclk:0},false),/0보다 큰 수/);
+});

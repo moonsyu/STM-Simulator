@@ -240,6 +240,13 @@ pub fn dispatch(name: &str, args: &Value) -> Result<Value, String> {
                 "adc": clock::adc_problem(family, &tree)?,
             }))
         }
+        // {"family", "tree", "targets": {name: Hz}, "adcOn"} → {"exact", "tree", "changed": [field], "frequencies"}
+        "clock_solve" => clock::solve(
+            text(args, "family"),
+            &object(args, "tree"),
+            &object(args, "targets"),
+            args.get("adcOn").and_then(Value::as_bool).unwrap_or(false),
+        ),
         // {"family", "tree": any} → tree, or the error of the first bad field
         "clock_validate" => Ok(Value::Object(clock::validate(
             text(args, "family"),

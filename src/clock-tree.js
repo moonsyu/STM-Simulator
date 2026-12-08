@@ -45,6 +45,14 @@ export const clockTreeProblems=(name,t)=>rustCall('clock_problems',{family:famil
 /** The ADC clock limit only matters when ADC1 is on (CubeMX shows it red then). */
 export const adcClockProblem=(name,t)=>rustCall('clock_problems',{family:family(name),tree:t}).adc;
 
+/** The tree that gives the frequencies asked for (`targets`: Hz by `pll`, `sysclk`, `hclk`, `pclk1`, `tim1`, `pclk2`,
+ *  `tim2`, `adc`), changing as little of `tree` as it can inside CubeMX's limits. Answers `{exact, tree, changed,
+ *  frequencies}`: when no tree gives them exactly, `exact` is false and the tree is the nearest one. */
+export function solveClockTree(name,tree,targets,adcOn){
+ const found=rustCall('clock_solve',{family:family(name),tree,targets,adcOn:!!adcOn});
+ return {...found,tree:ordered(found.tree),changed:ORDER.filter(key=>found.changed.includes(key))};
+}
+
 /** A stored tree checked field by field (missing fields take the CubeMX defaults). */
 export const validateClockTree=(name,raw)=>ordered(rustCall('clock_validate',{family:family(name),tree:sent(raw)??null}));
 
