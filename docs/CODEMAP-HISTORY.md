@@ -1678,7 +1678,13 @@
 - `9de1a05` Clock 탭: 원하는 클록 값을 적고 "반영"으로 설정 맞추기 (기능 64) — rust:clock.rs, rust:lib.rs, clock-tree.js, clock-ui.js, preferences.css 외 3
 - `d346461` 1.63.40: RA6E1 CAN 이전과 Clock 탭 "반영"(기능 64) 기록, 버전 올림 — update-log-data.js
 
-## 1.63.40 이후 (2026-12-08)
+## 1.63.41 (2026-12-08)
 
 - `c8607ab` Clock 탭: 적은 클록 값을 적는 즉시 판단 — 만들 수 없는 값은 빨간 취소선, 표 아래에 사유와 가까운 값 (기능 64) — rust:clock.rs, clock-tree.js, clock-ui.js, preferences.css, style.css 외 2
 - `6c576b8` 코드 지도 추가: 기능별 코드 위치와 커밋 번호(docs/CODEMAP.md), 첫 버전부터의 버전 순 커밋 이력 — AGENTS.md, CLAUDE.md, scripts/build-codemap.mjs
+- `98e1c74` 1.63.41: 적은 클록 값을 적는 즉시 판단(기능 64 2차)과 코드 지도 기록, 버전 올림 — update-log-data.js
+
+## 1.63.42 (2026-12-08)
+
+- `0d865b5` Clock 탭: "반영" 버튼을 "설정으로 HAL 코드 생성"과 같은 색으로, 오른쪽에 두고 옆의 안내 문구를 없앰 (기능 64) — clock-ui.js, preferences.css, style.css, tests/e2e
+- 문서만 바꾼 커밋 1개: `a62fae7`

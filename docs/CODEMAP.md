@@ -18,8 +18,8 @@
 - 파일: `src/app.js`, `src/app-*`, `src/components.js`, `src/render.js`, `src/part-render.js`, `src/part-controls.js`, `src/placement.js`, `src/pins.js`, `src/geometry.js`, `src/circuit-edit.js`, `src/wire-*`, `src/surfaces.js`, `src/surface-move.js`, `src/resize.js`, `src/resize-apply.js`, `src/canvas-*`, `src/breadboards.js`, `src/inspector.js`, `src/common.js`, `src/style.css`, `src/interaction.css`, `rust/stm-core/src/geom.rs`, `rust/stm-core/src/pins.rs`, `rust/stm-core/src/place.rs`, `rust/stm-core/src/edit.rs`, `rust/stm-core/src/cedit.rs`, `rust/stm-core/src/route.rs`, `rust/stm-core/src/ends.rs`
 - 시험·문서: tests/unit, tests/e2e (shell·canvas·wire)
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `c8607ab` 1.63.40 이후 Clock 탭: 적은 클록 값을 적는 즉시 판단 — 만들 수 없는 값은 빨간 취소… · `9de1a05` 1.63.40 Clock 탭: 원하는 클록 값을 적고 "반영"으로 설정 맞추기 (기능 64) · `32fc991` 1.63.22 Rust 마이그레이션 4단계(62번): 끝점 조회, 배선 끝(wire-ends),… · `bfc17bf` 1.63.21 Rust 마이그레이션 4단계(62번): 자동 배선(wire-router)과 핀 허… · `0213942` 1.63.19 Rust 마이그레이션 4단계(62번): 크기 조절·보드 이동/회전·표면 제거(re… · `917ed79` 1.63.18 Rust 마이그레이션 4단계(62번): 프로젝트 도구(코드·보드 초기화, Cube…
-- 이력: 커밋 175개, 버전 105개(0.3.2 ~ 1.63.40 이후). 전부 보기: `git log --oneline -- src/app.js src/app- src/components.js`
+- 최근 변경(새 것부터): `0d865b5` 1.63.42 Clock 탭: "반영" 버튼을 "설정으로 HAL 코드 생성"과 같은 색으로, 오… · `c8607ab` 1.63.41 Clock 탭: 적은 클록 값을 적는 즉시 판단 — 만들 수 없는 값은 빨간 취소… · `9de1a05` 1.63.40 Clock 탭: 원하는 클록 값을 적고 "반영"으로 설정 맞추기 (기능 64) · `32fc991` 1.63.22 Rust 마이그레이션 4단계(62번): 끝점 조회, 배선 끝(wire-ends),… · `bfc17bf` 1.63.21 Rust 마이그레이션 4단계(62번): 자동 배선(wire-router)과 핀 허… · `0213942` 1.63.19 Rust 마이그레이션 4단계(62번): 크기 조절·보드 이동/회전·표면 제거(re…
+- 이력: 커밋 176개, 버전 106개(0.3.2 ~ 1.63.42). 전부 보기: `git log --oneline -- src/app.js src/app- src/components.js`
 
 ### 회로 해석: 전기 계산·진단·핀 경고
 
@@ -90,8 +90,8 @@
 - 파일: `src/clock-tree.js`, `src/clock-ui.js`, `rust/stm-core/src/clock.rs`
 - 시험·문서: tests/unit/clock-tree*.test.js, tests/e2e/clock-tree.e2e.test.mjs, docs/CLOCK-TREE-PLAN.md
 - 처음: `d53e6a7` (1.26.0, 2026-11-06) 기능 목록 3번: CubeMX Clock Configuration(클록 트리) — Pinout Clock 탭에서 HSI/HS…
-- 최근 변경(새 것부터): `c8607ab` 1.63.40 이후 Clock 탭: 적은 클록 값을 적는 즉시 판단 — 만들 수 없는 값은 빨간 취소… · `9de1a05` 1.63.40 Clock 탭: 원하는 클록 값을 적고 "반영"으로 설정 맞추기 (기능 64) · `fb3760d` 1.63.6 HAL main.c 생성기를 Rust로 옮김(기능 목록 62번 3단계) · `25fdd88` 1.63.3 클록 트리: 1.63.2의 JavaScript 답과 비교하는 기록 시험, 표의 키… · `ac7a207` 1.63.3 클록 트리 계산을 Rust로 옮김(기능 목록 62번 1단계) · `93bf8fa` 1.43.0 실제 CubeMX .ioc 2차: SPI 송신 전용(MISO 없음) 지원, PLL…
-- 이력: 커밋 7개, 버전 6개(1.26.0 ~ 1.63.40 이후). 전부 보기: `git log --oneline -- src/clock-tree.js src/clock-ui.js rust/stm-core/src/clock.rs`
+- 최근 변경(새 것부터): `0d865b5` 1.63.42 Clock 탭: "반영" 버튼을 "설정으로 HAL 코드 생성"과 같은 색으로, 오… · `c8607ab` 1.63.41 Clock 탭: 적은 클록 값을 적는 즉시 판단 — 만들 수 없는 값은 빨간 취소… · `9de1a05` 1.63.40 Clock 탭: 원하는 클록 값을 적고 "반영"으로 설정 맞추기 (기능 64) · `fb3760d` 1.63.6 HAL main.c 생성기를 Rust로 옮김(기능 목록 62번 3단계) · `25fdd88` 1.63.3 클록 트리: 1.63.2의 JavaScript 답과 비교하는 기록 시험, 표의 키… · `ac7a207` 1.63.3 클록 트리 계산을 Rust로 옮김(기능 목록 62번 1단계)
+- 이력: 커밋 8개, 버전 7개(1.26.0 ~ 1.63.42). 전부 보기: `git log --oneline -- src/clock-tree.js src/clock-ui.js rust/stm-core/src/clock.rs`
 
 ### HAL 코드 생성과 다시 생성
 
@@ -153,8 +153,8 @@
 - 파일: `src/ide-preferences.js`, `src/ide-settings-ui.js`, `src/preferences.css`, `src/colorscheme.js`, `src/themes/*`, `src/build-level.js`, `rust/stm-core/src/build_level.rs`
 - 시험·문서: tests/unit, tests/e2e (settings)
 - 처음: `5a4157b` (0.17.0, 2026-10-14) feat: resize all circuit devices and add Jellybean IDE settings
-- 최근 변경(새 것부터): `c8607ab` 1.63.40 이후 Clock 탭: 적은 클록 값을 적는 즉시 판단 — 만들 수 없는 값은 빨간 취소… · `9de1a05` 1.63.40 Clock 탭: 원하는 클록 값을 적고 "반영"으로 설정 맞추기 (기능 64) · `ac6c81f` 1.62.1 기능 목록 54번: 편집 → 설정에 "빌드 수준" 탭 — CubeIDE Optim… · `d53e6a7` 1.26.0 기능 목록 3번: CubeMX Clock Configuration(클록 트리) —… · `729d517` 1.18.0 Pinout System Core › SYS: Debug Serial Wire, … · `5ed847f` 1.17.0 정의로 이동(Ctrl+클릭·F12): STM32Cube SDK 원본을 읽기 전용 …
-- 이력: 커밋 28개, 버전 26개(0.17.0 ~ 1.63.40 이후). 전부 보기: `git log --oneline -- src/ide-preferences.js src/ide-settings-ui.js src/preferences.css`
+- 최근 변경(새 것부터): `0d865b5` 1.63.42 Clock 탭: "반영" 버튼을 "설정으로 HAL 코드 생성"과 같은 색으로, 오… · `c8607ab` 1.63.41 Clock 탭: 적은 클록 값을 적는 즉시 판단 — 만들 수 없는 값은 빨간 취소… · `9de1a05` 1.63.40 Clock 탭: 원하는 클록 값을 적고 "반영"으로 설정 맞추기 (기능 64) · `ac6c81f` 1.62.1 기능 목록 54번: 편집 → 설정에 "빌드 수준" 탭 — CubeIDE Optim… · `d53e6a7` 1.26.0 기능 목록 3번: CubeMX Clock Configuration(클록 트리) —… · `729d517` 1.18.0 Pinout System Core › SYS: Debug Serial Wire, …
+- 이력: 커밋 29개, 버전 27개(0.17.0 ~ 1.63.42). 전부 보기: `git log --oneline -- src/ide-preferences.js src/ide-settings-ui.js src/preferences.css`
 
 ### 장치 문서와 Developer Assistance
 
@@ -234,8 +234,8 @@
 - 파일: `src/update-ui.js`, `src/update-log.js`, `src/update-log-ui.js`, `src/update-log-data.js`
 - 시험·문서: tests/unit, docs/UPDATES.md
 - 처음: `7af1107` (0.16.0, 2026-10-14) feat: add verified portable automatic updates
-- 최근 변경(새 것부터): `d346461` 1.63.40 1.63.40: RA6E1 CAN 이전과 Clock 탭 "반영"(기능 64) 기록… · `5407902` 1.63.39 1.63.39: RA6E1 RIIC·플래시 시퀀서 이전 기록과 버전 올림 (1.6… · `388cdf8` 1.63.38 1.63.38: RA6E1 DMAC·RTC·SCI·RSPI 이전 기록과 버전 올림 · `e1f43e9` 1.63.37 1.63.37: RA6E1 ELC·AGT·워치독·GPT·ADC12·DTC 이전 기… · `b6f0d3e` 1.63.36 1.63.36: 칩의 스케줄러·시간 기준 이전 기록과 버전 올림 · `225e2c4` 1.63.35 1.63.35: DCMI·GPIO 포트·ADC 공통 레지스터 이전 기록과 버전 올림
-- 이력: 커밋 121개, 버전 119개(0.16.0 ~ 1.63.40). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
+- 최근 변경(새 것부터): `98e1c74` 1.63.41 1.63.41: 적은 클록 값을 적는 즉시 판단(기능 64 2차)과 코드 지도 기… · `d346461` 1.63.40 1.63.40: RA6E1 CAN 이전과 Clock 탭 "반영"(기능 64) 기록… · `5407902` 1.63.39 1.63.39: RA6E1 RIIC·플래시 시퀀서 이전 기록과 버전 올림 (1.6… · `388cdf8` 1.63.38 1.63.38: RA6E1 DMAC·RTC·SCI·RSPI 이전 기록과 버전 올림 · `e1f43e9` 1.63.37 1.63.37: RA6E1 ELC·AGT·워치독·GPT·ADC12·DTC 이전 기… · `b6f0d3e` 1.63.36 1.63.36: 칩의 스케줄러·시간 기준 이전 기록과 버전 올림
+- 이력: 커밋 122개, 버전 120개(0.16.0 ~ 1.63.41). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
 
 ### Rust 코어 연결
 
@@ -252,5 +252,5 @@
 - 파일: `scripts/clean-build.cjs`, `scripts/build-package.cjs`, `scripts/prepare-artifact.cjs`, `scripts/prepare-icon.cjs`, `scripts/verify-release.ps1`, `scripts/e2e-shard.mjs`, `scripts/toolchain-shard.mjs`, `scripts/build-editor.mjs`, `scripts/build-colorschemes.mjs`, `scripts/build-device-catalog.mjs`, `scripts/build-device-reference.mjs`, `scripts/build-model-gallery.mjs`, `scripts/build-codemap.mjs`, `scripts/serve.cjs`, `scripts/emu/*`, `.github/*`, `package.json`, `eslint.config.js`
 - 시험·문서: tests/release, .github/workflows/build-windows.yml
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `6c576b8` 1.63.40 이후 코드 지도 추가: 기능별 코드 위치와 커밋 번호(docs/CODEMAP.md), … · `d346461` 1.63.40 1.63.40: RA6E1 CAN 이전과 Clock 탭 "반영"(기능 64) 기록… · `5407902` 1.63.39 1.63.39: RA6E1 RIIC·플래시 시퀀서 이전 기록과 버전 올림 (1.6… · `388cdf8` 1.63.38 1.63.38: RA6E1 DMAC·RTC·SCI·RSPI 이전 기록과 버전 올림 · `e1f43e9` 1.63.37 1.63.37: RA6E1 ELC·AGT·워치독·GPT·ADC12·DTC 이전 기… · `b6f0d3e` 1.63.36 1.63.36: 칩의 스케줄러·시간 기준 이전 기록과 버전 올림
-- 이력: 커밋 318개, 버전 207개(0.3.2 ~ 1.63.40 이후). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`
+- 최근 변경(새 것부터): `98e1c74` 1.63.41 1.63.41: 적은 클록 값을 적는 즉시 판단(기능 64 2차)과 코드 지도 기… · `6c576b8` 1.63.41 코드 지도 추가: 기능별 코드 위치와 커밋 번호(docs/CODEMAP.md), … · `d346461` 1.63.40 1.63.40: RA6E1 CAN 이전과 Clock 탭 "반영"(기능 64) 기록… · `5407902` 1.63.39 1.63.39: RA6E1 RIIC·플래시 시퀀서 이전 기록과 버전 올림 (1.6… · `388cdf8` 1.63.38 1.63.38: RA6E1 DMAC·RTC·SCI·RSPI 이전 기록과 버전 올림 · `e1f43e9` 1.63.37 1.63.37: RA6E1 ELC·AGT·워치독·GPT·ADC12·DTC 이전 기…
+- 이력: 커밋 319개, 버전 207개(0.3.2 ~ 1.63.41). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`

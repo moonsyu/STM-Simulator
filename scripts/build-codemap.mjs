@@ -4,7 +4,7 @@
 // The areas are written by hand: a title, what the code does, and the files (a path, or a path ending in `*`). The
 // commits, versions and dates come from git, so the two files are made again after a change rather than edited.
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -120,7 +120,9 @@ for (const c of commits) {
   for (const p of pending) p.version = version;
   pending = []; last = version;
 }
-for (const p of pending) p.version = last + ' 이후';
+// Commits after the last version bump: the version the working tree's package.json has when it is already raised.
+const working = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).version;
+for (const p of pending) p.version = working !== last ? working : last + ' 이후';
 
 const matches = (file, pattern) => pattern.endsWith('*') ? file.startsWith(pattern.slice(0, -1)) : file === pattern;
 const notes = c => /\[skip ci\]/.test(c.subject) || c.files.every(f => /^(docs\/|HANDOFF\.md|README\.md|AGENTS\.md|CLAUDE\.md)/.test(f));
