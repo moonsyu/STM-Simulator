@@ -1,6 +1,16 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.39**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.40**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.40 기능 목록 64번: Clock 탭에서 원하는 클록 값으로 설정 맞추기 (+ 62번 5단계 ③-16 RA6E1 CAN)
+
+- **기능(64번)**: Pinout & Configuration의 Clock 탭, 주파수 표의 줄마다 **원하는 값(MHz)** 칸이 있고 표 아래에 **반영** 버튼이 있다. 값을 적은 줄(PLLCLK·SYSCLK·HCLK·PCLK1·APB1 타이머·PCLK2·APB2 타이머·ADC)이 그 값이 되도록 원본·PLL·분주 설정을 찾아 바꾼다.
+  - 로직: Rust `clock.rs`의 `solve`(호출 `clock_solve`, JavaScript `clock-tree.js`의 `solveClockTree`). 시스템 클록 원본(HSI·HSE·PLL)과 PLL 설정(F103: 소스·Prediv·PLLMul, F446: 소스·M·N·P — 한계 안의 것 모두), 분주 넷을 모두 살펴 **정확히 맞고 지금 설정에서 가장 적게 바뀌는** 트리를 고른다.
+  - 규칙: ① 적지 않은 줄은 되도록 그대로. 바꿔야 하면 아래쪽 분주(APB·ADC)부터, AHB는 나중. ② CubeMX 한계를 넘는 트리는 고르지 않는다(ADC 한계는 ADC1을 쓰거나 ADC를 적었을 때 반드시, 아니면 되도록). ③ PLLCLK만 적으면 시스템 클록이 PLL이 된다. PLLCLK와 SYSCLK를 다르게 적으면 발진기가 시스템 클록이고 PLL만 맞춘다. ④ 맞는 트리가 없으면 바꾸지 않고 가장 가까운 값을 알려 준다(0.5 kHz 안이면 맞은 것). ⑤ F446의 PLLQ는 건드리지 않는다.
+  - 화면: `clock-ui.js`. 칸은 글자 칸이다 — 대화상자 적용(`pinout-ui.js`의 `commit`)이 숫자 칸마다 숫자를 요구하는데 이 칸은 평소 비어 있다. PLLCLK 줄은 시스템 클록이 PLL이 아니어도 보인다. 반영한 뒤 무엇을 바꿨는지 한 줄로 알려 준다("반영했습니다: PLL Source HSE, PLLMul ×9, …").
+- **62번 5단계 ③-16**: RA6E1의 CAN 모델(가상 CAN 노드 포함)을 Rust `emu/ra6e1/can.rs`로 옮겼다. 껍데기 `Can`과 `CanNode`: 노드가 보인 줄(`output`)과 줄 해석·표시는 JavaScript, 기다리는 프레임과 중재·수신은 모델. 껍데기 바탕에 시간을 흘리지 않는 읽기(`_read`)가 생겼다(디버거의 `peek`).
+- **RA6E1에서 아직 JavaScript인 모델**: `usbfs.js`, `lpm.js`, `bus.js`, 칩(`soc.js`의 System·Ports·Icu 포함).
+- WebAssembly 크기: 약 3.11 MB(변화 약 25 KB).
 
 ## 1.63.39 기능 목록 62번: Rust 마이그레이션 5단계 ③-15 — RA6E1의 RIIC, 플래시 시퀀서 (+ 1.63.38의 시험 수정)
 
