@@ -3,7 +3,7 @@
 // where the serial monitor's "CAN 가상 노드" shows the board's frames and sends one to it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {launch} from './harness.mjs';
+import {launch,applyExample} from './harness.mjs';
 
 const consoleText=win=>win.textContent('#console-output');
 const set=async(win,selector,value)=>{await win.fill(selector,String(value));await win.dispatchEvent(selector,'change');};
@@ -75,6 +75,33 @@ test('the CAN example with a transceiver: the virtual node shows the frames, and
    .catch(async e=>{throw new Error(`${e.message}\n출력: ${(await consoleText(win)).slice(-1200)}`);});
   await win.waitForFunction(()=>/\n124 \[2\] AB CD/.test(document.getElementById('uart-output').textContent),null,{timeout});
   assert.doesNotMatch(await consoleText(win),/no ACK|TX error/);
+  await win.click('#run');
+  assert.deepEqual(s.errors,[]);
+ }finally{await s.close();}
+});
+
+// Feature 66: two boards of one circuit on a CAN bus.
+test('STM32·STM32 CAN: one run starts the F446 and the F103; the command is answered and the node shows both boards',{timeout:180000},async()=>{
+ const s=await launch();
+ try{
+  const {win}=s,timeout=40000;
+  await applyExample(win,'STM32·STM32 CAN');
+  await win.waitForFunction(()=>document.querySelectorAll('#part-layer [data-part]').length>=2);
+  assert.match(await win.textContent('#current-board-name'),/F446RE/);
+  if(process.env.CAN_SHOT){await win.waitForTimeout(600);await win.screenshot({path:process.env.CAN_SHOT});}
+  await win.keyboard.press('Control+F5');
+  const log=pattern=>win.waitForFunction(source=>new RegExp(source).test(document.getElementById('console-output').textContent),pattern,{timeout})
+   .catch(async e=>{throw new Error(`${e.message}\n출력: ${(await consoleText(win)).slice(-1500)}`);});
+  await log('\\[STM32-2\\].*LED ON');await log('\\[STM32-2\\].*LED OFF');
+  await win.click('[data-monitor="bus"]');
+  // The main board's own serial output: sent, then the answer.
+  await win.waitForFunction(()=>/sent ON[\s\S]*ack/.test(document.getElementById('uart-output').textContent),null,{timeout})
+   .catch(async e=>{throw new Error(`${e.message}\nUART: ${await win.textContent('#uart-output')}\n출력: ${(await consoleText(win)).slice(-800)}`);});
+  assert.doesNotMatch(await win.textContent('#uart-output'),/no answer/);
+  await win.selectOption('#serial-target','can:node');
+  await win.waitForFunction(()=>/^CAN 가상 노드\n101 \[1\] 01\n102 \[1\] 11\n101 \[1\] 00\n102 \[1\] 10/.test(document.getElementById('uart-output').textContent),null,{timeout})
+   .catch(async e=>{throw new Error(`${e.message}\nCAN: ${await win.textContent('#uart-output')}`);});
+  if(process.env.CAN_SHOT)await win.screenshot({path:process.env.CAN_SHOT.replace('.png','-run.png')});
   await win.click('#run');
   assert.deepEqual(s.errors,[]);
  }finally{await s.close();}

@@ -166,7 +166,7 @@ export function connectStm32Drivers(session){
  for(const d of session.circuit.drivers)if(d instanceof Stm32Driver)d.host=session;
  // Wireless modules: every board of the run shares the main board's air.
  for(const d of session.circuit.drivers)d.joinWireless?.(session.wireless);
- linkFirmwareBoards(session);
+ linkFirmwareBoards(session);linkCanBoards(session);
  const drivers=session.circuit.drivers.filter(d=>d instanceof Stm32Driver&&!d.emulate);if(!drivers.length)return;
  const boards=[{name:'main',map:id=>id,session:()=>session},...drivers.map(d=>({name:d.part.name,id:d.part.id,map:d.map,session:()=>d.session}))];
  // A board as seen from another one: the main board's pins are `<viewer id>.PA5` there (viewMapper).
@@ -205,6 +205,21 @@ function linkFirmwareBoards(session){
  };
  boards.forEach(link);
  for(const d of drivers){const reset=d.reset.bind(d),board=boards.find(b=>b.key===d.part.id);d.reset=()=>{reset();link(board);};}
+}
+/**
+ * The CAN bus between the boards (feature 66, both engines): every board's CanBus gets the other boards as its peers,
+ * and all of them write the virtual node's lines into the main board's list (the serial monitor shows that one).
+ */
+function linkCanBoards(session){
+ const drivers=session.circuit.drivers.filter(d=>d instanceof Stm32Driver);if(!drivers.length)return;
+ const boards=[{session:()=>session},...drivers.map(d=>({driver:d,session:()=>d.session}))];
+ const link=from=>{
+  const wires=from.session().canWires;if(!wires)return;
+  const main=session.canWires;if(main&&wires!==main)wires.output=main.output;
+  wires.peers=()=>boards.filter(b=>b!==from&&b.session().canWires).map(b=>({wires:b.session().canWires,controllers:()=>b.session().canControllers()}));
+ };
+ boards.forEach(link);
+ for(const b of boards)if(b.driver){const reset=b.driver.reset.bind(b.driver);b.driver.reset=()=>{reset();link(b);};}
 }
 /** Drivers of the STM32 boards that run this time (`scope`: 'all' or one board id), keyed ELFs for the emulator. */
 export function createStm32Drivers(project,{scope='all',emulate=false,elfs={},log=()=>{},trace=()=>{}}={}){

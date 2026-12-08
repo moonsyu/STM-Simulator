@@ -81,6 +81,9 @@ export class SimulationSession {
   get usbOutput(){return this.fsp?this.hal.usbOutput():[];}
   /** The frames the board sent the virtual CAN node, one line each (the serial monitor's output; feature 40). */
   get canOutput(){return this.hal?.canOutput?.()??[];}
+  // The CAN bus of an STM32 board and the controllers that hear it now, for the other boards (stm32-boards.js).
+  get canWires(){return this.hal?.can?.wires??null;}
+  canControllers(){return this.hal?.can?.controllers?.()??[];}
   enrich(micros){
     this.hal?.catalog?.update(this.project,this.result,micros);
     this.singleWire.update(this.project,this.result,micros,this.runtime);

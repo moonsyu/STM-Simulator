@@ -37,3 +37,10 @@ test('SPI between two emulated NUCLEO-F103RB: each byte comes back on the next e
  const {main,other}=await runTogether('wired-spi-stm32',1000);
  assert.match(other,/byte in/);assert.match(main,/slave answered/);
 });
+// Feature 66: the F446 (main) and the F103 on one CAN bus through their transceivers; both SDKs are needed.
+const skipCan=skip||(!process.env.CI_REQUIRE_TOOLCHAIN&&!await exists(path.join(tools.cube,'Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h'))&&'STM32CubeF4 not installed');
+test('CAN between an emulated NUCLEO-F446RE and NUCLEO-F103RB: the command is answered, the node hears both',{skip:skipCan,timeout:600000},async()=>{
+ const {main,other,session}=await runTogether('wired-can-stm32',1700);
+ assert.match(main,/sent ON/);assert.match(main,/sent OFF/);assert.match(main,/ack/);assert.match(other,/LED ON/);assert.match(other,/LED OFF/);
+ assert.deepEqual(session.canOutput.slice(0,2),['101 [1] 01','102 [1] 11']);
+});

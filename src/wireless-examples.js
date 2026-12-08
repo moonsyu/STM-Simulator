@@ -287,9 +287,40 @@ export function spiStm32(){
  overBoard(p,'PA5',COLORS.control,0);overBoard(p,'PA6',COLORS.rx,1);overBoard(p,'PA7',COLORS.tx,2);sharedGround(p,3);
  return p;
 }
+// ---------------------------------------------------------------- two boards on a CAN bus (feature 66)
+// A NUCLEO-F446RE and a NUCLEO-F103RB, each with a transceiver on its CAN1 (PA12 TX, PA11 RX: the pins both chips have
+// without a remap, next to each other on CN10), CANH with CANH and CANL with CANL. 500 kbit/s on both: 16 MHz / (2 x 16 tq) and 8 MHz / (1 x 16 tq).
+function canProgram({family,prescaler,led,globals,step}){
+ const pins={PA2:pinConfig('USART2_TX'),PA3:pinConfig('USART2_RX'),PA11:pinConfig('CAN1_RX'),PA12:pinConfig('CAN1_TX'),...(led?{PA5:pinConfig('GPIO_Output')}:{})};
+ const mcu=validateMcu({...defaultMcu(family),pins,peripherals:{USART2:{enabled:true,baud:115200},CAN1:{enabled:true,mode:'NORMAL',prescaler,bs1:13,bs2:2,sjw:1}},nvic:{}});
+ const init='  CAN_FilterTypeDef filter = {0};\n  filter.FilterBank = 0;\n  filter.FilterMode = CAN_FILTERMODE_IDMASK;\n  filter.FilterScale = CAN_FILTERSCALE_32BIT;\n  filter.FilterFIFOAssignment = CAN_RX_FIFO0;\n  filter.FilterActivation = ENABLE;\n  filter.SlaveStartFilterBank = 14;\n  HAL_CAN_ConfigFilter(&hcan1, &filter);   /* ID 0, mask 0: every frame into FIFO 0 */\n  HAL_CAN_Start(&hcan1);\n  header.IDE = CAN_ID_STD;\n  header.RTR = CAN_RTR_DATA;\n  header.DLC = 1;';
+ const code=generateHal(mcu).replace(/^ *uint8_t message\[\] = "HAL ready\\r\\n";\r?\n/m,'').replace(/^ *HAL_UART_Transmit\(&huart2, message, sizeof\(message\)-1, 100\);\r?\n/m,'').replace('int main(void)',VCP+'CAN_TxHeaderTypeDef header;\nCAN_RxHeaderTypeDef rx;\nuint8_t data[8];\nuint32_t mailbox;\n'+globals+'\nint main(void)').replace('/* USER CODE BEGIN 2 */','/* USER CODE BEGIN 2 */\n'+init).replace(/(\/\* USER CODE BEGIN 3 \*\/)[\s\S]*?(\/\* USER CODE END 3 \*\/)/,(_,a,b)=>a+'\n'+step+'\n'+b);
+ return {mcu,code};
+}
+export function canStm32(){
+ const p=circuit('STM32·STM32 CAN 통신');p.boardId='nucleo-f446re';
+ setMain(p,canProgram({family:'STM32F446RE',prescaler:2,globals:'uint8_t cmd = 0;',step:'  cmd = !cmd;\n  header.StdId = 0x101;\n  if (HAL_CAN_AddTxMessage(&hcan1, &header, &cmd, &mailbox) == HAL_OK) uartSend(cmd ? "sent ON\\r\\n" : "sent OFF\\r\\n");\n  HAL_Delay(50);\n  if (HAL_CAN_GetRxFifoFillLevel(&hcan1, CAN_RX_FIFO0) > 0 && HAL_CAN_GetRxMessage(&hcan1, CAN_RX_FIFO0, &rx, data) == HAL_OK && rx.StdId == 0x102 && data[0] == cmd + 0x10) {\n    uartSend("ack\\r\\n");\n  } else {\n    uartSend("no answer\\r\\n");\n  }\n  HAL_Delay(450);'}));
+ secondBoard(p,canProgram({family:'STM32F103RB',prescaler:1,led:true,globals:'uint8_t ack = 0;',step:'  if (HAL_CAN_GetRxFifoFillLevel(&hcan1, CAN_RX_FIFO0) > 0 && HAL_CAN_GetRxMessage(&hcan1, CAN_RX_FIFO0, &rx, data) == HAL_OK && rx.StdId == 0x101) {\n    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_5, data[0] ? GPIO_PIN_SET : GPIO_PIN_RESET);\n    ack = data[0] + 0x10;\n    header.StdId = 0x102;\n    HAL_CAN_AddTxMessage(&hcan1, &header, &ack, &mailbox);\n    uartSend(data[0] ? "LED ON\\r\\n" : "LED OFF\\r\\n");\n  }\n  HAL_Delay(1);'}));
+ // A transceiver to the right of each board: GND, CAN-TX and CAN-RX from CN10 on three lanes that do not cross.
+ const hook=(id,name,dx,pin)=>{
+  module(p,id,'can-transceiver-6',name,MODULE_X+dx,MODULE_Y);const end=n=>'part:'+id+':p'+n;
+  lane(p,pin('GND'),end(2),COLORS.ground,dx+447);lane(p,pin('PA12'),end(3),COLORS.tx,dx+462);lane(p,pin('PA11'),end(4),COLORS.rx,dx+477);
+ };
+ hook('can1','CAN 트랜시버 1',0,mainPin);hook('can2','CAN 트랜시버 2',SECOND_DX,stm32Pin('stm2'));
+ // 3.3 V (the boards share their supplies): the first transceiver from the other board's CN6 beside it, over its own
+ // top; the second from that board's CN7, over the top of the board.
+ const top=(id,dx)=>[{x:dx+525,y:215},{x:dx+525,y:at(p,'part:'+id+':p1').y}];
+ wire(p,'devboard:stm2:CN6:4','part:can1:p1',COLORS.power,[{x:860,y:328},{x:700,y:328},{x:700,y:215},...top('can1',0)]);
+ wire(p,'devboard:stm2:CN7:16','part:can2:p1',COLORS.power,[{x:825,y:314},{x:800,y:314},{x:800,y:60},{x:SECOND_DX+640,y:60},{x:SECOND_DX+640,y:215},...top('can2',SECOND_DX)]);
+ // The bus: CANH with CANH, CANL with CANL, under the boards (the two cross once: the transceivers face the same way).
+ const bus=(n,color,y)=>{const a=at(p,'part:can1:p'+n),b=at(p,'part:can2:p'+n);wire(p,'part:can1:p'+n,'part:can2:p'+n,color,[{x:a.x,y},{x:b.x,y}]);};
+ bus(5,'#e0a020',548);bus(6,'#3b82c4',562);
+ return p;
+}
 export const WIRELESS_EXAMPLES=Object.freeze([
  {id:'wireless-bt-stm32',code:'BT-01',kind:'통신',boards:['stm32'],title:'STM32·STM32 블루투스 통신',ref:'HC-05 마스터 · HC-06 슬레이브',how:'STM32-1이 1초마다 보낸 LED 명령을 STM32-2가 받아 LD2를 켜고 끄고 답합니다. 실물은 HC-05를 AT+ROLE=1로 먼저 설정해야 합니다.',build:bluetoothStm32},
  {id:'wireless-wifi-stm32',code:'WF-01',kind:'통신',boards:['stm32'],title:'STM32·STM32 Wi-Fi 통신',ref:'ESP-01 AP · TCP 서버 · AT 명령',how:'STM32-2의 ESP-01이 AP와 TCP 서버를 열고, STM32-1의 ESP-01이 접속해 1초마다 LED 명령을 보냅니다.',build:wifiStm32},
  {id:'wired-i2c-stm32',code:'WIRE-01',kind:'통신',boards:['stm32'],title:'STM32·STM32 I²C 통신',ref:'I2C1 마스터 · 슬레이브 주소 0x20 · 4.7 kΩ 풀업',how:'STM32-1이 0.5초마다 보낸 명령으로 STM32-2가 LD2를 켜고 끄고 답합니다. 각 보드의 직렬 모니터에서 확인하세요.',build:i2cStm32},
- {id:'wired-spi-stm32',code:'WIRE-02',kind:'통신',boards:['stm32'],title:'STM32·STM32 SPI 통신',ref:'SPI1 마스터 · 슬레이브 · SCK·MISO·MOSI',how:'STM32-1이 0.2초마다 보낸 바이트를 STM32-2가 받아 다음 전송 때 돌려줍니다. 각 보드의 직렬 모니터에서 확인하세요.',build:spiStm32}
+ {id:'wired-spi-stm32',code:'WIRE-02',kind:'통신',boards:['stm32'],title:'STM32·STM32 SPI 통신',ref:'SPI1 마스터 · 슬레이브 · SCK·MISO·MOSI',how:'STM32-1이 0.2초마다 보낸 바이트를 STM32-2가 받아 다음 전송 때 돌려줍니다. 각 보드의 직렬 모니터에서 확인하세요.',build:spiStm32},
+ {id:'wired-can-stm32',code:'WIRE-03',kind:'통신',boards:['stm32'],title:'STM32·STM32 CAN 통신',ref:'NUCLEO-F446RE ⇄ NUCLEO-F103RB · CAN1 500 kbit/s · 트랜시버 2개',how:'STM32-1(F446RE)이 0.5초마다 ID 0x101로 보낸 명령으로 STM32-2(F103RB)가 LD2를 켜고 끄고 ID 0x102로 답합니다. 두 트랜시버의 CANH끼리·CANL끼리 이어져 있어야 합니다. 직렬 모니터의 CAN 가상 노드에서 버스의 프레임을 볼 수 있습니다.',build:canStm32}
 ]);

@@ -64,6 +64,10 @@ export class HalCan{
  }
  // ---- the bus
  running(d){return !d.can.initMode()&&!(d.can.get(MCR)&2);}
+ /** The controllers that hear the bus now, for the other boards of the circuit (can-bus.js `peers`). */
+ controllers(){
+  return [...this.devs].filter(([id,d])=>this.hal.config.peripherals[id]?.enabled&&this.running(d)).map(([id,d])=>({id,receive:frame=>{d.can.receive(frame);const r=d.soc.r;r?.event(r.microTime/1000,()=>{});}}));
+ }
  // A frame a controller sends in normal mode: whether somebody on its bus acknowledged it.
  bus(r,id,frame){
   const w=this.wires,text=w.text(frame),hal=this.hal;
@@ -72,6 +76,8 @@ export class HalCan{
    const o=other===id?null:this.devs.get(other);if(!o||!this.running(o)||!w.linked(id,other))continue;
    o.can.receive(frame);
   }
+  // The controllers of the other STM32 boards on this bus (feature 66).
+  w.deliver(id,frame);
   hal.buses.report(r,'CAN',`${id} TX ${text}`);return true;
  }
  /** A line the serial monitor sends to the virtual CAN node: its frame goes to every controller a transceiver puts on a
@@ -80,6 +86,7 @@ export class HalCan{
   if(!this.enabled())return 0;const line=this.wires.parse(text);if(!line)return 0;
   let heard=false;
   for(const [id,d]of this.devs){if(r)d.soc.r=r;if(!this.hal.config.peripherals[id]?.enabled||!this.running(d)||!this.wires.transceiver(id))continue;d.can.receive(line.frame);heard=true;}
+  if(this.wires.spread(line.frame))heard=true;
   if(r)this.hal.buses.report(r,'CAN',`가상 노드 TX ${line.text}${heard?'':' · 듣는 컨트롤러 없음'}`);
   return String(text).length;
  }

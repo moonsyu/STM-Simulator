@@ -217,10 +217,18 @@ export class FirmwareSession {
   get canOutput() { return this.ra ? this.soc.can.node.output : this.canWires.output; }
   // The CAN bus of an STM32 circuit (can-bus.js): the pins are the Pinout's, or what the firmware routed.
   get canWires() {
+    if (this.ra) return null;
     return this._canWires ??= new CanBus(this.buses, (id, role) => { const fn = `${id}_${role}`, pins = this.project.mcu?.pins ?? {}; return Object.keys(pins).find(p => pins[p].function === fn) ?? this.soc.routedPins(fn)[0]; });
+  }
+  /** The controllers that hear the bus now (running, not in a test mode), for the other boards and the node. */
+  canControllers() {
+    if (this.ra) return [];
+    return [this.soc.can1, this.soc.can2].filter(can => can && can.clocked() && !can.initMode() && !(can.get(0) & 2) && !(can.get(0x1c) & (1 << 30))).map(can => ({ id: can.name, receive: frame => can.receive(frame) }));
   }
   canNode(can, frame) {
     const heard = this.canWires.hear(can.name, frame);
+    // The controllers of the other STM32 boards on this bus (feature 66).
+    if (heard) this.canWires.deliver(can.name, frame);
     this.traceCb({ micros: this.soc.nowUs(), protocol: 'CAN', message: `${can.name} TX ${this.canWires.text(frame)}${heard ? '' : ' · 트랜시버 없음 (ACK 없음)'}` });
     return heard;
   }
@@ -323,7 +331,8 @@ export class FirmwareSession {
       if (this.ra) return this.soc.can.node.send(line);
       // An STM32 circuit: the frame goes to every controller a transceiver puts on a bus.
       const found = this.canWires.parse(line); if (!found) return 0;
-      for (const can of [this.soc.can1, this.soc.can2]) if (can && can.clocked() && !can.initMode() && !(can.get(0) & 2) && this.canWires.transceiver(can.name)) can.receive(found.frame);
+      for (const c of this.canControllers()) if (this.canWires.transceiver(c.id)) c.receive(found.frame);
+      this.canWires.spread(found.frame);
       return line.length;
     }
     const external = target.endsWith(':external'), id = external ? target.slice(0, -9) : target === 'Serial1' || target === 'Serial' ? 'USART2' : target;
