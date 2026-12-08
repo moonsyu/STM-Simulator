@@ -638,6 +638,7 @@ pub const KIND_RA_SPI: u32 = 41;
 pub const KIND_RA_IIC: u32 = 42;
 pub const KIND_RA_FACI: u32 = 43;
 pub const KIND_RA_CAN: u32 = 44;
+pub const KIND_RA_USBFS: u32 = 45;
 
 pub struct Periph(Box<dyn Model>);
 
@@ -691,6 +692,7 @@ fn make(kind: u32) -> Box<dyn Model> {
         KIND_RA_SPI => Box::new(ra6e1::spi::Rspi::new()),
         KIND_RA_IIC => Box::new(ra6e1::iic::Iic::new()),
         KIND_RA_FACI => Box::new(ra6e1::faci::Faci::new()),
+        KIND_RA_USBFS => Box::new(ra6e1::usbfs::UsbFs::new()),
         _ => Box::new(ra6e1::can::Can::new()),
     }
 }

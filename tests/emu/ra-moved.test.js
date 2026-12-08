@@ -1,4 +1,4 @@
-// The RA6E1 peripheral models that moved to Rust (feature 62 stage 5 ③; the ELC, the AGT and GPT timers, the watchdogs, the ADC, the DTC, the DMAC, the RTC, the SCI, the RSPI, the RIIC, the flash sequencer, the CAN) give what the
+// The RA6E1 peripheral models that moved to Rust (feature 62 stage 5 ③; the ELC, the AGT and GPT timers, the watchdogs, the ADC, the DTC, the DMAC, the RTC, the SCI, the RSPI, the RIIC, the flash sequencer, the CAN, the USBFS with its PC) give what the
 // JavaScript models gave: the traces were recorded with the models of the version in the fixture's name.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -61,6 +61,13 @@ test('the faces of the moved RA6E1 models keep the members other code reads', ()
   assert.deepEqual([can.name, can.size, can.mem.length, can.mode, can.test, can.ctlr, can.canm, can.sleeping, can.idfm, can.hearsBus(), can.str(), can.search(), can.busy, can.nextMailbox(), can.mctl.length, can.mctl[0], can.node.output, can.node.queue, can.node.send('zz'), can.node.send('123 01')],
     ['CAN0', 0x85c, 0x85c, 'sleep', 'normal', 0x0500, 1, true, 0, false, 0x0500, 0x80, null, -1, 32, { flag: 0, lost: 0, oneshot: 0, recreq: 0, trmreq: 0, active: 0 }, [], [], 0, 6]);
   const kept = ['100 [1] 07']; can.node.output = kept; assert.equal(can.node.output, kept);
+  // The session reads the PC's terminal and sends the monitor's bytes; tests reach the pipes and the PC's state.
+  const usb = soc.usbfs, host = usb.host;
+  assert.deepEqual([usb.name, usb.size, usb.dvsq, usb.pipes.length, usb.pipes[0].n, usb.pipes[3].anyValid(), usb.inPacket(usb.pipes[1]), usb.outPacket(usb.pipes[2], [1]), usb.stopped(), usb.peek(0x40, 2), host.state, host.events, host.output, host.queue, host.endpoints, host.soc === soc],
+    ['USBFS', 0x408, 0, 10, 0, false, null, null, true, 0, 'detached', [], [], [], null, true]);
+  const terminal = [0x41]; host.output = terminal; assert.equal(host.output, terminal);
+  for (const name of ['setLatched', 'busReset']) assert.equal(typeof usb[name], 'function', name);
+  for (const name of ['send', 'reset']) assert.equal(typeof host[name], 'function', name);
   const dtc = soc.dtc;
   assert.deepEqual([dtc.name, dtc.enabled(), dtc.dtccr, dtc.dtcvbr, dtc.dtcadmod, dtc.dtcst, dtc.transfers, dtc.activations, dtc.activate(0)], ['DTC', false, 0x08, 0, 0, 0, 0, 0, { cpu: true, clearDtce: false }]);
 });

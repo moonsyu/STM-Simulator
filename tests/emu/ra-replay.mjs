@@ -67,6 +67,14 @@ export const VIEWS = {
     return { can: [c.mode, c.test, c.ctlr, c.eifr, c.ecsr, c.msmr, c.tcr, c.tsBase, c.canm, c.sleeping, c.idfm, c.hearsBus(), c.str(), c.search(), c.bitUs(), c.tsr(), c.stopped(), c.nextMailbox(), mb, mem, b ? [b.from, b.mailbox ?? null, b.frame, !!b.dropped] : null, c.peek(0x842, 2), c.peek(0x204, 4)],
       node: [c.node.output.length, c.node.output.at(-1) ?? null, c.node.queue.length, c.node.queue[0] ?? null, c.node.queue.at(-1) ?? null] };
   },
+  // The USB module with the PC it is plugged into: every register as a debugger sees it, the device state, and the
+  // PC's state, record, terminal, waiting bytes and endpoints.
+  usb(m, soc) {
+    const u = soc.usbfs, h = u.host; let regs = 0;
+    for (let off = 0; off < 0x408; off += 2) regs = (Math.imul(regs, 31) + u.peek(off, 2)) >>> 0;
+    return { usb: [regs, u.peek(0x40, 2), u.peek(0x60, 2), u.peek(0x22, 2), u.peek(0x2a, 2), u.peek(0x2e, 2), u.peek(0x46, 2), u.peek(0x4a, 2), u.peek(0x50, 2), u.peek(0x3, 1), u.peek(0x30, 4), u.dvsq],
+      host: [h.state, [...h.events], [...h.output], h.queue.length, h.endpoints ? JSON.parse(JSON.stringify(h.endpoints)) : null] };
+  },
 };
 /** Runs `ops` on a new chip of `Ra6e1` (on a bus of `RaBus`) and answers [[result, state digest], …]. */
 export function replay({ Ra6e1, RaBus }, trace) {
@@ -115,6 +123,8 @@ export function replay({ Ra6e1, RaBus }, trace) {
       // The virtual CAN node sends a line typed in the serial monitor; a method of the CAN model.
       else if (op[0] === 'N') result = soc.can.node.send(op[1]);
       else if (op[0] === 'K') { const c = soc.can; result = op[1] === 0 ? (c.kick(), 0) : op[1] === 1 ? c.receive(op[2]) : c.peek(op[2], 1); }
+      // Bytes typed in the serial monitor for the USB device.
+      else if (op[0] === 'H') result = soc.usbfs.host.send(op[1]);
       // A method of the flash sequencer.
       else if (op[0] === 'F') { const f = soc.faci; result = op[1] === 0 ? f.busyUs() : op[1] === 1 ? (f.settle(), 0) : f.peek(0x80, 2); }
       // A method of the RTC, and a request on a DMAC channel (by itself, or as its software start).

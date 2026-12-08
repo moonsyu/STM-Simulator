@@ -14,4 +14,5 @@ pub mod iic;
 pub mod rtc;
 pub mod sci;
 pub mod spi;
+pub mod usbfs;
 pub mod wdt;
