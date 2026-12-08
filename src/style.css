@@ -369,9 +369,8 @@ dialog h1{font-size:21px;margin:8px 0 18px;letter-spacing:-.5px}
 .clock-table input.clock-target{width:52px;font-size:11px;padding:1px 3px;box-sizing:border-box}
 .clock-table input.clock-target.clock-target-bad{color:#c62828;text-decoration:line-through}
 #clock-target-reasons{white-space:pre-line;margin:4px 0}
-.clock-solve{display:flex;flex-direction:column;gap:4px;align-items:flex-start;margin:6px 0}
-.clock-solve button{font-size:11px;padding:4px 12px;border:1px solid #c5d4cc;border-radius:5px;background:#f3f7f5;cursor:pointer;white-space:nowrap}
-.clock-solve button:hover{border-color:#126b4c}
+.clock-solve{display:flex;justify-content:flex-end;margin:6px 0}
+.clock-solve button{cursor:pointer;white-space:nowrap}
 .clock-solve-status{font-size:11px;line-height:1.6;margin:2px 0}
 
 /* 핀 설정으로 회로 만들기 (ioc-circuit-ui.js) */

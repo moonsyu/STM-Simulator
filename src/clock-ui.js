@@ -47,7 +47,7 @@ export function renderClockPanel(root,config,changed){
    <tr><th>Flash latency</th><td>${flashLatency(family,q.hclk)} WS</td><td>${needsOverDrive(family,q.hclk)?'Over-drive 켬':''}</td><td></td></tr>
   </tbody></table>
   <p id="clock-target-reasons" class="clock-problems" role="status"></p>
-  <div class="clock-solve"><button type="button" id="clock-solve">반영</button><span class="pinout-hint">표의 오른쪽 칸에 원하는 값(MHz)을 적고 반영을 누르면, 그 값이 되도록 위 설정을 맞춥니다.</span></div>
+  <div class="clock-solve"><button type="button" id="clock-solve" class="run-button">반영</button></div>
   <p id="clock-solve-status" class="clock-solve-status" role="status">${esc(solveNote)}</p>
   <p id="clock-problems" class="clock-problems" role="status">${problems.map(esc).join('<br>')}</p>`;
  solveNote='';

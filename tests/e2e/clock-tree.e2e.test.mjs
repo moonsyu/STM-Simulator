@@ -53,6 +53,9 @@ test('Clock tab: wanted values beside the frequencies and 반영 set the tree; a
   await win.evaluate(()=>document.getElementById('clock-tree-on').click());
   await win.waitForSelector('#clock-solve');
   assert.deepEqual(await win.evaluate(()=>[...document.querySelectorAll('[data-clock-target]')].map(el=>el.dataset.clockTarget)),['pll','sysclk','hclk','pclk1','tim1','pclk2','tim2','adc']);
+  // "반영" looks like "설정으로 HAL 코드 생성" and stands at the right, with no hint beside it.
+  const face=await win.evaluate(()=>{const b=document.querySelector('#clock-solve'),g=document.querySelector('#hal-generate'),look=el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.color,s.borderTopColor];},box=b.parentElement.getBoundingClientRect(),r=b.getBoundingClientRect();return {same:JSON.stringify(look(b))===JSON.stringify(look(g)),right:Math.abs(box.right-r.right)<2&&r.left-box.left>20,text:b.parentElement.textContent};});
+  assert.deepEqual(face,{same:true,right:true,text:'반영'});
   // Nothing written: a note, no change.
   await win.click('#clock-solve');
   assert.match(await text(win,'#clock-solve-status'),/원하는 값을 적은 줄이 없습니다/);
