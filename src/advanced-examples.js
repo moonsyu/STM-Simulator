@@ -4,9 +4,10 @@ import {deviceExample} from './device-examples.js';
 import {validateMcu,generateHal} from './mcu-config.js';
 import {boardPin} from './pins.js';
 import {EXAMPLE_TIMER_CLOCK_HZ} from './mcu-defaults.js';
-// HAL interpreter examples for NVIC preemption, DMA, synchronous USART, camera, SD card and wire noise.
+// HAL interpreter examples for NVIC preemption, DMA, synchronous USART, camera, SD card, wire noise and CAN.
 export const ADVANCED_EXAMPLES={dma_uart_echo:'HAL · DMA UART 에코 (ReceiveToIdle)',adc_dma_scan:'HAL · ADC DMA 2채널 스캔',nvic_preemption:'HAL · NVIC 선점 우선순위 데모',
- usart_sync_matrix:'HAL · USART 동기 모드 → MAX7219 시프트 레지스터',camera_tft:'HAL · 카메라 캡처 → TFT 표시 (DCMI DMA)',sd_logger:'HAL · SD 카드 데이터 로거 (FatFs)',noise_errors:'HAL · 통신 노이즈와 오류 처리'};
+ usart_sync_matrix:'HAL · USART 동기 모드 → MAX7219 시프트 레지스터',camera_tft:'HAL · 카메라 캡처 → TFT 표시 (DCMI DMA)',sd_logger:'HAL · SD 카드 데이터 로거 (FatFs)',noise_errors:'HAL · 통신 노이즈와 오류 처리',
+ can_loopback:'HAL · CAN 루프백 (부품 없이 송수신)',can_node:'HAL · CAN 통신 (트랜시버 + 가상 노드)',can_dual:'HAL · CAN1 ⇄ CAN2 통신 (트랜시버 2개)'};
 export const ADVANCED_GUIDES={
  dma_uart_echo:'USART2 PA2/PA3 115200 baud, RX DMA1 Stream5 순환 + IDLE 감지, TX DMA1 Stream6 · 실행 후 하단 직렬 모니터 탭(ST-LINK VCP → USART2)에 문자열을 입력해 보내면 같은 문자열이 오른쪽 수신 창에 돌아오고, 출력에 RX event·TX DMA done이 찍힘 · HAL_UARTEx_RxEventCallback',
  adc_dma_scan:'조이스틱 X→PA0(IN0), Y→PA1(IN1) · ADC1 스캔 2채널 연속 변환, DMA2 Stream0 순환 · HAL_ADC_ConvHalfCpltCallback/ConvCpltCallback으로 평균 계산',
@@ -14,6 +15,9 @@ export const ADVANCED_GUIDES={
  usart_sync_matrix:'USART1 동기: CK PA8(D7) → CLK, TX PA9(D8) → DIN, PB6 → LOAD · 5V/GND · LSB 우선 USART를 비트 반전해 MSB 우선 MAX7219에 전송, CPOL/CPHA/LastBit 실습',
  camera_tft:'OV2640: 3V3/GND, SCCB PB8/PB9, RESET PC8, PWDN PC6, XCLK PA8(MCO) · ST7735: PA5/PA7 SPI, PB6 CS, PB7 DC, PC7 RST · DCMI DMA 스냅샷(QQVGA RGB565) → SPI DMA로 화면 표시',
  sd_logger:'Micro SD 보드: 3V3/GND, PA5 CLK, PA7 CMD(MOSI), PA6 D0(MISO), PB6 D3(CS) · FatFs f_mount/f_open/f_printf/f_gets로 LOG.TXT 기록 · 카드 이미지는 프로젝트에 저장',
+ can_loopback:'CAN1 Loopback 모드, 500 kbit/s(Prescaler 2 · BS1 13 · BS2 2) · 0.5초마다 ID 0x123을 보내면 자신의 FIFO 0으로 돌아와 수신 인터럽트(HAL_CAN_RxFifo0MsgPendingCallback)가 PA5 LED를 뒤집음 · 트랜시버 없이 동작',
+ can_node:'CAN 트랜시버: 3V3/GND, CAN-TX ← PB9(CAN1_TX), CAN-RX → PB8(CAN1_RX) · CAN1 Normal 모드 500 kbit/s · 1초마다 ID 0x100을 보내고, 받은 프레임은 ID+1로 되돌려 보냄 · 하단 직렬 모니터의 대상을 "CAN 가상 노드"로 바꾸면 보드가 보낸 프레임이 보이고, 123 01 02 처럼 적어 보내면 보드가 받음',
+ can_dual:'트랜시버 2개: 첫째 CAN-TX ← PB9 · CAN-RX → PB8 (CAN1), 둘째 CAN-TX ← PB13 · CAN-RX → PB12 (CAN2), CANH끼리·CANL끼리 연결 · CAN1이 0.5초마다 ID 0x101을 보내면 CAN2가 받아 ID 0x202로 답하고 CAN1이 그 답을 받음 · 필터 뱅크 0~13은 CAN1, 14~27은 CAN2',
  noise_errors:'project.simulation.noise 활성 · USART2 수신 오류(FE/PE/NE) HAL_UART_ErrorCallback, I²C 메모리(0x50) NACK 재시도 · 신호 분석기에서 깨진 비트 확인'};
 const pin=(fn,extra={})=>({function:fn,pull:'NOPULL',edge:'FALLING',initial:0,label:'',...extra});
 const section=(code,n,text)=>code.replace(new RegExp(`/\\* USER CODE BEGIN ${n} \\*/[\\s\\S]*?/\\* USER CODE END ${n} \\*/`),`/* USER CODE BEGIN ${n} */\n${text}\n    /* USER CODE END ${n} */`);
@@ -168,6 +172,38 @@ void HAL_SPI_TxCpltCallback(SPI_HandleTypeDef *hspi) {
       f_close(&SDFile);
     }
     HAL_Delay(500);`});
+ }
+
+ // bxCAN (feature 65): 16 MHz PCLK1 / (2 x 16 tq) = 500 kbit/s. Every frame passes the filter (ID 0, mask 0) into FIFO 0.
+ const CAN_TIMING={prescaler:2,bs1:13,bs2:2,sjw:1};
+ const canFilter=(h,bank)=>'  filter.FilterBank = '+bank+';\n  filter.FilterMode = CAN_FILTERMODE_IDMASK;\n  filter.FilterScale = CAN_FILTERSCALE_32BIT;\n  filter.FilterIdHigh = 0x0000;      /* ID 0 with mask 0: every frame passes */\n  filter.FilterIdLow = 0x0000;\n  filter.FilterMaskIdHigh = 0x0000;\n  filter.FilterMaskIdLow = 0x0000;\n  filter.FilterFIFOAssignment = CAN_RX_FIFO0;\n  filter.FilterActivation = ENABLE;\n  filter.SlaveStartFilterBank = 14;  /* banks 0-13: CAN1, 14-27: CAN2 */\n  HAL_CAN_ConfigFilter(&'+h+', &filter);\n  HAL_CAN_Start(&'+h+');\n  HAL_CAN_ActivateNotification(&'+h+', CAN_IT_RX_FIFO0_MSG_PENDING);\n';
+ if(kind==='can_loopback'){
+  // (HSI 16 MHz without the PLL, as the other CAN examples: PCLK1 16 MHz gives 500 kbit/s with these numbers.)
+  const p=baseExample('blink');p.mcu.timerClockHz=16000000;delete p.mcu.clock;p.mcu.pins.PB8=pin('CAN1_RX');p.mcu.pins.PB9=pin('CAN1_TX');p.mcu.peripherals.CAN1={enabled:true,mode:'LOOPBACK',...CAN_TIMING};p.mcu.nvic={CAN1_RX0_IRQn:{enabled:true,priority:1}};
+  return finish(p,kind,{globals:'CAN_TxHeaderTypeDef txHeader;\nCAN_RxHeaderTypeDef rxHeader;\nuint8_t txData[8], rxData[8];\nuint32_t txMailbox;\nvolatile uint32_t received = 0;',
+   init:'  CAN_FilterTypeDef filter = {0};\n'+canFilter('hcan1',0)+'  txHeader.StdId = 0x123;\n  txHeader.IDE = CAN_ID_STD;\n  txHeader.RTR = CAN_RTR_DATA;\n  txHeader.DLC = 2;\n  printf("CAN1 loopback, 500 kbit/s\\n");',
+   loop:'    txData[0]++;\n    txData[1] = 0xA5;\n    if (HAL_CAN_AddTxMessage(&hcan1, &txHeader, txData, &txMailbox) != HAL_OK) printf("TX error 0x%lX\\n", HAL_CAN_GetError(&hcan1));\n    HAL_Delay(500);',
+   callbacks:'void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan) {\n  if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &rxHeader, rxData) != HAL_OK) return;\n  received++;\n  HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_5);\n  printf("RX id=0x%03lX dlc=%lu data=%02X %02X (#%lu)\\n", rxHeader.StdId, rxHeader.DLC, rxData[0], rxData[1], received);\n}'});
+ }
+ if(kind==='can_node'){
+  const p=baseExample('ref_can_transceiver_6');p.mcu.peripherals={CAN1:{enabled:true,mode:'NORMAL',...CAN_TIMING}};p.mcu.nvic={CAN1_RX0_IRQn:{enabled:true,priority:1}};
+  return finish(p,kind,{globals:'CAN_TxHeaderTypeDef txHeader;\nCAN_RxHeaderTypeDef rxHeader;\nuint8_t txData[8], rxData[8];\nuint32_t txMailbox, beats = 0;\nvolatile uint32_t received = 0;',
+   init:'  CAN_FilterTypeDef filter = {0};\n'+canFilter('hcan1',0)+'  printf("CAN1 normal mode, 500 kbit/s. Serial monitor target: CAN virtual node\\n");',
+   loop:'    txHeader.StdId = 0x100;\n    txHeader.IDE = CAN_ID_STD;\n    txHeader.RTR = CAN_RTR_DATA;\n    txHeader.DLC = 1;\n    txData[0] = (uint8_t)beats++;\n    if (HAL_CAN_AddTxMessage(&hcan1, &txHeader, txData, &txMailbox) != HAL_OK) printf("TX error 0x%lX\\n", HAL_CAN_GetError(&hcan1));\n    HAL_Delay(50);\n    if (HAL_CAN_GetError(&hcan1) & HAL_CAN_ERROR_ACK) printf("no ACK: check the transceiver wiring\\n");\n    HAL_Delay(950);',
+   callbacks:'/* A frame from the bus: print it and send it back with ID + 1. */\nvoid HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan) {\n  CAN_TxHeaderTypeDef reply = {0};\n  uint32_t mailbox;\n  if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &rxHeader, rxData) != HAL_OK) return;\n  received++;\n  printf("RX id=0x%lX dlc=%lu first=%02X (#%lu)\\n", rxHeader.IDE == CAN_ID_EXT ? rxHeader.ExtId : rxHeader.StdId, rxHeader.DLC, rxData[0], received);\n  if (rxHeader.RTR == CAN_RTR_REMOTE) return;\n  reply.IDE = rxHeader.IDE;\n  reply.StdId = (rxHeader.StdId + 1) & 0x7FF;\n  reply.ExtId = (rxHeader.ExtId + 1) & 0x1FFFFFFF;\n  reply.RTR = CAN_RTR_DATA;\n  reply.DLC = rxHeader.DLC;\n  HAL_CAN_AddTxMessage(hcan, &reply, rxData, &mailbox);\n}'});
+ }
+ if(kind==='can_dual'){
+  const p=baseExample('ref_can_transceiver_6'),first=p.components.find(c=>c.id==='demo'),second={...structuredClone(first),id:'demo2',name:'CAN 트랜시버 보드 2',x:first.x+150};
+  delete second.attachments;p.components.push(second);
+  const wire=(from,to,color='#23a68a')=>p.wires.push({id:'w'+(p.wires.length+1),from,to,color});
+  wire(boardPin('3V3'),'part:demo2:p1');wire(boardPin('GND'),'part:demo2:p2','#4e647b');wire(boardPin('PB13'),'part:demo2:p3');wire(boardPin('PB12'),'part:demo2:p4');
+  wire('part:demo:p5','part:demo2:p5','#e0a020');wire('part:demo:p6','part:demo2:p6','#3b82c4');
+  p.mcu.pins.PB12=pin('CAN2_RX');p.mcu.pins.PB13=pin('CAN2_TX');
+  p.mcu.peripherals={CAN1:{enabled:true,mode:'NORMAL',...CAN_TIMING},CAN2:{enabled:true,mode:'NORMAL',...CAN_TIMING}};p.mcu.nvic={CAN1_RX0_IRQn:{enabled:true,priority:1},CAN2_RX0_IRQn:{enabled:true,priority:1}};
+  return finish(p,kind,{globals:'CAN_TxHeaderTypeDef txHeader;\nuint8_t txData[8];\nuint32_t txMailbox;\nvolatile uint32_t requests = 0, replies = 0;',
+   init:'  CAN_FilterTypeDef filter = {0};\n'+canFilter('hcan1',0)+canFilter('hcan2',14)+'  txHeader.StdId = 0x101;\n  txHeader.IDE = CAN_ID_STD;\n  txHeader.RTR = CAN_RTR_DATA;\n  txHeader.DLC = 1;\n  printf("CAN1 <-> CAN2 on one bus, 500 kbit/s\\n");',
+   loop:'    txData[0]++;\n    if (HAL_CAN_AddTxMessage(&hcan1, &txHeader, txData, &txMailbox) != HAL_OK) printf("CAN1 TX error 0x%lX\\n", HAL_CAN_GetError(&hcan1));\n    HAL_Delay(500);',
+   callbacks:'/* CAN2 answers what CAN1 sent (data + 1, ID 0x202); CAN1 prints the answer. */\nvoid HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan) {\n  CAN_RxHeaderTypeDef rx = {0};\n  uint8_t data[8] = {0};\n  if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &rx, data) != HAL_OK) return;\n  if (hcan->Instance == CAN2) {\n    CAN_TxHeaderTypeDef reply = {0};\n    uint32_t mailbox;\n    requests++;\n    printf("CAN2 RX id=0x%03lX data=%02X\\n", rx.StdId, data[0]);\n    reply.StdId = 0x202;\n    reply.IDE = CAN_ID_STD;\n    reply.RTR = CAN_RTR_DATA;\n    reply.DLC = 1;\n    data[0]++;\n    HAL_CAN_AddTxMessage(hcan, &reply, data, &mailbox);\n  } else {\n    replies++;\n    printf("CAN1 RX id=0x%03lX data=%02X (requests=%lu replies=%lu)\\n", rx.StdId, data[0], requests, replies);\n  }\n}'});
  }
  if(kind==='noise_errors'){
   const p=baseExample('i2c');p.mcu.pins.PA2=pin('USART2_TX');p.mcu.pins.PA3=pin('USART2_RX');p.mcu.peripherals.USART2={enabled:true,baud:9600};p.mcu.nvic={USART2_IRQn:{enabled:true,priority:1}};

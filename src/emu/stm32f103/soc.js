@@ -115,6 +115,7 @@ export class Stm32f103 extends Stm32f446 {
     const m = /^(USART\d|SPI\d|I2C\d|ADC\d)(?:_(TX|RX))?$/.exec(name); if (!m) return null;
     return BASES[m[1]] + ({ U: 4, S: 0x0c, I: 0x10, A: 0x4c })[m[1][0]];
   }
-  canBus(can, frame) { return this.env.canBus?.(can, frame) ?? false; }
+  // The only CAN controller: the virtual node of the circuit (env.canNode, feature 65) acknowledges, or nobody.
+  canBus(can, frame) { return this.env.canNode ? this.env.canNode(can, frame) : this.env.canBus?.(can, frame) ?? false; }
   i2sClock() { return this.clock.pclk1; }
 }

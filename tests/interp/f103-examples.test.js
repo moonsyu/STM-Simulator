@@ -20,7 +20,7 @@ const norm=lines=>lines.slice(0,8).map(l=>l.replace(/-?\d+\.\d+/g,'#.#').replace
 // Peripherals the STM32F103RB lacks (DCMI camera, I2S audio).
 // A printed line takes time on the wire, so a run cut at a fixed time can end one line apart on the two boards.
 const same=(x,y)=>{const n=Math.min(x.length,y.length);return Math.abs(x.length-y.length)<=1&&JSON.stringify(x.slice(0,n))===JSON.stringify(y.slice(0,n));};
-const UNAVAILABLE=['camera_tft','ref_max98357a_9'];
+const UNAVAILABLE=['camera_tft','ref_max98357a_9','can_dual'];
 // The F1 ADC (239.5-cycle sampling at 64 MHz) completes conversions at a different rate.
 const TIMING=['adc_dma_scan'];
 

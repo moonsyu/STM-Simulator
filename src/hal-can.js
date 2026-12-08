@@ -3,18 +3,17 @@
 // registers, the filters, the mailboxes, the FIFOs, the test modes and the interrupts are the ones a built firmware
 // meets, and both engines share one model of the hardware.
 //
-// The bus is the circuit's: a controller is on a bus when a powered CAN transceiver part has its CAN-TX on the
-// controller's TX pin and its CAN-RX on the RX pin; two controllers hear each other when their transceivers' CANH are
-// one net and their CANL another. A frame sent in normal mode is acknowledged by another controller on the bus that is
-// running (not in silent mode), and by the virtual CAN node — the serial monitor's "CAN 가상 노드", which is on every bus
-// a transceiver makes: it shows the frames it hears and puts the lines typed there on the bus. Without a transceiver
-// nobody acknowledges: the frame ends in an ACK error, as on a board whose CAN pins go nowhere.
+// The bus is the circuit's (can-bus.js): a controller is on a bus through a powered CAN transceiver part on its TX and
+// RX pins, two controllers hear each other when their transceivers share CANH and CANL, and the virtual CAN node (the
+// serial monitor's "CAN 가상 노드") is on every bus a transceiver makes — it acknowledges, shows the frames it hears and
+// puts the lines typed there on the bus. Without a transceiver nobody acknowledges: the frame ends in an ACK error, as
+// on a board whose CAN pins go nowhere.
 // The loopback modes need no transceiver (the frame returns inside the controller).
 //
 // Differences from the driver: the 10 ms timeouts of HAL_CAN_Init / Start / Stop cannot run out (the model answers the
 // mode requests within the time the driver waits); the time stamp of a received frame is 0 (no time triggered mode).
 import {Can} from './emu/stm32f446/can.js';
-import {parseCanLine,formatCanFrame} from './emu/ra6e1/can.js';
+import {CanBus} from './can-bus.js';
 import {CAN_IDS,isCan,canIrqs,canTiming} from './can-config.js';
 
 const tq=(prefix,count,shift)=>Object.fromEntries(Array.from({length:count},(_,i)=>[`${prefix}_${i+1}TQ`,(i<<shift)>>>0]));
@@ -33,16 +32,13 @@ export const CAN_HAL_CONSTANTS={CAN1:'CAN1',CAN2:'CAN2',GPIO_AF9_CAN1:9,GPIO_AF9
 const E=CAN_HAL_CONSTANTS,OK=0,ERROR=1;
 // bxCAN register offsets (RM0390 30.9).
 const MCR=0x00,MSR=0x04,TSR=0x08,RF0R=0x0c,IER=0x14,ESR=0x18,BTR=0x1c,TI0R=0x180,RI0R=0x1b0,FMR=0x200,FM1R=0x204,FS1R=0x20c,FFA1R=0x214,FA1R=0x21c,F0R1=0x240;
-const OUTPUT_LINES=1000;
 // The error code of ESR's LEC field (1 stuff … 6 CRC).
 const LEC=[0,E.HAL_CAN_ERROR_STF,E.HAL_CAN_ERROR_FOR,E.HAL_CAN_ERROR_ACK,E.HAL_CAN_ERROR_BR,E.HAL_CAN_ERROR_BD,E.HAL_CAN_ERROR_CRC,0];
-// A frame of the model ({tir, ide, rtr, stid, exid, dlc, tdlr, tdhr}) as the virtual node writes one, and back.
-const plain=f=>{const data=[];for(let i=0;i<Math.min(8,f.dlc);i++)data.push(((i<4?f.tdlr:f.tdhr)>>>(8*(i&3)))&0xff);return {id:f.ide?((f.stid<<18)|f.exid)>>>0:f.stid,extended:!!f.ide,remote:!!f.rtr,dlc:f.dlc,data:f.rtr?[]:data};};
-const word=(d,at)=>((d[at]??0)|((d[at+1]??0)<<8)|((d[at+2]??0)<<16)|((d[at+3]??0)<<24))>>>0;
-const modelFrame=f=>{const rtr=f.remote?2:0,tir=f.extended?(((f.id<<3)>>>0)|4|rtr)>>>0:(((f.id<<21)>>>0)|rtr)>>>0;return {tir,ide:f.extended?1:0,rtr:f.remote?1:0,stid:tir>>>21,exid:(tir>>>3)&0x3ffff,dlc:f.dlc,tdlr:word(f.data,0),tdhr:word(f.data,4)};};
 
 export class HalCan{
- constructor(hal){this.hal=hal;this.devs=new Map();this.lines=new Map();this.output=[];this.sent=new Map();this.warned=new Set();}
+ constructor(hal){this.hal=hal;this.devs=new Map();this.lines=new Map();this.warned=new Set();this.wires=new CanBus(hal.buses,(id,role)=>Object.keys(hal.config.pins).find(p=>hal.config.pins[p].function===`${id}_${role}`));}
+ /** What the virtual node heard, one line a frame. */
+ get output(){return this.wires.output;}
  enabled(){return CAN_IDS.some(id=>this.hal.config.peripherals[id]?.enabled);}
  pclk1(){return this.clock??=canTiming(this.hal.config,CAN_IDS.find(id=>this.hal.config.peripherals[id])??'CAN1').pclk1;}
  // The model of an instance, with the interpreter's clock, events and interrupt queue behind it. CAN2 works through
@@ -67,34 +63,24 @@ export class HalCan{
   return {h,id,d:this.dev(id,r),set:(key,v)=>{h.fields[key].value=v;},get:key=>Number(h.fields[key].value)>>>0};
  }
  // ---- the bus
- pin(id,role){return Object.keys(this.hal.config.pins).find(p=>this.hal.config.pins[p].function===`${id}_${role}`);}
- /** The powered transceiver part wired to an instance's TX and RX pins, or undefined. */
- transceiver(id){
-  const b=this.hal.buses,tx=this.pin(id,'TX'),rx=this.pin(id,'RX');if(!tx||!rx)return undefined;
-  return b.project.components.find(p=>p.type==='catalog_can'&&b.powered(p)&&b.same(b.terminal(p,3),b.pin(tx))&&b.same(b.terminal(p,4),b.pin(rx)));
- }
- sameBus(a,c){const b=this.hal.buses;return !!a&&!!c&&a!==c&&b.same(b.terminal(a,5),b.terminal(c,5))&&b.same(b.terminal(a,6),b.terminal(c,6));}
  running(d){return !d.can.initMode()&&!(d.can.get(MCR)&2);}
- heard(text){this.output.push(text);if(this.output.length>OUTPUT_LINES)this.output.splice(0,this.output.length-OUTPUT_LINES);}
  // A frame a controller sends in normal mode: whether somebody on its bus acknowledged it.
  bus(r,id,frame){
-  const t=this.transceiver(id),text=formatCanFrame(plain(frame)),hal=this.hal;
-  if(!t){hal.buses.report(r,'CAN',`${id} TX ${text} · 트랜시버 없음 (ACK 없음)`);return false;}
+  const w=this.wires,text=w.text(frame),hal=this.hal;
+  if(!w.hear(id,frame)){hal.buses.report(r,'CAN',`${id} TX ${text} · 트랜시버 없음 (ACK 없음)`);return false;}
   for(const other of CAN_IDS){
-   const o=other===id?null:this.devs.get(other);if(!o||!this.running(o)||!this.sameBus(t,this.transceiver(other)))continue;
+   const o=other===id?null:this.devs.get(other);if(!o||!this.running(o)||!w.linked(id,other))continue;
    o.can.receive(frame);
   }
-  this.heard(text);const n=(this.sent.get(id)??0)+1;this.sent.set(id,n);
-  Object.assign(t.catalogState??={},{transmitted:n,errors:0,lastId:plain(frame).id,lastData:plain(frame).data,loopback:false});
   hal.buses.report(r,'CAN',`${id} TX ${text}`);return true;
  }
  /** A line the serial monitor sends to the virtual CAN node: its frame goes to every controller a transceiver puts on a
   *  bus. 0 when the line is not a frame (or no CAN instance is on), else the line's length. */
  send(text,r){
-  if(!this.enabled())return 0;const f=parseCanLine(text);if(!f)return 0;
-  const frame=modelFrame(f);let heard=false;
-  for(const [id,d]of this.devs){if(r)d.soc.r=r;if(!this.hal.config.peripherals[id]?.enabled||!this.running(d)||!this.transceiver(id))continue;d.can.receive(frame);heard=true;}
-  if(r)this.hal.buses.report(r,'CAN',`가상 노드 TX ${formatCanFrame(f)}${heard?'':' · 듣는 컨트롤러 없음'}`);
+  if(!this.enabled())return 0;const line=this.wires.parse(text);if(!line)return 0;
+  let heard=false;
+  for(const [id,d]of this.devs){if(r)d.soc.r=r;if(!this.hal.config.peripherals[id]?.enabled||!this.running(d)||!this.wires.transceiver(id))continue;d.can.receive(line.frame);heard=true;}
+  if(r)this.hal.buses.report(r,'CAN',`가상 노드 TX ${line.text}${heard?'':' · 듣는 컨트롤러 없음'}`);
   return String(text).length;
  }
  // ---- interrupts: a line that is active is served while its NVIC line is on (level triggered, as the hardware's).

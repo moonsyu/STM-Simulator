@@ -304,12 +304,16 @@ export class Stm32f446 {
   sdCard() { return this.env.sdCard?.() ?? null; }
   canBus(can, frame) {
     // CAN1 and CAN2 share the bus when both are in normal mode and running.
+    // With a circuit (env.canLink, feature 65) they share it only when their transceivers are on one bus; the virtual
+    // node of that circuit (env.canNode) hears and acknowledges the frame too.
     const other = can === this.can1 ? this.can2 : this.can1;
     const btr = other.get(0x1c);
-    if (other.clocked() && !other.initMode() && !(btr & (3 << 30)) && this.env.canConnected?.() !== false && this.env.canPeer?.() !== false && other.get(0) !== 0x00010002) {
-      other.receive(frame); return true;
+    let acked = false;
+    if (other.clocked() && !other.initMode() && !(btr & (3 << 30)) && this.env.canConnected?.() !== false && this.env.canPeer?.() !== false && other.get(0) !== 0x00010002 && this.env.canLink?.(can.name, other.name) !== false) {
+      other.receive(frame); acked = true;
     }
-    return this.env.canBus?.(can, frame) ?? false;
+    if (this.env.canNode) return this.env.canNode(can, frame) || acked;
+    return acked || (this.env.canBus?.(can, frame) ?? false);
   }
   i2sSamples(name, samples, rate) { this.env.i2sSamples?.(name, samples, rate); }
   i2sClock() { const cfg = this.rcc.get(0x84), n = (cfg >> 6) & 0x1ff, m = cfg & 0x3f || 1, r = (cfg >> 28) & 7 || 2; return (this.rcc.get(0x04) & (1 << 22) ? 8e6 : 16e6) / m * n / r; }

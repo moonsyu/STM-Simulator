@@ -1,4 +1,4 @@
-{"total":{"wires":1187,"length":496268,"crossings":1476,"overlaps":1075},"examples":{"ref_nucleo_f446re":[5,1860,1,1],
+{"total":{"wires":1209,"length":500244,"crossings":1476,"overlaps":1075},"examples":{"ref_nucleo_f446re":[5,1860,1,1],
 "ref_resistor_axial_2":[7,3062,2,3],
 "ref_led_tht_2":[5,1872,1,1],
 "ref_button_2":[13,3613,11,7],
@@ -128,4 +128,5 @@
 "noise_errors":[10,3089,4,8],
 "ref_hc05_bluetooth_6":[5,2390,0,0],
 "ref_hc06_bluetooth_4":[4,1365,0,0],
-"ref_esp01_wifi_8":[5,3108,1,0]}}
+"ref_esp01_wifi_8":[5,3108,1,0],
+"can_loopback":[2,487,0,0],"can_node":[4,1242,0,0],"can_dual":[16,2247,0,0]}}

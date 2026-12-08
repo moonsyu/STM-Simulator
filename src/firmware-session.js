@@ -10,6 +10,7 @@ import { CircuitSimulation } from './engine.js';
 import { UltrasonicSignals } from './sensors.js';
 import { LCDController } from './lcd.js';
 import { BusDevices } from './buses.js';
+import { CanBus } from './can-bus.js';
 import { WaveRecorder } from './trace.js';
 import { VariableRecorder } from './variable-graph.js';
 import { I2C_DEVICES, SPI_DEVICES, answersI2c } from './device-defs.js';
@@ -105,6 +106,9 @@ export class FirmwareSession {
       usartSync: (name, pins, byte) => reverse8(this.spiTransfer(name, { sck: pins.ck, mosi: pins.tx, miso: pins.rx }, reverse8(byte), { cpol: pins.cpol, cpha: pins.cpha })),
       camera: () => this.camera(),
       sdCard: () => this.sdcard,
+      // The CAN bus of the circuit (feature 65): two controllers hear each other through their transceivers, and the
+      // virtual node of a bus a transceiver makes acknowledges. Not for the RA6E1 (its node is part of its CAN model).
+      ...(this.ra ? {} : { canLink: (a, b) => this.canWires.linked(a, b), canNode: (can, frame) => this.canNode(can, frame) }),
       i2sSamples: (name, samples, rate) => this.i2sSamples(name, samples, rate),
       chipSelect: () => null,
       onReset: reason => { this.resets.push({ reason, us: this.soc?.nowUs() ?? 0 }); this.traceCb({ micros: this.soc?.nowUs() ?? 0, protocol: 'RESET', message: `MCU 리셋 · ${reason}` }); },
@@ -210,7 +214,16 @@ export class FirmwareSession {
   /** What the device sent the PC over the USB virtual COM port (byte codes, the serial monitor's output; feature 41). */
   get usbOutput() { return this.ra ? this.soc.usbfs.host.output : []; }
   /** The frames the board sent the virtual CAN node, one line each (the serial monitor's output; feature 40). */
-  get canOutput() { return this.ra ? this.soc.can.node.output : []; }
+  get canOutput() { return this.ra ? this.soc.can.node.output : this.canWires.output; }
+  // The CAN bus of an STM32 circuit (can-bus.js): the pins are the Pinout's, or what the firmware routed.
+  get canWires() {
+    return this._canWires ??= new CanBus(this.buses, (id, role) => { const fn = `${id}_${role}`, pins = this.project.mcu?.pins ?? {}; return Object.keys(pins).find(p => pins[p].function === fn) ?? this.soc.routedPins(fn)[0]; });
+  }
+  canNode(can, frame) {
+    const heard = this.canWires.hear(can.name, frame);
+    this.traceCb({ micros: this.soc.nowUs(), protocol: 'CAN', message: `${can.name} TX ${this.canWires.text(frame)}${heard ? '' : ' · 트랜시버 없음 (ACK 없음)'}` });
+    return heard;
+  }
   // Latest camera frame for UI previews.
   cameraFrame() { const f = this.lastFrame; if (!f) return null; const rgba = this.frameRgba(); return rgba ? { width: f.width, height: f.height, format: f.format, rgba } : null; }
   // ------------------------------------------------------------ serial lines
@@ -305,7 +318,14 @@ export class FirmwareSession {
     // The USB virtual COM port (feature 41): the PC sends the bytes to the device's bulk OUT endpoint (emu/ra6e1/usbfs.js).
     if (target === 'usb:pcdc') return this.ra ? this.soc.usbfs.host.send(bytes) : 0;
     // The virtual CAN node (feature 40): the line is one frame it puts on the bus (emu/ra6e1/can.js).
-    if (target === 'can:node') return this.ra ? this.soc.can.node.send([...String(text)].slice(0, 256).join('')) : 0;
+    if (target === 'can:node') {
+      const line = [...String(text)].slice(0, 256).join('');
+      if (this.ra) return this.soc.can.node.send(line);
+      // An STM32 circuit: the frame goes to every controller a transceiver puts on a bus.
+      const found = this.canWires.parse(line); if (!found) return 0;
+      for (const can of [this.soc.can1, this.soc.can2]) if (can && can.clocked() && !can.initMode() && !(can.get(0) & 2) && this.canWires.transceiver(can.name)) can.receive(found.frame);
+      return line.length;
+    }
     const external = target.endsWith(':external'), id = external ? target.slice(0, -9) : target === 'Serial1' || target === 'Serial' ? 'USART2' : target;
     const usart = this.soc.usarts[id]; if (!usart) return 0;
     const sig = this.soc.signals, t0 = this.now;

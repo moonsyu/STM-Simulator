@@ -8,6 +8,7 @@ import {familyProfile,routesOf,irqNamesOf} from './mcu-family.js';
 import {cFunctions} from './c-source-edit.js';
 import {PINS,boardPin} from './pins.js';
 import {isTimer} from './timer-config.js';
+import {canTiming} from './can-config.js';
 
 export const F1_FAMILY='STM32F103RB';
 const F1=familyProfile(F1_FAMILY);
@@ -21,7 +22,7 @@ export function f1Unavailable(project){
   if(m.peripherals?.DCMI?.enabled||/\bHAL_DCMI_/.test(code))reasons.push('DCMI 카메라 인터페이스');
   if(/\bHAL_I2S_|PLLI2S/.test(code))reasons.push('I2S 디지털 오디오');
   if(m.peripherals?.SDIO?.enabled||/\bHAL_SD_/.test(code))reasons.push('SDIO');
-  for(const id of ['UART4','UART5','USART6','TIM5','TIM6','TIM7'])if(m.peripherals?.[id]?.enabled)reasons.push(id);
+  for(const id of ['UART4','UART5','USART6','TIM5','TIM6','TIM7','CAN2'])if(m.peripherals?.[id]?.enabled)reasons.push(id);
   return reasons;
 }
 
@@ -32,6 +33,8 @@ function scaleTimer(c,from,to){
   else{const period=Math.round((c.period+1)*ratio)-1;q.period=Math.max(0,period);if(c.pulse)q.pulse=Math.round(c.pulse*ratio);}
   return q;
 }
+// The F103 shares CAN1's first two vectors with USB.
+const F1_CAN_IRQS={CAN1_TX_IRQn:'USB_HP_CAN1_TX_IRQn',CAN1_RX0_IRQn:'USB_LP_CAN1_RX0_IRQn'};
 const freePin=(mcu,pin)=>!mcu.pins[pin]||['Reset','Reserved'].includes(mcu.pins[pin].function);
 
 /** F1 pin configuration for an F4 one; returns {mcu, moved:{oldPin:newPin}, timerChanges:{TIMx:{from,to}}}. */
@@ -54,10 +57,12 @@ export function portMcu(f4){
     if(isTimer(id)&&(q.prescaler!==c.prescaler||q.period!==c.period))timerChanges[id]={from:c,to:q};
     const {wide,...stored}=q;mcu.peripherals[id]=stored;if(wide)(port16??=[]).push(id);
   }
+  // CAN1 keeps its bit rate at the F1's PCLK1 when the prescaler divides evenly (16 MHz → 8 MHz: 2 → 1).
+  if(mcu.peripherals.CAN1?.prescaler){const c=mcu.peripherals.CAN1,scaled=c.prescaler*canTiming(mcu,'CAN1').pclk1/canTiming(f4,'CAN1').pclk1;if(Number.isInteger(scaled)&&scaled>=1)mcu.peripherals.CAN1={...c,prescaler:scaled};}
   const irqs=irqNamesOf(F1_FAMILY),streamToChannel={};
   if(f4.dma){mcu.dma={};for(const [request,d]of Object.entries(f4.dma)){const channel=F1.dmaRequests[request][0][0];streamToChannel[d.stream]=channel;mcu.dma[request]={stream:channel,channel:0,mode:d.mode,priority:d.priority};}}
   for(const [irq,n]of Object.entries(f4.nvic)){
-    const name=irq==='ADC_IRQn'?'ADC1_2_IRQn':irq.replace(/^(DMA\d_Stream\d)(?=_IRQn$)/,s=>streamToChannel[s]??s);
+    const name=irq==='ADC_IRQn'?'ADC1_2_IRQn':F1_CAN_IRQS[irq]??irq.replace(/^(DMA\d_Stream\d)(?=_IRQn$)/,s=>streamToChannel[s]??s);
     if(irqs.includes(name))mcu.nvic[name]={...n};
   }
   return {mcu,moved,timerChanges,streamToChannel,counters16:port16??[]};
@@ -96,6 +101,7 @@ export function portCode(code,f4,port){
     .replace(/(\.Init\.ScanConvMode\s*=\s*)(ENABLE|DISABLE)\b/g,(_,a,b)=>`${a}ADC_SCAN_${b}`)
     .replace(/\bADC_SAMPLETIME_(\d+)CYCLES\b/g,(m,n)=>SAMPLE_TIMES[n]?'ADC_SAMPLETIME_'+SAMPLE_TIMES[n]:m)
     .replace(/\bADC_IRQ(n|Handler)\b/g,'ADC1_2_IRQ$1')
+    .replace(/\bCAN1_TX_IRQ(n|Handler)\b/g,'USB_HP_CAN1_TX_IRQ$1').replace(/\bCAN1_RX0_IRQ(n|Handler)\b/g,'USB_LP_CAN1_RX0_IRQ$1')
     .replace(/\bGPIO_SPEED_FREQ_VERY_HIGH\b/g,'GPIO_SPEED_FREQ_HIGH');
   // The guide comment names the pins of the circuit.
   for(const [from,to]of Object.entries(port.moved))out=out.replace(/^\/\/.*$/m,line=>line.replace(new RegExp(`\\b${from}\\b`,'g'),to));
