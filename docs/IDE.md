@@ -291,6 +291,8 @@ Vim은 `highlight ... guifg=#RRGGBB guibg=#RRGGBB gui=...`, `highlight link`, �
 
 **보드끼리 유선 통신**(1.11.0, 에뮬레이터 I²C·SPI는 1.12.0): UART·I²C·SPI 모두 시뮬레이터(HAL 해석 실행)와 펌웨어 에뮬레이터에서 된다. 에뮬레이터에서는 다른 보드의 I2C·SPI 주변장치가 실제 레지스터 동작(OAR1 주소, ADDR·TRA·RxNE·TxE·STOPF·AF, SPI 슬레이브의 RXNE·TXE·OVR)으로 응답하고, 슬레이브가 DR을 채우기 전의 읽기는 SCL을 늘인 것처럼 기다린다(최대 1초). 슬레이브 쪽은 `hi2c1.Init.OwnAddress1`에 주소를 넣고 `HAL_I2C_Slave_Receive`·`HAL_I2C_Slave_Transmit`(`_IT`와 `HAL_I2C_SlaveRxCpltCallback`·`HAL_I2C_SlaveTxCpltCallback`도 가능)을, SPI는 `hspi1.Init.Mode = SPI_MODE_SLAVE`로 초기화해 `HAL_SPI_Receive`·`HAL_SPI_Transmit`·`HAL_SPI_TransmitReceive`(또는 `_IT`)를 쓴다. 넷이 같아야 하고 I²C는 풀업이 필요하다(F103의 I²C 핀은 내부 풀업이 없어 실물도 외부 저항이 필요하다). 슬레이브가 처음 듣기 전에 보내면 NACK이다. 호출 사이에 도착한 바이트는 다음 호출이 받는다(I²C 클럭 늘이기, SPI 시프트 레지스터 해당). 예제 `STM32·STM32 I²C 통신`, `STM32·STM32 SPI 통신`.
 
+**보드끼리 CAN**(1.63.44): 보드마다 Pinout에서 CAN1을 켜고 CAN 트랜시버를 단다(CAN-TX ← TX 핀, CAN-RX → RX 핀, 3V3·GND). 트랜시버들의 CANH끼리·CANL끼리 이으면 한 버스가 되어, 한 보드가 보낸 프레임을 다른 보드가 받는다. 비트 속도는 보드마다 맞춘다(F446RE 16 MHz: Prescaler 2 · BS1 13 · BS2 2, F103RB 8 MHz: Prescaler 1 · BS1 13 · BS2 2 = 500 kbit/s — 서로 다르게 두어도 시뮬레이터는 막지 않으니 실물과 같게 맞춘다). 직렬 모니터의 **CAN 가상 노드**에 버스의 모든 프레임이 보인다. 시뮬레이터와 펌웨어 에뮬레이터 둘 다 된다. 예제 `STM32·STM32 CAN 통신`(NUCLEO-F446RE ⇄ NUCLEO-F103RB).
+
 **직렬 모니터**: 다른 STM32 보드는 대상을 그 보드로 고르면 보낸 글자가 USART2로 들어간다. **로직 분석기**: 보드가 둘 이상이면 **보드** 목록에서 고른 보드의 파형과 디코딩이 보인다.
 
 **폴더 프로젝트**: 다른 보드의 코드도 `board-<부품 id>-main.c`처럼 `main.c` 옆에 저장하고 열 때 읽는다. 1.11.0 전에 저장한 폴더는 그대로 열리고 다음 저장 때 파일이 생긴다.

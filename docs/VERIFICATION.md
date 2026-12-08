@@ -1,5 +1,18 @@
 # 검증 기록
 
+## 1.63.44 한 회로의 STM32 보드끼리 CAN 통신(기능 목록 66번) — 로컬 검증
+
+2026-12-08.
+- 두 보드 함께 실행(`tests/unit/board-can.test.js` 4건, 해석기): ① 예제 — F446의 명령마다 F103이 LD2를 바꾸고 답함("no answer" 없음), 가상 노드가 101·102 프레임을 번갈아 들음, 두 컨트롤러의 ACK 오류 0. ② CANH·CANL 선을 떼면 F103의 수신 0, F446은 "no answer"(자기 프레임은 노드가 ACK). ③ 상대 트랜시버의 전원을 떼면 불통. ④ 가상 노드에서 적은 0x101이 F103에도 가고, F103을 리셋한 뒤에도 다시 통신.
+- 화면 시험(`tests/e2e/can.e2e.test.mjs` 1건 추가, 앱을 뒤에서 다크 모드로): 예제를 열고 실행 한 번 → 출력에 `[STM32-2] … LED ON / OFF`, 주 보드의 직렬 출력에 sent·ack, 대상 "CAN 가상 노드"에 두 보드의 프레임.
+- 화면 캡처로 두 보드·두 트랜시버·버스 선과 실행 중의 버스 기록을 눈으로 확인했다.
+- 예제의 배선: 끝점 하나에 전선 하나, 겹침 0, 교차 1(CANH·CANL이 한 번 엇갈린다 — 두 트랜시버가 같은 방향을 본다).
+- 1.63.43의 CI(실행 48002688036)는 성공했다 — ARM GCC로 빌드한 CAN 예제 세 개가 두 보드용으로 에뮬레이터에서 돌았다.
+- 게시 전 검사(63번 ④): eslint 오류 0, cargo 시험 191건 통과. unit·interp·emu·firmware 1629건 중 1628 통과·1 건너뜀. E2E 141건 중 139 통과·2 건너뜀(ARM GCC 없음). 패키지 검사 4건 중 3 통과·1 건너뜀. toolchain 묶음은 CI가 본다.
+- ARM GCC 빌드(이 PC의 `%LOCALAPPDATA%\STM-Simulator-Tools`, ARM GCC 15.2.1 · STM32CubeF4 · STM32CubeF1): ① `tests/toolchain/board-links.test.mjs`의 CAN 시험 — 두 보드의 ELF를 빌드해 에뮬레이터에서 함께 실행, F446의 명령에 F103이 LD2를 바꾸고 답함(첫 명령 하나는 F103이 CAN을 시작하기 전이라 응답 없음 — 이후 모두 응답), 가상 노드가 두 보드를 들음. ② `tests/toolchain/arm-examples.test.mjs`를 CAN 예제만 골라 실행(EXAMPLES=can_loopback,can_node,can_dual,ref_can_transceiver_6): 두 보드용 21건(보드 간 예제의 각 보드 포함) 모두 빌드·실행 통과.
+- 바로잡음: 1.63.43까지 "이 PC에 ARM GCC가 없어 toolchain은 CI가 본다"고 적었는데 틀렸다. 도구는 앱의 설치 기능으로 2026-12-01부터 이 PC에 있었고, 환경 변수(`ARM_GCC`, `STM32CUBE_F4_ROOT`, `STM32CUBE_F1_ROOT`)를 주지 않아 시험이 건너뛰어졌을 뿐이다.
+- 확인하지 못한 것: toolchain 묶음 전체(이번에는 CAN 관련만 로컬에서 돌렸고 전체는 CI가 본다). 실제 보드 두 장에서의 동작.
+
 ## 1.63.43 STM32 보드의 CAN(기능 목록 65번) — 로컬 검증
 
 2026-12-08.

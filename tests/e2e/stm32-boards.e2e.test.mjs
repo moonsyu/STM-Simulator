@@ -189,7 +189,7 @@ test('the example list has the STM32 and FPB-RA6E1 groups and no board filter; "
   const groups=()=>win.evaluate(()=>[...document.querySelectorAll('#hal-example-list .example-group')].map(g=>g.firstChild.textContent.trim()));
   assert.equal(await win.locator('[data-example-board]').count(),0);
   assert.deepEqual(await groups(),['STM32']);
-  assert.equal(await win.locator('#hal-example-list [data-example^="lecture:"]').count(),4);
+  assert.equal(await win.locator('#hal-example-list [data-example^="lecture:"]').count(),5);
   // An FPB-RA6E1 project lists its FSP examples.
   await win.evaluate(()=>document.getElementById('new').click());if(await win.evaluate(()=>document.getElementById('replace-dialog').open))await win.click('#replace-confirm');
   await win.waitForSelector('#project-dialog[open]');await win.selectOption('#new-project-board','fpb-ra6e1');await win.selectOption('#new-project-template','ra-blinky');

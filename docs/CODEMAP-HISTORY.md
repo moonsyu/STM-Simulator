@@ -1694,3 +1694,8 @@
 
 - `d7ed4e6` CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을 실행 (기능 65, 1차) — rust:canconfig.rs, rust:couple.rs, rust:csedit.rs, rust:halgen.rs, rust:ioc.rs 외 22
 - `a79dae4` CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2차) — rust:data/catalog_tables.json, advanced-examples.js, can-bus.js, emu/stm32f103, emu/stm32f446 외 7
+- `3a758e9` 1.63.43: STM32 CAN(기능 65) 기록과 버전 올림 — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.63.44 (2026-12-08)
+
+- `60f1bfa` 한 회로의 STM32 보드끼리 CAN 통신 (기능 66): F446RE ⇄ F103RB 예제 — can-bus.js, firmware-session.js, hal-can.js, session.js, stm32-boards.js 외 4

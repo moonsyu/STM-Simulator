@@ -45,8 +45,8 @@
 - 파일: `src/parser.js`, `src/runtime.js`, `src/session.js`, `src/program.js`, `src/c-inline.js`, `src/c-types.js`, `src/c-expression-type.js`, `src/c-struct-fields.js`
 - 시험·문서: tests/interp
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `1856b0d` 1.63.5 C 코드 정렬·C 심볼·구조체 필드 읽기를 Rust로 옮김(기능 목록 62번 2단… · `f15a674` 1.63.1 기능 목록 57번: 코드로 빠르게 켜고 끄는 GPIO 출력을 화면 갱신 사이의 듀… · `d87c212` 1.61.0 기능 목록 40번: 내장 해석기 R_CAN_* — r_can.c를 같은 CAN0 … · `6be3df7` 1.60.0 기능 목록 41번: 내장 해석기 R_USB_* — r_usb_basic·r_usb… · `06792a2` 1.59.0 기능 목록 49번: ESP32·라즈베리파이 보드 모델과 실행기, 앱 흐름 삭제
-- 이력: 커밋 70개, 버전 50개(0.3.2 ~ 1.63.43). 전부 보기: `git log --oneline -- src/parser.js src/runtime.js src/session.js`
+- 최근 변경(새 것부터): `60f1bfa` 1.63.44 한 회로의 STM32 보드끼리 CAN 통신 (기능 66): F446RE ⇄ F10… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `1856b0d` 1.63.5 C 코드 정렬·C 심볼·구조체 필드 읽기를 Rust로 옮김(기능 목록 62번 2단… · `f15a674` 1.63.1 기능 목록 57번: 코드로 빠르게 켜고 끄는 GPIO 출력을 화면 갱신 사이의 듀… · `d87c212` 1.61.0 기능 목록 40번: 내장 해석기 R_CAN_* — r_can.c를 같은 CAN0 … · `6be3df7` 1.60.0 기능 목록 41번: 내장 해석기 R_USB_* — r_usb_basic·r_usb…
+- 이력: 커밋 71개, 버전 51개(0.3.2 ~ 1.63.44). 전부 보기: `git log --oneline -- src/parser.js src/runtime.js src/session.js`
 
 ### 내장 해석기의 HAL(STM32)
 
@@ -54,17 +54,17 @@
 - 파일: `src/hal.js`, `src/hal-*`, `src/uart-text.js`
 - 시험·문서: tests/interp, docs/HAL-API.md
 - 처음: `3fd60d0` (0.5.1, 2026-09-07) feat: add HAL source workflows and fixed UART pin configuration
-- 최근 변경(새 것부터): `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `fb3760d` 1.63.6 HAL main.c 생성기를 Rust로 옮김(기능 목록 62번 3단계) · `b4b5796` 1.62.0 기능 목록 51번: 새 STM32 프로젝트와 예제를 주변장치별 .c/.h로 시작 … · `c99edc1` 1.56.0 39번 리뷰 6: enum은 ARM GCC(short enums)처럼 값에 맞춘 … · `a1301dc` 1.56.0 39번 리뷰 10: 데이터 플래시에서 읽는 char(멤버 포함)는 ARM GCC처…
-- 이력: 커밋 105개, 버전 68개(0.5.1 ~ 1.63.43). 전부 보기: `git log --oneline -- src/hal.js src/hal- src/uart-text.js`
+- 최근 변경(새 것부터): `60f1bfa` 1.63.44 한 회로의 STM32 보드끼리 CAN 통신 (기능 66): F446RE ⇄ F10… · `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `fb3760d` 1.63.6 HAL main.c 생성기를 Rust로 옮김(기능 목록 62번 3단계) · `b4b5796` 1.62.0 기능 목록 51번: 새 STM32 프로젝트와 예제를 주변장치별 .c/.h로 시작 … · `c99edc1` 1.56.0 39번 리뷰 6: enum은 ARM GCC(short enums)처럼 값에 맞춘 …
+- 이력: 커밋 106개, 버전 69개(0.5.1 ~ 1.63.44). 전부 보기: `git log --oneline -- src/hal.js src/hal- src/uart-text.js`
 
 ### 버스와 부품 모델
 
-- 하는 일: I2C·SPI·UART·1-Wire·CAN(65번: `can-bus.js` — 트랜시버 배선과 가상 노드) 버스와 그 위의 부품(LCD·센서·RTC·모터 드라이버·부저·무선 모듈·SD 카드·카메라), 부품 카탈로그 정의. 정의 표는 Rust.
+- 하는 일: I2C·SPI·UART·1-Wire·CAN(65·66번: `can-bus.js` — 트랜시버 배선, 가상 노드, 보드 사이의 전달) 버스와 그 위의 부품(LCD·센서·RTC·모터 드라이버·부저·무선 모듈·SD 카드·카메라), 부품 카탈로그 정의. 정의 표는 Rust.
 - 파일: `src/buses.js`, `src/can-bus.js`, `src/device-buses.js`, `src/device-defs.js`, `src/device-motion.js`, `src/device-ui.js`, `src/device-baremetal.js`, `src/device-gpio-remap.js`, `src/device-register-setup.js`, `src/device-catalog-data.js`, `src/catalog-buses.js`, `src/catalog-defs.js`, `src/catalog-tables.js`, `src/catalog-model.js`, `src/catalog-motion.js`, `src/catalog-peripherals.js`, `src/catalog-singlewire.js`, `src/lcd.js`, `src/sensors.js`, `src/ds3231.js`, `src/l298n*`, `src/passive-buzzer.js`, `src/buzzer-audio.js`, `src/wireless.js`, `src/camera.js`, `src/sdcard.js`, `src/rgb-color.js`, `src/button-bounce.js`, `rust/stm-core/src/catalog.rs`, `rust/stm-core/src/devdefs.rs`, `rust/stm-core/src/parts.rs`
 - 시험·문서: tests/interp, tests/unit, docs/DEVICE-CATALOG.md
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `66823d3` 1.63.20 Rust 마이그레이션 4단계(62번): 회로의 넷 구성과 풀이(engine)를 R… · `41828b8` 1.63.13 Rust 마이그레이션 4단계(62번): 부품 정의와 단자 위치 계산(compone… · `b7ad366` 1.63.12 Rust 마이그레이션 4단계(62번): 부품 카탈로그 자료와 파생 표를 Rust로 · `a77b402` 1.63.12 Rust 마이그레이션 4단계(62번): 보드 표와 장치 정의를 Rust로, Mat…
-- 이력: 커밋 53개, 버전 43개(0.3.2 ~ 1.63.43). 전부 보기: `git log --oneline -- src/buses.js src/can-bus.js src/device-buses.js`
+- 최근 변경(새 것부터): `60f1bfa` 1.63.44 한 회로의 STM32 보드끼리 CAN 통신 (기능 66): F446RE ⇄ F10… · `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `66823d3` 1.63.20 Rust 마이그레이션 4단계(62번): 회로의 넷 구성과 풀이(engine)를 R… · `41828b8` 1.63.13 Rust 마이그레이션 4단계(62번): 부품 정의와 단자 위치 계산(compone… · `b7ad366` 1.63.12 Rust 마이그레이션 4단계(62번): 부품 카탈로그 자료와 파생 표를 Rust로
+- 이력: 커밋 54개, 버전 44개(0.3.2 ~ 1.63.44). 전부 보기: `git log --oneline -- src/buses.js src/can-bus.js src/device-buses.js`
 
 ### 시리얼 모니터·파형·로직 분석기·변수 그래프
 
@@ -117,8 +117,8 @@
 - 파일: `src/hal-examples.js`, `src/basic-hal-examples.js`, `src/timer-examples.js`, `src/device-examples.js`, `src/device-inline-example.js`, `src/device-example-preview.js`, `src/catalog-examples.js`, `src/catalog-advanced-examples.js`, `src/catalog-hardware-examples.js`, `src/catalog-protocol-examples.js`, `src/advanced-examples.js`, `src/lecture-examples.js`, `src/wireless-examples.js`, `src/l298n-example.js`, `src/passive-buzzer-example.js`, `src/hal-example-search.js`, `src/hal-circuits.js`, `src/example-*`
 - 시험·문서: tests/interp (examples), tests/e2e (examples)
 - 처음: `3fd60d0` (0.5.1, 2026-09-07) feat: add HAL source workflows and fixed UART pin configuration
-- 최근 변경(새 것부터): `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `b4b5796` 1.62.0 기능 목록 51번: 새 STM32 프로젝트와 예제를 주변장치별 .c/.h로 시작 … · `6eb009b` 1.59.0 기능 목록 49번: ESP32·라즈베리파이 예제 삭제 · `8573941` 1.50.0 44번(진행): 예제 적용 시 USART2 콘솔 추가, UART 글자 UTF-8 … · `afa3e98` 1.50.0 44번(진행): 해석기 printf·scanf를 프로젝트의 _write/_read…
-- 이력: 커밋 67개, 버전 47개(0.5.1 ~ 1.63.43). 전부 보기: `git log --oneline -- src/hal-examples.js src/basic-hal-examples.js src/timer-examples.js`
+- 최근 변경(새 것부터): `60f1bfa` 1.63.44 한 회로의 STM32 보드끼리 CAN 통신 (기능 66): F446RE ⇄ F10… · `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `b4b5796` 1.62.0 기능 목록 51번: 새 STM32 프로젝트와 예제를 주변장치별 .c/.h로 시작 … · `6eb009b` 1.59.0 기능 목록 49번: ESP32·라즈베리파이 예제 삭제 · `8573941` 1.50.0 44번(진행): 예제 적용 시 USART2 콘솔 추가, UART 글자 UTF-8 …
+- 이력: 커밋 68개, 버전 48개(0.5.1 ~ 1.63.44). 전부 보기: `git log --oneline -- src/hal-examples.js src/basic-hal-examples.js src/timer-examples.js`
 
 ### 보드
 
@@ -126,8 +126,8 @@
 - 파일: `src/boards.js`, `src/board-picker.js`, `src/board-reset.js`, `src/stm32-boards.js`, `src/devboards.js`, `rust/stm-core/src/boards.rs`, `rust/stm-core/src/devboards.rs`
 - 시험·문서: tests/unit (boards·devboards), docs/MCU-DEFAULTS.md
 - 처음: `7e33c00` (0.9.0, 2026-09-10) feat: add board selection and breadboards with warmer workspace contr…
-- 최근 변경(새 것부터): `32fc991` 1.63.22 Rust 마이그레이션 4단계(62번): 끝점 조회, 배선 끝(wire-ends),… · `917ed79` 1.63.18 Rust 마이그레이션 4단계(62번): 프로젝트 도구(코드·보드 초기화, Cube… · `8c967a0` 1.63.16 Rust 마이그레이션 4단계(62번): 추가 보드 부품(devboards)의 핀·… · `a77b402` 1.63.12 Rust 마이그레이션 4단계(62번): 보드 표와 장치 정의를 Rust로, Mat… · `06792a2` 1.59.0 기능 목록 49번: ESP32·라즈베리파이 보드 모델과 실행기, 앱 흐름 삭제 · `e31bacd` 1.54.0 33번 리뷰 수정: ESP32 마스터가 보조 STM32 보드(시뮬레이터 세션)의 …
-- 이력: 커밋 30개, 버전 25개(0.9.0 ~ 1.63.22). 전부 보기: `git log --oneline -- src/boards.js src/board-picker.js src/board-reset.js`
+- 최근 변경(새 것부터): `60f1bfa` 1.63.44 한 회로의 STM32 보드끼리 CAN 통신 (기능 66): F446RE ⇄ F10… · `32fc991` 1.63.22 Rust 마이그레이션 4단계(62번): 끝점 조회, 배선 끝(wire-ends),… · `917ed79` 1.63.18 Rust 마이그레이션 4단계(62번): 프로젝트 도구(코드·보드 초기화, Cube… · `8c967a0` 1.63.16 Rust 마이그레이션 4단계(62번): 추가 보드 부품(devboards)의 핀·… · `a77b402` 1.63.12 Rust 마이그레이션 4단계(62번): 보드 표와 장치 정의를 Rust로, Mat… · `06792a2` 1.59.0 기능 목록 49번: ESP32·라즈베리파이 보드 모델과 실행기, 앱 흐름 삭제
+- 이력: 커밋 31개, 버전 26개(0.9.0 ~ 1.63.44). 전부 보기: `git log --oneline -- src/boards.js src/board-picker.js src/board-reset.js`
 
 ### 부품 그림·미리보기·데이터시트
 
@@ -180,8 +180,8 @@
 - 파일: `src/emu/bus.js`, `src/emu/cpu.js`, `src/emu/scs.js`, `src/emu/elf.js`, `src/emu/machine.js`, `src/emu/core.js`, `src/firmware-session.js`, `rust/stm-core/src/emu/cpu.rs`, `rust/stm-core/src/emu/exec.rs`, `rust/stm-core/src/emu/fp.rs`, `rust/stm-core/src/emu/scs.rs`, `rust/stm-core/src/emu/elf.rs`, `rust/stm-core/src/emu/mod.rs`, `rust/stm-core/src/emu/periph.rs`, `rust/stm-core/src/emu/timecore.rs`
 - 시험·문서: tests/emu, tests/firmware, tests/fixtures/moved-emu
 - 처음: `63fc2bc` (0.26.0, 2026-10-20) WIP: emulator, peripheral models and interpreter extensions in progre…
-- 최근 변경(새 것부터): `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `2e0994f` 1.63.40 RA6E1의 CAN 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `bac51e7` 1.63.39 RA6E1의 RIIC와 플래시 시퀀서 모델을 Rust로 옮기고, RTC 기록 시험… · `2e62d6c` 1.63.38 RA6E1의 SCI와 RSPI 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `ab84ec8` 1.63.38 RA6E1의 DMAC와 RTC 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `2ecfda3` 1.63.37 RA6E1의 ADC12와 DTC 모델을 Rust로 옮김 (기능 62, 5단계 ③)
-- 이력: 커밋 57개, 버전 43개(0.26.0 ~ 1.63.43). 전부 보기: `git log --oneline -- src/emu/bus.js src/emu/cpu.js src/emu/scs.js`
+- 최근 변경(새 것부터): `60f1bfa` 1.63.44 한 회로의 STM32 보드끼리 CAN 통신 (기능 66): F446RE ⇄ F10… · `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `2e0994f` 1.63.40 RA6E1의 CAN 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `bac51e7` 1.63.39 RA6E1의 RIIC와 플래시 시퀀서 모델을 Rust로 옮기고, RTC 기록 시험… · `2e62d6c` 1.63.38 RA6E1의 SCI와 RSPI 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `ab84ec8` 1.63.38 RA6E1의 DMAC와 RTC 모델을 Rust로 옮김 (기능 62, 5단계 ③)
+- 이력: 커밋 58개, 버전 44개(0.26.0 ~ 1.63.44). 전부 보기: `git log --oneline -- src/emu/bus.js src/emu/cpu.js src/emu/scs.js`
 
 ### 에뮬레이터: STM32F446 주변장치
 
@@ -234,8 +234,8 @@
 - 파일: `src/update-ui.js`, `src/update-log.js`, `src/update-log-ui.js`, `src/update-log-data.js`
 - 시험·문서: tests/unit, docs/UPDATES.md
 - 처음: `7af1107` (0.16.0, 2026-10-14) feat: add verified portable automatic updates
-- 최근 변경(새 것부터): `b7047f0` 1.63.42 1.63.42: "반영" 버튼의 모양과 자리(기능 64 3차) 기록, 버전 올림 · `98e1c74` 1.63.41 1.63.41: 적은 클록 값을 적는 즉시 판단(기능 64 2차)과 코드 지도 기… · `d346461` 1.63.40 1.63.40: RA6E1 CAN 이전과 Clock 탭 "반영"(기능 64) 기록… · `5407902` 1.63.39 1.63.39: RA6E1 RIIC·플래시 시퀀서 이전 기록과 버전 올림 (1.6… · `388cdf8` 1.63.38 1.63.38: RA6E1 DMAC·RTC·SCI·RSPI 이전 기록과 버전 올림 · `e1f43e9` 1.63.37 1.63.37: RA6E1 ELC·AGT·워치독·GPT·ADC12·DTC 이전 기…
-- 이력: 커밋 123개, 버전 121개(0.16.0 ~ 1.63.42). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
+- 최근 변경(새 것부터): `3a758e9` 1.63.43 1.63.43: STM32 CAN(기능 65) 기록과 버전 올림 · `b7047f0` 1.63.42 1.63.42: "반영" 버튼의 모양과 자리(기능 64 3차) 기록, 버전 올림 · `98e1c74` 1.63.41 1.63.41: 적은 클록 값을 적는 즉시 판단(기능 64 2차)과 코드 지도 기… · `d346461` 1.63.40 1.63.40: RA6E1 CAN 이전과 Clock 탭 "반영"(기능 64) 기록… · `5407902` 1.63.39 1.63.39: RA6E1 RIIC·플래시 시퀀서 이전 기록과 버전 올림 (1.6… · `388cdf8` 1.63.38 1.63.38: RA6E1 DMAC·RTC·SCI·RSPI 이전 기록과 버전 올림
+- 이력: 커밋 124개, 버전 122개(0.16.0 ~ 1.63.43). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
 
 ### Rust 코어 연결
 
@@ -252,5 +252,5 @@
 - 파일: `scripts/clean-build.cjs`, `scripts/build-package.cjs`, `scripts/prepare-artifact.cjs`, `scripts/prepare-icon.cjs`, `scripts/verify-release.ps1`, `scripts/e2e-shard.mjs`, `scripts/toolchain-shard.mjs`, `scripts/build-editor.mjs`, `scripts/build-colorschemes.mjs`, `scripts/build-device-catalog.mjs`, `scripts/build-device-reference.mjs`, `scripts/build-model-gallery.mjs`, `scripts/build-codemap.mjs`, `scripts/serve.cjs`, `scripts/emu/*`, `.github/*`, `package.json`, `eslint.config.js`
 - 시험·문서: tests/release, .github/workflows/build-windows.yml
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `b7047f0` 1.63.42 1.63.42: "반영" 버튼의 모양과 자리(기능 64 3차) 기록, 버전 올림 · `98e1c74` 1.63.41 1.63.41: 적은 클록 값을 적는 즉시 판단(기능 64 2차)과 코드 지도 기… · `6c576b8` 1.63.41 코드 지도 추가: 기능별 코드 위치와 커밋 번호(docs/CODEMAP.md), … · `d346461` 1.63.40 1.63.40: RA6E1 CAN 이전과 Clock 탭 "반영"(기능 64) 기록… · `5407902` 1.63.39 1.63.39: RA6E1 RIIC·플래시 시퀀서 이전 기록과 버전 올림 (1.6… · `388cdf8` 1.63.38 1.63.38: RA6E1 DMAC·RTC·SCI·RSPI 이전 기록과 버전 올림
-- 이력: 커밋 320개, 버전 208개(0.3.2 ~ 1.63.42). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`
+- 최근 변경(새 것부터): `3a758e9` 1.63.43 1.63.43: STM32 CAN(기능 65) 기록과 버전 올림 · `b7047f0` 1.63.42 1.63.42: "반영" 버튼의 모양과 자리(기능 64 3차) 기록, 버전 올림 · `98e1c74` 1.63.41 1.63.41: 적은 클록 값을 적는 즉시 판단(기능 64 2차)과 코드 지도 기… · `6c576b8` 1.63.41 코드 지도 추가: 기능별 코드 위치와 커밋 번호(docs/CODEMAP.md), … · `d346461` 1.63.40 1.63.40: RA6E1 CAN 이전과 Clock 탭 "반영"(기능 64) 기록… · `5407902` 1.63.39 1.63.39: RA6E1 RIIC·플래시 시퀀서 이전 기록과 버전 올림 (1.6…
+- 이력: 커밋 321개, 버전 209개(0.3.2 ~ 1.63.43). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`

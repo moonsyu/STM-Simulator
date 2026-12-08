@@ -29,7 +29,7 @@ const AREAS = [
   ['내장 해석기의 HAL(STM32)', '해석기가 흉내 내는 HAL 함수: GPIO·UART·타이머·ADC·DAC·DMA·NVIC·RTC·워치독·SD·카메라·CAN(65번: `hal-can.js`, 에뮬레이터의 bxCAN 모델을 같이 쓴다), printf·scanf의 UART 연결(44번).',
     ['src/hal.js', 'src/hal-*', 'src/uart-text.js'],
     'tests/interp, docs/HAL-API.md'],
-  ['버스와 부품 모델', 'I2C·SPI·UART·1-Wire·CAN(65번: `can-bus.js` — 트랜시버 배선과 가상 노드) 버스와 그 위의 부품(LCD·센서·RTC·모터 드라이버·부저·무선 모듈·SD 카드·카메라), 부품 카탈로그 정의. 정의 표는 Rust.',
+  ['버스와 부품 모델', 'I2C·SPI·UART·1-Wire·CAN(65·66번: `can-bus.js` — 트랜시버 배선, 가상 노드, 보드 사이의 전달) 버스와 그 위의 부품(LCD·센서·RTC·모터 드라이버·부저·무선 모듈·SD 카드·카메라), 부품 카탈로그 정의. 정의 표는 Rust.',
     ['src/buses.js', 'src/can-bus.js', 'src/device-buses.js', 'src/device-defs.js', 'src/device-motion.js', 'src/device-ui.js', 'src/device-baremetal.js', 'src/device-gpio-remap.js', 'src/device-register-setup.js', 'src/device-catalog-data.js', 'src/catalog-buses.js', 'src/catalog-defs.js', 'src/catalog-tables.js', 'src/catalog-model.js', 'src/catalog-motion.js', 'src/catalog-peripherals.js', 'src/catalog-singlewire.js', 'src/lcd.js', 'src/sensors.js', 'src/ds3231.js', 'src/l298n*', 'src/passive-buzzer.js', 'src/buzzer-audio.js', 'src/wireless.js', 'src/camera.js', 'src/sdcard.js', 'src/rgb-color.js', 'src/button-bounce.js',
       'rust/stm-core/src/catalog.rs', 'rust/stm-core/src/devdefs.rs', 'rust/stm-core/src/parts.rs'],
     'tests/interp, tests/unit, docs/DEVICE-CATALOG.md'],
