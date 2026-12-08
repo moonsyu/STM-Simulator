@@ -191,6 +191,7 @@
 :root[data-ide-theme] :is(.clock-table tr.clock-over td,.clock-problems){color:var(--ide-error,#f48771)}
 :root[data-ide-theme] .clock-presets button{background:var(--ide-panel);border-color:var(--ide-border);color:var(--ide-foreground)}
 :root[data-ide-theme] .clock-presets button:hover{border-color:var(--ide-accent);background:var(--ide-hover)}
+:root[data-ide-theme] .clock-table input.clock-target.clock-target-bad{color:var(--ide-error,#f48771)}
 :root[data-ide-theme] .clock-solve button{background:var(--ide-panel);border-color:var(--ide-border);color:var(--ide-foreground)}
 :root[data-ide-theme] .clock-solve button:hover{border-color:var(--ide-accent);background:var(--ide-hover)}
 :root[data-ide-theme] .clock-solve-status{color:var(--ide-foreground)}

@@ -64,12 +64,30 @@ test('Clock tab: wanted values beside the frequencies and 반영 set the tree; a
   assert.deepEqual(await win.evaluate(()=>['sysclkSource','pllSource','pllMul','apb1'].map(f=>document.querySelector(`[data-clock-field="${f}"]`).value)),['PLLCLK','HSE','9','2']);
   assert.match(await text(win,'.clock-table'),/APB1 \(PCLK1\)36 MHz/);assert.equal(await text(win,'#clock-problems'),'');
   assert.equal(await win.inputValue('[data-clock-target="sysclk"]'),'','the boxes are empty again');
-  // 73 MHz cannot be made: the settings stay, the nearest value is told.
-  await win.fill('[data-clock-target="sysclk"]','73');await win.click('#clock-solve');
-  assert.match(await text(win,'#clock-solve-status'),/정확히 맞는 설정이 없어 바꾸지 않았습니다\. 가장 가까운 값: SYSCLK 72 MHz/);
-  assert.match(await text(win,'.clock-table'),/SYSCLK72 MHz/);
+  // A value is judged as it is typed. One that can be made stays as it is: no mark, no note.
+  const bad=()=>win.evaluate(()=>[...document.querySelectorAll('.clock-target-bad')].map(el=>el.dataset.clockTarget));
+  await win.fill('[data-clock-target="sysclk"]','36');
+  assert.deepEqual(await bad(),[]);assert.equal(await text(win,'#clock-target-reasons'),'');
+  // 73 MHz cannot be made: the box is struck through in red, and right under the table is why, with the nearest value.
+  await win.fill('[data-clock-target="sysclk"]','73');
+  assert.deepEqual(await bad(),['sysclk']);
+  assert.equal(await text(win,'#clock-target-reasons'),'SYSCLK 73 MHz: 최대 72 MHz를 넘습니다. 가까운 값: 72 MHz.');
+  assert.equal(await win.evaluate(()=>document.querySelector('#clock-target-reasons').previousElementSibling.className),'clock-table','right under the table');
+  const look=await win.evaluate(()=>{const s=getComputedStyle(document.querySelector('[data-clock-target="sysclk"]'));const [r,g,b]=s.color.match(/\d+/g).map(Number);return {line:s.textDecorationLine,red:r>g+60&&r>b+60};});
+  assert.deepEqual(look,{line:'line-through',red:true});
+  // "반영" changes nothing then.
+  await win.click('#clock-solve');
+  assert.match(await text(win,'#clock-solve-status'),/만들 수 없는 값이 있어 바꾸지 않았습니다/);
+  assert.match(await text(win,'.clock-table'),/SYSCLK72 MHz/);assert.equal(await win.inputValue('[data-clock-target="sysclk"]'),'73','what was typed stays');
+  // Two values that cannot be made together, and a value that is not a number.
+  await win.fill('[data-clock-target="sysclk"]','24');await win.fill('[data-clock-target="pclk1"]','36');
+  assert.deepEqual(await bad(),['pclk1']);assert.match(await text(win,'#clock-target-reasons'),/^APB1\(PCLK1\) 36 MHz: 함께 적은 다른 값과 같이는 만들 수 없습니다\. 가까운 값: /);
+  await win.fill('[data-clock-target="pclk1"]','x');
+  assert.deepEqual(await bad(),['pclk1']);assert.equal(await text(win,'#clock-target-reasons'),'PCLK1: 0보다 큰 값(MHz)을 적으세요.');  // Corrected: the mark and the note go.
+  await win.fill('[data-clock-target="pclk1"]','');await win.fill('[data-clock-target="sysclk"]','');
+  assert.deepEqual(await bad(),[]);assert.equal(await text(win,'#clock-target-reasons'),'');
   // The ADC clock alone: only its prescaler moves.
-  await win.fill('[data-clock-target="sysclk"]','');await win.fill('[data-clock-target="adc"]','9');await win.click('#clock-solve');
+  await win.fill('[data-clock-target="adc"]','9');await win.click('#clock-solve');
   await win.waitForFunction(()=>/ADC9 MHz/.test(document.querySelector('.clock-table')?.textContent||''));
   assert.equal(await text(win,'#clock-solve-status'),'반영했습니다: ADC Prescaler /8.');
   assert.deepEqual(s.errors,[]);

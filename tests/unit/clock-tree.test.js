@@ -82,6 +82,11 @@ test('a clock tree is found from the frequencies asked for: fewest changes, Cube
  assert.deepEqual(solveClockTree('STM32F103RB',board,{sysclk:64e6},false).changed,[],'already so');
  const none=solveClockTree('STM32F103RB',board,{sysclk:73e6},false);
  assert.equal(none.exact,false);assert.equal(none.frequencies.sysclk,72e6,'the nearest');
+ // Why it cannot be made, with the nearest value; nothing is missed when the tree is exact.
+ assert.deepEqual(none.missed,[{name:'sysclk',wanted:73e6,nearest:72e6,text:'SYSCLK 73 MHz: 최대 72 MHz를 넘습니다. 가까운 값: 72 MHz.'}]);
+ assert.deepEqual(found.missed,[]);
+ assert.match(solveClockTree('STM32F103RB',board,{sysclk:70e6},false).missed[0].text,/이 값이 나오는 원본·PLL·분주 조합이 없습니다\. 가까운 값: 72 MHz\./);
+ assert.deepEqual(solveClockTree('STM32F103RB',board,{sysclk:24e6,pclk1:36e6},false).missed.map(m=>m.name),['pclk1']);
  // The F446: every frequency of a full table at once, and the limits of the buses when only SYSCLK is asked.
  const f4=defaultClockTree('STM32F446RE'),full=solveClockTree('STM32F446RE',f4,{pll:84e6,sysclk:84e6,hclk:84e6,pclk1:42e6,tim1:84e6,pclk2:84e6,tim2:84e6,adc:21e6},true);
  assert.equal(full.exact,true);const q=clockFrequencies('STM32F446RE',full.tree);

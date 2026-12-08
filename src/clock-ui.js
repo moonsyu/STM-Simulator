@@ -46,25 +46,38 @@ export function renderClockPanel(root,config,changed){
    ${row('SYSCLK',q.sysclk,L.sysclk,'sysclk')}${row('HCLK (AHB)',q.hclk,L.hclk,'hclk')}${row('APB1 (PCLK1)',q.pclk1,L.pclk1,'pclk1')}${row('APB1 타이머',q.tim1,0,'tim1')}${row('APB2 (PCLK2)',q.pclk2,L.pclk2,'pclk2')}${row('APB2 타이머',q.tim2,0,'tim2')}${row('ADC',q.adc,L.adc,'adc')}
    <tr><th>Flash latency</th><td>${flashLatency(family,q.hclk)} WS</td><td>${needsOverDrive(family,q.hclk)?'Over-drive 켬':''}</td><td></td></tr>
   </tbody></table>
+  <p id="clock-target-reasons" class="clock-problems" role="status"></p>
   <div class="clock-solve"><button type="button" id="clock-solve">반영</button><span class="pinout-hint">표의 오른쪽 칸에 원하는 값(MHz)을 적고 반영을 누르면, 그 값이 되도록 위 설정을 맞춥니다.</span></div>
   <p id="clock-solve-status" class="clock-solve-status" role="status">${esc(solveNote)}</p>
   <p id="clock-problems" class="clock-problems" role="status">${problems.map(esc).join('<br>')}</p>`;
  solveNote='';
  bind(root,config,changed);
 }
-// "반영": the rows with a wanted value are the targets; the tree that gives them replaces the draft's.
-function solve(root,config,changed){
- const status=root.querySelector('#clock-solve-status'),targets={};
- for(const el of root.querySelectorAll('[data-clock-target]')){
+// The wanted values as they stand in the boxes, judged: the boxes whose value cannot be made are struck through in
+// red, and the reasons (with the nearest value that can be made) are written right under the table. Answers what
+// "반영" needs: the tree that was found, or null when there is nothing to apply.
+function judge(root,config){
+ const reasons=root.querySelector('#clock-target-reasons'),boxes=[...root.querySelectorAll('[data-clock-target]')],targets={},lines=[],bad=new Set();
+ for(const el of boxes){
   if(el.value.trim()==='')continue;
   const hz=Number(el.value)*1e6;
-  if(!Number.isFinite(hz)||hz<=0){status.textContent=`${TARGET_NAMES[el.dataset.clockTarget]}: 0보다 큰 값(MHz)을 적으세요.`;return;}
+  if(!Number.isFinite(hz)||hz<=0){bad.add(el.dataset.clockTarget);lines.push(`${TARGET_NAMES[el.dataset.clockTarget]}: 0보다 큰 값(MHz)을 적으세요.`);continue;}
   targets[el.dataset.clockTarget]=hz;
  }
- if(!Object.keys(targets).length){status.textContent='원하는 값을 적은 줄이 없습니다. 표의 오른쪽 칸에 MHz 값을 적으세요.';return;}
- let found;
- try{found=solveClockTree(config.family,config.clock,targets,!!config.peripherals.ADC1?.enabled);}catch(error){status.textContent=error.message;return;}
- if(!found.exact){status.textContent=`적은 값에 정확히 맞는 설정이 없어 바꾸지 않았습니다. 가장 가까운 값: ${Object.keys(targets).map(name=>`${TARGET_NAMES[name]} ${mhz(found.frequencies[name])}`).join(', ')}.`;return;}
+ let found=null;
+ if(Object.keys(targets).length){
+  try{found=solveClockTree(config.family,config.clock,targets,!!config.peripherals.ADC1?.enabled);for(const m of found.missed){bad.add(m.name);lines.push(m.text);}}
+  catch(error){lines.push(error.message);}
+ }
+ for(const el of boxes)el.classList.toggle('clock-target-bad',bad.has(el.dataset.clockTarget));
+ reasons.textContent=lines.join('\n');
+ return {found,typed:boxes.some(el=>el.value.trim()!==''),ok:!lines.length};
+}
+// "반영": the rows with a wanted value are the targets; the tree that gives them replaces the draft's.
+function solve(root,config,changed){
+ const status=root.querySelector('#clock-solve-status'),{found,typed,ok}=judge(root,config);
+ if(!typed){status.textContent='원하는 값을 적은 줄이 없습니다. 표의 오른쪽 칸에 MHz 값을 적으세요.';return;}
+ if(!ok||!found){status.textContent='만들 수 없는 값이 있어 바꾸지 않았습니다. 표 아래의 설명을 보고 값을 고치세요.';return;}
  if(!found.changed.length){status.textContent='지금 설정이 이미 그 값입니다.';return;}
  config.clock=found.tree;
  solveNote=`반영했습니다: ${found.changed.map(field=>FIELD_TEXT[field](found.tree[field])).join(', ')}.`;
@@ -77,6 +90,8 @@ function bind(root,config,changed){
   changed();
  };
  const solveButton=root.querySelector('#clock-solve');if(solveButton)solveButton.onclick=()=>solve(root,config,changed);
+ // Each value is judged as it is typed.
+ root.querySelectorAll('[data-clock-target]').forEach(el=>el.oninput=()=>{judge(root,config);const status=root.querySelector('#clock-solve-status');if(status)status.textContent='';});
  root.querySelectorAll('[data-clock-preset]').forEach(b=>b.onclick=()=>{config.clock={...CLOCK_PRESETS[config.family].find(p=>p.id===b.dataset.clockPreset).tree};changed();});
  root.querySelectorAll('[data-clock-field]').forEach(el=>el.onchange=()=>{
   const f=el.dataset.clockField,v=['sysclkSource','pllSource'].includes(f)?el.value:Number(el.value);

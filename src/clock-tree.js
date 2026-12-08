@@ -47,7 +47,8 @@ export const adcClockProblem=(name,t)=>rustCall('clock_problems',{family:family(
 
 /** The tree that gives the frequencies asked for (`targets`: Hz by `pll`, `sysclk`, `hclk`, `pclk1`, `tim1`, `pclk2`,
  *  `tim2`, `adc`), changing as little of `tree` as it can inside CubeMX's limits. Answers `{exact, tree, changed,
- *  frequencies}`: when no tree gives them exactly, `exact` is false and the tree is the nearest one. */
+ *  frequencies, missed}`: when no tree gives them exactly, `exact` is false, the tree is the nearest one, and `missed`
+ *  has for each frequency that was not met `{name, wanted, nearest, text}` (the text says why, and the nearest value). */
 export function solveClockTree(name,tree,targets,adcOn){
  const found=rustCall('clock_solve',{family:family(name),tree,targets,adcOn:!!adcOn});
  return {...found,tree:ordered(found.tree),changed:ORDER.filter(key=>found.changed.includes(key))};

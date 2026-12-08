@@ -458,6 +458,17 @@ pub fn validate(family: &str, raw: &Value) -> Result<Map<String, Value>, String>
 pub const TARGETS: [&str; 8] = [
     "pll", "sysclk", "hclk", "pclk1", "tim1", "pclk2", "tim2", "adc",
 ];
+/// The names the notes call them by.
+const TARGET_LABELS: [&str; 8] = [
+    "PLLCLK",
+    "SYSCLK",
+    "HCLK",
+    "APB1(PCLK1)",
+    "APB1 타이머",
+    "APB2(PCLK2)",
+    "APB2 타이머",
+    "ADC",
+];
 /// A frequency meets what was asked when it is this close (the screen shows MHz with three decimals).
 const SOLVE_TOLERANCE_HZ: f64 = 500.0;
 
@@ -547,7 +558,8 @@ fn pll_settings(family: &str, limit: &Limits, t: &Map<String, Value>) -> Vec<Pll
 /// The tree whose frequencies are the ones asked for (`targets`: Hz by the names of `TARGETS`), changing as little of
 /// `current` as it can and staying inside CubeMX's limits. `adc_on`: ADC1 is used, so the ADC clock must be inside
 /// its limit too (it is preferred otherwise). The answer is `{exact, tree, changed, frequencies}`: when no tree gives
-/// the frequencies exactly, `exact` is false and the tree is the nearest one.
+/// the frequencies exactly, `exact` is false, the tree is the nearest one, and `missed` says for each frequency that
+/// was not met why (over its limit, no setting gives it, or not together with the others) and what the nearest is.
 pub fn solve(
     family: &str,
     current: &Map<String, Value>,
@@ -744,10 +756,63 @@ pub fn solve(
         .keys()
         .filter(|key| tree.get(*key) != t.get(*key))
         .collect();
+    // The frequencies that could not be met, each with why and with the nearest one that can be made.
+    let q = frequencies(family, &tree);
+    let got = [
+        q.pll, q.sysclk, q.hclk, q.pclk1, q.tim1, q.pclk2, q.tim2, q.adc,
+    ];
+    // The most each can be (a timer clock is never above HCLK), and the least the F446's PLL gives.
+    let most = [
+        limit.pll[1],
+        limit.sysclk,
+        limit.hclk,
+        limit.pclk1,
+        limit.hclk,
+        limit.pclk2,
+        limit.hclk,
+        limit.adc,
+    ];
+    let asked = want.iter().filter(|v| !v.is_nan()).count();
+    let mut missed_list = Vec::new();
+    for at in 0..TARGETS.len() {
+        if !missed(got[at], at) {
+            continue;
+        }
+        let why = if want[at] > most[at] {
+            format!("최대 {}를 넘습니다", mhz(most[at]))
+        } else if at == 0 && !is_f1(family) && want[at] < limit.pll[0] {
+            format!("PLL은 {}보다 낮게 만들 수 없습니다", mhz(limit.pll[0]))
+        } else {
+            // Alone it may be possible: then it is the other wanted values that stand in its way.
+            let alone = asked == 1 || {
+                let mut one = Map::new();
+                one.insert(TARGETS[at].into(), json!(want[at]));
+                solve(family, current, &one, adc_on)?["exact"] != json!(true)
+            };
+            if alone {
+                "이 값이 나오는 원본·PLL·분주 조합이 없습니다".to_string()
+            } else {
+                "함께 적은 다른 값과 같이는 만들 수 없습니다".to_string()
+            }
+        };
+        missed_list.push(json!({
+            "name": TARGETS[at],
+            "wanted": want[at],
+            "nearest": got[at],
+            "text": format!(
+                "{} {}: {}. 가까운 값: {}.",
+                TARGET_LABELS[at],
+                mhz(want[at]),
+                why,
+                mhz(got[at])
+            ),
+        }));
+    }
     Ok(json!({
         "exact": !miss,
         "changed": changed,
-        "frequencies": frequencies_json(&frequencies(family, &tree)),
+        "missed": missed_list,
+        "frequencies": frequencies_json(&q),
         "tree": tree,
     }))
 }
@@ -1082,5 +1147,51 @@ mod tests {
         assert!(solve(F1, &default_tree(F1), &object(json!({})), false).is_err());
         assert!(solve(F1, &default_tree(F1), &object(json!({"sysclk": -1})), false).is_err());
         assert!(solve(F1, &default_tree(F1), &object(json!({"vco": 1e6})), false).is_err());
+    }
+
+    #[test]
+    fn a_frequency_that_cannot_be_made_says_why_and_what_is_nearest() {
+        let f1 = default_tree(F1);
+        let texts = |targets: Value| -> Vec<String> {
+            solve(F1, &f1, &object(targets), false).unwrap()["missed"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|m| m["text"].as_str().unwrap().to_string())
+                .collect()
+        };
+        assert!(
+            texts(json!({"sysclk": 72e6})).is_empty(),
+            "a frequency that can be made"
+        );
+        assert_eq!(
+            texts(json!({"sysclk": 73e6})),
+            ["SYSCLK 73 MHz: 최대 72 MHz를 넘습니다. 가까운 값: 72 MHz."]
+        );
+        assert_eq!(
+            texts(json!({"sysclk": 70e6})),
+            ["SYSCLK 70 MHz: 이 값이 나오는 원본·PLL·분주 조합이 없습니다. 가까운 값: 72 MHz."]
+        );
+        // Each can be made alone, not both: SYSCLK 72 MHz with PCLK1 72 MHz is over the APB1 limit, 24 with 36 is not
+        // a division.
+        assert_eq!(
+            texts(json!({"sysclk": 72e6, "pclk1": 72e6})),
+            ["APB1(PCLK1) 72 MHz: 최대 36 MHz를 넘습니다. 가까운 값: 36 MHz."]
+        );
+        let both = texts(json!({"sysclk": 24e6, "pclk1": 36e6}));
+        assert_eq!(both.len(), 1, "{both:?}");
+        assert!(
+            both[0].contains("함께 적은 다른 값과 같이는 만들 수 없습니다"),
+            "{both:?}"
+        );
+        let f4 = solve(F4, &default_tree(F4), &object(json!({"pll": 10e6})), false).unwrap();
+        assert_eq!(
+            f4["missed"][0]["text"],
+            json!("PLLCLK 10 MHz: PLL은 24 MHz보다 낮게 만들 수 없습니다. 가까운 값: 24 MHz.")
+        );
+        assert_eq!(
+            (&f4["missed"][0]["name"], &f4["missed"][0]["nearest"]),
+            (&json!("pll"), &json!(24e6))
+        );
     }
 }
