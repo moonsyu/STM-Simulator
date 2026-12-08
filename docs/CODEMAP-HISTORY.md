@@ -1700,3 +1700,11 @@
 
 - `60f1bfa` 한 회로의 STM32 보드끼리 CAN 통신 (기능 66): F446RE ⇄ F103RB 예제 — can-bus.js, firmware-session.js, hal-can.js, session.js, stm32-boards.js 외 4
 - `95c629b` 1.63.44: 한 회로의 STM32 보드끼리 CAN(기능 66) 기록과 버전 올림 — scripts/build-codemap.mjs, update-log-data.js, tests/e2e, tests/toolchain
+
+## 1.63.45 (2026-12-08)
+
+- `b6a02d1` 1.63.45: 의존성과 CI 도구를 최신으로 (기능 67, 보안) — .github/workflows/build-windows.yml, THIRD_PARTY_NOTICES.md, update-log-data.js
+
+## 1.63.46 (2026-12-08)
+
+- `de67239` 프로젝트를 폴더로: 시작 화면(최근 프로젝트·만들기·열기), 기본 폴더, 폴더 자동 저장 (기능 68) — desktop/main.cjs, desktop/preload.cjs, desktop/projects.cjs, desktop/workspace.cjs, app-core.js 외 9
