@@ -234,8 +234,8 @@
 - 파일: `src/update-ui.js`, `src/update-log.js`, `src/update-log-ui.js`, `src/update-log-data.js`
 - 시험·문서: tests/unit, docs/UPDATES.md
 - 처음: `7af1107` (0.16.0, 2026-10-14) feat: add verified portable automatic updates
-- 최근 변경(새 것부터): `3a758e9` 1.63.43 1.63.43: STM32 CAN(기능 65) 기록과 버전 올림 · `b7047f0` 1.63.42 1.63.42: "반영" 버튼의 모양과 자리(기능 64 3차) 기록, 버전 올림 · `98e1c74` 1.63.41 1.63.41: 적은 클록 값을 적는 즉시 판단(기능 64 2차)과 코드 지도 기… · `d346461` 1.63.40 1.63.40: RA6E1 CAN 이전과 Clock 탭 "반영"(기능 64) 기록… · `5407902` 1.63.39 1.63.39: RA6E1 RIIC·플래시 시퀀서 이전 기록과 버전 올림 (1.6… · `388cdf8` 1.63.38 1.63.38: RA6E1 DMAC·RTC·SCI·RSPI 이전 기록과 버전 올림
-- 이력: 커밋 124개, 버전 122개(0.16.0 ~ 1.63.43). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
+- 최근 변경(새 것부터): `95c629b` 1.63.44 1.63.44: 한 회로의 STM32 보드끼리 CAN(기능 66) 기록과 버전 올림 · `3a758e9` 1.63.43 1.63.43: STM32 CAN(기능 65) 기록과 버전 올림 · `b7047f0` 1.63.42 1.63.42: "반영" 버튼의 모양과 자리(기능 64 3차) 기록, 버전 올림 · `98e1c74` 1.63.41 1.63.41: 적은 클록 값을 적는 즉시 판단(기능 64 2차)과 코드 지도 기… · `d346461` 1.63.40 1.63.40: RA6E1 CAN 이전과 Clock 탭 "반영"(기능 64) 기록… · `5407902` 1.63.39 1.63.39: RA6E1 RIIC·플래시 시퀀서 이전 기록과 버전 올림 (1.6…
+- 이력: 커밋 125개, 버전 123개(0.16.0 ~ 1.63.44). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
 
 ### Rust 코어 연결
 
@@ -252,5 +252,5 @@
 - 파일: `scripts/clean-build.cjs`, `scripts/build-package.cjs`, `scripts/prepare-artifact.cjs`, `scripts/prepare-icon.cjs`, `scripts/verify-release.ps1`, `scripts/e2e-shard.mjs`, `scripts/toolchain-shard.mjs`, `scripts/build-editor.mjs`, `scripts/build-colorschemes.mjs`, `scripts/build-device-catalog.mjs`, `scripts/build-device-reference.mjs`, `scripts/build-model-gallery.mjs`, `scripts/build-codemap.mjs`, `scripts/serve.cjs`, `scripts/emu/*`, `.github/*`, `package.json`, `eslint.config.js`
 - 시험·문서: tests/release, .github/workflows/build-windows.yml
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `3a758e9` 1.63.43 1.63.43: STM32 CAN(기능 65) 기록과 버전 올림 · `b7047f0` 1.63.42 1.63.42: "반영" 버튼의 모양과 자리(기능 64 3차) 기록, 버전 올림 · `98e1c74` 1.63.41 1.63.41: 적은 클록 값을 적는 즉시 판단(기능 64 2차)과 코드 지도 기… · `6c576b8` 1.63.41 코드 지도 추가: 기능별 코드 위치와 커밋 번호(docs/CODEMAP.md), … · `d346461` 1.63.40 1.63.40: RA6E1 CAN 이전과 Clock 탭 "반영"(기능 64) 기록… · `5407902` 1.63.39 1.63.39: RA6E1 RIIC·플래시 시퀀서 이전 기록과 버전 올림 (1.6…
-- 이력: 커밋 321개, 버전 209개(0.3.2 ~ 1.63.43). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`
+- 최근 변경(새 것부터): `95c629b` 1.63.44 1.63.44: 한 회로의 STM32 보드끼리 CAN(기능 66) 기록과 버전 올림 · `3a758e9` 1.63.43 1.63.43: STM32 CAN(기능 65) 기록과 버전 올림 · `b7047f0` 1.63.42 1.63.42: "반영" 버튼의 모양과 자리(기능 64 3차) 기록, 버전 올림 · `98e1c74` 1.63.41 1.63.41: 적은 클록 값을 적는 즉시 판단(기능 64 2차)과 코드 지도 기… · `6c576b8` 1.63.41 코드 지도 추가: 기능별 코드 위치와 커밋 번호(docs/CODEMAP.md), … · `d346461` 1.63.40 1.63.40: RA6E1 CAN 이전과 Clock 탭 "반영"(기능 64) 기록…
+- 이력: 커밋 322개, 버전 210개(0.3.2 ~ 1.63.44). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`

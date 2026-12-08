@@ -1,5 +1,14 @@
 # 검증 기록
 
+## 1.63.45 의존성과 CI 도구를 최신으로(기능 목록 67번) — 로컬 검증
+
+2026-12-08.
+- 설치: `npm install` 뒤 esbuild·Electron 설치 스크립트를 따로 실행(Electron 45.6.1 바이너리 확인), Playwright 1.65.2, `npm run build:editor`(Monaco 0.58.0 번들) 통과.
+- `npm audit --omit=dev` 0건. `npm audit`은 치명 1·높음 4가 0이 되고 보통 등급(glob 7.2.3, electron-winstaller 경로)만 남는다 — HANDOFF 1.63.45에 사유.
+- 게시 전 검사(63번 ④): eslint 오류 0(ESLint 10.16.0), cargo 시험 191건 통과. unit·interp·emu·firmware 1629건 중 1628 통과·1 건너뜀. E2E 141건 중 139 통과·2 건너뜀. 패키지 검사 4건 중 3 통과·1 건너뜀. 패키지(Electron 45.6.1로 만든 EXE)를 띄워 보는 검사도 통과.
+- ARM GCC 빌드: toolchain의 CAN 관련 시험은 1.63.44에서 이 PC로 돌렸다. 이번 변경은 빌드 도구(ARM GCC·STM32Cube)를 건드리지 않는다.
+- 확인하지 못한 것: 새 GitHub Actions 버전(checkout v7.0.1, setup-node v7.2.0, upload-artifact v7.0.2)은 CI에서만 돈다 — 푸시 뒤 실행 결과로 확인한다.
+
 ## 1.63.44 한 회로의 STM32 보드끼리 CAN 통신(기능 목록 66번) — 로컬 검증
 
 2026-12-08.

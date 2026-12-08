@@ -1,6 +1,16 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.44**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.45**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.45 기능 목록 67번: 의존성과 CI 도구를 최신으로(보안)
+
+- 앱에 들어가는 것: Electron 45.4.1 → 45.6.1, DOMPurify 3.4.18 → 3.5.1(3.5.0이 SAFE_FOR_TEMPLATES·IN_PLACE 우회 수정을 담은 보안 릴리스), Monaco Editor 0.57.0 → 0.58.0.
+- 개발 도구: ESLint 10.15.0 → 10.16.0, globals 17.14.0 → 17.15.0, Playwright 1.65.1 → 1.65.2.
+- 고정값(`package.json`의 `overrides`): global-agent 4.1.3 → 4.1.8, @electron/asar 4.3.1 → 4.3.4와 그 glob 14.0.3 → 14.0.8, minimatch 11.0.3 → 11.0.11, **tar 8.1.5 추가**(electron-builder가 끌어오는 tar 7.x의 높음 등급 권고), `npm audit fix`로 cross-spawn 7.1.2(치명 등급 권고).
+- `npm audit`: 앱에 들어가는 의존성 0건. 개발 의존성에는 보통 등급 1종이 남는다 — electron-builder → electron-winstaller → temp → rimraf 2가 쓰는 glob 7.2.3. rimraf 2는 새 glob과 맞지 않아 덮어쓸 수 없고, 이 경로(Squirrel 설치 파일)는 이 프로젝트의 빌드(포터블 EXE·ZIP)가 쓰지 않는다. electron-builder가 올리면 사라진다.
+- GitHub Actions(커밋 해시 고정): checkout v6 → v7.0.1, setup-node v6 → v7.2.0, upload-artifact v7 → v7.0.2. cache v6.1.0은 최신이다. (11월의 Dependabot PR 1~3은 이력을 다시 쓸 때 닫혀, Dependabot이 같은 버전을 다시 올리지 않고 있었다.)
+- Dependabot PR 9(dompurify·electron·eslint·monaco)는 병합하지 않고 같은 변경(과 그 뒤에 나온 더 새 버전)을 직접 커밋했다 — 공개 이력을 moonsyu 커밋으로 유지하는 방식(PR 4·7 때와 같음).
+- 화면과 동작은 바뀌지 않았다.
 
 ## 1.63.44 기능 목록 66번: 한 회로의 STM32 보드끼리 CAN 통신
 
@@ -1664,7 +1674,7 @@ HAL·CMSIS 호출 45개를 해석기에서 돌려 "지원하지 않는 HAL API"�
 
 - VS Code형 작업 화면(활동 바·사이드바·편집기 그룹·하단 패널·속성 패널·상태 표시줄·명령 팔레트). 경계선 크기 조절, 코드/회로 위치 바꾸기·분할 방향·최대화, 배치는 `stm32lab.shellLayout.v1`에 저장한다.
 - 폴더 프로젝트 생성·열기·저장, C/H 추가·이름 변경·삭제와 include 갱신, 외부 파일 변경 시 덮어쓰기 거부. 기존 `.stm32lab`과 프로필은 유지한다. 자동 복구된 프로젝트는 폴더 연결 없이 복구하므로 원래 폴더를 다시 열어야 한다.
-- Monaco 0.57.0 로컬 번들: 구문 강조·기본 완성·함수 정의 찾기·다중 커서·접기. ARM/Windows 대상에 clangd의 의미 분석·완성·호버·정의/참조·인수 안내·서식 정리를 연결한다. `npm ci`의 postinstall과 빌드에서 `src/generated/`를 생성한다. 이 폴더는 Git에 넣지 않는다.
+- Monaco 0.58.0 로컬 번들: 구문 강조·기본 완성·함수 정의 찾기·다중 커서·접기. ARM/Windows 대상에 clangd의 의미 분석·완성·호버·정의/참조·인수 안내·서식 정리를 연결한다. `npm ci`의 postinstall과 빌드에서 `src/generated/`를 생성한다. 이 폴더는 Git에 넣지 않는다.
 - 지원 소스 빌드·원본 파일 오류 위치, 중단점·일시정지·step into/over/out·변수·호출 스택·읽기 전용 감시식. 인터럽트 콜백은 우선순위 선점이 가능한 별도 실행 문맥이며 콜백 내부 중단점·호출 스택을 지원한다. 실행 대상이 ARM/Windows일 때는 실제 GCC 및 GDB를 사용한다. 사용자 사용법·한계는 [IDE 문서](docs/IDE.md).
 
 - 보드 커넥터 108개, 빵판 400홀, GPIO 별칭, 배선 10색, 부품 35종과 45도 회전·구멍 장착·속성/측정.
@@ -1747,7 +1757,7 @@ GPIO 변경 전 `beforeChange`로 이전 출력의 시간 구간을 적분하고
 
 ## 개발과 검증
 
-Node.js 24 계열, Electron 45.4.1, electron-builder 26.18.0, Playwright 1.65.1. 의존성은 lockfile을 따른다.
+Node.js 24 계열, Electron 45.6.1, electron-builder 26.18.0, Playwright 1.65.2. 의존성은 lockfile을 따른다.
 
 ```powershell
 npm ci

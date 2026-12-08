@@ -1699,3 +1699,4 @@
 ## 1.63.44 (2026-12-08)
 
 - `60f1bfa` 한 회로의 STM32 보드끼리 CAN 통신 (기능 66): F446RE ⇄ F103RB 예제 — can-bus.js, firmware-session.js, hal-can.js, session.js, stm32-boards.js 외 4
+- `95c629b` 1.63.44: 한 회로의 STM32 보드끼리 CAN(기능 66) 기록과 버전 올림 — scripts/build-codemap.mjs, update-log-data.js, tests/e2e, tests/toolchain

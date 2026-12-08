@@ -1,5 +1,6 @@
 // User-facing update log shown in 도움말 → 업데이트 로그: one entry per released version (date = the release tag's commit date).
 export const UPDATE_LOG=Object.freeze([
+ {version:'1.63.45',date:'2026-12-08',items:['Electron 45.6.1과 DOMPurify 3.5.1(보안 수정 포함), Monaco Editor 0.58.0으로 업데이트 — 화면과 동작은 그대로']},
  {version:'1.63.44',date:'2026-12-08',items:['한 회로의 STM32 보드끼리 CAN 통신: 보드마다 트랜시버를 달고 CANH끼리·CANL끼리 이으면 서로 프레임을 주고받음','예제 추가: STM32·STM32 CAN 통신 (NUCLEO-F446RE ⇄ NUCLEO-F103RB)']},
  {version:'1.63.43',date:'2026-12-08',items:['STM32 보드의 CAN: Pinout에서 CAN1(F446·F103)·CAN2(F446)를 켜 핀·모드·비트 타이밍을 정하고 코드를 생성','CAN 트랜시버를 연결하면 직렬 모니터의 "CAN 가상 노드"와 프레임을 주고받고, F446은 트랜시버 두 개로 CAN1 ⇄ CAN2 통신','예제 추가: CAN 루프백, CAN 통신(트랜시버 + 가상 노드), CAN1 ⇄ CAN2 통신']},
  {version:'1.63.42',date:'2026-12-08',items:['Pinout의 Clock 탭: "반영" 버튼을 "설정으로 HAL 코드 생성"과 같은 색으로 바꾸고 오른쪽에 둠, 버튼 옆 안내 문구 삭제']},
