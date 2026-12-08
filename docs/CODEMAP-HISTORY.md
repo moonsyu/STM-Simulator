@@ -1718,4 +1718,11 @@
 
 - `942a137` 회로 파일 가져오기: 여러 개 한 번에, 마지막으로 가져온 폴더에서 열기 (기능 69) — desktop/main.cjs, desktop/preload.cjs, desktop/projects.cjs, app-files.js, app.js 외 3
 - `1cf5f0f` E2E ra-can: 불러오기 뒤 열린 프로젝트의 내용까지 기다리도록 고침 — tests/e2e
+- `a6859b4` 1.63.48: 문서·버전 — 회로 파일 여러 개 가져오기, 가져온 폴더 기억 (기능 69) — scripts/build-codemap.mjs, update-log-data.js
 - 문서만 바꾼 커밋 4개: `3a43783` `9ef7d84` `47c958e` `bdeb68b`
+
+## 1.63.49 (2026-12-08)
+
+- `bb14e30` RA 프로젝트가 열린 상태에서 HAL 예제를 NUCLEO 핀으로 만들도록 고침 — hal-examples.js
+- `1c46995` 시작 화면과 새 프로젝트 화면을 피그마 시안대로, 시작 화면 창은 작게 (기능 70) — desktop/main.cjs, desktop/preload.cjs, ide-ui.js, ide.css, project-folder-ui.js 외 1
+- 문서만 바꾼 커밋 1개: `a0cd7ae`
