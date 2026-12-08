@@ -1681,3 +1681,4 @@
 ## 1.63.40 이후 (2026-12-08)
 
 - `c8607ab` Clock 탭: 적은 클록 값을 적는 즉시 판단 — 만들 수 없는 값은 빨간 취소선, 표 아래에 사유와 가까운 값 (기능 64) — rust:clock.rs, clock-tree.js, clock-ui.js, preferences.css, style.css 외 2
+- `6c576b8` 코드 지도 추가: 기능별 코드 위치와 커밋 번호(docs/CODEMAP.md), 첫 버전부터의 버전 순 커밋 이력 — AGENTS.md, CLAUDE.md, scripts/build-codemap.mjs

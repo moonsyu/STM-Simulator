@@ -1,6 +1,14 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.40**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.41**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.41 기능 목록 64번(2차): 적은 클록 값을 적는 즉시 판단, 코드 지도
+
+- **적는 즉시 판단**: Clock 탭의 원하는 값 칸에 값을 적을 때마다(`oninput`) 그 값들을 만들 수 있는지 본다. 만들 수 있으면 아무 표시도 없다. 만들 수 없는 값의 칸은 **빨간 글씨에 취소선**(`clock-target-bad`)이 되고, **표 바로 아래**(`#clock-target-reasons`)에 값마다 한 줄씩 사유와 가까운 값이 나온다 — 예: "SYSCLK 73 MHz: 최대 72 MHz를 넘습니다. 가까운 값: 72 MHz."
+  - 로직: Rust `clock.rs`의 `solve`가 `missed`(`[{name, wanted, nearest, text}]`)를 함께 돌려준다. 사유 넷: ① 한계를 넘음 ② F446 PLL의 최저(24 MHz) 미만 ③ 그 값이 나오는 원본·PLL·분주 조합이 없음 ④ 혼자는 되지만 함께 적은 다른 값과 같이는 안 됨(그 값만으로 다시 풀어 ③과 구분한다).
+  - 화면: `clock-ui.js`의 `judge(root, config)`가 칸을 읽어 표시와 사유를 쓰고, "반영"(`solve`)이 같은 함수를 쓴다. 만들 수 없는 값이 있으면 "반영"은 바꾸지 않고 표 아래를 보라고 안내한다(가까운 값은 표 아래에 나오므로 예전의 "가장 가까운 값" 문구는 없앴다). 숫자가 아닌 값도 같은 표시를 받는다.
+- **코드 지도**: `docs/CODEMAP.md`(영역별 하는 일·파일·시험·커밋 번호)와 `docs/CODEMAP-HISTORY.md`(버전 순 커밋). `node scripts/build-codemap.mjs`가 git 이력과 스크립트의 `AREAS`에서 만든다. 규칙은 AGENTS.md.
+- WebAssembly 크기: 약 3.12 MB.
 
 ## 1.63.40 기능 목록 64번: Clock 탭에서 원하는 클록 값으로 설정 맞추기 (+ 62번 5단계 ③-16 RA6E1 CAN)
 

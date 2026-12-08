@@ -1,5 +1,6 @@
 // User-facing update log shown in 도움말 → 업데이트 로그: one entry per released version (date = the release tag's commit date).
 export const UPDATE_LOG=Object.freeze([
+ {version:'1.63.41',date:'2026-12-08',items:['Pinout의 Clock 탭: 원하는 클록 값을 적는 즉시 판단 — 만들 수 없는 값은 칸이 빨간 취소선이 되고 표 바로 아래에 사유와 가까운 값을 알려 줌']},
  {version:'1.63.40',date:'2026-12-08',items:['Pinout의 Clock 탭: 주파수 표에 원하는 클록 값(MHz)을 적고 "반영"을 누르면 그 값이 되도록 원본·PLL·분주 설정을 맞춤','내부 정리: RA6E1 에뮬레이터의 CAN 모델을 Rust로 옮김 — 화면·동작은 그대로']},
  {version:'1.63.39',date:'2026-12-08',items:['내부 정리: RA6E1 에뮬레이터의 I2C·플래시 시퀀서 모델을 Rust로 옮김 — 화면·동작은 그대로']},
  {version:'1.63.38',date:'2026-12-08',items:['내부 정리: RA6E1 에뮬레이터의 DMAC·RTC·SCI·SPI 모델을 Rust로 옮김 — 화면·동작은 그대로']},

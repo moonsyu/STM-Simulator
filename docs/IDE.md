@@ -67,7 +67,7 @@ Pinout & Configuration 오른쪽의 **Clock** 탭에서 CubeMX Clock Configurati
    - **PLL Source**: F103RB는 HSI/2 또는 HSE.
    - F446RE는 PLLM·PLLN·PLLP·PLLQ, F103RB는 HSE Prediv·PLLMul을 정한다.
 3. **AHB·APB1·APB2·ADC Prescaler**를 고른다.
-4. 아래 표에서 PLLCLK, SYSCLK, HCLK, APB1/APB2와 그 타이머 클록, ADC 클록, Flash latency를 확인한다. **원하는 값으로 맞추기(1.63.40)**: 표의 오른쪽 칸에 원하는 값(MHz)을 적고 표 아래의 **반영**을 누르면, 적은 줄이 그 값이 되도록 위의 원본·PLL·분주 설정을 찾아 바꾼다(예: SYSCLK 72, APB1 36 → HSE PLL ×9, APB1 /2). 적지 않은 줄은 되도록 그대로 두고, CubeMX 한계를 넘는 설정은 고르지 않는다. 맞는 설정이 없으면 바꾸지 않고 가장 가까운 값을 알려 준다. 한계를 넘은 값은 빨간 줄로 표시되고, 아래 오류에도 이유가 나온다.
+4. 아래 표에서 PLLCLK, SYSCLK, HCLK, APB1/APB2와 그 타이머 클록, ADC 클록, Flash latency를 확인한다. **원하는 값으로 맞추기(1.63.40)**: 표의 오른쪽 칸에 원하는 값(MHz)을 적고 표 아래의 **반영**을 누르면, 적은 줄이 그 값이 되도록 위의 원본·PLL·분주 설정을 찾아 바꾼다(예: SYSCLK 72, APB1 36 → HSE PLL ×9, APB1 /2). 적지 않은 줄은 되도록 그대로 두고, CubeMX 한계를 넘는 설정은 고르지 않는다. 값은 적는 즉시 판단한다(1.63.41): 만들 수 있는 값은 그대로 두고, 만들 수 없는 값은 그 칸이 빨간 글씨에 취소선이 되며 표 바로 아래에 사유와 가까운 값이 나온다(예: "SYSCLK 73 MHz: 최대 72 MHz를 넘습니다. 가까운 값: 72 MHz."). 그런 값이 있으면 반영은 설정을 바꾸지 않는다. 한계를 넘은 값은 빨간 줄로 표시되고, 아래 오류에도 이유가 나온다.
 
 - **HSE**는 NUCLEO의 ST-LINK가 주는 8 MHz(BYPASS)다. 보드 X3에는 기본으로 수정이 없다.
 - 버튼:
