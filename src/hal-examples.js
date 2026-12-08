@@ -9,12 +9,13 @@ import {exampleProject} from './project.js';
 import {defaultMcu,validateMcu,generateHal,consoleUart} from './mcu-config.js';
 import {compileHal} from './hal-source.js';
 import {rustCall} from './rust-core.js';
+import {activeBoard,setActiveBoard} from './pins.js';
 import {peripheralFiles,halFiles} from './peripheral-files.js';
 import {configureHalCircuit} from './hal-circuits.js';
 import {EXAMPLE_TIMER_CLOCK_HZ} from './mcu-defaults.js';
 import {expandC} from './c-format.js';
 import {adoptOutsideCode,cFunctions} from './c-source-edit.js';
-import {getBoard,projectBoard} from './boards.js';
+import {getBoard,projectBoard,DEFAULT_BOARD_ID} from './boards.js';
 import {F1_FAMILY,portExampleToF1,portMcu} from './example-port.js';
 import {ADVANCED_EXAMPLES,ADVANCED_GUIDES,advancedExample} from './advanced-examples.js';
 
@@ -26,7 +27,14 @@ const pin=(fn,pull='NOPULL',label='')=>({function:fn,pull,label,edge:'FALLING',i
 export const SIMULATOR_ONLY_EXAMPLES=new Set(['sd_logger']);
 export const allHalExamples=()=>({...HAL_EXAMPLES,...ADVANCED_EXAMPLES});
 export const allHalGuides=()=>({...HAL_GUIDES,...ADVANCED_GUIDES});
+// A HAL example is wired to NUCLEO header pins. While an RA board is the one being edited the pin table is that board's,
+// so the example is built with the NUCLEO table in its place (it was a crash before: the new-project page of an app
+// started with an RA project could not list its templates).
 export function halExample(kind){
+  const was=activeBoard();if(getBoard(was)?.vendor!=='renesas')return buildHalExample(kind);
+  setActiveBoard(DEFAULT_BOARD_ID);try{return buildHalExample(kind);}finally{setActiveBoard(was);}
+}
+function buildHalExample(kind){
   if(Object.hasOwn(ADVANCED_EXAMPLES,kind))return advancedExample(kind);
   if(CATALOG_EXAMPLES[kind])return catalogExample(kind,halExample);
   if(BASIC_EXAMPLES[kind])return basicHalExample(kind);
@@ -150,6 +158,12 @@ export function coupleExample(p){
 const arranged=new Map();
 export function applyHalExample(project,kind,{console=true}={}){
   const boardId=projectBoard(project).id,key=boardId+':'+kind+(console?'':':plain');
-  if(!arranged.has(key)){const p=tidyExampleSource(halExampleFor(kind,boardId));const divided=coupleExample(p);arranged.set(key,arrangeExampleOnBreadboards(console?consoleExample(divided):divided));}
+  if(!arranged.has(key)){
+    // Wiring and layout read the pin table of the board being edited. From an RA project that table is the FPB's, so the
+    // example is laid out with its own board's table in its place (else its wires to the board were lost).
+    const was=activeBoard(),swap=getBoard(was)?.vendor==='renesas';if(swap)setActiveBoard(boardId);
+    try{const p=tidyExampleSource(halExampleFor(kind,boardId));const divided=coupleExample(p);arranged.set(key,arrangeExampleOnBreadboards(console?consoleExample(divided):divided));}
+    finally{if(swap)setActiveBoard(was);}
+  }
   return {...structuredClone(arranged.get(key)),name:project.name};
 }
