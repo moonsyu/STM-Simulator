@@ -112,7 +112,8 @@ test('New Stack → Connectivity → CAN (r_can): the g_can0 card without a hint
   await newRaProject(win);assert.deepEqual(await targets(),[['','Pins에서 SCI UART 핀을 정하세요']]);
   await s.app.evaluate(({dialog},p)=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:[p]});},file);
   await win.evaluate(()=>document.getElementById('open').click());
-  await win.waitForFunction(()=>/회로를 열었습니다/.test(document.getElementById('console-output').textContent));
+  // The line "회로를 열었습니다" may be an earlier one, so the opened project itself is waited for.
+  await win.waitForFunction(()=>/회로를 열었습니다/.test(document.getElementById('console-output').textContent)&&[...document.querySelectorAll('#serial-target option')].some(o=>o.value==='can:node'));
   assert.deepEqual(await targets(),[['can:node','CAN 가상 노드']]);
   await fs.rm(path.dirname(file),{recursive:true,force:true});
   // The example on the built-in interpreter: internal loopback, then normal mode with the virtual node.
