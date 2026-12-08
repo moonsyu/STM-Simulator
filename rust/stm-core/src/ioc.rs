@@ -315,7 +315,10 @@ pub fn import_ioc(text: &str) -> Result<Value, String> {
             signal = format!("S_{picked}");
         }
         // ADCx_INn: a channel shared by ADC1/2/3; the model uses ADC1.
-        let mut function = if let Some(m) = COMP_DAC.captures(&signal) {
+        let mut function = if f1 && matches!(signal.as_str(), "CAN_RX" | "CAN_TX") {
+            // The F103's only CAN is the IP "CAN" (the register block CAN1).
+            format!("CAN1_{}", &signal[4..])
+        } else if let Some(m) = COMP_DAC.captures(&signal) {
             format!("DAC_OUT{}", &m[1])
         } else if signal == "GPIO_Analog" {
             "Analog".into()
@@ -436,9 +439,11 @@ pub fn import_ioc(text: &str) -> Result<Value, String> {
     for id in &route_ids {
         let prefix = format!("{id}_");
         let enabled = any_pin(&pins, &|fun| fun.starts_with(&prefix))
-            || values
-                .iter()
-                .any(|(k, v)| MCU_IP.is_match(k) && v.as_str() == Some(id.as_str()));
+            || values.iter().any(|(k, v)| {
+                MCU_IP.is_match(k)
+                    && (v.as_str() == Some(id.as_str())
+                        || (f1 && id == "CAN1" && v.as_str() == Some("CAN")))
+            });
         if enabled {
             peripherals.insert(id.clone(), json!({"enabled": true}));
         }
@@ -507,6 +512,16 @@ pub fn import_ioc(text: &str) -> Result<Value, String> {
         }
         if text_of(&format!("{id}.NoStretchMode")).contains("NOSTRETCH_ENABLE") {
             c.insert("noStretch".into(), json!(true));
+        }
+    }
+    // bxCAN: the mode and the bit timing (CubeMX's defaults for what the file leaves out).
+    for id in crate::canconfig::CAN_IDS {
+        let Some(c) = peripherals.get_mut(id).and_then(Value::as_object_mut) else {
+            continue;
+        };
+        let found = crate::canconfig::from_ioc(&Value::Object(values.clone()), family, id);
+        for (key, v) in found.as_object().into_iter().flatten() {
+            c.insert(key.clone(), v.clone());
         }
     }
     let part = |prefixes: &[&str]| -> Value {
@@ -1050,7 +1065,11 @@ pub fn import_ioc(text: &str) -> Result<Value, String> {
     }
     for (key, v) in &values {
         let v = v.as_str().unwrap_or("");
-        if MCU_IP.is_match(key) && routes.get(v).is_none() && !supported.contains(&v) {
+        if MCU_IP.is_match(key)
+            && routes.get(v).is_none()
+            && !supported.contains(&v)
+            && !(f1 && v == "CAN")
+        {
             warnings.push(format!("{v}: 실행 모델 미지원"));
         }
     }
@@ -1253,13 +1272,13 @@ mod tests {
 
     #[test]
     fn a_small_ioc() {
-        let text = "#MicroXplorer\nMcu.Name=STM32F103R(8-B)Tx\nMcu.IP0=NVIC\nMcu.IP1=USART2\nMcu.IP2=CAN\nMcu.Pin0=PC13-TAMPER-RTC\nMcu.Pin1=PA5\nPA5.Signal=GPIO_Output\nPA5.GPIO_Label=LD2 [Green Led]\nPA2.Signal=USART2_TX\nPA3.Signal=USART2_RX\nPC13-TAMPER-RTC.Signal=GPXTI13\nPC13-TAMPER-RTC.GPIO_Label=B1 [Blue PushButton]\nUSART2.BaudRate=9600\nNVIC.EXTI15_10_IRQn=true\\:2\\:0\\:false\nNVIC.TIM2_IRQn=true\\:0\\:0\nRCC.APB1TimFreq_Value=72000000\n";
+        let text = "#MicroXplorer\nMcu.Name=STM32F103R(8-B)Tx\nMcu.IP0=NVIC\nMcu.IP1=USART2\nMcu.IP2=CAN\nMcu.Pin0=PC13-TAMPER-RTC\nMcu.Pin1=PA5\nMcu.Pin2=PA11\nMcu.Pin3=PA12\nPA11.Signal=CAN_RX\nPA12.Signal=CAN_TX\nCAN.Prescaler=4\nCAN.BS1=CAN_BS1_13TQ\nCAN.BS2=CAN_BS2_2TQ\nCAN.Mode=CAN_MODE_LOOPBACK\nMcu.IP3=SPI3\nPA5.Signal=GPIO_Output\nPA5.GPIO_Label=LD2 [Green Led]\nPA2.Signal=USART2_TX\nPA3.Signal=USART2_RX\nPC13-TAMPER-RTC.Signal=GPXTI13\nPC13-TAMPER-RTC.GPIO_Label=B1 [Blue PushButton]\nUSART2.BaudRate=9600\nNVIC.EXTI15_10_IRQn=true\\:2\\:0\\:false\nNVIC.TIM2_IRQn=true\\:0\\:0\nRCC.APB1TimFreq_Value=72000000\n";
         let out = import_ioc(text).unwrap();
         let c = &out["config"];
         assert_eq!(c["family"], json!("STM32F103RB"));
         assert_eq!(
             c["pins"].as_object().unwrap().keys().collect::<Vec<_>>(),
-            ["PC13", "PA5", "PA2", "PA3"]
+            ["PC13", "PA5", "PA11", "PA12", "PA2", "PA3"]
         );
         assert_eq!(
             c["pins"]["PA5"],
@@ -1282,7 +1301,17 @@ mod tests {
             .iter()
             .filter_map(Value::as_str)
             .collect();
-        assert!(warnings.contains(&"CAN: 실행 모델 미지원"));
+        // The F103's CAN (IP "CAN", signals CAN_RX / CAN_TX) is CAN1 of the Pinout; an IP the model lacks is noted.
+        assert_eq!(c["pins"]["PA11"]["function"], json!("CAN1_RX"));
+        assert_eq!(
+            c["peripherals"]["CAN1"],
+            json!({"enabled": true, "mode": "LOOPBACK", "prescaler": 4, "bs1": 13, "bs2": 2, "sjw": 1})
+        );
+        assert!(
+            !warnings.iter().any(|w| w.starts_with("CAN")),
+            "{warnings:?}"
+        );
+        assert!(warnings.contains(&"SPI3: 실행 모델 미지원"));
         assert!(warnings.contains(
             &"TIM2_IRQn: 이 인터럽트를 쓰는 주변장치를 가져오지 않아 NVIC 설정에서 뺐습니다."
         ));

@@ -159,7 +159,12 @@ pub fn export_ioc(config: &Value) -> Result<String, String> {
         }
     };
     for (n, _) in &per {
-        add_ip(n);
+        // The F103's CAN is the IP "CAN".
+        if crate::canconfig::is_can(n) {
+            add_ip(&crate::canconfig::can_ioc_name(&family, n));
+        } else {
+            add_ip(n);
+        }
     }
     if !dma.is_empty() {
         add_ip("DMA");
@@ -172,6 +177,13 @@ pub fn export_ioc(config: &Value) -> Result<String, String> {
     }
     for ip in ["NVIC", "RCC", "SYS"] {
         add_ip(ip);
+    }
+    for (n, _) in &per {
+        if crate::canconfig::is_can(n) {
+            for (k, v) in crate::canconfig::ioc_values(&m, &family, n) {
+                set(k, v);
+            }
+        }
     }
     ips.sort();
     for (i, ip) in ips.iter().enumerate() {
@@ -193,10 +205,15 @@ pub fn export_ioc(config: &Value) -> Result<String, String> {
             } else {
                 system_signal(pin, f1).unwrap_or("").to_string()
             }
+        } else if f1 && crate::canconfig::can_of(&function).is_some() {
+            function.replacen("CAN1_", "CAN_", 1)
         } else {
             signal_of(&function, pin)
         };
         set(format!("{pin}.Signal"), signal);
+        if crate::canconfig::can_of(&function).is_some() {
+            set(format!("{pin}.Mode"), "CAN_Activate".into());
+        }
         set(format!("{pin}.Locked"), "true".into());
         let mut params: Vec<&str> = Vec::new();
         if reserved && !on(p, "signal") && (*pin == "PA13" || *pin == "PA14") {

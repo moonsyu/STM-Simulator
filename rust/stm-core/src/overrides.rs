@@ -23,9 +23,9 @@ use crate::pfiles::{generate_hal, peripheral_files};
 use crate::regen::keep_user_code;
 use serde_json::{json, Value};
 
-const PAIRS: [&str; 13] = [
-    "gpio", "usart", "i2c", "spi", "tim", "adc", "dac", "dma", "rtc", "iwdg", "wwdg", "sdio",
-    "dcmi",
+const PAIRS: [&str; 14] = [
+    "gpio", "usart", "i2c", "spi", "tim", "adc", "can", "dac", "dma", "rtc", "iwdg", "wwdg",
+    "sdio", "dcmi",
 ];
 const BROKEN: &str = "Cannot read properties of undefined";
 

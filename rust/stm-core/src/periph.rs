@@ -439,10 +439,14 @@ pub fn f1_bus_routes() -> Value {
     })
 }
 /// F446 AF number of an I2C / SPI signal on a pin: I2C AF4; SPI1 AF5; SPI2 AF5 (PC1 AF7); SPI3 AF6 (PB0 / PB2 AF7,
-/// PC1 AF5). `None` for another function.
+/// PC1 AF5); CAN1 / CAN2 AF9. `None` for another function.
 pub fn bus_af(function: &str, pin: &str) -> Option<u32> {
     if i2c_of(function).is_some() {
         return Some(4);
+    }
+    // bxCAN: AF9 on every pin of CAN1 and CAN2.
+    if crate::canconfig::can_of(function).is_some() {
+        return Some(9);
     }
     let spi = spi_of(function)?;
     Some(match (function, pin) {

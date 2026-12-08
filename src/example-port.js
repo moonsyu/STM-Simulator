@@ -106,9 +106,8 @@ export function portCode(code,f4,port){
     const uses=line=>line.includes(counter)||[...names].some(n=>new RegExp(`\\b${n}\\b`).test(line));
     out=out.split('\n').map(line=>uses(line)?line.replace(/\(uint32_t\)\((?=[^()]*-)/g,'(uint16_t)('):line).join('\n');
   }
-  // CAN1 on PB8 (RX) / PB9 (TX): F1 remap 2, RX as an input and TX as an alternate-function output (as CubeMX does).
-  if(/GPIO_AF9_CAN1/.test(code))out=out.replace(/__HAL_RCC_CAN1_CLK_ENABLE\(\);/,'__HAL_RCC_CAN1_CLK_ENABLE();__HAL_RCC_AFIO_CLK_ENABLE();__HAL_AFIO_REMAP_CAN1_2();')
-    .replace(/(\w+)\.Pin=GPIO_PIN_8\|GPIO_PIN_9;\1\.Mode=GPIO_MODE_AF_PP;/,'$1.Pin=GPIO_PIN_8;$1.Mode=GPIO_MODE_INPUT;$1.Pull=GPIO_NOPULL;HAL_GPIO_Init(GPIOB,&$1);$1.Pin=GPIO_PIN_9;$1.Mode=GPIO_MODE_AF_PP;');
+  // (CAN1 on PB8 / PB9 needs nothing here: it is a Pinout peripheral since feature 65, and the generated MX_GPIO_Init
+  // of the F103 has the AFIO remap and the pin modes.)
   if(/\bGPIO_AF\d+_\w+/.test(out))throw new Error('STM32F103RB로 옮길 수 없는 F4 대체 기능 설정이 남았습니다: '+out.match(/\bGPIO_AF\d+_\w+/)[0]);
   return out;
 }

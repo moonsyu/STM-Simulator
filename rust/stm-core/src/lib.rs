@@ -6,6 +6,7 @@
 pub mod boards;
 pub mod build_level;
 pub mod buildenv;
+pub mod canconfig;
 pub mod catalog;
 pub mod cedit;
 pub mod cformat;
@@ -317,6 +318,7 @@ pub fn dispatch(name: &str, args: &Value) -> Result<Value, String> {
                     .or_else(|| csedit::call(name, list))
                     .or_else(|| halgen::call(name, list))
                     .or_else(|| mcuconfig::call(name, list))
+                    .or_else(|| canconfig::call(name, list))
                     .or_else(|| pfiles::call(name, list))
                     .or_else(|| ioc::call(name, list))
                     .or_else(|| iocout::call(name, list))

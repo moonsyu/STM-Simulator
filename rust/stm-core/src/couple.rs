@@ -12,9 +12,9 @@ use crate::docs_regions::coupling_of;
 use std::collections::{HashMap, HashSet};
 
 /// The order CubeMX lists the pairs' headers in (peripheral-files.js ORDER); gpio is last.
-const ORDER: [&str; 13] = [
-    "adc", "dac", "dcmi", "dma", "i2c", "iwdg", "rtc", "sdio", "spi", "tim", "usart", "wwdg",
-    "gpio",
+const ORDER: [&str; 14] = [
+    "adc", "can", "dac", "dcmi", "dma", "i2c", "iwdg", "rtc", "sdio", "spi", "tim", "usart",
+    "wwdg", "gpio",
 ];
 
 #[derive(Debug, PartialEq, Eq)]

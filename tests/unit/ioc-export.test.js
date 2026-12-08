@@ -44,7 +44,7 @@ test('clock tree and F103RB settings survive too',()=>{
 test('random configurations of both boards: export → import gives the same settings (the valid ones) and never throws',()=>{
  let seed=20261110;const rnd=n=>{seed=(seed*1103515245+12345)&0x7fffffff;return (seed>>>9)%n;};
  let same=0,total=0;
- for(const family of ['STM32F446RE','STM32F103RB'])for(let i=0;i<250;i++){
+ for(const family of ['STM32F446RE','STM32F103RB'])for(let i=0;i<300;i++){
   const routes=routesOf(family),mcu={...defaultMcu(family),pins:{},peripherals:{},nvic:{}};
   for(const id of Object.keys(routes).filter(()=>rnd(6)===0)){
    const p={enabled:true};
@@ -67,5 +67,5 @@ test('random configurations of both boards: export → import gives the same set
   if(configProblems(v).length)continue;
   assert.deepEqual(back.config,v,`${family} #${i}\n${text}`);assert.deepEqual(back.warnings,[],`${family} #${i}`);same++;
  }
- assert.ok(total>300&&same>100,`${same} of ${total} configurations compared`);
+ assert.ok(total>360&&same>100,`${same} of ${total} configurations compared`);
 });

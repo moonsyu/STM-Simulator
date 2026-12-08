@@ -6,6 +6,7 @@
 //! Settings are the JSON a project stores (`mcu.peripherals.RTC` …). A key a project leaves out is JavaScript's
 //! `undefined`; a key that is there with `null` is not.
 
+use crate::canconfig::{can_irqs, is_can};
 use crate::clock;
 use crate::periph::{
     self, bus_irqs, f1_bus_routes, f4_bus_routes, js_truthy, serial_routes, timer_cc_irq,
@@ -193,6 +194,8 @@ fn f1_remaps() -> Value {
             {"macro": "__HAL_AFIO_REMAP_TIM3_ENABLE", "pins": {"CH1": "PC6", "CH2": "PC7", "CH3": "PC8", "CH4": "PC9"}}],
         "TIM4": [{"pins": {"CH1": "PB6", "CH2": "PB7", "CH3": "PB8", "CH4": "PB9"}}],
         "USART2": [{"pins": {"TX": "PA2", "RX": "PA3", "CK": "PA4"}}],
+        // CAN (RM0008 9.3.4): PA11/PA12 by default, PB8/PB9 with remap 2 (PD0/PD1 are not on the 64-pin package).
+        "CAN1": [{"pins": {"RX": "PA11", "TX": "PA12"}}, {"macro": "__HAL_AFIO_REMAP_CAN1_2", "pins": {"RX": "PB8", "TX": "PB9"}}],
     })
 }
 /// The pins each signal of a peripheral can be on, over its remap options (CK is not a route of the Pinout).
@@ -242,6 +245,8 @@ fn f4_profile() -> Value {
     .map(|s| s.to_string())
     .collect();
     irq_extra.extend(bus_irqs(&keys(&buses)));
+    irq_extra.extend(can_irqs(F4, "CAN1"));
+    irq_extra.extend(can_irqs(F4, "CAN2"));
     irq_extra.extend(with_suffix(&streams, "_IRQn"));
     json!({
         "id": F4, "series": "STM32F4", "core": "Cortex-M4", "fpu": true, "flashKB": 512, "ramKB": 128,
@@ -254,6 +259,9 @@ fn f4_profile() -> Value {
             "DCMI": {},
             "SPI1": {"SCK": ["PA5", "PB3"], "MISO": ["PA6", "PB4"], "MOSI": ["PA7", "PB5"]},
             "ADC1": adc_routes(), "RTC": {}, "DAC": {"OUT1": ["PA4"], "OUT2": ["PA5"]}, "IWDG": {}, "WWDG": {},
+            // bxCAN (DS10693 table 11, AF9): the pins of the LQFP64 package.
+            "CAN1": {"RX": ["PA11", "PB8"], "TX": ["PA12", "PB9"]},
+            "CAN2": {"RX": ["PB12", "PB5"], "TX": ["PB13", "PB6"]},
         }), buses]),
         // Alternate functions are selected per pin with GPIO_InitStruct.Alternate.
         "pinMux": "af",
@@ -371,6 +379,7 @@ fn f1_profile() -> Value {
     .map(|s| s.to_string())
     .collect();
     irq_extra.extend(bus_irqs(&keys(&buses)));
+    irq_extra.extend(can_irqs(F1, "CAN1"));
     irq_extra.extend(with_suffix(&channels, "_IRQn"));
     let routes = |id: &str| routes_from_remaps(&remaps, id);
     json!({
@@ -378,7 +387,7 @@ fn f1_profile() -> Value {
         "serial": {"USART1": routes("USART1"), "USART2": routes("USART2"), "USART3": routes("USART3")},
         "usartCk": {"USART1": ["PA8"], "USART2": ["PA4"], "USART3": ["PB12", "PC12"]},
         "timers": {"TIM1": routes("TIM1"), "TIM2": routes("TIM2"), "TIM3": routes("TIM3"), "TIM4": routes("TIM4")},
-        "extra": merged(&[json!({"I2C1": routes("I2C1"), "SPI1": routes("SPI1"), "ADC1": adc_routes(), "RTC": {}, "IWDG": {}, "WWDG": {}}), buses]),
+        "extra": merged(&[json!({"I2C1": routes("I2C1"), "SPI1": routes("SPI1"), "ADC1": adc_routes(), "RTC": {}, "IWDG": {}, "WWDG": {}, "CAN1": routes("CAN1")}), buses]),
         "pinMux": "remap",
         "remaps": remaps,
         // PA15/PB3/PB4 are JTAG pins after reset; using them needs __HAL_AFIO_REMAP_SWJ_NOJTAG() (SWD stays on).
@@ -585,7 +594,22 @@ pub fn irq_label(irq: &str) -> String {
         }
         "ADC_IRQn" => return "ADC1, ADC2 and ADC3 global interrupts".into(),
         "ADC1_2_IRQn" => return "ADC1 and ADC2 global interrupts".into(),
+        "USB_HP_CAN1_TX_IRQn" => return "USB high priority or CAN TX interrupts".into(),
+        "USB_LP_CAN1_RX0_IRQn" => return "USB low priority or CAN RX0 interrupts".into(),
         _ => {}
+    }
+    // CAN1_RX0_IRQn → "CAN1 RX0 interrupts" (CubeMX's names).
+    if let Some((unit, rest)) = after_digit(irq, "CAN") {
+        let what = match rest {
+            "_TX_IRQn" => "TX interrupts",
+            "_RX0_IRQn" => "RX0 interrupts",
+            "_RX1_IRQn" => "RX1 interrupt",
+            "_SCE_IRQn" => "SCE interrupt",
+            _ => "",
+        };
+        if !what.is_empty() {
+            return format!("CAN{unit} {what}");
+        }
     }
     if let Some((unit, kind, index)) = dma_irq(irq) {
         return format!("DMA{unit} {}{index} global interrupt", kind.to_lowercase());
@@ -602,6 +626,7 @@ pub fn peripheral_irqs(family: &str, id: &str) -> Result<Vec<String>, String> {
         .filter(|irq| {
             *irq == format!("{id}_IRQn")
                 || (id == "DAC" && irq == "TIM6_DAC_IRQn")
+                || (is_can(id) && can_irqs(family, id).contains(irq))
                 || (irq.starts_with(&format!("{id}_")) && !irq.starts_with("DMA"))
                 || (id == "ADC1" && (irq == "ADC_IRQn" || irq == "ADC1_2_IRQn"))
         })

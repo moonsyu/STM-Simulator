@@ -531,6 +531,17 @@ pub fn irq_handlers(mcu: &Value) -> Vec<Value> {
                 false,
             );
         }
+        // The four lines of a CAN instance (the F103's first two share their vectors with USB) call one handler.
+        if let Some(can) = crate::canconfig::can_of_irq(&format!("{id}_IRQn")) {
+            let family = mcu.get("family").and_then(Value::as_str).unwrap_or("");
+            return of(
+                "CAN",
+                can,
+                &crate::canconfig::can_handle(family, can),
+                "HAL_CAN_IRQHandler",
+                true,
+            );
+        }
         if SPI_ID.is_match(id) {
             return of(
                 "SPI",

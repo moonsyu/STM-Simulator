@@ -5,7 +5,7 @@ import {SOURCE_PATH,MAX_SOURCE_FILES,resolveInclude,baseName} from './source-fil
 // These are interpreter value layouts, not STM32 register or ABI definitions.
 export const HAL_STRUCTS={
   CAN_InitTypeDef:'Prescaler Mode SyncJumpWidth TimeSeg1 TimeSeg2 TimeTriggeredMode AutoBusOff AutoWakeUp AutoRetransmission ReceiveFifoLocked TransmitFifoPriority',
-  CAN_HandleTypeDef:'Instance Init:CAN_InitTypeDef',
+  CAN_HandleTypeDef:'Instance Init:CAN_InitTypeDef State ErrorCode',
   CAN_FilterTypeDef:'FilterIdHigh FilterIdLow FilterMaskIdHigh FilterMaskIdLow FilterFIFOAssignment FilterBank FilterMode FilterScale FilterActivation SlaveStartFilterBank',
   CAN_TxHeaderTypeDef:'StdId ExtId IDE RTR DLC TransmitGlobalTime',
   CAN_RxHeaderTypeDef:'StdId ExtId IDE RTR DLC Timestamp FilterMatchIndex',
@@ -180,7 +180,7 @@ export function prepareHalSource(source,files=[],options={}){
         else if(SYSTEM_HEADERS.has(baseName(file))){output.push('');}
         // CubeMX's per-peripheral headers are written from the Pinout settings (peripheral-files.js): without the
         // peripheral there is no such file.
-        else error(`지원하지 않거나 선택하지 않은 헤더: ${file}`+(/^(?:usart|i2c|spi|tim|adc|dac|dma|rtc|iwdg|wwdg|sdio|dcmi)\.h$/.test(baseName(file))?` — CubeMX가 주변장치별로 만드는 파일입니다. Pinout에서 해당 주변장치를 켜면 앱이 이 파일을 만들어 빌드에 넣습니다.`:''));
+        else error(`지원하지 않거나 선택하지 않은 헤더: ${file}`+(/^(?:usart|i2c|spi|tim|adc|can|dac|dma|rtc|iwdg|wwdg|sdio|dcmi)\.h$/.test(baseName(file))?` — CubeMX가 주변장치별로 만드는 파일입니다. Pinout에서 해당 주변장치를 켜면 앱이 이 파일을 만들어 빌드에 넣습니다.`:''));
       }else if(op==='define'){
         // #define NAME(a, b) body — a function-like macro (no space before the parenthesis): expanded as text where it is used.
         const fn=/^(\w+)\(([^)]*)\)\s*(.*)$/.exec(arg);

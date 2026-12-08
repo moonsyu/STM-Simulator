@@ -325,8 +325,8 @@ describe('.ioc and firmware import',()=>{
     assert.equal(config.peripherals.USART2.baud,9600);assert.deepEqual(config.nvic.EXTI15_10_IRQn,{enabled:true,priority:2});assert.equal(config.nvic.USART2_IRQn.enabled,false);
   });
   test('importIoc reports unsupported peripherals and rejects other MCUs',()=>{
-    const {config,warnings}=importIoc('Mcu.Name=STM32F446RETx\nMcu.IP0=CAN1\nPB8.Signal=CAN1_RX\nPA13.Signal=SYS_JTMS-SWDIO');
-    assert.equal(config.pins.PB8.function,'Reserved');assert.ok(warnings.some(w=>w.includes('CAN1')));assert.ok(!warnings.some(w=>w.includes('SYS_')),'debug pins are silently reserved');
+    const {config,warnings}=importIoc('Mcu.Name=STM32F446RETx\nMcu.IP0=I2S2\nPB15.Signal=I2S2_SD\nPA13.Signal=SYS_JTMS-SWDIO');
+    assert.equal(config.pins.PB15.function,'Reserved');assert.ok(warnings.some(w=>w.includes('I2S2')));assert.ok(!warnings.some(w=>w.includes('SYS_')),'debug pins are silently reserved');
     assert.throws(()=>importIoc('Mcu.Name=STM32H743ZITx'),/STM32F446RE/);assert.throws(()=>importIoc(5),/500 KB/);
     const timer=importIoc('Mcu.Name=STM32F446RETx\nPA6.Signal=TIM3_CH1\nMcu.IP0=TIM3\nTIM3.IPParameters=Channel-PWM Generation1 CH1,Prescaler,Period\nTIM3.Prescaler=83\nTIM3.Period=999');
     assert.equal(timer.config.pins.PA6.function,'TIM3_CH1');assert.equal(timer.config.peripherals.TIM3.mode,'pwm');assert.equal(timer.config.peripherals.TIM3.prescaler,83);assert.equal(timer.config.peripherals.TIM3.period,999);

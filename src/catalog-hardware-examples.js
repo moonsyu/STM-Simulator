@@ -1,18 +1,23 @@
+import {canTiming,canHandle} from './can-config.js';
 export function hardwareProtocolExample(v,b){
  const {p,pin,connect,power,i2c,finish}=b,id=v.id;
  // The CubeMX signal of a Reserved pin ([STM32F4 name, STM32F1 name]; a signal the MCU does not have is left out), kept so
  // that an .ioc export writes the pin (ioc-export.js).
  const signal=map=>{const f1=/^STM32F1/.test(p.mcu.family);for(const [name,[f4,f1Name]]of Object.entries(map)){const s=f1?f1Name:f4;if(s&&p.mcu.pins[name]?.function==='Reserved')p.mcu.pins[name].signal=s;}};
  if(id==='can-transceiver-6'){
-  power(1,2);pin('PB8','Reserved');pin('PB9','Reserved');signal({PB8:['CAN1_RX','CAN_RX'],PB9:['CAN1_TX','CAN_TX']});connect(3,'PB9');connect(4,'PB8');
-  return finish(`__HAL_RCC_CAN1_CLK_ENABLE();__HAL_RCC_GPIOB_CLK_ENABLE();GPIO_InitTypeDef pins={0};pins.Pin=GPIO_PIN_8|GPIO_PIN_9;pins.Mode=GPIO_MODE_AF_PP;pins.Pull=GPIO_NOPULL;pins.Speed=GPIO_SPEED_FREQ_VERY_HIGH;pins.Alternate=GPIO_AF9_CAN1;HAL_GPIO_Init(GPIOB,&pins);
- hcan.Instance=CAN1;hcan.Init.Prescaler=HAL_RCC_GetPCLK1Freq()/8000000U;hcan.Init.Mode=CAN_MODE_LOOPBACK; // Internal loopback: use CAN_MODE_NORMAL with a real second CAN node.
-hcan.Init.SyncJumpWidth=CAN_SJW_1TQ;hcan.Init.TimeSeg1=CAN_BS1_13TQ;hcan.Init.TimeSeg2=CAN_BS2_2TQ;hcan.Init.AutoRetransmission=DISABLE;
- if(HAL_CAN_Init(&hcan)!=HAL_OK)Error_Handler();CAN_FilterTypeDef filter={0};filter.FilterBank=0;filter.FilterMode=CAN_FILTERMODE_IDMASK;filter.FilterScale=CAN_FILTERSCALE_32BIT;filter.FilterFIFOAssignment=CAN_RX_FIFO0;filter.FilterActivation=ENABLE;filter.SlaveStartFilterBank=14;HAL_CAN_ConfigFilter(&hcan,&filter);HAL_CAN_Start(&hcan);`,
+  // CAN1 as a Pinout peripheral (feature 65): MX_CAN1_Init and the pins come from the
+  // settings; 500 kbit/s = PCLK1 / (prescaler x 16 tq), internal loopback so the frame comes back without a second node.
+  power(1,2);pin('PB8','CAN1_RX');pin('PB9','CAN1_TX');connect(3,'PB9');connect(4,'PB8');
+  p.mcu.peripherals.CAN1={enabled:true,mode:'LOOPBACK',prescaler:1,bs1:13,bs2:2,sjw:1};
+  p.mcu.peripherals.CAN1.prescaler=Math.max(1,Math.round(canTiming(p.mcu,'CAN1').pclk1/8000000));
+  const h=canHandle(p.mcu.family,'CAN1');
+  return finish(`CAN_FilterTypeDef filter={0};filter.FilterBank=0;filter.FilterMode=CAN_FILTERMODE_IDMASK;filter.FilterScale=CAN_FILTERSCALE_32BIT;filter.FilterFIFOAssignment=CAN_RX_FIFO0;filter.FilterActivation=ENABLE;filter.SlaveStartFilterBank=14; // ID 0, mask 0: every frame goes to FIFO 0
+ HAL_CAN_ConfigFilter(&${h},&filter);HAL_CAN_Start(&${h}); // Pinout CAN1: Loopback. Normal mode needs a second node on CANH/CANL.`,
  `CAN_TxHeaderTypeDef header={0};header.StdId=0x123;header.IDE=CAN_ID_STD;header.RTR=CAN_RTR_DATA;header.DLC=2;uint8_t tx[2]={0x53,0x54};uint32_t mailbox=0;
- if(HAL_CAN_GetTxMailboxesFreeLevel(&hcan)>0)HAL_CAN_AddTxMessage(&hcan,&header,tx,&mailbox);
- if(HAL_CAN_GetRxFifoFillLevel(&hcan,CAN_RX_FIFO0)>0){CAN_RxHeaderTypeDef received={0};uint8_t bytes[8]={0};HAL_CAN_GetRxMessage(&hcan,CAN_RX_FIFO0,&received,bytes);printf("CAN id=%lx length=%lu\\n",received.StdId,received.DLC);}
- printf("CAN errors=%lu (loopback=0; normal mode needs a peer ACK)\\n",HAL_CAN_GetError(&hcan));HAL_Delay(1000);`,'','CAN_HandleTypeDef hcan;');
+ if(HAL_CAN_GetTxMailboxesFreeLevel(&${h})>0)HAL_CAN_AddTxMessage(&${h},&header,tx,&mailbox);
+ HAL_Delay(10);
+ if(HAL_CAN_GetRxFifoFillLevel(&${h},CAN_RX_FIFO0)>0){CAN_RxHeaderTypeDef received={0};uint8_t bytes[8]={0};HAL_CAN_GetRxMessage(&${h},CAN_RX_FIFO0,&received,bytes);printf("CAN id=%lx length=%lu\\n",received.StdId,received.DLC);}
+ printf("CAN errors=%lu (0 in loopback; an ACK error in normal mode without a second node)\\n",HAL_CAN_GetError(&${h}));HAL_Delay(1000);`);
  }
  if(id==='max98357a-9'){
   power(1,2,'5V');pin('PB12','Reserved');pin('PB13','Reserved');pin('PB15','Reserved');signal({PB12:['I2S2_WS'],PB13:['I2S2_CK'],PB15:['I2S2_SD']});connect(3,'PB15');connect(4,'PB13');connect(5,'PB12');connect(7,'3V3');

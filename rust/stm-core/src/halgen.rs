@@ -6,6 +6,7 @@
 //! written into the text as JavaScript's templates wrote them (`mcu::js_display`): a setting that is missing prints
 //! `undefined`, as it did.
 
+use crate::canconfig::{self, is_can};
 use crate::clock;
 use crate::csedit::{dma_handle, handler_text, irq_handlers};
 use crate::mcu::{self, js_display, js_number};
@@ -484,6 +485,9 @@ pub fn generate_main(config: &Value, minimal: bool, legacy_gpio: bool) -> Result
                 "DAC" => ("DAC".into(), "hdac".into()),
                 "IWDG" => ("IWDG".into(), "hiwdg".into()),
                 "WWDG" => ("WWDG".into(), "hwwdg".into()),
+                _ if is_can(id) && has("extra", id) => {
+                    ("CAN".into(), canconfig::can_handle(&family_id, id))
+                }
                 _ if is_spi(id) => ("SPI".into(), bus_handle(id)),
                 _ if is_i2c(id) => ("I2C".into(), bus_handle(id)),
                 _ if has("serial", id) && sync(id) => {
@@ -514,6 +518,8 @@ pub fn generate_main(config: &Value, minimal: bool, legacy_gpio: bool) -> Result
     let init_name = |id: &str| {
         if id == "SDIO" {
             "MX_SDIO_SD_Init".to_string()
+        } else if is_can(id) {
+            canconfig::can_init_name(&family_id, id)
         } else {
             format!(
                 "MX_{id}{}_Init",
@@ -956,8 +962,17 @@ pub fn generate_main(config: &Value, minimal: bool, legacy_gpio: bool) -> Result
         }
         lines.push(String::new());
         lines.push(format!("static void {}(void) {{", init_name(id)));
+        // CAN2 works through CAN1's filter banks: CAN1's clock is on too (CubeMX's HAL_CAN_MspInit).
+        if id == "CAN2" {
+            lines.push("  __HAL_RCC_CAN1_CLK_ENABLE();".into());
+        }
         lines.push(format!("  __HAL_RCC_{id}_CLK_ENABLE();"));
         lines.push(format!("  {name}.Instance = {id};"));
+        if is_can(id) {
+            lines.extend(canconfig::init_lines(&family_id, id, p));
+            lines.push("}".into());
+            continue;
+        }
         let link_dma = |lines: &mut Vec<String>| {
             for (request, d) in &dma {
                 if dma_owner(request).as_deref() == Some(id) {
@@ -1399,6 +1414,22 @@ pub fn generate_main(config: &Value, minimal: bool, legacy_gpio: bool) -> Result
                 "}",
             ]);
         }
+        // A CAN instance with its RX0 line on: the callback of a frame waiting in FIFO 0.
+        if active.iter().any(|(id, _)| {
+            is_can(id)
+                && canconfig::can_irqs(&family_id, id)
+                    .get(1)
+                    .is_some_and(|irq| nvic_on(irq))
+        }) {
+            block(&[
+                "void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan) {",
+                "  UNUSED(hcan);",
+                "  /* USER CODE BEGIN CAN_RxFifo0MsgPending */",
+                "  /* FIFO 0에 프레임이 있음: HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &header, data)로 읽으세요. */",
+                "  /* USER CODE END CAN_RxFifo0MsgPending */",
+                "}",
+            ]);
+        }
         if !timers.is_empty() {
             block(&[
                 "void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {",
@@ -1597,5 +1628,72 @@ mod tests {
             assert!(text.contains(line), "{line}\n{text}");
         }
         assert!(generate_main(&json!({"family": "STM32X"}), false, false).is_err());
+    }
+
+    /// Feature 65: bxCAN as a Pinout peripheral.
+    #[test]
+    fn can_instances() {
+        let pin = |function: &str| json!({"function": function, "pull": "NOPULL", "edge": "FALLING", "label": "", "initial": 0});
+        // The F446: CAN1 on PB8/PB9 in loopback with its RX0 line, CAN2 on PB12/PB13.
+        let config = json!({"family": "STM32F446RE", "timerClockHz": 16000000,
+            "pins": {"PB8": pin("CAN1_RX"), "PB9": pin("CAN1_TX"), "PB12": pin("CAN2_RX"), "PB13": pin("CAN2_TX")},
+            "peripherals": {"CAN1": {"enabled": true, "mode": "LOOPBACK", "prescaler": 2, "bs1": 13, "bs2": 2, "sjw": 1}, "CAN2": {"enabled": true, "prescaler": 2, "bs1": 13, "bs2": 2}},
+            "nvic": {"CAN1_RX0_IRQn": {"enabled": true, "priority": 1}}});
+        let text = generate_main(
+            &crate::mcuconfig::validate_mcu(&config).unwrap(),
+            false,
+            false,
+        )
+        .unwrap();
+        for wanted in [
+            "CAN_HandleTypeDef hcan1;\nCAN_HandleTypeDef hcan2;",
+            "static void MX_CAN1_Init(void);\nstatic void MX_CAN2_Init(void);",
+            "  GPIO_InitStruct.Pin = GPIO_PIN_8;\n  GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;\n  GPIO_InitStruct.Pull = GPIO_NOPULL;\n  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;\n  GPIO_InitStruct.Alternate = GPIO_AF9_CAN1;",
+            "  GPIO_InitStruct.Alternate = GPIO_AF9_CAN2;",
+            "  HAL_NVIC_SetPriority(CAN1_RX0_IRQn, 1, 0);\n  HAL_NVIC_EnableIRQ(CAN1_RX0_IRQn);",
+            "static void MX_CAN1_Init(void) {\n  __HAL_RCC_CAN1_CLK_ENABLE();\n  hcan1.Instance = CAN1;\n  hcan1.Init.Prescaler = 2;\n  hcan1.Init.Mode = CAN_MODE_LOOPBACK;\n  hcan1.Init.SyncJumpWidth = CAN_SJW_1TQ;\n  hcan1.Init.TimeSeg1 = CAN_BS1_13TQ;\n  hcan1.Init.TimeSeg2 = CAN_BS2_2TQ;",
+            "  if (HAL_CAN_Init(&hcan1) != HAL_OK) Error_Handler();\n}",
+            "static void MX_CAN2_Init(void) {\n  __HAL_RCC_CAN1_CLK_ENABLE();\n  __HAL_RCC_CAN2_CLK_ENABLE();\n  hcan2.Instance = CAN2;\n  hcan2.Init.Prescaler = 2;\n  hcan2.Init.Mode = CAN_MODE_NORMAL;",
+            "void CAN1_RX0_IRQHandler(void) {\n  /* USER CODE BEGIN CAN1_RX0_IRQn 0 */\n  /* USER CODE END CAN1_RX0_IRQn 0 */\n  HAL_CAN_IRQHandler(&hcan1);",
+            "void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan) {",
+        ] {
+            assert!(text.contains(wanted), "missing {wanted:?} in\n{text}");
+        }
+        // The F103: the same names, RX an input, PB8/PB9 through the remap.
+        let config = json!({"family": "STM32F103RB", "timerClockHz": 8000000,
+            "pins": {"PB8": pin("CAN1_RX"), "PB9": pin("CAN1_TX")},
+            "peripherals": {"CAN1": {"enabled": true, "prescaler": 1, "bs1": 13, "bs2": 2}},
+            "nvic": {"USB_LP_CAN1_RX0_IRQn": {"enabled": true, "priority": 0}}});
+        let text = generate_main(
+            &crate::mcuconfig::validate_mcu(&config).unwrap(),
+            false,
+            false,
+        )
+        .unwrap();
+        for wanted in [
+            "CAN_HandleTypeDef hcan1;",
+            "  __HAL_RCC_AFIO_CLK_ENABLE();\n  __HAL_AFIO_REMAP_CAN1_2();",
+            "  GPIO_InitStruct.Pin = GPIO_PIN_8;\n  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;",
+            "  GPIO_InitStruct.Pin = GPIO_PIN_9;\n  GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;",
+            "static void MX_CAN1_Init(void) {\n  __HAL_RCC_CAN1_CLK_ENABLE();\n  hcan1.Instance = CAN1;\n  hcan1.Init.Prescaler = 1;",
+            "void USB_LP_CAN1_RX0_IRQHandler(void) {",
+            "  HAL_CAN_IRQHandler(&hcan1);",
+        ] {
+            assert!(text.contains(wanted), "missing {wanted:?} in\n{text}");
+        }
+        assert!(
+            !text.contains("Alternate"),
+            "the F1 has no alternate function numbers"
+        );
+        // A CAN instance without its pins, and the pins without the instance.
+        let config = json!({"family": "STM32F446RE", "timerClockHz": 16000000, "pins": {"PB8": pin("CAN1_RX"), "PB5": pin("CAN2_RX")}, "peripherals": {"CAN1": {"enabled": true}}, "nvic": {}});
+        assert_eq!(
+            crate::mcuconfig::config_problems(&crate::mcuconfig::validate_mcu(&config).unwrap())
+                .unwrap(),
+            [
+                "PB5: CAN2 주변장치를 활성화하세요.",
+                "CAN1: TX 핀을 활성화하세요."
+            ]
+        );
     }
 }

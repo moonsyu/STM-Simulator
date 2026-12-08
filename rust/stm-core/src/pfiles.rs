@@ -26,7 +26,7 @@ js_re!(LINE_COMMENT, r"//[^\n]*");
 js_re!(SOURCE_NAME, r"(?i)\.(c|h|cpp|hpp|cc)$");
 js_re!(
     PAIR_INCLUDE,
-    r#"(?m)^[ \t]*#[ \t]*include[ \t]*"(?:[\w./-]*/)?(?:gpio|usart|i2c|spi|tim|adc|dac|dma|rtc|iwdg|wwdg|sdio|dcmi)\.h""#
+    r#"(?m)^[ \t]*#[ \t]*include[ \t]*"(?:[\w./-]*/)?(?:gpio|usart|i2c|spi|tim|adc|can|dac|dma|rtc|iwdg|wwdg|sdio|dcmi)\.h""#
 );
 js_re!(INIT_OF_PAIR, r"(?m)^void (MX_\w+_Init)\(void\) \{$");
 
@@ -48,9 +48,9 @@ fn group_of_handle(kind: &str) -> String {
         other => other.to_lowercase(),
     }
 }
-const ORDER: [&str; 13] = [
-    "adc", "dac", "dcmi", "dma", "i2c", "iwdg", "rtc", "sdio", "spi", "tim", "usart", "wwdg",
-    "gpio",
+const ORDER: [&str; 14] = [
+    "adc", "can", "dac", "dcmi", "dma", "i2c", "iwdg", "rtc", "sdio", "spi", "tim", "usart",
+    "wwdg", "gpio",
 ];
 /// The header CubeMX writes on top of each pair (feature 56).
 fn note(file: &str) -> String {

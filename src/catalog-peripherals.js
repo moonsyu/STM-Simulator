@@ -34,13 +34,15 @@ export class CatalogPeripherals {
  call(name,args,r){
   const h=this.hal,[ptr,a,b,c]=args,get=(o,key)=>h.field(o,key);
   if(name==='HAL_RCC_GetPCLK1Freq')return h.clocks?Math.round(h.clocks.pclk1):h.config.timerClockHz>42000000?h.config.timerClockHz/2:h.config.timerClockHz;
-  if(['__HAL_RCC_CAN1_CLK_ENABLE','__HAL_RCC_SPI2_CLK_ENABLE'].includes(name))return 0;
+  if(['__HAL_RCC_CAN1_CLK_ENABLE','__HAL_RCC_CAN2_CLK_ENABLE','__HAL_RCC_SPI2_CLK_ENABLE'].includes(name))return 0;
   // RCC_PERIPHCLK_RTC alone (0x20 here, hal-rtc.js): the RTC clock source, which the RTC model takes from the Pinout.
   if(name==='HAL_RCCEx_PeriphCLKConfig'&&get(r.get(r.pointerCell(ptr)),'PeriphClockSelection')===0x20)return 0;
   if(name==='HAL_RCCEx_PeriphCLKConfig'){const cfg=r.get(r.pointerCell(ptr));this.audioClock=get(cfg,'PeriphClockSelection')===1&&get(get(cfg,'PLLI2S'),'PLLI2SN')===192&&get(get(cfg,'PLLI2S'),'PLLI2SR')===2&&get(cfg,'I2sApb1ClockSelection')===0;return this.audioClock?0:1;}
   if(name==='HAL_RCC_MCOConfig'){if(ptr!==0||a!==0||b!==0)throw new Error('MCO: PA8의 HSI 16 MHz 출력을 지원합니다.');h.buses.clocks??=new Map();h.buses.clocks.set('PA8',16000000);return 0;}
   if(name==='HAL_I2S_Init'){const handle=this.handle(ptr,r,'I2S'),init=get(handle,'Init');if(get(handle,'Instance')!=='SPI2'||!this.audioClock||[...['PB12','PB13','PB15']].some(p=>this.routes.get(p)!==5)||get(init,'Mode')!==512||get(init,'Standard')||get(init,'DataFormat')||get(init,'AudioFreq')!==16000)throw new Error('I2S2: PB12/13/15 AF5, PLLI2S, Philips 16-bit stereo 16 kHz 설정을 확인하세요.');this.i2s={handle,rate:get(init,'AudioFreq')};return 0;}
-  if(!name.startsWith('HAL_CAN_'))return undefined;
+  // With CAN1 / CAN2 on in the Pinout the HAL of hal-can.js answers (feature 65); what follows is the older catalog
+  // example on Reserved pins (projects saved before that).
+  if(!name.startsWith('HAL_CAN_')||h.can?.enabled())return undefined;
   const handle=this.handle(ptr,r,'CAN');
   if(name==='HAL_CAN_Init'){const init=get(handle,'Init'),prescaler=get(init,'Prescaler'),mode=get(init,'Mode');if(get(handle,'Instance')!=='CAN1'||!Number.isInteger(prescaler)||prescaler<1||get(init,'TimeSeg1')!==0xc0000||get(init,'TimeSeg2')!==0x100000||![0,0x40000000].includes(mode))throw new Error('CAN1 비트 타이밍/모드를 확인하세요.');this.can={handle,mode,queue:[],errors:0,started:false,filter:null,transmitted:0};return 0;}
   const s=this.can;if(!s||s.handle!==handle)throw new Error('HAL_CAN_Init을 먼저 호출하세요.');

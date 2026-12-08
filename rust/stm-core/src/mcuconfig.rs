@@ -2,6 +2,7 @@
 //! problems CubeMX would mark (`config_problems`), with the tables they use.
 //! Moved here from `src/mcu-config.js` (feature 62); that file now only calls these functions.
 
+use crate::canconfig::{self, is_can};
 use crate::clock;
 use crate::halgen::{adc_sampling, dma_owner};
 use crate::js_re;
@@ -362,6 +363,10 @@ pub fn validate_mcu(value: &Value) -> Result<Value, String> {
             }
             "IWDG" => {
                 peripherals.insert(id.into(), with_enabled(mcu::validate_iwdg(p)?));
+                continue;
+            }
+            _ if is_can(id) => {
+                peripherals.insert(id.into(), with_enabled(canconfig::validate(id, p)?));
                 continue;
             }
             "WWDG" => {
@@ -905,6 +910,8 @@ pub fn config_problems(config: &Value) -> Result<Vec<String>, String> {
             }
         } else if id == "SDIO" {
             vec!["D0", "CK", "CMD"]
+        } else if is_can(id) {
+            vec!["RX", "TX"]
         } else {
             vec![]
         };
@@ -1046,6 +1053,7 @@ pub fn config_problems(config: &Value) -> Result<Vec<String>, String> {
         errors.push("WWDG_IRQn: WWDG를 활성화하거나 인터럽트를 끄세요.".into());
     }
     errors.extend(mcu::dac_problems(config));
+    errors.extend(canconfig::problems(config));
     errors.extend(mcu::adc_group_problems(config));
     errors.extend(mcu::nvic_problems(config));
     if let Some(tree) = config.get("clock").filter(|c| js_truthy(c)) {
