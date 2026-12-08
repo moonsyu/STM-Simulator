@@ -35,27 +35,32 @@ export function setupProjectFolders({state,openProjectData,isRunning,log,saveFol
  try{if(!localStorage.getItem(MODE)){const old=localStorage.getItem(DRAFT);if(old)localStorage.setItem(LEGACY,old);localStorage.setItem(MODE,'1');}}catch{/* no store: nothing to keep */}
 
  document.body.insertAdjacentHTML('beforeend',`<div id="start-screen" class="start-screen" role="dialog" aria-modal="true" aria-labelledby="start-title" hidden><div class="start-panel">
-  <header><h1 id="start-title">STM Simulator</h1><p>프로젝트는 폴더에 저장되고, 고친 내용은 그 폴더에 바로 반영됩니다.</p></header>
-  <div class="start-actions"><button type="button" id="start-create" class="run-button">프로젝트 만들기</button><button type="button" id="start-open">프로젝트 열기</button><button type="button" id="start-import" class="start-link">회로 파일(.stm32lab)에서 가져오기</button></div>
-  <section id="start-legacy" class="start-legacy" hidden></section>
-  <h2>최근 프로젝트</h2>
-  <ul id="start-recent" class="start-recent" aria-label="최근 프로젝트"></ul>
-  <p id="start-empty" class="start-empty" hidden>아직 연 프로젝트가 없습니다. 프로젝트를 만들거나, 프로젝트 폴더를 열어 시작하세요.</p>
-  <p id="start-error" class="form-error" role="alert"></p>
+  <section class="start-main">
+   <section id="start-legacy" class="start-legacy" hidden></section>
+   <h2>최근 프로젝트<small id="start-count"></small></h2>
+   <ul id="start-recent" class="start-recent" aria-label="최근 프로젝트"></ul>
+   <p id="start-empty" class="start-empty" hidden><strong>아직 연 프로젝트가 없습니다.</strong>프로젝트를 만들거나, 프로젝트 폴더를 열어 시작하세요.</p>
+  </section>
+  <aside class="start-side">
+   <header><h1 id="start-title">STM Simulator</h1><p>프로젝트는 폴더에 저장되고, 고친 내용은 그 폴더에 바로 반영됩니다.</p></header>
+   <div class="start-actions"><button type="button" id="start-create" class="run-button">프로젝트 만들기</button><button type="button" id="start-open">프로젝트 열기</button><button type="button" id="start-import" class="start-link">회로 파일(.stm32lab)에서 가져오기</button></div>
+   <p id="start-error" class="form-error" role="alert"></p>
+  </aside>
  </div></div>
  <dialog id="folder-conflict-dialog" aria-labelledby="folder-conflict-title"><form method="dialog" class="ide-form"><h2 id="folder-conflict-title">폴더의 파일이 앱 밖에서 바뀌었습니다</h2><p id="folder-conflict-files"></p><p class="form-hint">앱에도 아직 폴더에 쓰지 않은 변경이 있습니다. 어느 쪽을 남길지 고르세요.</p><div class="dialog-actions"><button type="button" id="folder-conflict-disk">폴더의 내용 불러오기</button><button type="button" id="folder-conflict-mine" class="run-button">내 내용으로 덮어쓰기</button></div></form></dialog>`);
  const screen=$('start-screen'),error=text=>{$('start-error').textContent=text||'';};
  // While the start screen is up the workbench behind it takes no keys and no focus.
  const shield=event=>{if(screen.hidden||event.target.closest?.('#start-screen, dialog[open]'))return;event.stopPropagation();event.preventDefault();};
  const behind=()=>[...document.body.children].filter(el=>el!==screen&&el.tagName!=='DIALOG'&&el.tagName!=='SCRIPT');
- const hide=()=>{if(screen.hidden)return;screen.hidden=true;for(const el of behind())el.inert=false;document.removeEventListener('keydown',shield,true);};
+ const hide=()=>{if(screen.hidden)return;screen.hidden=true;desktop.startWindow?.(false)?.catch?.(()=>{});for(const el of behind())el.inert=false;document.removeEventListener('keydown',shield,true);};
  const opened=(data,directory)=>{openProjectData(JSON.parse(data),{preserveWorkspace:true});state.ide.setFolder(directory);hide();};
  const boardName=id=>getBoard(id)?.name??'';
 
  async function drawRecent(){
   let list=[];try{list=await desktop.recentProjects();}catch(e){error(e.message);}
-  $('start-empty').hidden=list.length>0;
-  $('start-recent').innerHTML=list.map((r,i)=>`<li class="${r.exists?'':'missing'}"><button type="button" class="start-project" data-start-project="${i}" ${r.exists?'':'disabled'}><strong>${esc(r.name)}</strong><small>${esc([boardName(r.board),r.exists?agoText(r.openedAt):'폴더를 찾을 수 없음'].filter(Boolean).join(' · '))}</small><span class="start-path">${esc(r.directory)}</span></button><button type="button" class="start-forget" data-start-forget="${i}" title="목록에서 지우기 (폴더는 그대로 둡니다)" aria-label="${esc(r.name)} 목록에서 지우기">×</button></li>`).join('');
+  $('start-empty').hidden=list.length>0;$('start-count').textContent=list.length?`${list.length}개`:'';
+  // The square with the name's first letter is drawn by the style sheet from data-initial: it is no part of the row's text.
+  $('start-recent').innerHTML=list.map((r,i)=>`<li class="${r.exists?'':'missing'}"><button type="button" class="start-project" data-initial="${esc([...String(r.name).trim()][0]?.toUpperCase()??'')}" data-start-project="${i}" ${r.exists?'':'disabled'}><strong>${esc(r.name)}</strong><small>${esc([boardName(r.board),r.exists?agoText(r.openedAt):'폴더를 찾을 수 없음'].filter(Boolean).join(' · '))}</small><span class="start-path">${esc(r.directory)}</span></button><button type="button" class="start-forget" data-start-forget="${i}" title="목록에서 지우기 (폴더는 그대로 둡니다)" aria-label="${esc(r.name)} 목록에서 지우기">×</button></li>`).join('');
   $('start-recent').querySelectorAll('[data-start-project]').forEach(el=>el.onclick=async()=>{error('');el.disabled=true;try{const r=list[Number(el.dataset.startProject)],o=await desktop.openRecentProject(r.directory);opened(o.text,o.directory);}catch(e){error(e.message);drawRecent();}});
   $('start-recent').querySelectorAll('[data-start-forget]').forEach(el=>el.onclick=async()=>{error('');try{await desktop.forgetProject(list[Number(el.dataset.startForget)].directory);}catch(e){error(e.message);}drawRecent();});
  }
@@ -67,7 +72,7 @@ export function setupProjectFolders({state,openProjectData,isRunning,log,saveFol
   $('start-legacy-save').onclick=async()=>{error('');try{await api.adopt(old);localStorage.removeItem(LEGACY);}catch(e){error(e.message);}};
   $('start-legacy-drop').onclick=e=>{if(e.target.dataset.sure){localStorage.removeItem(LEGACY);drawLegacy();}else{e.target.dataset.sure='1';e.target.textContent='정말 지울까요? 다시 누르면 삭제';}};
  }
- api.show=()=>{error('');screen.hidden=false;for(const el of behind())el.inert=true;document.addEventListener('keydown',shield,true);drawLegacy();drawRecent().then(()=>$('start-create').focus());};
+ api.show=()=>{error('');screen.hidden=false;desktop.startWindow?.(true)?.catch?.(()=>{});for(const el of behind())el.inert=true;document.addEventListener('keydown',shield,true);drawLegacy();drawRecent().then(()=>$('start-create').focus());};
  api.hide=hide;
  /** A project that has no folder yet (a circuit file, the older version's draft) becomes a new project folder. */
  // The folder's name: the circuit's own name, then the file's name, then the first free projectN.

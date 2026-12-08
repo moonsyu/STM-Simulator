@@ -26,11 +26,28 @@ test('the start screen makes a project in the default folder; changes reach the 
   assert.equal(await win.locator('#start-recent li').count(),0);assert.equal(await win.locator('#start-empty').isVisible(),true);
   assert.deepEqual(await win.evaluate(()=>[...document.querySelectorAll('#start-screen .start-actions button')].map(b=>b.textContent)),['프로젝트 만들기','프로젝트 열기','회로 파일(.stm32lab)에서 가져오기']);
   assert.equal(await win.evaluate(()=>document.querySelector('html[data-shell] body > :not(dialog):not(#start-screen):not(script)').inert),true);
+  // The titles and buttons are on the right, the list on the left (feature 70). (The window's own start size, 1280×800,
+  // cannot be seen here: the harness gives every test window its size.)
+  const size=()=>s.app.evaluate(({BrowserWindow})=>{const b=BrowserWindow.getAllWindows()[0].getBounds();return [b.width,b.height];});
+  assert.ok(await win.evaluate(()=>document.querySelector('.start-side').getBoundingClientRect().left>document.querySelector('.start-main').getBoundingClientRect().left));
   // "프로젝트 만들기": the default folder (not there yet), the first free name, and the path the project will have.
   await win.click('#start-create');await win.waitForSelector('#project-dialog[open]');
   assert.equal(await win.inputValue('#new-project-name'),'project1');assert.equal(await win.inputValue('#new-project-folder'),projects);
   assert.equal(await text(win,'#new-project-path'),'만들어질 위치: '+path.join(projects,'project1'));
+  // The page: the boards and the templates as cards that follow the two selects, and the folder that will be made.
+  assert.equal(await win.evaluate(()=>{const r=document.getElementById('project-dialog').getBoundingClientRect();return r.width===innerWidth&&r.height===innerHeight;}),true);
+  const picked=kind=>win.evaluate(k=>[...document.querySelectorAll(`[data-pick="${k}"][aria-checked="true"]`)].map(el=>el.dataset.value),kind);
+  assert.deepEqual(await picked('board'),['nucleo-f103rb']);assert.deepEqual(await picked('template'),['blank']);
+  assert.equal(await win.locator('[data-pick="board"]').count(),3);
+  await win.click('[data-pick="board"][data-value="fpb-ra6e1"]');
+  assert.equal(await win.inputValue('#new-project-board'),'fpb-ra6e1');assert.deepEqual(await picked('template'),['ra-minimal']);
+  assert.deepEqual(await win.evaluate(()=>[...document.querySelectorAll('[data-pick="template"]')].map(el=>el.dataset.value)),await win.$$eval('#new-project-template option',o=>o.filter(x=>!x.hidden).map(x=>x.value)));
+  await win.click('[data-pick="template"][data-value="ra-blinky"]');assert.equal(await win.inputValue('#new-project-template'),'ra-blinky');
+  await win.keyboard.press('ArrowLeft');assert.equal(await win.inputValue('#new-project-template'),'ra-minimal');
+  assert.match(await text(win,'#new-project-summary'),/^FPB-RA6E1 · Bare Metal - Minimal/);
+  await win.selectOption('#new-project-board','nucleo-f103rb');assert.deepEqual(await picked('board'),['nucleo-f103rb']);assert.deepEqual(await picked('template'),['blank']);
   await win.fill('#new-project-name','모터 제어');
+  assert.equal(await text(win,'#new-project-tree .project-tree-root'),'모터 제어');
   assert.equal(await text(win,'#new-project-path'),'만들어질 위치: '+path.join(projects,'모터 제어'));
   await win.click('#project-create');
   await win.waitForSelector('#start-screen',{state:'hidden'});
@@ -38,6 +55,7 @@ test('the start screen makes a project in the default folder; changes reach the 
   assert.deepEqual((await readdir(folder)).sort(),['main.c','main.h','project.stm32lab','stm-project.json']);
   assert.equal(await text(win,'#workspace-path'),folder);
   await win.waitForFunction(()=>document.getElementById('save-state').textContent==='폴더에 저장됨',null,{timeout:10000});
+  assert.deepEqual(await size(),[1540,1020],'a project has the working size');
   // A change in the editor is in the folder's main.c a moment later, without a save.
   await setCode(win,"code.replace('int main(void)','/* edited in the app */\\nint main(void)')");
   await until(async()=>(await readFile(path.join(folder,'main.c'),'utf8')).includes('/* edited in the app */'),'main.c written');
@@ -180,4 +198,28 @@ test('circuit files are taken in several at once, from the folder used last',{ti
   assert.equal((await readdir(projects)).length,3);
   assert.deepEqual(s.errors,[]);
  }finally{await s.close();await rm(base,{recursive:true,force:true}).catch(()=>{});}
+});
+
+test('an app started with an RA project still opens the new-project page (the HAL templates are built with NUCLEO pins)',{timeout:180000},async()=>{
+ const profile=await mkdtemp(path.join(tmpdir(),'stm-e2e-')),projects=path.join(await mkdtemp(path.join(tmpdir(),'stm-projects-')),'STMSimulatorProjects');
+ let s=await start(profile,projects);
+ try{
+  await s.win.click('#start-create');await s.win.waitForSelector('#project-dialog[open]');
+  await s.win.click('[data-pick="board"][data-value="fpb-ra6e1"]');await s.win.click('#project-create');
+  await s.win.waitForSelector('#start-screen',{state:'hidden'});
+  await s.win.waitForFunction(()=>document.getElementById('save-state').textContent==='폴더에 저장됨',null,{timeout:10000});
+  await s.close({keep:true});
+  // The RA project is the one the app starts with; the page lists the STM32 templates all the same.
+  s=await start(profile,projects);
+  await s.win.waitForSelector('#start-recent li');
+  await s.win.click('#start-create');await s.win.waitForSelector('#project-dialog[open]');
+  assert.ok(await s.win.locator('[data-pick="template"]').count()>10);
+  // An STM32 example made from there has its wires on the NUCLEO's pins.
+  const example=await s.win.$$eval('#new-project-template option',o=>o.find(x=>!x.hidden&&x.textContent.includes('5mm LED')).value);
+  await s.win.click(`[data-pick="template"][data-value="${example}"]`);await s.win.click('#project-create');
+  await s.win.waitForSelector('#start-screen',{state:'hidden'});
+  const made=JSON.parse(await readFile(path.join(projects,'project2','project.stm32lab'),'utf8'));
+  assert.equal(made.boardId,'nucleo-f103rb');assert.ok(made.wires.length>0);assert.ok(made.wires.every(w=>typeof w.from==='string'&&typeof w.to==='string'));
+  assert.deepEqual(s.errors,[]);
+ }finally{await s.close();await rm(path.dirname(projects),{recursive:true,force:true}).catch(()=>{});}
 });

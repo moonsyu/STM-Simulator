@@ -1,4 +1,4 @@
-const {app,BrowserWindow,ipcMain,dialog,shell,nativeTheme,Menu,powerMonitor}=require('electron');
+const {app,BrowserWindow,ipcMain,dialog,shell,nativeTheme,Menu,powerMonitor,screen}=require('electron');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 // Keep the existing profile so renaming the app retains auto-saved circuits.
@@ -21,6 +21,20 @@ const nativeIde=new NativeIde(app.getPath('userData'));
 // screen is off in a test profile unless the test asks for it.
 const projects=new Projects(app.getPath('userData'),{defaultParent:process.env.STM_SIMULATOR_PROJECTS_DIR||undefined});
 const startScreen=!process.env.CIRCUIT_LAB_TEST_PROFILE&&process.env.CIRCUIT_LAB_SMOKE!=='1'||process.env.STM_SIMULATOR_WELCOME==='1';
+// Feature 70: the start screen is shown in a smaller window; a project that is made or opened gets the working size
+// back (the size the window had before the start screen, when it was shown from a project).
+const WORK_SIZE={width:1540,height:1020},START_SIZE={width:1280,height:800};let startWindow=startScreen,workBounds=null;
+const resizeAround=({width,height})=>{
+  // The window keeps its middle where it was, and its top-left corner stays on its display.
+  const b=win.getBounds(),area=screen.getDisplayMatching(b).workArea;
+  win.setBounds({x:Math.max(area.x,Math.round(b.x+(b.width-width)/2)),y:Math.max(area.y,Math.round(b.y+(b.height-height)/2)),width,height});
+};
+ipcMain.handle('window:start-screen',(event,on)=>{
+  own(event);on=!!on;if(!win||win.isDestroyed()||on===startWindow)return;startWindow=on;
+  if(win.isMaximized()||win.isFullScreen())return;
+  if(on){workBounds=win.getBounds();resizeAround(START_SIZE);}
+  else{if(workBounds)win.setBounds(workBounds);else resizeAround(WORK_SIZE);workBounds=null;}
+});
 const projectInfo=text=>{try{const p=JSON.parse(text);return {name:p.name,board:p.boardId};}catch{return {};}};
 const {Diagnostics}=require('./diagnostics.cjs');
 const diagnostics=new Diagnostics(app.getPath('userData'),app.getVersion());
@@ -97,7 +111,7 @@ app.whenReady().then(()=>{
   // dark theme, so a test run does not take over the screen.
   const testBackground=!!process.env.CIRCUIT_LAB_TEST_PROFILE&&process.env.CIRCUIT_LAB_TEST_BACKGROUND==='1';
   if(testBackground)nativeTheme.themeSource='dark';
-  win=new BrowserWindow({icon:path.join(__dirname,'icons/stm-simulator.ico'),width:1540,height:1020,minWidth:900,minHeight:560,show:process.env.CIRCUIT_LAB_SMOKE!=='1'&&!testBackground,backgroundColor:nativeTheme.shouldUseDarkColors?'#202020':'#f3f3f3',title:'STM Simulator',webPreferences:{preload:path.join(__dirname,'preload.cjs'),additionalArguments:startScreen?['--stm-start-screen']:[],contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:!testBackground}});
+  win=new BrowserWindow({icon:path.join(__dirname,'icons/stm-simulator.ico'),...(startScreen?START_SIZE:WORK_SIZE),minWidth:900,minHeight:560,show:process.env.CIRCUIT_LAB_SMOKE!=='1'&&!testBackground,backgroundColor:nativeTheme.shouldUseDarkColors?'#202020':'#f3f3f3',title:'STM Simulator',webPreferences:{preload:path.join(__dirname,'preload.cjs'),additionalArguments:startScreen?['--stm-start-screen']:[],contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:!testBackground}});
   win.setMenuBarVisibility(false);
   // Only the renderer's own panel windows (popout.js: a blank page named stm-unit-<panel>) may open; the panel DOM is moved into it.
   win.webContents.setWindowOpenHandler(({url,frameName})=>(url===''||url==='about:blank')&&/^stm-unit-\w+$/.test(frameName)?{action:'allow',overrideBrowserWindowOptions:{icon:path.join(__dirname,'icons/stm-simulator.ico'),show:!testBackground,autoHideMenuBar:true,minWidth:320,minHeight:240,backgroundColor:nativeTheme.shouldUseDarkColors?'#202020':'#f3f3f3',webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}}}:{action:'deny'});
