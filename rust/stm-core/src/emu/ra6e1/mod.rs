@@ -9,4 +9,6 @@ pub mod dtc;
 pub mod elc;
 pub mod gpt;
 pub mod rtc;
+pub mod sci;
+pub mod spi;
 pub mod wdt;

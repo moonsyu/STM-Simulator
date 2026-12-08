@@ -1,4 +1,4 @@
-// The RA6E1 peripheral models that moved to Rust (feature 62 stage 5 ③; the ELC, the AGT and GPT timers, the watchdogs, the ADC, the DTC, the DMAC, the RTC) give what the
+// The RA6E1 peripheral models that moved to Rust (feature 62 stage 5 ③; the ELC, the AGT and GPT timers, the watchdogs, the ADC, the DTC, the DMAC, the RTC, the SCI, the RSPI) give what the
 // JavaScript models gave: the traces were recorded with the models of the version in the fixture's name.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -33,6 +33,18 @@ test('the faces of the moved RA6E1 models keep the members other code reads', ()
   assert.deepEqual([rtc.name, rtc.running, rtc.b.length, rtc.b[0x24], rtc.f, rtc.fields(), rtc.anchor, rtc.matched, rtc.tick, rtc.periodic, rtc.counter(0x0e), rtc.alarmMatch(), rtc.now()], ['RTC', true, 0x100, 0x41, { y: 2000, mon: 1, day: 1, h: 0, m: 0, s: 0, wd: 6 }, { y: 2000, mon: 1, day: 1, h: 0, m: 0, s: 0, wd: 6 }, 0, false, null, null, 0, false, 0]);
   rtc.matched = true; assert.equal(rtc.matched, true); rtc.matched = false;
   for (const name of ['start', 'stop', 'plan', 'setField', 'clockChanged']) assert.equal(typeof rtc[name], 'function', name);
+  // The session's UART parts and links between boards read a SCI channel; the ports ask both what they drive.
+  const sci = soc.scis[9];
+  assert.deepEqual([sci.name, sci.r.length, sci.r[4], sci.txEnabled(), sci.rxEnabled(), sci.dataBits(), sci.parity(), sci.stopBits(), sci.frameBits(), sci.sync(), sci.spiMode(), sci.output('TXD'), sci.txPins(), sci.rxPins(), sci.rxConfig(), sci.stats, sci.txBusy, sci.txPending, sci.txEvent, sci.rdr, sci.lastRx, sci.spiLog, sci.peek(5)],
+    ['SCI9', 0x40, 0x84, false, false, 8, 'none', 1, 8, false, { cpha: 1, cpol: 1, lsbFirst: true }, null, [], [], null, { tx: 0, rx: 0 }, false, null, null, 0, undefined, [], 0]);
+  assert.equal(typeof sci.receiver.start, 'function'); assert.ok(sci.baud() > 0);
+  const rspi = soc.rspis[1];
+  assert.deepEqual([rspi.name, rspi.r.length, rspi.spcr(), rspi.spcmd(), rspi.enabled(), rspi.master(), rspi.bits(), rspi.slaveSelected(), rspi.output('RSPCK'), rspi.tx, rspi.rxBuf, rspi.frame, rspi.ssl, rspi.stats, rspi.log, rspi.peek(3)],
+    ['SPI1', 0x40, 0, 0x070d, false, false, 8, false, null, null, 0, null, false, { frames: 0 }, [], 0x20]);
+  // A test of built firmware watches selectSlave: the model changes SSL0 through it.
+  const seen = [], select = rspi.selectSlave.bind(rspi); rspi.selectSlave = on => { seen.push(on); select(on); };
+  rspi.write(0x00, 0x48, 1); rspi.write(0x04, 0x55, 1); rspi.write(0x00, 0x08, 1);
+  assert.deepEqual([seen, rspi.ssl, rspi.log.length], [[true, false], false, 1]);
   const dtc = soc.dtc;
   assert.deepEqual([dtc.name, dtc.enabled(), dtc.dtccr, dtc.dtcvbr, dtc.dtcadmod, dtc.dtcst, dtc.transfers, dtc.activations, dtc.activate(0)], ['DTC', false, 0x08, 0, 0, 0, 0, 0, { cpu: true, clearDtce: false }]);
 });

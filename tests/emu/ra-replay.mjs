@@ -40,6 +40,14 @@ export const VIEWS = {
     return { dmac: [ch, d.dmast, d.transfers, events.map(e => d.listens(e) ? 1 : 0).join(''), Array.from(d.common.subarray(0, 16))],
       rtc: [{ ...r.f }, r.fields(), r.anchor, !!r.running, !!r.matched, !!r.tick, !!r.periodic, Array.from(r.b.subarray(0, 0x48)), [0, 2, 4, 6, 8, 0xa, 0xc, 0xe, 0x10].map(o => r.counter(o)), r.alarmMatch()], ram };
   },
+  // The SCI channels 0 and 9 and the two RSPI channels: their registers and state, the pins and lines they drive, and
+  // what they told the outside (`trace.spi`: the device on the SPI nets answers a byte XOR a key, or is absent).
+  sciSpi(m, soc, trace, resets, told) {
+    const scis = {}, spis = {};
+    for (const ch of [0, 9]) { const s = soc.scis[ch]; scis[ch] = [Array.from(s.r.subarray(0, 0x14)), !!s.txBusy, s.txPending ?? null, !!s.txEvent, s.rdr, { ...s.stats }, s.lastRx ?? null, s.spiLog.length, s.spiLog.at(-1) ?? null, s.baud(), s.dataBits(), s.parity(), s.stopBits(), s.frameBits(), s.frameUs(), s.sync(), s.syncHz(), s.spiMode(), s.txEnabled(), s.rxEnabled(), s.output('TXD'), s.output('SCK'), s.output('RXD'), s.txPins(), s.rxPins(), s.rxConfig(), s.peek(5), s.peek(4), s.receiver.scanFrom, !!s.receiver.pending]; }
+    for (const ch of [0, 1]) { const s = soc.rspis[ch]; spis[ch] = [Array.from(s.r.subarray(0, 0x24)), s.tx ?? null, s.rxBuf, s.frame ? (s.frame.held ? 'held' : 'run') : null, !!s.ssl, { ...s.stats }, s.log.length, s.log.at(-1) ?? null, s.bits(), s.hz(), s.enabled(), s.master(), s.config(), ['RSPCK', 'MOSI', 'SSL0', 'MISO', 'X'].map(r => s.output(r)), s.peek(3, 1), s.peek(0, 4), s.peek(4, 2), s.slaveSelected()]; }
+    return { scis, spis, told: told.splice(0), pins: [...soc.pins].filter(([, s]) => s.mode === 'OUTPUT'), sig: [...soc.signals.lines].map(([name, l]) => [name, l.edges.length, l.edges.slice(-4), l.end, l.protocol]), channels: soc.signals.channels(), noise: { ...soc.signals.stats } };
+  },
 };
 /** Runs `ops` on a new chip of `Ra6e1` (on a bus of `RaBus`) and answers [[result, state digest], …]. */
 export function replay({ Ra6e1, RaBus }, trace) {
@@ -48,7 +56,11 @@ export function replay({ Ra6e1, RaBus }, trace) {
   if (trace.ofs0 !== undefined) m.bus.optionDV.setUint32(0, trace.ofs0, true);
   // The voltages on the analog pins of the trace.
   const volts = { ...trace.volts };
-  const soc = new Ra6e1(m, { warn: w => warns.push(w), onReset: r => resets.push(r), analogIn: pin => volts[pin] ?? null }, trace.options ?? {});
+  // What the serial models tell the outside, the line an RXD pin listens to (`ext:<pin>`), and the device on the SPI nets.
+  const told = [];
+  const soc = new Ra6e1(m, { warn: w => warns.push(w), onReset: r => resets.push(r), analogIn: pin => volts[pin] ?? null,
+    uartEvent: e => told.push(['uart', e.instance, e.direction, e.bytes, e.micros]), lineSources: pin => { const l = soc.signals.lines.get('ext:' + pin); return l ? [l] : []; },
+    spiTransfer: (name, pins, byte, cfg) => { told.push(['spi', name, pins, byte, { ...cfg, pins: undefined }]); return trace.spi?.absent ? null : (byte ^ (trace.spi?.key ?? 0)) & 0xff; } }, trace.options ?? {});
   m.reset();
   return trace.ops.map(op => {
     let result;
@@ -64,6 +76,8 @@ export function replay({ Ra6e1, RaBus }, trace) {
       else if (op[0] === 'V') { volts[op[1]] = op[2]; result = 0; }
       else if (op[0] === 'X') { const a = soc.adc0; result = op[1] === 0 ? (a.elcTrigger('A'), 0) : op[1] === 1 ? (a.elcTrigger('B'), 0) : (a.start(), 0); }
       else if (op[0] === 'T') result = soc.dtc.activate(op[1]);
+      // Frames from outside on the line an SCI channel's RXD pin listens to: in the channel's own format (op[4]) or the given one.
+      else if (op[0] === 'U') { const port = soc.scis[op[1]], pin = port.rxPins()[0]; if (!pin) result = 'nopin'; else { const cfg = op[4] && port.baud() ? { baud: port.baud(), dataBits: port.frameBits(), parity: port.parity(), stopBits: port.stopBits() } : op[5], line = soc.signals.line('ext:' + pin); line.protocol = 'uart'; let at = Math.max(soc.nowUs(), line.end); for (let i = 0; i < op[2]; i++) at = soc.signals.uartFrame(line, at + op[6], (op[3] + 77 * i) & 511, cfg); result = at; } }
       // A method of the RTC, and a request on a DMAC channel (by itself, or as its software start).
       else if (op[0] === 'C') { const r = soc.rtc; result = op[1] === 0 ? (r.plan(), 0) : op[1] === 1 ? (r.stop(), 0) : (r.start(), 0); }
       else if (op[0] === 'Q') result = op[2] ? (soc.dmac.software(op[1]), 0) : soc.dmac.request(op[1]);
@@ -74,6 +88,6 @@ export function replay({ Ra6e1, RaBus }, trace) {
     } catch (e) { result = 'throw:' + (e?.constructor?.name ?? e) + ':' + (e?.address ?? e?.message); }
     // A requested reset is done as the run loop would.
     if (m._resetPending) { m.cpu.stop = 0; m._doReset(); }
-    return JSON.parse(JSON.stringify([result, digest({ ...common(m, soc, warns), ...VIEWS[trace.view](m, soc, trace, resets) })]));
+    return JSON.parse(JSON.stringify([result, digest({ ...common(m, soc, warns), ...VIEWS[trace.view](m, soc, trace, resets, told) })]));
   });
 }

@@ -11,10 +11,13 @@
 // With SPCR2.SCKASE (RSPCK auto-stop, set by r_spi in master mode) a frame waits before its last bit while the receive
 // buffer is full, so a fast bit rate cannot overrun the RXI ISR.
 // The frame length comes from SPCMD0.SPB alone; SPDCR (SPBYT/SPLW) only says which SPDR access width software uses.
-const SPCR = 0x00, SSLP = 0x01, SPSR = 0x03, SPDR = 0x04, SPBR = 0x0a, SPCR2 = 0x0f, SPCMD0 = 0x10, SPCR3 = 0x21;
-const OVRF = 0x01, IDLNF = 0x02, SPTEF = 0x20, CENDF = 0x40, SPRF = 0x80;
-const SPE = 0x40, SPTIE = 0x20, SPRIE = 0x80, SPEIE = 0x10, MSTR = 0x08, TXMD = 0x02, SPMS = 0x01;
-const SCKASE = 0x10; // SPCR2: RSPCK auto-stop
+// The registers and the order of the flags and events are on the Rust side (rust/stm-core/src/emu/ra6e1/spi.rs, feature
+// 62 stage 5 ③). The class below is the model's face: it exchanges a frame with the SPI parts and draws it.
+import { wasm, viewOf } from '../core.js';
+import { RaModel, KIND } from './rust.js';
+
+const SPCR = 0x00, SPCMD0 = 0x10;
+const SPE = 0x40, MSTR = 0x08, SPMS = 0x01;
 // ELC events (FSP bsp_elc.h, RA6E1): + 0 RXI, 1 TXI, 2 IDLE, 3 ERI, 4 TEI.
 export const SPI_EVENT_BASE = Object.freeze({ 0: 0x1c4, 1: 0x1c9 });
 const reverse = (v, bits) => { let r = 0; for (let i = 0; i < bits; i++) r |= ((v >>> i) & 1) << (bits - 1 - i); return r >>> 0; };
@@ -47,107 +50,51 @@ export function exchangeFrame(soc, name, pins, value, bits, cfg) {
   return cfg.lsbFirst ? reverse(rx, bits) : rx;
 }
 
-export class Rspi {
-  constructor(soc, channel) { this.soc = soc; this.channel = channel; this.name = 'SPI' + channel; this.size = 0x100; this.reset(); }
-  reset() {
-    this.frame?.cancel?.();
-    this.r = new Uint8Array(0x40); this.r[SPSR] = SPTEF; this.r[SPBR] = 0xff; this.r[SPCMD0] = 0x0d; this.r[SPCMD0 + 1] = 0x07;
-    this.tx = null; this.rxBuf = 0; this.frame = null; this.ssl = false; this.log = []; this.stats = { frames: 0 };
-  }
+export class Rspi extends RaModel {
+  constructor(soc, channel) { super(soc, 'SPI' + channel, KIND.RA_SPI, 0x100); this.channel = channel; this.call(0, channel); this.log = []; this.reset(); }
+  reset() { super.reset(); this.log = []; }
+  // The bytes of the block: the model's.
+  get r() { return viewOf(this, 'r', Uint8Array, wasm.stm_periph_regs(this._ptr), 0x40); }
   // ------------------------------------------------------------ settings
   spcr() { return this.r[SPCR]; }
   spcmd() { return this.r[SPCMD0] | (this.r[SPCMD0 + 1] << 8); }
   enabled() { return !!(this.spcr() & SPE); }
   master() { return !!(this.spcr() & MSTR); }
-  // SPB: 0100-0111 = 8 bits, 1000-1111 = 9-16 bits, 0000 = 20, 0001 = 24, 0010/0011 = 32 (what r_spi writes for 8/16/32).
-  bits() { const spb = (this.spcmd() >> 8) & 15; return spb >= 8 ? spb + 1 : spb >= 4 ? 8 : [20, 24, 32, 32][spb]; }
-  hz() { return this.soc.clock.pclka / (2 * (this.r[SPBR] + 1) * 2 ** ((this.spcmd() >> 2) & 3)); }
+  bits() { return this.call(1); }
+  hz() { return this.call(2); }
   config() { const c = this.spcmd(); return { cpha: c & 1, cpol: (c >> 1) & 1, lsbFirst: !!(c & 0x1000), hz: this.hz(), pins: this.pins() }; }
   pins() {
     const one = role => this.soc.routedPins(`${this.name}_${role}`)[0];
     return { sck: one('RSPCK'), mosi: one('MOSI'), miso: one('MISO'), nss: this.spcr() & SPMS ? undefined : one('SSL0') };
   }
   slaveSelected() { return false; } // master only (the session asks every SPI of a peer board)
-  raise(k) { this.soc.raiseEvent(SPI_EVENT_BASE[this.channel] + k); }
+  raise(k) { this.call(14, k); }
   // The level the module drives on its pins: RSPCK idles at CPOL, SSL0 is active (SSLP) while selected; MISO is an input.
-  output(role) {
-    if (!this.master()) return null;
-    if (role === 'RSPCK') return { level: (this.spcmd() >> 1) & 1 };
-    if (role === 'MOSI') return { level: 0 };
-    if (role === 'SSL0' && !(this.spcr() & SPMS)) { const active = this.r[SSLP] & 1; return { level: this.ssl ? active : active ^ 1 }; }
-    return null;
-  }
-  selectSlave(on) { if (this.ssl === on) return; this.ssl = on; this.soc.peripheralChanged?.(this.name); }
-  // ------------------------------------------------------------ registers
-  read(off, size) {
-    this.soc.sync();
-    if (off >= SPDR && off < SPDR + 4) {
-      this.r[SPSR] &= ~SPRF;
-      const value = size === 4 ? this.rxBuf >>> 0 : size === 2 ? this.rxBuf & 0xffff : this.rxBuf & 0xff;
-      // RSPCK auto-stop: a frame held before its last bit goes on once the receive buffer is read (one bit time).
-      if (this.frame?.held) { const { rx, bit } = this.frame; this.frame = this.soc.after(bit, () => this.endFrame(rx)); }
-      return value;
-    }
-    return this.peek(off, size);
-  }
-  peek(off, size = 1) {
-    if (off >= SPDR && off < SPDR + 4) return this.rxBuf;
-    const byte = o => (o === SPSR ? (this.r[SPSR] & ~IDLNF) | (this.frame ? IDLNF : 0) : this.r[o]);
-    let v = 0; for (let i = size - 1; i >= 0; i--) v = v * 256 + byte(off + i);
-    return v >>> 0;
-  }
-  write(off, v, size) {
-    this.soc.sync();
-    if (off >= SPDR && off < SPDR + 4) { this.writeData(size === 4 ? v >>> 0 : v & (size === 2 ? 0xffff : 0xff)); return; }
-    for (let i = 0; i < size; i++) this.writeByte(off + i, (v >>> (8 * i)) & 0xff);
-  }
-  writeByte(off, v) {
-    const old = this.r[off];
-    if (off === SPSR) { this.r[SPSR] = (old & (SPTEF | SPRF)) | (old & v & ~(SPTEF | SPRF | IDLNF)); return; } // flags clear by writing 0
-    this.r[off] = v;
-    if (off !== SPCR) { if (off === SPCMD0 || off === SSLP) this.soc.peripheralChanged?.(this.name); return; }
-    const both = SPE | SPTIE;
-    if (!(v & SPE)) {
-      // SPE = 0 stops the module: the buffers empty and SSL is negated.
-      this.frame?.cancel?.(); this.frame = null; this.tx = null; this.r[SPSR] |= SPTEF; this.selectSlave(false);
-    } else if ((v & both) === both && (old & both) !== both && (this.r[SPSR] & SPTEF)) this.raise(1); // transmit buffer empty
-    if ((v ^ old) & (SPE | MSTR | SPMS)) this.soc.peripheralChanged?.(this.name);
-  }
-  writeData(value) {
-    if (!this.enabled() || !this.master()) return;
-    const bits = this.bits();
-    this.tx = bits >= 32 ? value >>> 0 : value & (2 ** bits - 1);
-    this.r[SPSR] &= ~SPTEF;
-    if (!this.frame) this.startFrame();
-  }
-  // ------------------------------------------------------------ transfer
-  startFrame() {
-    const send = this.tx; this.tx = null;
-    this.r[SPSR] = (this.r[SPSR] | SPTEF) & ~CENDF;
-    if (!(this.spcr() & SPMS)) this.selectSlave(true);
-    if (this.spcr() & SPTIE) this.raise(1); // the buffer moved to the shift register: TXI for the next frame
-    const bits = this.bits(), cfg = this.config(), us = bits * 1e6 / cfg.hz, t0 = this.soc.nowUs();
-    const rx = exchangeFrame(this.soc, this.name, cfg.pins, send, bits, cfg);
-    spiWave(this.soc, this.name, t0, send, rx, bits, us, cfg);
-    this.log.push({ us: t0, tx: send, rx, bits });
-    this.frame = this.soc.after(us, () => this.endFrame(rx, us / bits));
-  }
-  endFrame(rx, bit = 0) {
-    this.frame = null;
-    const spcr = this.spcr();
-    // SPCR2.SCKASE (r_spi sets it in master mode): with the receive buffer still full the master stops RSPCK before the
-    // frame's last bit instead of overrunning; the frame ends when SPDR has been read (read() above).
-    if (!(spcr & TXMD) && (this.r[SPSR] & SPRF) && (spcr & MSTR) && (this.r[SPCR2] & SCKASE)) { this.frame = { held: true, rx, bit, cancel() {} }; return; }
-    this.stats.frames++;
-    if (!(spcr & TXMD)) {
-      if (this.r[SPSR] & SPRF) { this.r[SPSR] |= OVRF; if (spcr & SPEIE) this.raise(3); }
-      else { this.rxBuf = rx; this.r[SPSR] |= SPRF; if (spcr & SPRIE) this.raise(0); }
-    }
-    if (this.tx != null) { this.startFrame(); return; }
-    // Communication end: nothing left in the transmit buffer.
-    this.r[SPSR] |= CENDF;
-    if (this.r[SPCR3] & 0x10) this.raise(4);
-    if (this.r[SPCR2] & 0x04) this.raise(2);
-    if (!(this.spcmd() & 0x80)) this.selectSlave(false); // SSLKP = 0: SSL is negated after the transfer
+  output(role) { const n = ['RSPCK', 'MOSI', 'SSL0'].indexOf(role), level = n < 0 ? -1 : this.call(3, n); return level < 0 ? null : { level }; }
+  selectSlave(on) { this.call(5, on ? 1 : 0); }
+  peek(off, size = 1) { return this.call(4, off, size); }
+  writeData(value) { this.call(6, value); }
+  startFrame() { this.call(7); }
+  endFrame(rx, bit = 0) { this.call(8, rx, bit); }
+  get tx() { const v = this.call(9); return v < 0 ? null : v; }
+  get rxBuf() { return this.call(10); }
+  // The frame on its way: null, or an object (`held` when RSPCK is stopped before the last bit).
+  get frame() { const k = this.call(11); return k === 0 ? null : k === 2 ? { held: true } : {}; }
+  get ssl() { return this.call(12) !== 0; }
+  get stats() { return { frames: this.call(13) }; }
+  // What the model asks of this side: PCLKA, an event to raise, a change of the pins, and a frame to exchange.
+  _face(what, a, b) {
+    const soc = this.soc;
+    if (what === 0) return soc.clock.pclka;
+    if (what === 1) { soc.raiseEvent(a); return 0; }
+    // SSL0 asserted or negated: through selectSlave, so what watches that method sees every change.
+    if (what === 4) { this.selectSlave(!!a); return 0; }
+    if (what === 2) { soc.peripheralChanged?.(this.name); return 0; }
+    // The frame `a` of `b` bits (nothing to send: NaN) through the SPI parts on the nets, drawn on the lines.
+    const send = Number.isNaN(a) ? null : a, cfg = this.config(), us = b * 1e6 / cfg.hz, t0 = soc.nowUs();
+    const rx = exchangeFrame(soc, this.name, cfg.pins, send, b, cfg);
+    spiWave(soc, this.name, t0, send, rx, b, us, cfg);
+    this.log.push({ us: t0, tx: send, rx, bits: b });
+    return rx;
   }
 }
