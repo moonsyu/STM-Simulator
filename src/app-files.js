@@ -19,6 +19,8 @@ export async function save(){if(loadPreferences().formatOnSave&&!running()){cons
 export function noticeRemovedBoards(removed){if(!removed?.boards.length)return;const message=removedBoardsMessage(removed);log(message,'warning');$('removed-boards-message').textContent=message;$('removed-boards-dialog').showModal();}
 /** Opens project data read from a file, a dropped file or a project folder. */
 export function openProjectData(data,options){const {removed}=stripUnsupportedBoards(data);replaceProject(validateProject(data),options);noticeRemovedBoards(removed);}
+/** A circuit file's content made ready to be a project: unsupported boards out, then checked (throws when it is no project). */
+export function circuitData(data){stripUnsupportedBoards(data);return validateProject(data);}
 /** A circuit file's content: opened as it is, or — when projects live in folders (feature 68) — taken in as a new project folder. */
 export async function openCircuitFile(data){if(state.folders?.on){const {removed}=stripUnsupportedBoards(data);await state.folders.adopt(validateProject(data));noticeRemovedBoards(removed);}else openProjectData(data);}
 export async function open(){try{if(window.desktop){const data=await window.desktop.open();if(data!=null){await openCircuitFile(JSON.parse(data));feedback.clear('open');}}else $('file-input').click();}catch(e){log('불러오기 실패: '+e.message,'error');feedback.show('회로 파일을 열지 못했습니다. 현재 작업은 유지됩니다. 올바른 회로 파일을 선택해 주세요.','open');}}

@@ -58,7 +58,7 @@ import {setupFileDrop} from './file-drop.js';
 import {offerCircuit} from './ioc-circuit-ui.js';
 import {exportIoc,unexportedPins} from './ioc-export.js';
 import {syncEditor,replaceCodeText,applyFirmware,applyCircuit,editBoard,onCodeInput,onCodeResetConfirmClick,onFirmwareFilesChange} from './app-editor.js';
-import {save,open,onFileInputChange,onMainExportClick,openProjectData,openCircuitFile,noticeRemovedBoards} from './app-files.js';
+import {save,open,onFileInputChange,onMainExportClick,openProjectData,openCircuitFile,noticeRemovedBoards,circuitData} from './app-files.js';
 import {refresh,updateReadouts,onSoundClick} from './app-view.js';
 import {copyCircuit,removeSelected,rotateSelected,addPart,freeSpot,addDevboard,setWireColor,onBoardResetConfirmClick} from './app-circuit.js';
 import {clickEndpoint,point,viewUpdate,release,zoom,fitView,pinSearch,focusPin,onSvgDblclick,onSvgPointermove,onSvgPointerdown,onSvgContextmenu} from './app-canvas.js';
@@ -263,7 +263,7 @@ state.canvasKeys=setupCanvasKeyboard(svg,{
  addBend:target=>{if(running()||state.drag||state.pending)return;const draft=structuredClone(state.project),wire=draft.wires.find(w=>w.id===target.id);if(!wire)return;try{const points=wirePoints(draft,wire),i=Math.max(1,Math.floor(points.length/2)),a=points[i-1],b=points[i],index=insertWirePoint(draft,wire,{x:(a.x+b.x)/2,y:(a.y+b.y)/2});validateProject(draft);checkpoint();state.project=draft;state.selection={type:'wire',id:target.id};changed();return {type:'bend',id:target.id,index};}catch(error){log(error.message,'error');}}
 });
 // Feature 68: projects live in folders — the start screen comes first (the desktop app; off in a test profile).
-state.folders=setupProjectFolders({state,openProjectData,isRunning:running,log,saveFolderNow,folderPending});
+state.folders=setupProjectFolders({state,openProjectData,isRunning:running,log,saveFolderNow,folderPending,circuitData});
 state.folders.show();
 syncEditor();fitView();refresh();log(`회로를 연결하고 실행(${keyFor('run.run')}) 또는 디버그 시작(${keyFor('run.debug')})을 눌러 보세요.`);
 diagnostic('app.started',{status:state.status},true);

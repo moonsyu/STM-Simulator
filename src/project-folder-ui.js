@@ -24,7 +24,10 @@ export function folderName(name){
  return /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(clean)?'':clean;
 }
 
-export function setupProjectFolders({state,openProjectData,isRunning,log,saveFolderNow,folderPending}){
+/** A circuit file's name without its ending, as a second choice for the folder's name. */
+export function fileStem(name){return String(name??'').replace(/\.(stm32lab|json)$/i,'');}
+
+export function setupProjectFolders({state,openProjectData,isRunning,log,saveFolderNow,folderPending,circuitData=d=>d}){
  const desktop=window.desktop,on=!!desktop?.startScreen;
  const api={on,show(){},adopt:async()=>{},check:async()=>{}};
  if(!on)return api;
@@ -67,15 +70,33 @@ export function setupProjectFolders({state,openProjectData,isRunning,log,saveFol
  api.show=()=>{error('');screen.hidden=false;for(const el of behind())el.inert=true;document.addEventListener('keydown',shield,true);drawLegacy();drawRecent().then(()=>$('start-create').focus());};
  api.hide=hide;
  /** A project that has no folder yet (a circuit file, the older version's draft) becomes a new project folder. */
+ // The folder's name: the circuit's own name, then the file's name, then the first free projectN.
+ const make=async(data,file)=>{
+  const d=await desktop.projectDefaults(),text=JSON.stringify(data),names=[...new Set([folderName(data?.name),folderName(fileStem(file)),d.name].filter(Boolean))];
+  for(const name of names){
+   try{return {text,directory:await desktop.createWorkspace({name,text,parent:d.parent})};}
+   catch(e){if(!/이미 있습니다/.test(e.message)||name===d.name)throw e;}
+  }
+  throw new Error('프로젝트 폴더를 만들지 못했습니다.');
+ };
  api.adopt=async data=>{
-  const d=await desktop.projectDefaults(),text=JSON.stringify(data);let directory;
-  try{directory=await desktop.createWorkspace({name:folderName(data?.name)||d.name,text,parent:d.parent});}
-  catch(e){if(!/이미 있습니다/.test(e.message))throw e;directory=await desktop.createWorkspace({name:d.name,text,parent:d.parent});}
-  opened(text,directory);log(`프로젝트 폴더를 만들었습니다: ${directory}`);
+  const made=await make(data);
+  opened(made.text,made.directory);log(`프로젝트 폴더를 만들었습니다: ${made.directory}`);
+ };
+ /** Several circuit files at once: each becomes a project folder, the last one made is opened; what failed is named. */
+ api.adoptFiles=async files=>{
+  const failed=[];let last=null,count=0;
+  for(const file of files){
+   try{if(file.error)throw new Error(file.error);last=await make(circuitData(JSON.parse(file.text)),file.name);count++;log(`프로젝트 폴더를 만들었습니다: ${last.directory}`);}
+   catch(e){failed.push(`${file.name} (${e.message})`);}
+  }
+  if(last)opened(last.text,last.directory);
+  if(count>1)log(`회로 파일 ${count}개를 프로젝트로 가져왔습니다. 마지막 것을 열었습니다.`);
+  if(failed.length){const message='가져오지 못한 파일: '+failed.join(', ');if(last)log(message,'error');else throw new Error(message);}
  };
  $('start-create').onclick=()=>{error('');state.ide.openProjectDialog();};
  $('start-open').onclick=async()=>{error('');try{const o=await desktop.openWorkspace();if(o)opened(o.text,o.directory);}catch(e){error(e.message);}};
- $('start-import').onclick=async()=>{error('');try{const text=await desktop.open();if(text!=null)await api.adopt(JSON.parse(text));}catch(e){error('회로 파일을 가져오지 못했습니다: '+e.message);}};
+ $('start-import').onclick=async()=>{error('');try{const files=await desktop.openMany();if(files)await api.adoptFiles(files);}catch(e){error(/^가져오지 못한 파일/.test(e.message)?e.message:'회로 파일을 가져오지 못했습니다: '+e.message);}};
 
  // ---- the folder and the app: what another program changed is read again when the window comes back.
  let checking=false;

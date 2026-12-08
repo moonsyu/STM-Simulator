@@ -1,6 +1,7 @@
 // Where projects are made and which ones were open lately (feature 68): the start screen's list.
 //   The default parent folder is <home>/STMSimulatorProjects (as IntelliJ's IdeaProjects); a parent the user picks is
 //   remembered and is the default from then on. A new project's suggested name is the first free projectN there.
+//   The folder a circuit file (.stm32lab) was last taken from is remembered too (`importDir`).
 //   The recent list is kept in <userData>/projects.json: [{directory, name, board, openedAt}], newest first.
 const fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os');
 const LIMIT=30,FOLDER='STMSimulatorProjects';
@@ -13,7 +14,7 @@ class Projects{
     if(this.state)return this.state;
     let data={};try{data=JSON.parse(await fs.readFile(this.file,'utf8'));}catch{/* no list yet, or one that cannot be read: start empty */}
     const recent=Array.isArray(data.recent)?data.recent.filter(r=>r&&typeof r.directory==='string'&&path.isAbsolute(r.directory)).slice(0,LIMIT).map(r=>({directory:r.directory,name:String(r.name??path.basename(r.directory)).slice(0,120),board:String(r.board??'').slice(0,60),openedAt:Number.isFinite(r.openedAt)?r.openedAt:0})):[];
-    this.state={parent:typeof data.parent==='string'&&path.isAbsolute(data.parent)?data.parent:null,recent};return this.state;
+    this.state={parent:typeof data.parent==='string'&&path.isAbsolute(data.parent)?data.parent:null,importDir:typeof data.importDir==='string'&&path.isAbsolute(data.importDir)?data.importDir:null,recent};return this.state;
   }
   store(){const text=JSON.stringify(this.state,null,2)+'\n';this.writing=this.writing.catch(()=>{}).then(async()=>{await fs.mkdir(path.dirname(this.file),{recursive:true});const temp=this.file+'.tmp';await fs.writeFile(temp,text,'utf8');await fs.rename(temp,this.file);});return this.writing;}
   flush(){return this.writing.catch(()=>{});}
@@ -22,6 +23,10 @@ class Projects{
   async setParent(directory){if(typeof directory!=='string'||!path.isAbsolute(directory))throw new Error('프로젝트를 만들 폴더를 확인하세요.');(await this.load()).parent=same(directory,this.fallback)?null:directory;await this.store();}
   /** Whether `directory` is a parent the app offers itself (the default, or the remembered one). */
   async knownParent(directory){return typeof directory==='string'&&(same(directory,this.fallback)||same(directory,await this.parent()));}
+  /** Where the "circuit file" window opens: the folder a file was last taken from, while it is still there. With none
+   *  the window is given no folder, so Windows opens the one this app used last (else Documents). */
+  async importFolder(){const dir=(await this.load()).importDir;if(!dir)return undefined;return await fs.stat(dir).then(s=>s.isDirectory(),()=>false)?dir:undefined;}
+  async setImportFolder(directory){if(typeof directory!=='string'||!path.isAbsolute(directory))return;const s=await this.load();if(s.importDir===directory)return;s.importDir=directory;await this.store();}
   /** The first name of project1, project2 … that is not there yet in `parent`. */
   async freeName(parent){let names=[];try{names=(await fs.readdir(parent)).map(n=>n.toLowerCase());}catch{/* the folder is made with the first project */}for(let n=1;n<10000;n++)if(!names.includes('project'+n))return 'project'+n;return 'project';}
   /** What the "new project" window starts with. */

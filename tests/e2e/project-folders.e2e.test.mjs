@@ -4,7 +4,7 @@
 // The tests turn the start screen on in their test profile and name their own default folder (a temporary one).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,rm,readFile,writeFile,readdir,rename,stat} from 'node:fs/promises';
+import {mkdtemp,rm,readFile,writeFile,readdir,rename,stat,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {launch} from './harness.mjs';
@@ -125,4 +125,59 @@ test('the work an older version kept without a folder is offered once and saved 
   assert.equal(await win.evaluate(()=>localStorage.getItem('stm32lab.legacyDraft.v1')),null,'offered once');
   assert.deepEqual(s.errors,[]);
  }finally{await s.close();await rm(path.dirname(projects),{recursive:true,force:true}).catch(()=>{});}
+});
+
+test('circuit files are taken in several at once, from the folder used last',{timeout:180000},async()=>{
+ const profile=await mkdtemp(path.join(tmpdir(),'stm-e2e-')),base=await mkdtemp(path.join(tmpdir(),'stm-projects-')),projects=path.join(base,'STMSimulatorProjects'),saved=path.join(base,'saved circuits');
+ // The operating system's file window is answered by the test: it keeps what it was asked and gives these files.
+ const answer=(s,files)=>s.app.evaluate(({dialog},paths)=>{globalThis.__asked=[];dialog.showOpenDialog=async(_win,options)=>{globalThis.__asked.push(options);return {canceled:!paths.length,filePaths:paths};};},files);
+ const asked=s=>s.app.evaluate(()=>globalThis.__asked);
+ let s=await launch({profile});
+ try{
+  // Three circuits an older version saved (two with the same name), one file that is no circuit.
+  const blank=await s.win.evaluate(()=>localStorage.getItem('stm32lab.project.v2')||null)??JSON.stringify(await s.win.evaluate(async()=>(await import('./src/project.js')).blankProject()));
+  await mkdir(saved);
+  const circuit=(name,mark)=>{const p=JSON.parse(blank);p.name=name;p.code=`${p.code||''}\n/* ${mark} */\n`;return JSON.stringify(p);};
+  await writeFile(path.join(saved,'led.stm32lab'),circuit('LED 회로','one'));
+  await writeFile(path.join(saved,'second copy.stm32lab'),circuit('LED 회로','two'));
+  await writeFile(path.join(saved,'motor.stm32lab'),circuit('모터','three'));
+  await writeFile(path.join(saved,'broken.stm32lab'),'not a circuit');
+  await s.close({keep:true});
+
+  s=await start(profile,projects);let {win}=s;
+  await win.waitForSelector('#start-screen:not([hidden])');
+  await answer(s,['led.stm32lab','second copy.stm32lab','broken.stm32lab','motor.stm32lab'].map(f=>path.join(saved,f)));
+  await win.click('#start-import');
+  await win.waitForSelector('#start-screen',{state:'hidden'});
+  // The first time no folder is named (Windows opens the one used last); several files may be picked.
+  const first=(await asked(s))[0];
+  assert.equal(first.defaultPath,undefined);assert.deepEqual(first.properties,['openFile','multiSelections']);
+  // Each circuit is a folder: its own name, the file's name when that one is taken; the last one made is open.
+  assert.deepEqual((await readdir(projects)).sort(),['LED 회로','second copy','모터']);
+  assert.ok((await readFile(path.join(projects,'LED 회로','main.c'),'utf8')).includes('/* one */'));
+  assert.ok((await readFile(path.join(projects,'second copy','main.c'),'utf8')).includes('/* two */'));
+  assert.equal(await text(win,'#workspace-path'),path.join(projects,'모터'));
+  assert.ok((await win.evaluate(()=>document.getElementById('code').value)).includes('/* three */'));
+  const out=await text(win,'#console-output');
+  assert.match(out,/회로 파일 3개를 프로젝트로 가져왔습니다/);assert.match(out,/가져오지 못한 파일: broken\.stm32lab/);
+  assert.deepEqual(s.errors,[]);
+  await s.close({keep:true});
+
+  // After a restart all three are on the list, and the file window opens where the files were taken from.
+  s=await start(profile,projects);win=s.win;
+  await win.waitForSelector('#start-recent li');
+  assert.deepEqual(await win.evaluate(()=>[...document.querySelectorAll('#start-recent li strong')].map(e=>e.textContent)),['모터','LED 회로','LED 회로']);
+  // Only a file that is no circuit: nothing is made, the start screen stays and says which file.
+  await answer(s,[path.join(saved,'broken.stm32lab')]);
+  await win.click('#start-import');
+  await win.waitForFunction(()=>/가져오지 못한 파일: broken\.stm32lab/.test(document.getElementById('start-error').textContent));
+  assert.equal((await asked(s))[0].defaultPath,saved);
+  assert.equal(await win.locator('#start-screen').isVisible(),true);assert.equal((await readdir(projects)).length,3);
+  // The window closed without a pick: nothing happens.
+  await answer(s,[]);
+  await win.click('#start-import');
+  await win.waitForFunction(()=>document.getElementById('start-error').textContent==='');
+  assert.equal((await readdir(projects)).length,3);
+  assert.deepEqual(s.errors,[]);
+ }finally{await s.close();await rm(base,{recursive:true,force:true}).catch(()=>{});}
 });

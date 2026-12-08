@@ -7,7 +7,7 @@ import {createRequire} from 'node:module';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {blankProject} from '../../src/project.js';
-import {agoText,folderName} from '../../src/project-folder-ui.js';
+import {agoText,folderName,fileStem} from '../../src/project-folder-ui.js';
 import {withTempDir,readText} from './helpers/tmp.js';
 
 const require=createRequire(import.meta.url);
@@ -32,6 +32,15 @@ describe('project folders',()=>{
   // Back to the default: nothing is kept in the file.
   await p.setParent(path.join(home,FOLDER));
   assert.equal(JSON.parse(await readText(path.join(data,'projects.json'))).parent,null);
+  // The folder a circuit file was last taken from: none at first (Windows picks), remembered over a restart, dropped once it is gone.
+  assert.equal(await p.importFolder(),undefined);
+  const from=path.join(dir,'saved circuits');await fs.mkdir(from);
+  await p.setImportFolder(from);await p.setImportFolder('relative');
+  assert.equal(await p.importFolder(),from);await p.flush();
+  assert.equal(await new Projects(data,{home}).importFolder(),from);
+  assert.equal((await p.defaults()).parent,path.join(home,FOLDER),'the project parent is another thing');
+  await fs.rm(from,{recursive:true});
+  assert.equal(await p.importFolder(),undefined);
   // A test's own default folder.
   assert.equal((await new Projects(path.join(dir,'d2'),{defaultParent:path.join(dir,'x')}).defaults()).parent,path.join(dir,'x'));
  },'stm-projects-'));
@@ -96,6 +105,7 @@ describe('project folders',()=>{
   assert.equal(agoText(0,now),'');assert.equal(agoText(NaN,now),'');
   assert.equal(folderName('모터 제어'),'모터 제어');assert.equal(folderName('  a/b:c*?  '),'a b c');
   assert.equal(folderName('HAL · GPIO LED'),'HAL GPIO LED');assert.equal(folderName('...'),'');assert.equal(folderName('con'),'');assert.equal(folderName(undefined),'');
+  assert.equal(fileStem('led test.stm32lab'),'led test');assert.equal(fileStem('a.b.JSON'),'a.b');assert.equal(fileStem('plain'),'plain');assert.equal(fileStem(undefined),'');
   assert.equal(folderName('x'.repeat(100)).length,60);assert.equal(folderName('name. '),'name');
  });
 });

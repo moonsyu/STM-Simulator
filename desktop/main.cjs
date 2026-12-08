@@ -178,11 +178,22 @@ ipcMain.handle('colorscheme:export',async(event,text)=>{
   const result=await dialog.showSaveDialog(win,{title:'Colorscheme 내보내기',defaultPath:'colorscheme.json',filters:[{name:'Monaco colorscheme',extensions:['json']}]});
   if(result.canceled)return null;await fs.writeFile(result.filePath,JSON.stringify({name:typeof data.name==='string'?data.name.slice(0,50):'Colorscheme',...theme},null,2),'utf8');return result.filePath;
 });
-ipcMain.handle('project:open',async()=>{
-  const result=await dialog.showOpenDialog(win,{title:'회로 불러오기',properties:['openFile'],filters:[{name:'STM Simulator',extensions:['stm32lab','json']}]});
-  if(result.canceled)return null;
-  const stat=await fs.stat(result.filePaths[0]);if(stat.size>12_000_000)throw new Error('12 MB 이하의 회로 파일만 열 수 있습니다.');
-  return await fs.readFile(result.filePaths[0],'utf8');
+// The circuit-file window opens in the folder a file was last taken from (projects.cjs importFolder).
+const pickCircuitFiles=async many=>{
+  const result=await dialog.showOpenDialog(win,{title:many?'가져올 회로 파일 선택 (여러 개 선택 가능)':'회로 불러오기',defaultPath:await projects.importFolder().catch(()=>undefined),properties:many?['openFile','multiSelections']:['openFile'],filters:[{name:'STM Simulator',extensions:['stm32lab','json']}]});
+  if(result.canceled||!result.filePaths.length)return null;
+  await projects.setImportFolder(path.dirname(result.filePaths[0])).catch(()=>{});
+  return result.filePaths;
+};
+const readCircuitFile=async file=>{const stat=await fs.stat(file);if(stat.size>12_000_000)throw new Error('12 MB 이하의 회로 파일만 열 수 있습니다.');return fs.readFile(file,'utf8');};
+ipcMain.handle('project:open',async()=>{const files=await pickCircuitFiles(false);return files?readCircuitFile(files[0]):null;});
+// Several circuit files at once (the start screen): each with its file name; one that cannot be read carries the reason.
+const IMPORT_LIMIT=50;
+ipcMain.handle('project:open-many',async event=>{
+  own(event);const files=await pickCircuitFiles(true);if(!files)return null;
+  if(files.length>IMPORT_LIMIT)throw new Error(`한 번에 ${IMPORT_LIMIT}개까지 가져올 수 있습니다.`);
+  const out=[];for(const file of files){const name=path.basename(file);try{out.push({name,text:await readCircuitFile(file)});}catch(e){out.push({name,error:e.message});}}
+  return out;
 });
 ipcMain.handle('waveform:export',async(_event,text)=>{
   if(typeof text!=='string'||Buffer.byteLength(text)>2_000_000||!text.startsWith('time_ms,'))throw new Error('파형 데이터가 올바르지 않습니다.');
