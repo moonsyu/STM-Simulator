@@ -19,7 +19,7 @@ import {outlineLabel} from './c-symbols.js';
 import {buildEnvironment,prefixOf,startupOf,HAL_MODULES} from './build-environment.js';
 import {halFiles,generatedSources} from './peripheral-files.js';
 import {regenerated,fileKind,editedLabel} from './project-overrides.js';
-import {exportIoc} from './ioc-export.js';
+import {exportProjectIoc,iocName} from './ioc-export.js';
 import {isRaFamily} from './ra-config.js';
 import {RA_EXAMPLES,raExample} from './ra-examples.js';
 import {raHalEntry} from './ra-generator.js';
@@ -91,7 +91,7 @@ export function setupIde(o){
   // What the build adds: the STM32 environment (it.c, syscalls.c, sysmem.c) or, for an FSP project, the RASC-style files.
   function generatedFiles(){const p=o.getProject();if(p.firmware?.mode==='fsp'&&p.mcu){try{return Object.entries(generateRaFiles(p.mcu,{board:{fspBoard:true}})).map(([file,text])=>({file,text}));}catch{return [];}}if(!(p.firmware?.mode==='hal'&&p.mcu))return [];
     // The .ioc of the Pinout as it is now (what ".ioc로 내보내기" saves): shown, and changed through the Pinout.
-    let ioc=[];try{ioc=[{file:(String(p.name||'').replace(/[^\w.-]+/g,'_').replace(/^[._]+|[._]+$/g,'')||'project')+'.ioc',text:exportIoc(p.mcu)}];}catch{/* a Pinout with open problems has no .ioc yet */}
+    let ioc=[];try{ioc=[{file:iocName(p.name)+'.ioc',text:exportProjectIoc(p.mcu,p.name)}];}catch{/* a Pinout with open problems has no .ioc yet */}
     // The peripheral .c/.h pairs the project includes (peripheral-files.js), where CubeIDE keeps them.
     const pairs=generatedSources(p).map(f=>({file:`Core/${f.name.endsWith('.h')?'Inc':'Src'}/${f.name}`,text:f.text}));
     return [...buildEnvironment(p).files,...pairs,...ioc];}
@@ -363,7 +363,7 @@ export function setupIde(o){
     $('new-project-boards').innerHTML=[...bs.options].map(op=>{const b=getBoard(op.value);return card('board',op.value,op.value===bs.value,`<strong>${esc(b?.name??op.value)}</strong><small>${esc(b?.mcu??'')}</small><small>${esc(b?.description??'')}</small>`);}).join('');
     $('new-project-templates').innerHTML=[...ts.options].filter(op=>!op.hidden).map(op=>card('template',op.value,op.value===ts.value,`<strong>${esc(op.textContent)}</strong>`)).join('');
     $('new-project-summary').textContent=[getBoard(bs.value)?.name,ts.selectedOptions[0]?.textContent].filter(Boolean).join(' · ');
-    $('new-project-tree').innerHTML=`<li class="project-tree-root">${esc(name||'프로젝트 이름')}</li>`+[['project.stm32lab','회로와 핀 설정'],['stm-project.json','프로젝트 정보'],['main.c','펌웨어 소스'],['*.c, *.h','템플릿의 보조 소스']].map(([file,what])=>`<li><code>${file}</code><span>${what}</span></li>`).join('');};
+    $('new-project-tree').innerHTML=`<li class="project-tree-root">${esc(name||'프로젝트 이름')}</li>`+[['project.stm32lab','회로와 핀 설정'],['stm-project.json','프로젝트 정보'],...(getBoard(bs.value)?.vendor==='renesas'?[]:[[iocName(name||'project')+'.ioc','CubeMX 설정']]),['main.c','펌웨어 소스'],['*.c, *.h','템플릿의 보조 소스']].map(([file,what])=>`<li><code>${file}</code><span>${what}</span></li>`).join('');};
   const pick=(el,focus)=>{const select=$(el.dataset.pick==='board'?'new-project-board':'new-project-template');if(select.value!==el.dataset.value){select.value=el.dataset.value;if(el.dataset.pick==='board')filterTemplates();}drawCards();if(focus)$('project-dialog').querySelector(`[data-pick="${el.dataset.pick}"].on`)?.focus();};
   for(const id of ['new-project-boards','new-project-templates']){
     $(id).addEventListener('click',e=>{const el=e.target.closest('[data-pick]');if(el)pick(el,true);});

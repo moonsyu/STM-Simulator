@@ -88,6 +88,11 @@ pub fn unexported_pins(config: &Value) -> Result<Vec<String>, String> {
 }
 
 pub fn export_ioc(config: &Value) -> Result<String, String> {
+    export_ioc_for(config, None)
+}
+/// The .ioc of a project folder: with `project`, the Project Manager lines CubeMX needs to generate an STM32CubeIDE
+/// project of that name beside the file (name, file name, toolchain, sources under the project root in Core/).
+pub fn export_ioc_for(config: &Value, project: Option<&str>) -> Result<String, String> {
     let m = validate_mcu(config)?;
     let family = text(&m, "family");
     let f1 = family == F1;
@@ -755,6 +760,20 @@ pub fn export_ioc(config: &Value) -> Result<String, String> {
     if on(&m, "coupleFiles") {
         set("ProjectManager.CoupleFile".into(), "true".into());
     }
+    if let Some(project) = project.filter(|name| !name.is_empty()) {
+        set("ProjectManager.ProjectName".into(), project.into());
+        set(
+            "ProjectManager.ProjectFileName".into(),
+            format!("{project}.ioc"),
+        );
+        set(
+            "ProjectManager.TargetToolchain".into(),
+            "STM32CubeIDE".into(),
+        );
+        set("ProjectManager.UnderRoot".into(), "true".into());
+        set("ProjectManager.MainLocation".into(), "Core/Src".into());
+        set("ProjectManager.KeepUserCode".into(), "true".into());
+    }
     set(
         "NVIC.PriorityGroup".into(),
         format!("NVIC_PRIORITYGROUP_{}", or(m.get("nvicGroup"), "4")),
@@ -839,7 +858,9 @@ pub fn call(name: &str, args: &[Value]) -> Option<Result<Value, String>> {
     let v = |i: usize| args.get(i).unwrap_or(&null);
     Some(match name {
         "unexported_pins" => unexported_pins(v(0)).map(|pins| json!(pins)),
-        "export_ioc" => export_ioc(v(0)).map(|text| json!(text)),
+        "export_ioc" => {
+            export_ioc_for(v(0), args.get(1).and_then(Value::as_str)).map(|text| json!(text))
+        }
         _ => return None,
     })
 }

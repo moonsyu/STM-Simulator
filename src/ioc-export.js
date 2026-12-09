@@ -11,3 +11,7 @@ import {rustFn} from './rust-core.js';
  * not read from an .ioc). The caller shows them, so the loss is not silent. */
 export const unexportedPins=config=>rustFn('unexported_pins',config);
 export const exportIoc=config=>rustFn('export_ioc',config);
+/** A project's name as its .ioc file is named (CubeMX's project name: letters, digits, `_`, `.`, `-`). */
+export const iocName=name=>String(name||'').replace(/[^\w.-]+/g,'_').replace(/^[._]+|[._]+$/g,'')||'project';
+/** The .ioc kept in a project's folder: the Pinout with the Project Manager lines for an STM32CubeIDE project of that name. */
+export const exportProjectIoc=(config,name)=>rustFn('export_ioc',config,iocName(name));

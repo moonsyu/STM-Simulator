@@ -40,7 +40,7 @@ async function assertNewState(n,directory){
 describe('workspace folders',()=>{
   test('createWorkspace writes the document, main.c, sources and a marker',()=>withWorkspace(async(p,state)=>{
     const files=await snapshotDir(state.directory);
-    assert.deepEqual(Object.keys(files),['main.c','old.c','project.stm32lab','shared.h','stm-project.json']);
+    assert.deepEqual(Object.keys(files),['main.c','old.c','project.ioc','project.stm32lab','shared.h','stm-project.json']);
     assert.equal(files['main.c'],p.code);assert.deepEqual(JSON.parse(files['stm-project.json']),{format:'stm-simulator-workspace',version:1,document:'project.stm32lab'});
     assert.equal(state.hashes.get('main.c'),sha(p.code));
   }));

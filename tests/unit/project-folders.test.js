@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {blankProject} from '../../src/project.js';
+import {blankProject,validateProject} from '../../src/project.js';
+import {importIoc} from '../../src/mcu-config.js';
 import {agoText,folderName,fileStem} from '../../src/project-folder-ui.js';
 import {withTempDir,readText} from './helpers/tmp.js';
 
@@ -94,6 +95,25 @@ describe('project folders',()=>{
   await workspace.saveWorkspace(state,JSON.stringify(p));
   assert.equal(await readText(path.join(folder,'main.c')),'int main(void){return 1;}');
   await assert.rejects(workspace.forceWorkspace(null,JSON.stringify(p)),/프로젝트 폴더를 생성하거나 여세요/);
+  // Feature 71: the Pinout as <project name>.ioc for STM32CubeIDE, written at every save; it follows the project's
+  // name, comes back when it is deleted, and is no file whose outside change stops a save.
+  const named=structuredClone(p);named.name='모터 제어 v2';
+  await workspace.saveWorkspace(state,JSON.stringify(named));
+  assert.equal(state.ioc,'v2.ioc');
+  const ioc=await readText(path.join(folder,'v2.ioc')),lines=ioc.split(/\r?\n/);
+  for(const line of ['ProjectManager.ProjectName=v2','ProjectManager.ProjectFileName=v2.ioc','ProjectManager.TargetToolchain=STM32CubeIDE','ProjectManager.MainLocation=Core/Src'])assert.ok(lines.includes(line),line);
+  assert.deepEqual([importIoc(ioc).config.family,importIoc(ioc).warnings],[named.mcu.family,[]],'the importer reads it back');
+  named.name='blink';await workspace.saveWorkspace(state,JSON.stringify(named));
+  assert.deepEqual((await fs.readdir(folder)).filter(n=>n.endsWith('.ioc')),['blink.ioc']);
+  await fs.writeFile(path.join(folder,'blink.ioc'),'changed by another program');
+  assert.deepEqual(await workspace.checkWorkspace(state),[]);
+  await workspace.saveWorkspace(state,JSON.stringify(named));
+  assert.ok((await readText(path.join(folder,'blink.ioc'))).includes('ProjectManager.ProjectName=blink'));
+  // A folder made before this version gets its .ioc when it is opened; an RA project has none.
+  await fs.rm(path.join(folder,'blink.ioc'));
+  assert.equal((await workspace.openWorkspace(folder)).state.ioc,'blink.ioc');assert.ok(await readText(path.join(folder,'blink.ioc')));
+  const ra=validateProject({...blankProject('R7FA6E10F'),boardId:'fpb-ra6e1',name:'ra'}),made=await workspace.createWorkspace(parent,'ra',JSON.stringify(ra));
+  assert.equal(made.ioc,undefined);assert.deepEqual((await fs.readdir(made.directory)).filter(n=>n.endsWith('.ioc')),[]);
  },'stm-projects-'));
 
  test('the start screen\'s texts: when a project was open, and a name a folder can have',()=>{

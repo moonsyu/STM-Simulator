@@ -24,6 +24,28 @@ async function boardSources(project){
   }
   return out;
 }
+// Feature 71: an STM32 project's folder has the Pinout as a CubeMX file, <project name>.ioc, with the Project Manager
+// lines for an STM32CubeIDE project. The app writes it at every save and when a folder is opened; it is not read back
+// (the Pinout is in project.stm32lab), so it is no part of the files watched for outside changes. A Pinout that cannot
+// be exported (open problems) and an RA project have none.
+async function iocFor(text){
+  try{
+    const project=JSON.parse(text),{getBoard}=await import('../src/boards.js');
+    if(getBoard(project.boardId)?.vendor==='renesas'||(project.firmware?.mode&&project.firmware.mode!=='hal'))return null;
+    const {exportProjectIoc,iocName}=await import('../src/ioc-export.js');
+    return {name:iocName(project.name)+'.ioc',text:exportProjectIoc(project.mcu,project.name)};
+  }catch{return null;}
+}
+async function writeIoc(state,text){
+  try{
+    const ioc=await iocFor(text),at=name=>path.join(state.directory,name);
+    // The file of the name the project had before (written by the app) goes when the name changes.
+    if(state.ioc&&state.ioc!==ioc?.name)await fs.rm(at(state.ioc),{force:true});
+    if(ioc&&await fs.readFile(at(ioc.name),'utf8').catch(()=>null)!==ioc.text)await fs.writeFile(at(ioc.name),ioc.text,'utf8');
+    state.ioc=ioc?.name;
+  }catch{/* the project itself is saved; the .ioc is written again at the next save */}
+  return state;
+}
 async function snapshot(directory,names){const hashes=new Map();for(const name of names){try{const stat=await fs.lstat(path.join(directory,name));if(stat.isSymbolicLink()||!stat.isFile())throw new Error(`${name}: 일반 파일만 프로젝트 소스로 사용할 수 있습니다.`);hashes.set(name,hash(await fs.readFile(path.join(directory,name))));}catch(e){if(e.code!=='ENOENT')throw e;hashes.set(name,null);}}return hashes;}
 async function createWorkspace(parent,name,text){
   if(!safeName(name))throw new Error('프로젝트 이름은 1~80자의 한글·영문·숫자·공백·밑줄·하이픈으로 입력하세요. Windows 예약 이름은 사용할 수 없습니다.');
@@ -32,7 +54,7 @@ async function createWorkspace(parent,name,text){
   try{await fs.mkdir(directory);}catch(e){if(e.code==='EEXIST')throw new Error('같은 이름의 폴더가 이미 있습니다. 다른 프로젝트 이름을 선택하세요.');throw e;}
   for(const [name,value]of files){if(name.includes('/'))await fs.mkdir(path.dirname(path.join(directory,name)),{recursive:true});await fs.writeFile(path.join(directory,name),value,{encoding:'utf8',flag:'wx'});}
   await fs.writeFile(path.join(directory,'stm-project.json'),JSON.stringify({format:'stm-simulator-workspace',version:1,document:'project.stm32lab'},null,2)+'\n',{flag:'wx'});
-  return {directory,hashes:await snapshot(directory,files.keys())};
+  return writeIoc({directory,hashes:await snapshot(directory,files.keys())},text);
 }
 async function readWorkspace(directory){
   const marker=JSON.parse(await fs.readFile(path.join(directory,'stm-project.json'),'utf8'));
@@ -45,7 +67,7 @@ async function readWorkspace(directory){
     // Folders saved before 1.11.0 keep the other boards' code only in project.stm32lab.
     if(hashes.get(name)===null&&boards.has(name))continue;
     if(hashes.get(name)===null)throw new Error(`${name} 소스 파일이 없습니다.`);const stat=await fs.stat(path.join(directory,name));if(stat.size>4500000)throw new Error('소스 파일 크기 제한을 넘었습니다.');const value=await fs.readFile(path.join(directory,name),'utf8');if(name==='main.c')project.code=value;else if(boards.has(name))boards.get(name).set(value);else project.firmware.files.find(f=>f.name===name).text=value;}
-  const updated=JSON.stringify(project);await filesFor(updated);return {text:updated,state:{directory,hashes}};
+  const updated=JSON.stringify(project);await filesFor(updated);return {text:updated,state:await writeIoc({directory,hashes},updated)};
 }
 async function writeWorkspace(state,text){
   if(!state)throw new Error('먼저 프로젝트 폴더를 생성하거나 여세요.');const files=await filesFor(text);
@@ -53,7 +75,7 @@ async function writeWorkspace(state,text){
   const names=new Set([...state.hashes.keys(),...files.keys()]),actual=await snapshot(state.directory,names);
   for(const name of names)if(actual.get(name)!==(state.hashes.get(name)??null))throw new Error(`${name} 파일이 앱 밖에서 변경되었습니다. 다른 위치에 저장하거나 원본을 확인한 뒤 다시 여세요.`);
   await transaction.commit(state.directory,files,names,actual);
-  state.hashes=await snapshot(state.directory,files.keys());return state.directory;
+  state.hashes=await snapshot(state.directory,files.keys());await writeIoc(state,text);return state.directory;
 }
 // The project's files whose content on disk is not what the app last read or wrote (feature 68: a file edited in
 // another program while the project is open).
