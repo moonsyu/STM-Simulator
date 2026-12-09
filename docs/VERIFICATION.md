@@ -1,5 +1,14 @@
 # 검증 기록
 
+## 1.63.51 프로젝트 폴더의 .ioc와 CMake 프로젝트(기능 목록 71·72번) — 로컬 검증
+
+2026-12-09.
+- 실제 빌드: 이 PC의 CLion 2026.3.1에 들어 있는 CMake와 Ninja로, 앱이 쓴 폴더 다섯 개(F103RB·F446RE의 빈 프로젝트, 5mm LED·UART·CAN 루프백 예제)를 구성하고 빌드했다. 모두 ELF가 나오고 경고가 없다(`tests/toolchain/cmake-project.test.mjs` — `STM_CMAKE`·`STM_NINJA`로 그 두 실행 파일을 알려 주면 돈다. CI에서는 건너뛴다).
+- 폴더에 쓰는 것(`tests/unit/project-folders.test.js`): .ioc의 Project Manager 줄과 가져오기(`importIoc`)로 다시 읽힘, 이름을 따라감(한글은 빠짐), 밖에서 바꿔도 저장을 막지 않고 다음 저장에 다시 씀, 지우면 폴더를 열 때 다시 생김. CMakeLists.txt의 내용(프로젝트 소스, HAL 소스, 시작 코드, CPU 옵션, 정의, 링커 스크립트), `stm-simulator/`의 파일, 사용자의 CMakeLists.txt는 그대로 둠, RA 프로젝트에는 둘 다 없음.
+- 화면 시험: 시작 화면에서 만든 프로젝트 폴더의 파일 목록에 `project.ioc`, `CMakeLists.txt`, `stm-simulator`가 있다.
+- 게시 전 검사(63번 ④): eslint 오류 0, cargo 시험 191건 통과. unit·interp·emu·firmware 1641건 중 1640 통과·1 건너뜀. E2E 145건 중 143 통과·2 건너뜀. 패키지 검사 4건 중 3 통과·1 건너뜀.
+- 확인하지 못한 것: CLion의 화면에서 폴더를 열어 보는 것(CLion이 쓰는 CMake로 구성·빌드가 되는 것까지 봤다). CMake로 만든 ELF를 보드나 에뮬레이터에서 실행해 보는 것(소스와 옵션은 앱의 빌드와 같다). .ioc를 CubeMX·CubeIDE에서 여는 것(이 PC에 없다). 한글이나 공백이 든 폴더 경로에서의 빌드.
+
 ## 1.63.50 RA6E1의 USBFS 모델을 Rust로(62번 5단계 ③-17) — 로컬 검증
 
 2026-12-08.

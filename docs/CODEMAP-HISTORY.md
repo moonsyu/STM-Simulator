@@ -1731,3 +1731,10 @@
 ## 1.63.50 (2026-12-08)
 
 - `fbd4dcb` Rust 이전(62번, 5단계 ③-17): RA6E1의 USBFS 모델과 그 PC를 Rust로 — rust:emu, rust:emu/ra6e1, emu/ra6e1, emu/stm32f446, tests/emu 외 1
+- `bc31e73` 1.63.50: 문서·버전 — RA6E1의 USBFS 모델을 Rust로 (62번 5단계 ③-17) — update-log-data.js
+
+## 1.63.51 (2026-12-08 ~ 2026-12-09)
+
+- `b9cb774` 프로젝트 폴더에 CubeMX 설정 파일(.ioc) 쓰기 (기능 71, 게시 전) — desktop/workspace.cjs, rust:iocout.rs, ide-ui.js, ioc-export.js, tests/e2e 외 1
+- `823f5f4` 프로젝트 폴더를 CMake 프로젝트로: CMakeLists.txt와 빌드에 드는 파일 쓰기 (기능 72) — desktop/workspace.cjs, rust:buildenv.rs, scripts/toolchain-shard.mjs, build-environment.js, ide-ui.js 외 3
+- 문서만 바꾼 커밋 2개: `d7cc9b5` `737cff6`

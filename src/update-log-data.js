@@ -1,5 +1,6 @@
 // User-facing update log shown in 도움말 → 업데이트 로그: one entry per released version (date = the release tag's commit date).
 export const UPDATE_LOG=Object.freeze([
+ {version:'1.63.51',date:'2026-12-09',items:['STM32 프로젝트 폴더를 CLion에서 바로 열 수 있음: 폴더에 CMakeLists.txt를 함께 씀(HAL과 ARM GCC는 앱이 설치한 도구를 사용)','STM32 프로젝트 폴더에 CubeMX 설정 파일(.ioc)을 함께 씀']},
  {version:'1.63.50',date:'2026-12-08',items:['내부 정리: RA6E1 에뮬레이터의 USB(USBFS와 PC) 모델을 Rust로 옮김 — 화면·동작은 그대로']},
  {version:'1.63.49',date:'2026-12-08',items:['시작 화면: 최근 프로젝트를 왼쪽에, 버튼을 오른쪽에. 작은 창으로 뜨고 프로젝트를 열면 작업 크기로 커짐','새 프로젝트 화면: 보드와 시작 템플릿을 카드로 고르고, 만들어질 폴더를 함께 표시','수정: FPB-RA6E1 프로젝트로 앱을 다시 켠 뒤 새 프로젝트 창이 열리지 않던 문제, 그 상태에서 만든 STM32 예제의 배선 누락']},
  {version:'1.63.48',date:'2026-12-08',items:['시작 화면의 "회로 파일에서 가져오기"로 회로 파일을 여러 개 한 번에 프로젝트로 가져오기','회로 파일을 고르는 창이 마지막으로 가져온 폴더에서 열림']},

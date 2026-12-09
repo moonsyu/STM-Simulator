@@ -1,6 +1,18 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.50**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.51**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.51 기능 목록 71·72번: 프로젝트 폴더에 .ioc와 CMake 프로젝트(CLion)
+
+- **무엇이 바뀌나**: STM32 HAL 프로젝트의 폴더에 앱이 세 가지를 더 쓴다 — `<이름>.ioc`, `CMakeLists.txt`, `stm-simulator/` 폴더. CLion에서 그 폴더를 열면 CMake 프로젝트로 열리고 빌드된다. 소스는 앱과 같은 파일(`main.c` 등)이라, CLion에서 고치면 앱 창으로 돌아올 때 앱이 다시 읽는다(68번).
+- **언제 쓰나**(`desktop/workspace.cjs`의 `writeIoc`·`writeCmake`): 프로젝트를 만들 때, 저장될 때마다(내용이 같으면 쓰지 않는다), 폴더를 열 때(이전 버전에서 만든 폴더도 이때 생긴다). 이 파일들은 앱이 다시 읽지 않는 출력이라 "밖에서 바뀐 파일" 확인 대상(`state.hashes`)이 아니고, 무엇을 썼는지는 `state.ioc`·`state.cmake`에 둔다.
+- **.ioc**(71번, `iocout.rs`의 `export_ioc_for`): Pinout의 CubeMX 형식에 Project Manager 줄(ProjectName, ProjectFileName, TargetToolchain=STM32CubeIDE, UnderRoot, MainLocation=Core/Src, KeepUserCode)을 더한 것. 파일 이름은 `iocName`(영문·숫자·`_`·`.`·`-`만, 한글 이름은 `project`). 프로젝트 이름이 바뀌면 전의 파일을 지운다. 탐색기의 .ioc 보기도 같은 내용이다.
+- **CMake**(72번, `buildenv.rs`의 `project_cmake` → `{cmake, files}`): 앱의 ARM 빌드(`native-build.cjs`의 `prepareBuild`)를 그대로 따른다 — HAL 모듈 목록(`hal_modules`), CPU 옵션과 정의(USE_HAL_DRIVER, 부품 이름, HSE_VALUE, Pinout 라벨), 링커 옵션(nano·nosys specs, `-u _printf_float`, gc-sections). 프로젝트에 같은 이름의 파일(`stm32f4xx_hal_conf.h`, `system_*.c`, `startup_*.s`, `.ld`, HAL 소스)이 있으면 SDK 것 대신 그것을 쓴다.
+- **stm-simulator/**: 앱의 빌드가 프로젝트 소스에 덧붙이던 것 — `environment.c`(인터럽트 핸들러·시스템 호출·힙, `build_environment`의 글), 링커 스크립트, `main.h`(프로젝트에 없을 때), 소스가 포함하는데 프로젝트에 없는 주변장치별 `.c/.h`(`generated_sources`). HAL 설정 헤더가 없으면 CMake가 SDK의 틀을 빌드 폴더로 복사한다.
+- **도구를 찾는 곳**: `%LOCALAPPDATA%/STM-Simulator-Tools`의 `STM32CubeF4`·`STM32CubeF1`과 `xpack-arm-none-eabi-gcc-*`. 다른 곳은 `-DSTM_SIMULATOR_TOOLS`, `-DSTM32_CUBE`, `-DCMAKE_C_COMPILER`로 준다. 도구가 없으면 CMake가 한국어 안내와 함께 멈춘다.
+- **쓰지 않는 경우**: Renesas RA 프로젝트(둘 다), Pinout을 내보낼 수 없는 프로젝트(.ioc), 사용자가 직접 둔 `CMakeLists.txt`가 있는 폴더(첫 줄이 `# STM Simulator`가 아니면 CMake 쪽은 아무것도 쓰지 않는다).
+- **CubeIDE는 아직**: 폴더를 CubeIDE 프로젝트로 바로 열려면 `.project`·`.cproject`와 `Core/Src` 구조가 필요하다. 사용자가 "CLion에서라도 열리면 된다"고 해 하지 않았다.
+- 앱의 빌드와 다른 점: libgcc를 DWARF 4로 바꿔 링크하는 처리(STM Studio용)는 없다. 프로젝트가 `Drivers/…` 아래에 둔 헤더 폴더에 SDK의 헤더를 채워 넣는 처리도 없다.
 
 ## 1.63.50 Rust 이전(62번) 5단계 ③-17: RA6E1의 USBFS 모델과 그 PC
 
