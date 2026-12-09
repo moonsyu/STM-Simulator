@@ -36,7 +36,30 @@ async function iocFor(text){
     return {name:iocName(project.name)+'.ioc',text:exportProjectIoc(project.mcu,project.name)};
   }catch{return null;}
 }
+// Feature 72: the same folder is a CMake project (CLion opens it): CMakeLists.txt and, under stm-simulator/, the files
+// the app's own ARM build adds to the project's sources (src/build-environment.js projectCmake). They are written with
+// the .ioc and, like it, never read back. A CMakeLists.txt that is not the app's (no first line of ours) is left alone.
+const CMAKE='CMakeLists.txt',CMAKE_MARK='# STM Simulator';
+async function cmakeFor(text){
+  try{
+    const project=JSON.parse(text),{getBoard}=await import('../src/boards.js');
+    if(getBoard(project.boardId)?.vendor==='renesas'||project.firmware?.mode!=='hal')return null;
+    const {projectCmake}=await import('../src/build-environment.js'),{iocName}=await import('../src/ioc-export.js');
+    const made=projectCmake(project,iocName(project.name));
+    return new Map([[CMAKE,made.cmake],...made.files.map(file=>[file.name,file.text])]);
+  }catch{return null;}
+}
+async function writeCmake(state,text){
+  const files=await cmakeFor(text)??new Map(),at=name=>path.join(state.directory,name),read=name=>fs.readFile(at(name),'utf8').catch(()=>null);
+  const present=await read(CMAKE);
+  // Someone's own CMakeLists.txt: nothing of this is written.
+  if(present!==null&&!present.startsWith(CMAKE_MARK)){state.cmake=[];return;}
+  for(const name of state.cmake??[])if(!files.has(name))await fs.rm(at(name),{force:true});
+  for(const [name,value]of files){if(await read(name)===value)continue;await fs.mkdir(path.dirname(at(name)),{recursive:true});await fs.writeFile(at(name),value,'utf8');}
+  state.cmake=[...files.keys()];
+}
 async function writeIoc(state,text){
+  try{await writeCmake(state,text);}catch{/* written again at the next save */}
   try{
     const ioc=await iocFor(text),at=name=>path.join(state.directory,name);
     // The file of the name the project had before (written by the app) goes when the name changes.

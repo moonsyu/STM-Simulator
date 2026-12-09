@@ -109,11 +109,23 @@ describe('project folders',()=>{
   assert.deepEqual(await workspace.checkWorkspace(state),[]);
   await workspace.saveWorkspace(state,JSON.stringify(named));
   assert.ok((await readText(path.join(folder,'blink.ioc'))).includes('ProjectManager.ProjectName=blink'));
+  // Feature 72: the folder is a CMake project too. CMakeLists.txt names the project's sources and the SDK's; the files
+  // the build adds are under stm-simulator/. A CMakeLists.txt of the user's own is left alone, with nothing beside it.
+  const cmake=await readText(path.join(folder,'CMakeLists.txt'));
+  assert.ok(cmake.startsWith('# STM Simulator'));
+  for(const part of ['project(blink LANGUAGES C ASM)','"main.c"','"app.c"','"stm-simulator/environment.c"','${STM_HAL}/Src/stm32f4xx_hal_gpio.c','startup_stm32f446xx.s','-mcpu=cortex-m4','"STM32F446xx"','"HSE_VALUE=8000000U"','stm-simulator/STM32F446RETX_FLASH.ld','--specs=nano.specs'])assert.ok(cmake.includes(part),part);
+  assert.deepEqual((await fs.readdir(path.join(folder,'stm-simulator'))).sort(),['STM32F446RETX_FLASH.ld','environment.c','main.h']);
+  assert.deepEqual(await workspace.checkWorkspace(state),[],'not watched for outside changes');
+  await fs.writeFile(path.join(folder,'CMakeLists.txt'),'project(mine)\n');
+  named.code+='\n';await workspace.saveWorkspace(state,JSON.stringify(named));
+  assert.equal(await readText(path.join(folder,'CMakeLists.txt')),'project(mine)\n');assert.deepEqual(state.cmake,[]);
+  await fs.rm(path.join(folder,'CMakeLists.txt'));named.code+='\n';await workspace.saveWorkspace(state,JSON.stringify(named));
+  assert.ok((await readText(path.join(folder,'CMakeLists.txt'))).startsWith('# STM Simulator'));
   // A folder made before this version gets its .ioc when it is opened; an RA project has none.
   await fs.rm(path.join(folder,'blink.ioc'));
   assert.equal((await workspace.openWorkspace(folder)).state.ioc,'blink.ioc');assert.ok(await readText(path.join(folder,'blink.ioc')));
   const ra=validateProject({...blankProject('R7FA6E10F'),boardId:'fpb-ra6e1',name:'ra'}),made=await workspace.createWorkspace(parent,'ra',JSON.stringify(ra));
-  assert.equal(made.ioc,undefined);assert.deepEqual((await fs.readdir(made.directory)).filter(n=>n.endsWith('.ioc')),[]);
+  assert.equal(made.ioc,undefined);assert.deepEqual(made.cmake,[]);assert.equal(await fs.stat(path.join(made.directory,'CMakeLists.txt')).then(()=>true,()=>false),false);assert.deepEqual((await fs.readdir(made.directory)).filter(n=>n.endsWith('.ioc')),[]);
  },'stm-projects-'));
 
  test('the start screen\'s texts: when a project was open, and a name a folder can have',()=>{

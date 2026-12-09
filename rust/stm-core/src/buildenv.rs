@@ -533,6 +533,275 @@ pub fn build_environment(project: &Value) -> Result<Value, String> {
     Ok(json!({"text": text, "files": out}))
 }
 
+/// Feature 72: an STM32 HAL project folder as a CMake project (CLion and other CMake tools open the folder).
+/// The answer is `{cmake, files}`: the text of `CMakeLists.txt`, and the files it needs beside the project's own, to be
+/// written under `stm-simulator/` (the handlers and system calls the app's build adds, the linker script, `main.h` and
+/// CubeMX's per-peripheral pairs when the project has none of its own). It follows the app's own ARM build
+/// (`desktop/native-build.cjs` `prepareBuild`): the same sources of the HAL, the same flags, the same linker options.
+/// The HAL and the compiler are taken from the tools the app installs (`%LOCALAPPDATA%/STM-Simulator-Tools`).
+/// `project`: `{target, code, mcu, firmware: {mode, files, mainFolder}, optimization}`.
+pub fn project_cmake(project: &Value) -> Result<Value, String> {
+    const DIR: &str = "stm-simulator";
+    let family = family_of(project);
+    let f1 = family == F1;
+    let p = prefix_of(family);
+    let (hal, device, cube, cpu, part) = if f1 {
+        (
+            "STM32F1xx_HAL_Driver",
+            "STM32F1xx",
+            "STM32CubeF1",
+            "-mcpu=cortex-m3 -mthumb -mfloat-abi=soft",
+            "STM32F103xB",
+        )
+    } else {
+        (
+            "STM32F4xx_HAL_Driver",
+            "STM32F4xx",
+            "STM32CubeF4",
+            "-mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard",
+            "STM32F446xx",
+        )
+    };
+    let text_of =
+        |v: &Value, key: &str| v.get(key).and_then(Value::as_str).unwrap_or("").to_string();
+    let base = |name: &str| name.rsplit('/').next().unwrap_or(name).to_string();
+    let target = match text_of(project, "target") {
+        name if name.is_empty() => "project".to_string(),
+        name => name,
+    };
+    let firmware = project.get("firmware").unwrap_or(&Value::Null);
+    let main_folder = text_of(firmware, "mainFolder");
+    let main = if main_folder.is_empty() {
+        "main.c".to_string()
+    } else {
+        format!("{main_folder}/main.c")
+    };
+    // The project's own files, then what is written beside them.
+    let mut files: Vec<(String, String)> = vec![(main, text_of(project, "code"))];
+    for f in firmware
+        .get("files")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        files.push((text_of(f, "name"), text_of(f, "text")));
+    }
+    let own = |name: &str| files.iter().any(|(n, _)| base(n) == name);
+    let mut support: Vec<(String, String)> = crate::pfiles::generated_sources(project);
+    let environment = build_environment(project)?;
+    support.push(("environment.c".into(), text_of(&environment, "text")));
+    if !own("main.h") {
+        support.push((
+            "main.h".into(),
+            format!("#pragma once\n#include \"{p}_hal.h\"\nvoid Error_Handler(void);\n"),
+        ));
+    }
+    let own_ld = files
+        .iter()
+        .find(|(n, _)| n.ends_with(".ld"))
+        .map(|(n, _)| n.clone());
+    let ld = own_ld.unwrap_or_else(|| {
+        support.push((linker_name(family).into(), linker_script(family)));
+        format!("{DIR}/{}", linker_name(family))
+    });
+    let is_source = |n: &str| [".c", ".cpp", ".cc", ".s"].iter().any(|e| n.ends_with(e));
+    let cxx = files
+        .iter()
+        .any(|(n, _)| n.ends_with(".cpp") || n.ends_with(".cc"));
+    let mut user: Vec<String> = files
+        .iter()
+        .map(|(n, _)| n.clone())
+        .filter(|n| is_source(n))
+        .collect();
+    user.extend(
+        support
+            .iter()
+            .filter(|(n, _)| is_source(n))
+            .map(|(n, _)| format!("{DIR}/{n}")),
+    );
+    // Folders of the project's files are include directories, as in the app's build.
+    let mut folders: Vec<String> = Vec::new();
+    for (n, _) in &files {
+        if let Some((folder, _)) = n.rsplit_once('/') {
+            if !folders.iter().any(|f| f == folder) {
+                folders.push(folder.to_string());
+            }
+        }
+    }
+    // The SDK's sources the project does not replace.
+    let mut sdk: Vec<String> = hal_modules()[family]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(|m| format!("{p}_{m}.c"))
+        .filter(|name| !own(name))
+        .map(|name| format!("${{STM_HAL}}/Src/{name}"))
+        .collect();
+    if !own(&format!("system_{p}.c")) {
+        sdk.push(format!("${{STM_DEVICE}}/Source/Templates/system_{p}.c"));
+    }
+    let own_startup = files.iter().any(|(n, _)| {
+        let b = base(n).to_lowercase();
+        b.starts_with("startup_") && b.ends_with(".s")
+    });
+    if !own_startup {
+        sdk.push(format!(
+            "${{STM_DEVICE}}/Source/Templates/gcc/{}",
+            startup_of(family)
+        ));
+    }
+    // HSE_VALUE: the SDK's template says 25 MHz on the F4; the NUCLEO's ST-LINK clock is 8 MHz.
+    let conf = format!("{p}_hal_conf.h");
+    let own_conf = files.iter().find(|(n, _)| base(n) == conf);
+    let hse = match own_conf {
+        None => true,
+        Some((_, text)) => text
+            .chars()
+            .filter(|c| !is_space(*c))
+            .collect::<String>()
+            .contains("#if!defined(HSE_VALUE)"),
+    };
+    let mut defines = vec!["USE_HAL_DRIVER".to_string(), part.to_string()];
+    if hse {
+        defines.push("HSE_VALUE=8000000U".into());
+    }
+    // Pinout labels, as CubeMX writes them into main.h.
+    for (pin, q) in project
+        .get("mcu")
+        .and_then(|m| m.get("pins"))
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+    {
+        let label = text_of(q, "label");
+        if !label.is_empty() && pin.len() > 2 {
+            defines.push(format!("{label}_Pin=GPIO_PIN_{}", &pin[2..]));
+            defines.push(format!("{label}_GPIO_Port=GPIO{}", &pin[1..2]));
+        }
+    }
+    let optimization = match text_of(project, "optimization") {
+        level if level.starts_with("-O") && level.len() <= 6 && level[2..].chars().all(is_word) => {
+            level
+        }
+        _ => "-O0".to_string(),
+    };
+    let list = |items: &[String], indent: &str| {
+        items
+            .iter()
+            .map(|i| format!("{indent}\"{i}\""))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let user_c: Vec<String> = user.iter().filter(|n| n.ends_with(".c")).cloned().collect();
+    let cpu_list = cpu.replace(' ', ";");
+    let mut t = String::new();
+    let mut line = |s: &str| {
+        t.push_str(s);
+        t.push('\n');
+    };
+    line("# STM Simulator가 프로젝트를 저장할 때마다 다시 쓰는 파일입니다. 직접 고친 내용은 덮어씁니다.");
+    line("# CLion처럼 CMake를 쓰는 도구에서 이 폴더를 프로젝트로 열면 됩니다. 소스는 앱과 같은 파일(main.c 등)입니다.");
+    line("# HAL 드라이버와 ARM GCC는 앱의 \"개발 도구 → 필요한 도구 설치\"로 받은 폴더에서 찾습니다.");
+    line("# 다른 위치를 쓰려면 -DSTM_SIMULATOR_TOOLS=<폴더>, -DSTM32_CUBE=<SDK 루트> 또는 -DCMAKE_C_COMPILER=<arm-none-eabi-gcc>를 주세요.");
+    line("cmake_minimum_required(VERSION 3.20)");
+    line("set(CMAKE_SYSTEM_NAME Generic)");
+    line("set(CMAKE_SYSTEM_PROCESSOR arm)");
+    line("set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)");
+    line("set(CMAKE_EXPORT_COMPILE_COMMANDS ON)");
+    line("");
+    line("if(NOT DEFINED STM_SIMULATOR_TOOLS)");
+    line("  if(DEFINED ENV{STM_SIMULATOR_TOOLS})");
+    line("    file(TO_CMAKE_PATH \"$ENV{STM_SIMULATOR_TOOLS}\" STM_SIMULATOR_TOOLS)");
+    line("  else()");
+    line("    file(TO_CMAKE_PATH \"$ENV{LOCALAPPDATA}/STM-Simulator-Tools\" STM_SIMULATOR_TOOLS)");
+    line("  endif()");
+    line("endif()");
+    line("if(NOT DEFINED STM32_CUBE)");
+    line(&format!(
+        "  set(STM32_CUBE \"${{STM_SIMULATOR_TOOLS}}/{cube}\")"
+    ));
+    line("endif()");
+    line("if(NOT CMAKE_C_COMPILER)");
+    line("  file(GLOB STM_GCC_FOLDERS \"${STM_SIMULATOR_TOOLS}/xpack-arm-none-eabi-gcc-*/bin\")");
+    line("  find_program(STM_ARM_GCC arm-none-eabi-gcc HINTS ${STM_GCC_FOLDERS})");
+    line("  if(NOT STM_ARM_GCC)");
+    line("    message(FATAL_ERROR \"arm-none-eabi-gcc를 찾지 못했습니다. STM Simulator의 개발 도구에서 필요한 도구를 설치하거나 -DCMAKE_C_COMPILER로 지정하세요.\")");
+    line("  endif()");
+    line("  set(CMAKE_C_COMPILER \"${STM_ARM_GCC}\")");
+    line("  set(CMAKE_ASM_COMPILER \"${STM_ARM_GCC}\")");
+    if cxx {
+        line("  string(REGEX REPLACE \"gcc(\\\\.exe)?$\" \"g++\\\\1\" STM_ARM_GXX \"${STM_ARM_GCC}\")");
+        line("  set(CMAKE_CXX_COMPILER \"${STM_ARM_GXX}\")");
+    }
+    line("endif()");
+    line("");
+    line(&format!(
+        "project({target} LANGUAGES C ASM{})",
+        if cxx { " CXX" } else { "" }
+    ));
+    line(&format!("set(STM_HAL \"${{STM32_CUBE}}/Drivers/{hal}\")"));
+    line(&format!(
+        "set(STM_DEVICE \"${{STM32_CUBE}}/Drivers/CMSIS/Device/ST/{device}\")"
+    ));
+    line(&format!("if(NOT EXISTS \"${{STM_HAL}}/Inc/{p}_hal.h\")"));
+    line(&format!("  message(FATAL_ERROR \"{cube} SDK를 찾지 못했습니다: ${{STM32_CUBE}}. STM Simulator의 개발 도구에서 필요한 도구를 설치하거나 -DSTM32_CUBE로 지정하세요.\")"));
+    line("endif()");
+    line("set(CMAKE_C_STANDARD 11)");
+    line("set(CMAKE_C_EXTENSIONS OFF)");
+    if cxx {
+        line("set(CMAKE_CXX_STANDARD 17)");
+        line("set(CMAKE_CXX_EXTENSIONS OFF)");
+    }
+    line("set(STM_GENERATED \"${CMAKE_BINARY_DIR}/stm-simulator\")");
+    if own_conf.is_none() {
+        line(&format!("configure_file(\"${{STM_HAL}}/Inc/{p}_hal_conf_template.h\" \"${{STM_GENERATED}}/{p}_hal_conf.h\" COPYONLY)"));
+    }
+    line("");
+    line("# 프로젝트의 소스(앱이 덧붙이는 stm-simulator/의 파일 포함)");
+    line(&format!("set(STM_USER_SOURCES\n{}\n)", list(&user, "  ")));
+    line("# HAL 드라이버, 시스템 파일, 시작 코드");
+    line(&format!("set(STM_SDK_SOURCES\n{}\n)", list(&sdk, "  ")));
+    line("add_executable(${PROJECT_NAME} ${STM_USER_SOURCES} ${STM_SDK_SOURCES})");
+    line("set_target_properties(${PROJECT_NAME} PROPERTIES SUFFIX \".elf\")");
+    let mut includes = vec!["${CMAKE_SOURCE_DIR}".to_string()];
+    includes.extend(folders.iter().map(|f| format!("${{CMAKE_SOURCE_DIR}}/{f}")));
+    includes.push(format!("${{CMAKE_SOURCE_DIR}}/{DIR}"));
+    includes.extend(
+        [
+            "${STM_GENERATED}",
+            "${STM_HAL}/Inc",
+            "${STM_DEVICE}/Include",
+            "${STM32_CUBE}/Drivers/CMSIS/Include",
+        ]
+        .map(String::from),
+    );
+    line(&format!(
+        "target_include_directories(${{PROJECT_NAME}} PRIVATE\n{}\n)",
+        list(&includes, "  ")
+    ));
+    line(&format!(
+        "target_compile_definitions(${{PROJECT_NAME}} PRIVATE\n{}\n)",
+        list(&defines, "  ")
+    ));
+    line(&format!("set(STM_CPU {cpu_list})"));
+    line(&format!("target_compile_options(${{PROJECT_NAME}} PRIVATE ${{STM_CPU}} -g3 -gdwarf-4 {optimization} -ffunction-sections -fdata-sections)"));
+    line("# 경고는 프로젝트의 소스에만 겁니다(SDK의 경고는 내 코드가 아닙니다).");
+    line("set_source_files_properties(${STM_USER_SOURCES} PROPERTIES COMPILE_OPTIONS \"-Wall;-Wextra\")");
+    if !user_c.is_empty() {
+        line(&format!(
+            "set_source_files_properties(\n{}\n  PROPERTIES COMPILE_OPTIONS \"-Wall;-Wextra;-Werror=implicit-function-declaration\")",
+            list(&user_c, "  ")
+        ));
+    }
+    line(&format!("target_link_options(${{PROJECT_NAME}} PRIVATE ${{STM_CPU}} \"-T${{CMAKE_SOURCE_DIR}}/{ld}\" -nostartfiles --specs=nano.specs --specs=nosys.specs \"SHELL:-u _printf_float\" -Wl,--gc-sections \"-Wl,-Map=${{CMAKE_BINARY_DIR}}/${{PROJECT_NAME}}.map\")"));
+    line("target_link_libraries(${PROJECT_NAME} PRIVATE m)");
+    Ok(json!({
+        "cmake": t,
+        "files": support.iter().map(|(name, text)| json!({"name": format!("{DIR}/{name}"), "text": text})).collect::<Vec<_>>(),
+    }))
+}
+
 /// One of this module's functions by name, with its arguments in order (`src/rust-core.js` `rustFn`).
 pub fn call(name: &str, args: &[Value]) -> Option<Result<Value, String>> {
     let null = Value::Null;
@@ -546,6 +815,7 @@ pub fn call(name: &str, args: &[Value]) -> Option<Result<Value, String>> {
         "linker_script" => Ok(json!(linker_script(family))),
         "main_header" => main_header(v(0)).map(|text| json!(text)),
         "build_environment" => build_environment(v(0)),
+        "project_cmake" => project_cmake(v(0)),
         _ => return None,
     })
 }

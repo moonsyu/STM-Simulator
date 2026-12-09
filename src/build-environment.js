@@ -17,3 +17,6 @@ const part=project=>{const files=project.firmware?.files;return {code:project.co
 export const mainHeader=project=>rustFn('main_header',{mcu:project.mcu});
 /** The build's added code for a HAL project: {text} for the build and {files} as CubeIDE would name them. */
 export const buildEnvironment=project=>rustFn('build_environment',part(project));
+/** Feature 72: an STM32 HAL project folder as a CMake project (CLion): {cmake} is the text of CMakeLists.txt, {files} the
+ *  files it needs beside the project's own (written under stm-simulator/). `target` is the CMake project's name. */
+export const projectCmake=(project,target)=>rustFn('project_cmake',{...part(project),target,firmware:{...part(project).firmware,mode:project.firmware?.mode,mainFolder:project.firmware?.mainFolder},optimization:project.ide?.native?.optimization?.Debug});

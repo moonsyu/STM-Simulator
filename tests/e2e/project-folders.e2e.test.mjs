@@ -53,7 +53,7 @@ test('the start screen makes a project in the default folder; changes reach the 
   await win.waitForSelector('#start-screen',{state:'hidden'});
   const folder=path.join(projects,'모터 제어');
   // … with the Pinout as a CubeMX file (feature 71). Its name has the letters a CubeMX project name can have: none of "모터 제어", so it is project.ioc.
-  assert.deepEqual((await readdir(folder)).sort(),['main.c','main.h','project.ioc','project.stm32lab','stm-project.json']);
+  assert.deepEqual((await readdir(folder)).sort(),['CMakeLists.txt','main.c','main.h','project.ioc','project.stm32lab','stm-project.json','stm-simulator']);
   assert.equal(await text(win,'#workspace-path'),folder);
   await win.waitForFunction(()=>document.getElementById('save-state').textContent==='폴더에 저장됨',null,{timeout:10000});
   assert.deepEqual(await size(),[1540,1020],'a project has the working size');
