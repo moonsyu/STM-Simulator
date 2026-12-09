@@ -12,7 +12,8 @@
   - 내가 틀리게 말한 것: "이 PC에 CLion이 없어 열어 볼 수 없다"고 했는데 CLion 2026.3.1이 설치돼 있었다(`%LOCALAPPDATA%\Programs\CLion`). 찾아보지 않고 한 말이었다. 그 안의 CMake와 Ninja로 실제 구성·빌드까지 확인했다.
   - 사용량: 첫 부분(.ioc)은 Fable 주간 94%에서 로컬 커밋만 하고 멈췄고, 사용자가 "지금 진행"이라고 해 기준을 넘겨 이어서 했다.
 - 검증: VERIFICATION 1.63.51.
-- 커밋·릴리스: 게시 뒤 기록.
+- 커밋·릴리스: `b9cb774`(.ioc), `823f5f4`(CMake), `0354f77`(문서·버전 1.63.51). CI 실행 48211032818 성공, Release v1.63.51 게시(최신, 자산 5개 — API로 확인).
+- 게시 뒤 CubeMX로 확인한 것(사용자가 CubeMX를 설치하고 "저거 한번 테스트 해봐"): CubeMX를 창 없이(`-q` 스크립트: config load → project generate) 돌렸다. ① F103RB의 빈 프로젝트와 UART 예제의 .ioc는 읽히고, 같은 폴더에 CubeIDE 프로젝트(`.project`, `.cproject`, `Core/`, `Drivers/`)가 생성된다. ② **결함**: UART 예제에서 CubeMX가 USART2와 SYS를 버렸다 — 생성된 코드에 MX_USART2_UART_Init이 없고 PA2·PA3이 GPIO로만 잡힌다. 앱이 쓴 .ioc에는 `Mcu.IP3=USART2`와 `USART2.*`가 있지만 핀의 `PA2.Mode=Asynchronous` 같은 Mode 줄과 가상 핀(`VP_SYS_VS_Systick`)이 없어서다. 내보내기는 지금까지 앱 자신의 가져오기로만 확인했다(1.63.8). ③ 클록: 이 예제의 Pinout에는 클록 트리 설정이 없어 .ioc에 RCC 설정이 거의 없고, CubeMX는 HSI 8 MHz로 생성한다(앱의 기본은 64 MHz). ④ F446RE는 CubeMX가 F4 펌웨어 패키지를 받으려고 ST 라이선스 동의를 물어 멈췄다 — 동의는 사용자가 할 일이라 진행하지 않았다. ⑤ 처음 두 번은 내가 스크립트 경로를 잘못 넘겨 CubeMX가 멈춘 것을 .ioc 문제로 의심했다(같은 방식으로 다시 돌려 가려냄).
 - 남은 사항: CLion 화면에서 직접 여는 것과 CMake로 만든 ELF의 실행은 확인하지 않았다. CubeIDE가 폴더를 바로 여는 것은 하지 않았다. 62번의 다음 묶음(RA6E1의 저전력·버스·칩)과 32비트 타이머 ARR 건, 시작 화면 창 크기 확인은 전과 같다.
 
 ## 2026-12-08 · 1.63.50 Rust 이전: RA6E1의 USBFS 모델(62번 5단계 ③-17)
