@@ -1,5 +1,5 @@
 // Saving and opening projects and files.
-import {running,checkpoint,log,setSaveState} from './app-core.js';
+import {running,checkpoint,log,setSaveState,fileSavedToFolder} from './app-core.js';
 import {syncEditor} from './app-editor.js';
 import {replaceProject} from './app-examples.js';
 import {state} from './app-state.js';
@@ -10,7 +10,7 @@ import {compileHal} from './hal-source.js';
 import {loadPreferences} from './ide-preferences.js';
 import {validateProject,stripUnsupportedBoards,removedBoardsMessage} from './project.js';
 
-export async function save(){if(loadPreferences().formatOnSave&&!running()){const next=structuredClone(state.project);if(formatProjectSources(next)){checkpoint();state.project=next;syncEditor();log('저장하면서 코드를 정렬했습니다.');}}try{const savedProject=state.project,data=JSON.stringify(state.project,null,2);if(await state.ide?.saveWorkspace(data)){}else if(window.desktop){const path=await window.desktop.save(data);if(!path)return;}else{const blob=new Blob([data],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=state.project.name.replace(/[^\w가-힣-]/g,'_')+'.stm32lab';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}if(state.project===savedProject&&JSON.stringify(state.project,null,2)===data){state.dirty=false;state.lastCodeCheckpoint=0;}
+export async function save(){if(loadPreferences().formatOnSave&&!running()){const next=structuredClone(state.project);if(formatProjectSources(next)){checkpoint();state.project=next;syncEditor();log('저장하면서 코드를 정렬했습니다.');}}try{const savedProject=state.project,data=JSON.stringify(state.project,null,2);if(await state.ide?.saveWorkspace(data)){fileSavedToFolder();}else if(window.desktop){const path=await window.desktop.save(data);if(!path)return;}else{const blob=new Blob([data],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=state.project.name.replace(/[^\w가-힣-]/g,'_')+'.stm32lab';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}if(state.project===savedProject&&JSON.stringify(state.project,null,2)===data){state.dirty=false;state.lastCodeCheckpoint=0;}
   // A pending autosave from the last keystroke would replace "파일 저장됨" moments later; store it now instead.
   if(state.saveTimer){clearTimeout(state.saveTimer);state.saveTimer=null;try{localStorage.setItem('stm32lab.project.v2',JSON.stringify(state.project));}catch{}}
   feedback.clear('save');setSaveState('파일 저장됨','saved');log('회로 파일을 저장했습니다.');}catch(e){setSaveState('파일 저장 실패','error-file');log('저장 실패: '+e.message,'error');feedback.show('파일 저장에 실패했습니다. 저장 위치와 권한을 확인한 뒤 다시 저장해 주세요.','save');}}

@@ -32,14 +32,17 @@ export function flushAutosave(){clearTimeout(state.saveTimer);state.saveTimer=nu
 // Feature 68: a project in a folder is written there a second after the last change (and when the window is left, a
 // run starts or the app closes). One write at a time; a change during a write is written right after it. A file that
 // another program changed stops the writes until the user has picked a side (project-folder-ui.js).
-let folderTimer=null,folderBusy=false,folderAgain=false;
+let folderTimer=null,folderBusy=false,folderAgain=false,fileSaves=0;
+// 파일 저장(Ctrl+S)이 프로젝트 폴더에 방금 썼다: 타이핑이 예약해 둔 폴더 저장은 같은 내용이라 취소하고, 이미 쓰는 중인
+// 폴더 저장이 뒤늦게 끝나도 "파일 저장됨" 표시를 바꾸지 않는다.
+export function fileSavedToFolder(){clearTimeout(folderTimer);folderTimer=null;fileSaves++;}
 export const folderPending=()=>folderTimer!==null||folderBusy;
 export function scheduleFolderSave(delay=1000){if(!state.ide?.hasFolder?.())return;clearTimeout(folderTimer);folderTimer=setTimeout(()=>{folderTimer=null;saveFolderNow();},delay);}
 export async function saveFolderNow(){
  clearTimeout(folderTimer);folderTimer=null;if(!state.ide?.hasFolder?.()||state.folderConflict)return false;
  if(folderBusy){folderAgain=true;return false;}
- folderBusy=true;const project=state.project,data=JSON.stringify(project,null,2);
- try{await state.ide.saveWorkspace(data);if(state.project===project&&JSON.stringify(state.project,null,2)===data)state.dirty=false;if(folderTimer===null&&!folderAgain)setSaveState('폴더에 저장됨','saved');feedback.clear('save');return true;}
+ folderBusy=true;const project=state.project,data=JSON.stringify(project,null,2),saves=fileSaves;
+ try{await state.ide.saveWorkspace(data);if(state.project===project&&JSON.stringify(state.project,null,2)===data)state.dirty=false;if(folderTimer===null&&!folderAgain&&saves===fileSaves)setSaveState('폴더에 저장됨','saved');feedback.clear('save');return true;}
  catch(error){setSaveState('폴더 저장 실패','error-file');if(/앱 밖에서 변경/.test(error.message))state.onFolderConflict?.(error.message);else{log('폴더 저장 실패: '+error.message,'error');feedback.show('프로젝트 폴더에 저장하지 못했습니다. 폴더와 쓰기 권한을 확인하세요.','save');}return false;}
  finally{folderBusy=false;if(folderAgain){folderAgain=false;saveFolderNow();}}
 }
