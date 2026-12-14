@@ -1,6 +1,15 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.58**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.59**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.59 Rust 이전(62번) 5단계 ④-3: machine.run의 조각 루프를 Rust에서 돈다
+
+- **`cpu.runSlices(target, slice, limit, first)`**(`cpu.rs`의 `run_slices`): 조각(기본 64사이클)을 돌고, 조각 끝마다 코어의 타이머를 진행시키고(`scs.sync_to`) 칩의 예약 이벤트가 때가 됐으면 실행한다(`Bus::tick` → `emu.tick` → `soc.sync()`). 조각이 "사이클을 다 썼다"로 끝나는 동안 반복한다.
+- **JavaScript로 돌아오는 때**: 조각이 다른 이유로 끝남(잠듦·중단점·BKPT·리셋·정지·잠금), `target`에 닿음, `limit`(기계 자신이 `machine.schedule`로 예약한 다음 이벤트)에 닿음, 실행 중에 `machine.schedule`이 불림(`cpu.yieldSlices`). 그 뒤는 `machine.run`의 전과 같은 코드가 처리한다.
+- **쓰는 조건**(`machine._slicesOnRustSide()`): tick이 있는 장치가 SCS와 칩의 라우터(`syncOnly`)뿐이고 칩이 버스에 시간 기준을 알렸을 때(`bus._chip`). `machine.rustSlices = false`나 `directAccess.on = false`면 전의 JavaScript 루프다.
+- **SCS의 tick**: 기계의 장치로서는 "기계의 사이클 수까지 진행"이 됐고(`stm_emu_scs_sync`), 어디까지 진행했는지는 Rust가 든다. `machine`의 장치 상태(`st.last`)는 SCS에 대해서는 부르는 때만 정한다. `scs.tick(n)`을 기계 없이 직접 부르면 전처럼 n사이클을 진행한다.
+- **속도**(JavaScript 루프 → Rust 루프, M사이클/초): F446 연산 루프 81.3 → 121.6, SysTick 1 kHz를 켠 채 89.2 → 123.0, GPIO 읽고 쓰기 34.7 → 39.7, RA6E1 연산 루프 61.3 → 79.9.
+- **남은 것**: ④-4(칩의 인터럽트 선 묶음·트리거·DMA 선·옵션, RA6E1의 버스와 데이터 플래시). 잠듦(WFI) 처리와 디버그 단계 실행은 JavaScript에 남아 있다.
 
 ## 1.63.58 Rust 이전(62번) 5단계 ④-2: 모델의 예약 이벤트·시각·클록을 Rust 안에서 답한다
 
