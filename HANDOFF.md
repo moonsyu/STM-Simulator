@@ -1,6 +1,16 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.57**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.58**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.58 Rust 이전(62번) 5단계 ④-2: 모델의 예약 이벤트·시각·클록을 Rust 안에서 답한다
+
+- **모델의 이벤트**(`timecore.rs`): 칩이 버스에 알린 모델이 `soc::after`·`at_us`·`at`·`defer`로 예약하면 시간 코어가 "모델 포인터와 번호"로 들고 있다가(`at_own`) 때가 되면 그 모델의 `event(n)`을 바로 부른다(`take_calling`: `stm_time_take`가 이것이다). JavaScript의 이벤트와 같은 힙·같은 순서 번호라 순서는 전과 같다.
+  - 핸들: 모델의 이벤트는 `-(순서 번호 + 1)`, JavaScript 쪽은 전처럼 1부터. `soc::cancel`이 부호로 가른다. 이미 불렸거나 `clear`로 지워진 이벤트의 취소는 무시한다.
+  - 모델 이벤트가 한 번의 `take`에서 백만 번 불리면 `-2`를 답하고, `Scheduler.run`이 JavaScript 이벤트 때와 같은 오류를 낸다.
+- **시각·클록·정지 상태**(`periph.rs`의 `soc`): `now`·`now_us`·`clock(field)`·`pclk1`·`halted`·`dbg_frozen_index`를 버스가 아는 값으로 답한다. 칩은 `soc.clock`과 `soc.halted`를 대입할 때 버스에 알린다(둘 다 접근자가 됐다: `bus.clock(v)`, `bus.halted(v)`). 칩에 없는 클록 필드는 NaN이다(전에도 undefined가 NaN으로 넘어갔다).
+- **칩을 모르는 모델**은 전처럼 JavaScript에 묻는다: 가짜 칩을 쓰는 시험, `directAccess.on = false`, 그리고 생성자 안에서 `attach` 전에 한 예약(RA6E1 워치독의 자동 시작 등 — 그 이벤트는 JavaScript 함수로 남고, 같은 힙에서 같이 돈다).
+- **속도**(레지스터 읽고 쓰기 루프, JavaScript 경유 → 직접, M사이클/초): F446 GPIOA 9.4 → 37.1, USART2 SR 5.0 → 11.3, TIM2 CNT 1.4 → 2.2, RA6E1 ICU 7.0 → 16.0, GPT1 CNT 8.9 → 28.9.
+- **남은 경계**(④-4에서): 모델이 칩의 묶음에 묻는 것 — 인터럽트 선(`irq`·`irqNumber`), 트리거(`triggerWanted`·`trigger`), DMA 선, 핀 게시, 옵션(`pwmWaveform`). TIM2 CNT에 쓰면 아직 10번 묻는다.
 
 ## 1.63.57 Rust 이전(62번) 5단계 ④-1: 코어가 주변장치 레지스터를 Rust 안에서 바로 읽고 쓴다
 

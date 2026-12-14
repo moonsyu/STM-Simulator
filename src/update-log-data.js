@@ -1,5 +1,6 @@
 // User-facing update log shown in 도움말 → 업데이트 로그: one entry per released version (date = the release tag's commit date).
 export const UPDATE_LOG=Object.freeze([
+ {version:'1.63.58',date:'2026-12-14',items:['ARM GCC 엔진: 타이머·통신 장치의 예약 이벤트와 시각 계산을 Rust 안에서 처리(RA6E1 GPT 카운터 읽기 루프 기준 약 3배). 동작은 같음']},
  {version:'1.63.57',date:'2026-12-14',items:['ARM GCC 엔진: 펌웨어가 주변장치 레지스터를 읽고 쓰는 속도가 빨라짐(GPIO 접근만 도는 루프 기준 약 3배). 동작은 같음']},
  {version:'1.63.56',date:'2026-12-14',items:['내부: FPB-RA6E1 에뮬레이터의 저전력 모드 모델(Sleep·Software Standby·Deep Software Standby)을 Rust로 옮김(동작과 속도는 같음)']},
  {version:'1.63.55',date:'2026-12-14',items:['내부: FPB-RA6E1 에뮬레이터의 시스템(클록·리셋 상태)·인터럽트 제어(ICU)·I/O 포트 모델을 Rust로 옮김(동작과 속도는 같음)']},
