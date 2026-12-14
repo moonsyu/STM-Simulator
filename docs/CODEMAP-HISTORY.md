@@ -1829,3 +1829,8 @@
 
 - `2d69f1c` Rust 이전(62번) 6단계 ⑧: 워치독 어댑터(hal-wdg) — Rust 쪽에서 도는 첫 어댑터 — rust:interp/abi.rs, rust:interp/halwdg.rs, rust:interp/mod.rs, rust:interp/stdio.rs, rust:lib.rs 외 4
 - `f87fba6` 저장: 파일 저장 뒤에 폴더 자동 저장이 "파일 저장됨"을 덮어쓰지 않게 — app-core.js, app-files.js
+- `3765518` 1.63.67: 문서·버전 — Rust 이전 6단계 ⑧(워치독 어댑터), 저장 상태 경합 수정 — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.63.68 (2026-12-14)
+
+- `ab36c74` Rust 이전(62번) 6단계 ⑨: RTC 어댑터(hal-rtc) — rust:interp/abi.rs, rust:interp/halrtc.rs, rust:interp/mod.rs, rust:lib.rs, hal-rtc.js 외 2

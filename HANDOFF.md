@@ -1,6 +1,14 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.67**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.68**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.68 Rust 이전(62번) 6단계 ⑨: RTC 어댑터
+
+- **옮긴 것**(`rust/stm-core/src/interp/halrtc.rs`, 실행기 연산 85~87, 요청 `hal_rtc_tables`): `hal-rtc.js`의 달력(2000-01-01부터의 초, 프리스케일러에 따른 빠르기), 시각·날짜의 설정과 읽기(BIN·BCD, 12시간제), 알람 A·B와 F4 마스크, F4 WakeUp 타이머, F1 초 인터럽트, 백업 레지스터, 상수 표.
+- **날짜 계산**: JavaScript의 `Date.UTC`·`getUTCDate` 대신 날짜 ↔ 일수 변환(그레고리력)을 직접 한다. 없는 날짜(4월 31일)는 다음 달로 넘어가는 것까지 같게 해서 "…월에는 …일이 없습니다" 판정이 같다.
+- **상태 객체**: `HAL_RTC_Init`이 달력 상태를 새로 만들고, 예약된 검사(초마다의 알람 검사, WakeUp)는 자기가 만들어질 때의 상태를 붙들고 있다. 알람 목록과 WakeUp 타이머는 새 상태와 공유한다 — JavaScript의 클로저가 하던 그대로다(재초기화 뒤 예전 검사가 계속 도는 것도 같다).
+- **`hal-rtc.js`**: 상수 표를 받고 RTC 이름의 호출을 Rust에 넘긴다. `invoke`는 Rust가 알려 준 인터럽트 선을 `hal.drain`으로 돌린다. hal.js에 묻는 것은 `rtc.notice`·`rtc.callback`·`rtc.queue`.
+- **6단계의 다음**: `hal-timers`, `hal-dma`, `hal-usart`, `hal-dac`, `hal-dcmi`, `hal-can`, `hal-storage`, 그 뒤 `hal.js` 본체와 FSP 어댑터.
 
 ## 1.63.67 Rust 이전(62번) 6단계 ⑧: 워치독 어댑터, Rust 쪽 어댑터의 통로 / 저장 상태 경합 수정
 
