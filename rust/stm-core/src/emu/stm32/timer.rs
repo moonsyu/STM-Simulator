@@ -294,6 +294,29 @@ impl Timer {
             cnt
         }
     }
+    /// Counting up from the internal clock, edge-aligned: the only mode in which a counter above ARR has somewhere to
+    /// go (up to the top of its width, then 0 without an update event).
+    fn counts_up_freely(&self) -> bool {
+        !(self.encoder() || self.external_clock() || self.center() != 0 || self.dir_down())
+    }
+    /// The number of values the counter has: 2^16 or 2^32.
+    fn width(&self) -> f64 {
+        f64::from(self.max()) + 1.0
+    }
+    /// The phase for a value written into CNT. A value above ARR is not a position within the period. Counting up, the
+    /// counter goes on from it to the top of its width and wraps to 0 with no update event: that stretch is the phase
+    /// below 0 here (`masked` reads it back as the counter). Counting down it comes down through ARR to 0, which the
+    /// phase `ARR - CNT` (below 0 too) already says. Center-aligned, it is taken as ARR.
+    fn phase_of_written(&self, cnt: f64) -> f64 {
+        let arr = self.arr.get();
+        if cnt > arr && self.counts_up_freely() {
+            return cnt - self.width();
+        }
+        if cnt > arr && self.center() != 0 {
+            return arr;
+        }
+        js_min(self.u_of(cnt, self.down.get()), self.l() - 1e-9)
+    }
     fn counter(&self) -> f64 {
         self.sync(soc::now());
         self.masked(self.cnt_of(self.u0.get()))
@@ -1069,8 +1092,7 @@ impl Model for Timer {
             EGR => self.generate(v),
             CNT => {
                 let cnt = self.masked_word(v);
-                self.u0
-                    .set(js_min(self.u_of(cnt, self.down.get()), self.l() - 1e-9));
+                self.u0.set(self.phase_of_written(cnt));
                 self.c0.set(soc::now());
                 self.regs.set(CNT, to_int32(cnt) as u32);
             }
@@ -1086,7 +1108,12 @@ impl Model for Timer {
                 } else {
                     self.arr.set(arr);
                     if self.u0.get() >= self.l() {
-                        self.u0.set(0.0);
+                        // The counter is past the new period: counting up it goes on to the top of its width.
+                        self.u0.set(if self.counts_up_freely() {
+                            self.u0.get().floor() - self.width()
+                        } else {
+                            0.0
+                        });
                     }
                 }
             }
