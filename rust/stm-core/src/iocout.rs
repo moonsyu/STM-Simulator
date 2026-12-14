@@ -36,6 +36,82 @@ fn system_signal(pin: &str, f1: bool) -> Option<&'static str> {
         _ => return None,
     })
 }
+/// The name CubeMX has for a pin whose name is longer than port and number.
+fn cube_pin(pin: &str, f1: bool) -> Option<&'static str> {
+    Some(match (pin, f1) {
+        ("PA0", _) => "PA0-WKUP",
+        ("PC13", true) => "PC13-TAMPER-RTC",
+        ("PC14", _) => "PC14-OSC32_IN",
+        ("PC15", _) => "PC15-OSC32_OUT",
+        ("PD0", true) => "PD0-OSC_IN",
+        ("PD1", true) => "PD1-OSC_OUT",
+        ("PH0", false) => "PH0-OSC_IN",
+        ("PH1", false) => "PH1-OSC_OUT",
+        _ => return None,
+    })
+}
+/// The mode CubeMX writes on a pin of a peripheral (`PA2.Mode=Asynchronous`): the peripheral's mode the pin belongs to.
+fn pin_mode(function: &str, m: &Value, f1: bool) -> Option<String> {
+    let (peripheral, signal) = function.split_once('_')?;
+    Some(
+        if is_serial(peripheral) {
+            let sync = m["peripherals"][peripheral].get("mode") == Some(&json!("synchronous"));
+            if sync {
+                "Synchronous"
+            } else {
+                "Asynchronous"
+            }
+        } else if is_i2c(peripheral) {
+            "I2C"
+        } else if is_spi(peripheral) && matches!(signal, "SCK" | "MISO" | "MOSI") {
+            "Full_Duplex_Master"
+        } else if peripheral.starts_with("I2S") {
+            "Half_Duplex_Master"
+        } else if function == "RCC_MCO_1" {
+            "Clock-out-1"
+        } else if function == "RCC_MCO_2" {
+            "Clock-out-2"
+        } else if f1 && (function == "RCC_MCO" || function == "RCC_MCO_1") {
+            "Clock-out"
+        } else if peripheral == "DCMI" {
+            "Slave_8_bits_External_Synchro"
+        } else {
+            return None;
+        }
+        .to_string(),
+    )
+}
+/// The clock tree of the plan `halgen` makes from the timer clock alone (`clock_plan`, `clock_plan_f1`).
+fn planned_tree(m: &Value, f1: bool) -> Option<Value> {
+    let hz = num(m.get("timerClockHz"));
+    let plan = if f1 {
+        crate::halgen::clock_plan_f1(hz)
+    } else {
+        crate::halgen::clock_plan(hz)
+    }
+    .ok()?;
+    let pick = |key: &str, default: i64| plan.get(key).cloned().unwrap_or(json!(default));
+    Some(if f1 {
+        // The ADC clock (PCLK2 = SYSCLK here) stays at or below 14 MHz.
+        let adc = [2, 4, 6, 8]
+            .into_iter()
+            .find(|n| hz / f64::from(*n) <= 14e6)
+            .unwrap_or(8);
+        json!({"sysclkSource": plan["source"], "pllSource": "HSI", "hsePrediv": 1, "pllMul": pick("mul", 2),
+            "ahb": 1, "apb1": plan["apb1"], "apb2": 1, "adcPrescaler": adc})
+    } else {
+        json!({"sysclkSource": plan["source"], "pllSource": "HSI", "pllM": 16, "pllN": pick("n", 192),
+            "pllP": pick("divider", 2), "pllQ": 7, "ahb": 1, "apb1": plan["apb1"], "apb2": 1})
+    })
+}
+/// The shared signal of a timer channel as CubeMX names it: TIM2's channel 1 shares its pins with the external trigger.
+fn timer_signal(function: &str) -> String {
+    if function == "TIM2_CH1" {
+        "S_TIM2_CH1_ETR".into()
+    } else {
+        format!("S_{function}")
+    }
+}
 fn signal_of(function: &str, pin: &str) -> String {
     if function == "Analog" {
         "GPIO_Analog".into()
@@ -45,7 +121,7 @@ fn signal_of(function: &str, pin: &str) -> String {
             crate::periph::js_number_text(pin.get(2..).unwrap_or(""))
         )
     } else if TIMER_CHANNEL.is_match(function) {
-        format!("S_{function}")
+        timer_signal(function)
     } else if ADC_INPUT.is_match(function) {
         format!("ADCx_{}", &function[5..])
     } else if function == "DAC_OUT1" || function == "DAC_OUT2" {
@@ -96,20 +172,10 @@ pub fn export_ioc_for(config: &Value, project: Option<&str>) -> Result<String, S
     let m = validate_mcu(config)?;
     let family = text(&m, "family");
     let f1 = family == F1;
-    let (name, cpn, series, board) = if f1 {
-        (
-            "STM32F103R(8-B)Tx",
-            "STM32F103RBT6",
-            "STM32F1",
-            "NUCLEO-F103RB",
-        )
+    let (name, cpn, series) = if f1 {
+        ("STM32F103R(8-B)Tx", "STM32F103RBT6", "STM32F1")
     } else {
-        (
-            "STM32F446R(C-E)Tx",
-            "STM32F446RET6",
-            "STM32F4",
-            "NUCLEO-F446RE",
-        )
+        ("STM32F446R(C-E)Tx", "STM32F446RET6", "STM32F4")
     };
     // Keys in the order they were first set; a key set again keeps its place (they are sorted at the end).
     let mut out: Vec<(String, String)> = Vec::new();
@@ -143,7 +209,7 @@ pub fn export_ioc_for(config: &Value, project: Option<&str>) -> Result<String, S
         ("Mcu.Name", name),
         ("Mcu.CPN", cpn),
         ("Mcu.Package", "LQFP64"),
-        ("board", board),
+        ("board", "custom"),
     ] {
         set(k.into(), v.into());
     }
@@ -210,6 +276,9 @@ pub fn export_ioc_for(config: &Value, project: Option<&str>) -> Result<String, S
             } else {
                 system_signal(pin, f1).unwrap_or("").to_string()
             }
+        } else if f1 && function == "RCC_MCO_1" {
+            // The F1 has one clock output.
+            "RCC_MCO".to_string()
         } else if f1 && crate::canconfig::can_of(&function).is_some() {
             function.replacen("CAN1_", "CAN_", 1)
         } else {
@@ -220,6 +289,30 @@ pub fn export_ioc_for(config: &Value, project: Option<&str>) -> Result<String, S
             set(format!("{pin}.Mode"), "CAN_Activate".into());
         }
         set(format!("{pin}.Locked"), "true".into());
+        // What ties the pin to its peripheral in CubeMX: the mode of the peripheral the pin serves (without it CubeMX
+        // drops the peripheral when it loads the file), and for a shared signal the line that names its use.
+        if let Some(mode) = pin_mode(&function, &m, f1) {
+            set(format!("{pin}.Mode"), mode);
+        }
+        if ADC_INPUT.is_match(&function) {
+            let input = &function[5..];
+            set(format!("SH.ADCx_{input}.0"), format!("{function},{input}"));
+            set(format!("SH.ADCx_{input}.ConfNb"), "1".into());
+        } else if function == "GPIO_EXTI" {
+            let line = crate::periph::js_number_text(pin.get(2..).unwrap_or(""));
+            set(format!("SH.GPXTI{line}.0"), format!("GPIO_EXTI{line}"));
+            set(format!("SH.GPXTI{line}.ConfNb"), "1".into());
+        } else if function == "DAC_OUT1" || function == "DAC_OUT2" {
+            let group = format!("COMP_DAC{}_group", &function[7..]);
+            set(format!("SH.{group}.0"), format!("{function},{function}"));
+            set(format!("SH.{group}.ConfNb"), "1".into());
+        } else if TIMER_CHANNEL.is_match(&function) {
+            // The timer's own part below adds the channel's mode.
+            set(
+                format!("SH.{}.0", timer_signal(&function)),
+                function.clone(),
+            );
+        }
         let mut params: Vec<&str> = Vec::new();
         if reserved && !on(p, "signal") && (*pin == "PA13" || *pin == "PA14") {
             set(format!("{pin}.Mode"), "Serial_Wire".into());
@@ -272,7 +365,7 @@ pub fn export_ioc_for(config: &Value, project: Option<&str>) -> Result<String, S
             set(format!("{pin}.GPIOParameters"), params.join(","));
         }
         if TIMER_CHANNEL.is_match(&function) {
-            set(format!("SH.S_{function}.ConfNb"), "1".into());
+            set(format!("SH.{}.ConfNb", timer_signal(&function)), "1".into());
         }
     }
     let has_pin = |function: &str| pins.iter().any(|(_, q)| text(q, "function") == function);
@@ -393,11 +486,14 @@ pub fn export_ioc_for(config: &Value, project: Option<&str>) -> Result<String, S
         } else if is_timer(n) {
             set(format!("{n}.Prescaler"), d("prescaler"));
             set(format!("{n}.Period"), d("period"));
-            set(format!("VP_{n}_VS_ClockSourceINT.Mode"), "Internal".into());
-            set(
-                format!("VP_{n}_VS_ClockSourceINT.Signal"),
-                format!("{n}_VS_ClockSourceINT"),
-            );
+            // The counter's clock is the internal one, except in encoder mode (the inputs clock it).
+            if p.get("mode") != Some(&json!("encoder")) {
+                set(format!("VP_{n}_VS_ClockSourceINT.Mode"), "Internal".into());
+                set(
+                    format!("VP_{n}_VS_ClockSourceINT.Signal"),
+                    format!("{n}_VS_ClockSourceINT"),
+                );
+            }
             if on(p, "counterMode") {
                 set(
                     format!("{n}.CounterMode"),
@@ -460,6 +556,26 @@ pub fn export_ioc_for(config: &Value, project: Option<&str>) -> Result<String, S
                     Some(v) if !v.is_null() => js_display(Some(v)),
                     _ => d("pulse"),
                 };
+                let mut used = |name: &str| {
+                    for suffix in ["", "N"] {
+                        let signal = format!("{n}_CH{c}{suffix}");
+                        if has_pin(&signal) {
+                            set(
+                                format!("SH.{}.0", timer_signal(&signal)),
+                                format!("{signal},{name}"),
+                            );
+                        }
+                    }
+                };
+                if mode == "pwm" {
+                    used(&format!("PWM Generation{c} CH{c}{tail}"));
+                } else if mode == "oc" {
+                    used(&format!("Output Compare{c} CH{c}{tail}"));
+                } else if mode == "capture" {
+                    used(&format!("Input_Capture{c}_from_TI{c}"));
+                } else if mode == "encoder" {
+                    used("Encoder_Interface");
+                }
                 if mode == "pwm" {
                     let name = format!("PWM Generation{c} CH{c}{tail}");
                     set(format!("{n}.Channel-{name}"), format!("TIM_CHANNEL_{c}"));
@@ -790,16 +906,27 @@ pub fn export_ioc_for(config: &Value, project: Option<&str>) -> Result<String, S
         "RCC.APB1TimFreq_Value".into(),
         js_display(m.get("timerClockHz")),
     );
-    if let Some(t) = m.get("clock").filter(|c| js_truthy(c)) {
+    // A Pinout without a clock tree runs on the plan the generated main.c uses for its timer clock (HSI, or the PLL
+    // from HSI): the same settings go to CubeMX, so the code it generates runs at the same speed.
+    let planned = if m.get("clock").is_some_and(js_truthy) {
+        None
+    } else {
+        planned_tree(&m, f1)
+    };
+    if let Some(t) = m.get("clock").filter(|c| js_truthy(c)).or(planned.as_ref()) {
         let d = |key: &str| js_display(t.get(key));
         set(
             "RCC.SYSCLKSource".into(),
             format!("RCC_SYSCLKSOURCE_{}", d("sysclkSource")),
         );
-        set(
-            "RCC.PLLSourceVirtual".into(),
-            format!("RCC_PLLSOURCE_{}", d("pllSource")),
-        );
+        // The F1's PLL takes HSI / 2 unless it is told HSE: CubeMX has no value for "HSI" there, and one it does not
+        // know makes it leave the oscillator setup out of the code it generates.
+        if !(f1 && t.get("pllSource") == Some(&json!("HSI"))) {
+            set(
+                "RCC.PLLSourceVirtual".into(),
+                format!("RCC_PLLSOURCE_{}", d("pllSource")),
+            );
+        }
         set(
             "RCC.AHBCLKDivider".into(),
             format!("RCC_SYSCLK_DIV{}", d("ahb")),
@@ -831,6 +958,139 @@ pub fn export_ioc_for(config: &Value, project: Option<&str>) -> Result<String, S
         if t.get("sysclkSource") == Some(&json!("HSE")) || t.get("pllSource") == Some(&json!("HSE"))
         {
             set("RCC.HSE_VALUE".into(), "8000000".into());
+        }
+    }
+    // CubeMX keeps only the parameters a block's list names (<IP>.IPParameters, and RequestParameters of a DMA request):
+    // each list is made of the parameters that were written.
+    let blocks: Vec<String> = ips
+        .iter()
+        .filter(|ip| !matches!(ip.as_str(), "NVIC" | "DMA" | "GPIO" | "SYS"))
+        .cloned()
+        .collect();
+    for ip in blocks {
+        let prefix = format!("{ip}.");
+        let mut names: Vec<String> = out
+            .iter()
+            .find(|(k, _)| *k == format!("{ip}.IPParameters"))
+            .map(|(_, v)| v.split(',').map(String::from).collect())
+            .unwrap_or_default();
+        for (k, _) in &out {
+            if let Some(name) = k.strip_prefix(&prefix) {
+                if name != "IPParameters" && !names.iter().any(|n| n == name) {
+                    names.push(name.to_string());
+                }
+            }
+        }
+        names.retain(|name| out.iter().any(|(k, _)| *k == format!("{prefix}{name}")));
+        if names.is_empty() {
+            continue;
+        }
+        let key = format!("{ip}.IPParameters");
+        match out.iter_mut().find(|(k, _)| *k == key) {
+            Some(entry) => entry.1 = names.join(","),
+            None => out.push((key, names.join(","))),
+        }
+    }
+    let requests: Vec<String> = out
+        .iter()
+        .filter_map(|(k, _)| {
+            let rest = k.strip_prefix("Dma.")?;
+            let mut parts = rest.splitn(3, '.');
+            let (request, index, _) = (parts.next()?, parts.next()?, parts.next()?);
+            index
+                .chars()
+                .all(|c| c.is_ascii_digit())
+                .then(|| format!("Dma.{request}.{index}."))
+        })
+        .fold(Vec::new(), |mut all, prefix| {
+            if !all.contains(&prefix) {
+                all.push(prefix);
+            }
+            all
+        });
+    for prefix in requests {
+        let names: Vec<String> = out
+            .iter()
+            .filter_map(|(k, _)| k.strip_prefix(&prefix))
+            .filter(|name| *name != "RequestParameters")
+            .map(String::from)
+            .collect();
+        out.push((format!("{prefix}RequestParameters"), names.join(",")));
+    }
+    // The oscillator pins. A clock tree on HSE needs them in the HSE mode, else CubeMX refuses to generate ("Clock not
+    // ready"): the NUCLEO's 8 MHz comes from the ST-LINK, an external clock source — CubeMX takes OSC_IN and OSC_OUT
+    // for it on the F1 and OSC_IN alone on the F4. Pins the Pinout holds as system pins get their mode too (the
+    // 32.768 kHz pins are a crystal).
+    let (osc_in, osc_out) = if f1 { ("PD0", "PD1") } else { ("PH0", "PH1") };
+    let has = |out: &Vec<(String, String)>, key: &str| out.iter().any(|(k, _)| k == key);
+    let mut extra_pins: Vec<String> = Vec::new();
+    if has(&out, "RCC.HSE_VALUE") {
+        let wanted: &[(&str, &str)] = if f1 {
+            &[(osc_in, "RCC_OSC_IN"), (osc_out, "RCC_OSC_OUT")]
+        } else {
+            &[(osc_in, "RCC_OSC_IN")]
+        };
+        for (pin, signal) in wanted {
+            if !has(&out, &format!("{pin}.Signal")) {
+                out.push((format!("{pin}.Signal"), (*signal).into()));
+                extra_pins.push((*pin).to_string());
+            }
+        }
+    }
+    for (pin, mode) in [
+        (osc_in, "HSE-External-Clock-Source"),
+        (osc_out, "HSE-External-Clock-Source"),
+        ("PC14", "LSE-External-Oscillator"),
+        ("PC15", "LSE-External-Oscillator"),
+    ] {
+        let system = out
+            .iter()
+            .any(|(k, v)| *k == format!("{pin}.Signal") && v.starts_with("RCC_OSC"));
+        if system && !has(&out, &format!("{pin}.Mode")) {
+            out.push((format!("{pin}.Mode"), mode.into()));
+        }
+    }
+    // SysTick is the HAL's time base: CubeMX keeps the SYS block for it.
+    for (k, v) in [
+        ("VP_SYS_VS_Systick.Mode", "SysTick"),
+        ("VP_SYS_VS_Systick.Signal", "SYS_VS_Systick"),
+    ] {
+        if !out.iter().any(|(key, _)| key == k) {
+            out.push((k.into(), v.into()));
+        }
+    }
+    // A virtual pin (VP_…) is listed with the pins, after them.
+    let mut count = pins.len();
+    for name in extra_pins {
+        out.push((format!("Mcu.Pin{count}"), name));
+        count += 1;
+    }
+    let mut virtuals: Vec<String> = out
+        .iter()
+        .filter_map(|(k, _)| {
+            k.strip_suffix(".Mode")
+                .filter(|name| name.starts_with("VP_"))
+        })
+        .map(String::from)
+        .collect();
+    virtuals.sort();
+    for name in virtuals {
+        out.push((format!("Mcu.Pin{count}"), name));
+        count += 1;
+    }
+    for entry in out.iter_mut().filter(|(k, _)| k == "Mcu.PinsNb") {
+        entry.1 = count.to_string();
+    }
+    // The pins by the names CubeMX gives them (PA0-WKUP, PC13-TAMPER-RTC …).
+    for (k, v) in out.iter_mut() {
+        if k.starts_with("Mcu.Pin") {
+            if let Some(name) = cube_pin(v, f1) {
+                *v = name.to_string();
+            }
+        } else if let Some((pin, rest)) = k.split_once('.') {
+            if let Some(name) = cube_pin(pin, f1) {
+                *k = format!("{name}.{rest}");
+            }
         }
     }
     out.sort_by(|a, b| a.0.cmp(&b.0));

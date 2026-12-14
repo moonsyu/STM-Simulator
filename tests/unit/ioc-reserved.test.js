@@ -16,7 +16,7 @@ test('an unsupported signal survives import → export → import',()=>{
  assert.deepEqual(first.config.pins.PB13,{function:'Reserved',pull:'NOPULL',edge:'FALLING',label:'',initial:0,signal:'I2S2_CK'});
  assert.ok(first.warnings.some(w=>/PB13: I2S2_CK 실행 모델 미지원/.test(w)));
  const text=exportIoc(first.config);
- assert.match(text,/^PB13\.Signal=I2S2_CK$/m);assert.match(text,/^PB15\.Signal=I2S2_SD$/m);assert.match(text,/^Mcu\.PinsNb=3$/m);
+ assert.match(text,/^PB13\.Signal=I2S2_CK$/m);assert.match(text,/^PB15\.Signal=I2S2_SD$/m);assert.match(text,/^Mcu\.PinsNb=4$/m);
  const second=importIoc(text);
  assert.deepEqual(Object.keys(second.config.pins),['PB13','PB15','PA5']);assert.equal(second.config.pins.PB15.signal,'I2S2_SD');
  assert.deepEqual(unexportedPins(first.config),[]);

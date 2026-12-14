@@ -134,7 +134,7 @@ test('the NUCLEO-F103RB board template: pins, labels, EXTI default edge, 64 MHz 
  assert.deepEqual(config.nvic,{EXTI15_10_IRQn:{enabled:true,priority:0}});
  const code=generateHal(config);assert.match(code,/RCC_PLL_MUL16/);assert.match(code,/GPIO_MODE_IT_RISING/);
  // Exported and read again: the same configuration, the debug and oscillator pins included.
- const text=exportIoc(config);assert.match(text,/^PA13\.Signal=SYS_JTMS-SWDIO$/m);assert.match(text,/^PD0\.Signal=RCC_OSC_IN$/m);
+ const text=exportIoc(config);assert.match(text,/^PA13\.Signal=SYS_JTMS-SWDIO$/m);assert.match(text,/^PD0-OSC_IN\.Signal=RCC_OSC_IN$/m);
  assert.deepEqual(importIoc(text).config,config);
 });
 

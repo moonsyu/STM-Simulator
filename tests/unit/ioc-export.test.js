@@ -26,7 +26,7 @@ test('every kind of setting survives export → import (F446RE)',()=>{
   nvicGroup:3,tickPriority:7};
  const {v,text,back}=roundTrip(mcu);
  assert.deepEqual(configProblems(v),[]);assert.deepEqual(back.warnings,[]);assert.deepEqual(back.config,v);
- for(const line of ['#MicroXplorer Configuration settings - do not modify','Mcu.Name=STM32F446R(C-E)Tx','Mcu.CPN=STM32F446RET6','PC13.Signal=GPXTI13','PA8.Signal=S_TIM1_CH1','PA0.Signal=ADCx_IN0','PA4.Signal=COMP_DAC1_group',
+ for(const line of ['#MicroXplorer Configuration settings - do not modify','Mcu.Name=STM32F446R(C-E)Tx','Mcu.CPN=STM32F446RET6','PC13.Signal=GPXTI13','PA8.Signal=S_TIM1_CH1','PA0-WKUP.Signal=ADCx_IN0','SH.ADCx_IN0.0=ADC1_IN0,IN0','PA4.Signal=COMP_DAC1_group',
   'TIM1.Pulse-PWM\\ Generation1\\ CH1\\ CH1N=250','ADC1.Channel-0\\#ChannelRegularConversion=ADC_CHANNEL_1','NVIC.EXTI15_10_IRQn=true\\:3\\:1\\:false\\:false\\:true\\:true\\:true\\:true','NVIC.PriorityGroup=NVIC_PRIORITYGROUP_3','PA5.GPIO_Label=LD2'])
   assert.ok(text.split('\n').includes(line),line);
 });
@@ -35,10 +35,16 @@ test('clock tree and F103RB settings survive too',()=>{
  const f1={...defaultMcu('STM32F103RB'),pins:{PB10:pin('I2C2_SCL'),PB11:pin('I2C2_SDA'),PA8:pin('TIM1_CH1'),PA7:pin('TIM1_CH1N'),PA0:pin('ADC1_IN0')},
   peripherals:{I2C2:{enabled:true,clock:100000},TIM1:{enabled:true,prescaler:71,period:999,pulse:500,mode:'pwm'},ADC1:{enabled:true,samplingTime:239.5,trigger:'T3_TRGO'},TIM3:{enabled:true,prescaler:7199,period:99,trgo:'UPDATE'},RTC:{enabled:true,clockSource:'LSE',time:{hours:1,minutes:2,seconds:3},date:{weekDay:1,month:5,date:6,year:27},alarm:{enabled:true,hours:1,minutes:2,seconds:5}}},
   clock:{sysclkSource:'PLLCLK',pllSource:'HSE',hsePrediv:1,pllMul:9,ahb:1,apb1:2,apb2:1,adcPrescaler:6},nvic:{TIM1_UP_IRQn:{enabled:true,priority:1}}};
- const a=roundTrip(f1);assert.deepEqual(configProblems(a.v),[]);assert.deepEqual(a.back.warnings,[]);assert.deepEqual(a.back.config,a.v);
+ // A tree on HSE is exported with the oscillator pins in the HSE mode (CubeMX needs them: feature 73), and they come
+ // back as the Reserved pins an imported CubeMX file has.
+ const reserved={function:'Reserved',pull:'NOPULL',edge:'FALLING',label:'',initial:0},withOsc=(v,...names)=>({...v,pins:{...v.pins,...Object.fromEntries(names.map(n=>[n,reserved]))}});
+ const a=roundTrip(f1);assert.deepEqual(configProblems(a.v),[]);assert.deepEqual(a.back.warnings,[]);assert.deepEqual(a.back.config,withOsc(a.v,'PD0','PD1'));
+ for(const line of ['PD0-OSC_IN.Mode=HSE-External-Clock-Source','PD1-OSC_OUT.Signal=RCC_OSC_OUT','PA0-WKUP.Signal=ADCx_IN0','PB10.Mode=I2C','SH.S_TIM1_CH1.0=TIM1_CH1,PWM Generation1 CH1 CH1N','SH.S_TIM1_CH1N.0=TIM1_CH1N,PWM Generation1 CH1 CH1N','VP_TIM3_VS_ClockSourceINT.Mode=Internal','VP_RTC_VS_RTC_Activate.Mode=RTC_Enabled'])assert.ok(a.text.replace(/\\/g,'').split('\n').includes(line),line);
+ assert.ok(/^Mcu\.Pin\d+=VP_TIM1_VS_ClockSourceINT$/m.test(a.text)&&/^Mcu\.Pin\d+=VP_SYS_VS_Systick$/m.test(a.text)&&/^I2C2\.IPParameters=.*ClockSpeed/m.test(a.text)&&/^TIM1\.IPParameters=.*Prescaler.*Period/m.test(a.text));
  assert.ok(a.text.includes('Mcu.Name=STM32F103R(8-B)Tx')&&a.text.includes('RCC.PLLMUL=RCC_PLL_MUL9'));
  const f4={...defaultMcu(),pins:{PA5:pin('GPIO_Output')},peripherals:{},clock:{sysclkSource:'PLLCLK',pllSource:'HSE',pllM:4,pllN:180,pllP:2,pllQ:4,ahb:1,apb1:4,apb2:2,adcPrescaler:4}};
- const b=roundTrip(f4);assert.deepEqual(b.back.config,b.v);
+ // The F446 takes OSC_IN alone for an external clock source.
+ const b=roundTrip(f4);assert.deepEqual(b.back.config,withOsc(b.v,'PH0'));assert.ok(b.text.split('\n').includes('PH0-OSC_IN.Mode=HSE-External-Clock-Source')&&!/PH1/.test(b.text));
 });
 
 test('random configurations of both boards: export → import gives the same settings (the valid ones) and never throws',()=>{
