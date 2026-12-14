@@ -232,9 +232,12 @@ test('the window opens at the start size, 1280×960, and a project gives it the 
  try{
   const {win}=s,size=()=>s.app.evaluate(({BrowserWindow})=>{const b=BrowserWindow.getAllWindows()[0].getBounds();return [b.width,b.height];});
   await win.waitForSelector('#start-screen:not([hidden])');
-  assert.deepEqual(await size(),[1280,960],'the start screen');
+  // A display smaller than the start size (the CI runner's 1024×768) gives a new window what fits: the size is exact
+  // only where it fits, and never above it.
+  const area=await s.app.evaluate(({screen})=>screen.getPrimaryDisplay().workAreaSize),fits=area.width>=1280&&area.height>=960,start=await size();
+  if(fits)assert.deepEqual(start,[1280,960],'the start screen');else assert.ok(start[0]<=1280&&start[1]<=960&&start[0]<=area.width,`the start screen on a ${area.width}×${area.height} display: ${start}`);
   await win.click('#start-create');await win.waitForSelector('#project-dialog[open]');
-  assert.deepEqual(await size(),[1280,960],'the page that makes a project is in the same window');
+  assert.deepEqual(await size(),start,'the page that makes a project is in the same window');
   await win.click('#project-create');await win.waitForSelector('#start-screen',{state:'hidden'});
   assert.deepEqual(await size(),[1540,1020],'the project');
   assert.deepEqual(s.errors,[]);
