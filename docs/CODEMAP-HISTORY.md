@@ -1787,3 +1787,8 @@
 ## 1.63.59 (2026-12-14)
 
 - `e856df5` Rust 이전(62번) 5단계 ④-3: machine.run의 조각 루프를 Rust에서 돈다 — rust:emu, emu, emu/ra6e1, emu/stm32f103, emu/stm32f446 외 2
+- `3578caa` 1.63.59: 문서·버전 — Rust 이전 5단계 ④-3(실행 루프) — update-log-data.js
+
+## 1.63.60 (2026-12-14)
+
+- `abdf646` Rust 이전(62번) 5단계 ④-4: 칩의 인터럽트 선 묶음과 타이머가 묻는 것을 Rust에서 — rust:emu, emu, emu/ra6e1, emu/stm32f446

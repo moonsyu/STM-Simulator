@@ -180,8 +180,8 @@
 - 파일: `src/emu/bus.js`, `src/emu/cpu.js`, `src/emu/scs.js`, `src/emu/elf.js`, `src/emu/machine.js`, `src/emu/core.js`, `src/firmware-session.js`, `rust/stm-core/src/emu/cpu.rs`, `rust/stm-core/src/emu/exec.rs`, `rust/stm-core/src/emu/fp.rs`, `rust/stm-core/src/emu/scs.rs`, `rust/stm-core/src/emu/elf.rs`, `rust/stm-core/src/emu/mod.rs`, `rust/stm-core/src/emu/periph.rs`, `rust/stm-core/src/emu/timecore.rs`
 - 시험·문서: tests/emu, tests/firmware, tests/fixtures/moved-emu
 - 처음: `63fc2bc` (0.26.0, 2026-10-20) WIP: emulator, peripheral models and interpreter extensions in progre…
-- 최근 변경(새 것부터): `e856df5` 1.63.59 Rust 이전(62번) 5단계 ④-3: machine.run의 조각 루프를 Rus… · `2e4dea8` 1.63.58 Rust 이전(62번) 5단계 ④-2: 모델의 예약 이벤트·시각·클록을 Rust … · `738ea0a` 1.63.57 직접 접근 앞의 예약 이벤트에서 난 폴트도 코어에 넘긴다 · `1694cdb` 1.63.57 Rust 이전(62번) 5단계 ④-1: 코어가 주변장치 레지스터를 Rust 안에서… · `c8531c7` 1.63.56 Rust 이전(62번) 5단계 ③-19: RA6E1의 저전력 모델 · `bc06d49` 1.63.55 Rust 이전(62번) 5단계 ③-18: RA6E1 칩의 자체 블록(시스템·ICU…
-- 이력: 커밋 65개, 버전 50개(0.26.0 ~ 1.63.59). 전부 보기: `git log --oneline -- src/emu/bus.js src/emu/cpu.js src/emu/scs.js`
+- 최근 변경(새 것부터): `abdf646` 1.63.60 Rust 이전(62번) 5단계 ④-4: 칩의 인터럽트 선 묶음과 타이머가 묻는 것… · `e856df5` 1.63.59 Rust 이전(62번) 5단계 ④-3: machine.run의 조각 루프를 Rus… · `2e4dea8` 1.63.58 Rust 이전(62번) 5단계 ④-2: 모델의 예약 이벤트·시각·클록을 Rust … · `738ea0a` 1.63.57 직접 접근 앞의 예약 이벤트에서 난 폴트도 코어에 넘긴다 · `1694cdb` 1.63.57 Rust 이전(62번) 5단계 ④-1: 코어가 주변장치 레지스터를 Rust 안에서… · `c8531c7` 1.63.56 Rust 이전(62번) 5단계 ③-19: RA6E1의 저전력 모델
+- 이력: 커밋 66개, 버전 51개(0.26.0 ~ 1.63.60). 전부 보기: `git log --oneline -- src/emu/bus.js src/emu/cpu.js src/emu/scs.js`
 
 ### 에뮬레이터: STM32F446 주변장치
 
@@ -189,8 +189,8 @@
 - 파일: `src/emu/stm32f446/*`, `rust/stm-core/src/emu/stm32/*`
 - 시험·문서: tests/emu/stm32-periph-moved.test.js, tests/firmware, tests/toolchain
 - 처음: `63fc2bc` (0.26.0, 2026-10-20) WIP: emulator, peripheral models and interpreter extensions in progre…
-- 최근 변경(새 것부터): `e856df5` 1.63.59 Rust 이전(62번) 5단계 ④-3: machine.run의 조각 루프를 Rus… · `2e4dea8` 1.63.58 Rust 이전(62번) 5단계 ④-2: 모델의 예약 이벤트·시각·클록을 Rust … · `1694cdb` 1.63.57 Rust 이전(62번) 5단계 ④-1: 코어가 주변장치 레지스터를 Rust 안에서… · `c8531c7` 1.63.56 Rust 이전(62번) 5단계 ③-19: RA6E1의 저전력 모델 · `bc06d49` 1.63.55 Rust 이전(62번) 5단계 ③-18: RA6E1 칩의 자체 블록(시스템·ICU… · `fd89fa5` 1.63.54 타이머: 주기(ARR)보다 큰 카운터(CNT)가 폭 끝까지 세도록 수정
-- 이력: 커밋 45개, 버전 38개(0.26.0 ~ 1.63.59). 전부 보기: `git log --oneline -- src/emu/stm32f446/ rust/stm-core/src/emu/stm32/`
+- 최근 변경(새 것부터): `abdf646` 1.63.60 Rust 이전(62번) 5단계 ④-4: 칩의 인터럽트 선 묶음과 타이머가 묻는 것… · `e856df5` 1.63.59 Rust 이전(62번) 5단계 ④-3: machine.run의 조각 루프를 Rus… · `2e4dea8` 1.63.58 Rust 이전(62번) 5단계 ④-2: 모델의 예약 이벤트·시각·클록을 Rust … · `1694cdb` 1.63.57 Rust 이전(62번) 5단계 ④-1: 코어가 주변장치 레지스터를 Rust 안에서… · `c8531c7` 1.63.56 Rust 이전(62번) 5단계 ③-19: RA6E1의 저전력 모델 · `bc06d49` 1.63.55 Rust 이전(62번) 5단계 ③-18: RA6E1 칩의 자체 블록(시스템·ICU…
+- 이력: 커밋 46개, 버전 39개(0.26.0 ~ 1.63.60). 전부 보기: `git log --oneline -- src/emu/stm32f446/ rust/stm-core/src/emu/stm32/`
 
 ### 에뮬레이터: STM32F103 주변장치
 
@@ -207,8 +207,8 @@
 - 파일: `src/emu/ra6e1/*`, `rust/stm-core/src/emu/ra6e1/*`
 - 시험·문서: tests/emu/ra-moved.test.js, tests/unit/ra-*.test.js, tests/firmware/firmware-ra6e1.test.js
 - 처음: `ccb2a20` (1.20.0, 2026-11-06) RA6E1 펌웨어 에뮬레이터: 메모리 맵·CGC·PORT/PFS·ICU/IELSR·FCACHE·RTC
-- 최근 변경(새 것부터): `e856df5` 1.63.59 Rust 이전(62번) 5단계 ④-3: machine.run의 조각 루프를 Rus… · `2e4dea8` 1.63.58 Rust 이전(62번) 5단계 ④-2: 모델의 예약 이벤트·시각·클록을 Rust … · `1694cdb` 1.63.57 Rust 이전(62번) 5단계 ④-1: 코어가 주변장치 레지스터를 Rust 안에서… · `c8531c7` 1.63.56 Rust 이전(62번) 5단계 ③-19: RA6E1의 저전력 모델 · `bc06d49` 1.63.55 Rust 이전(62번) 5단계 ③-18: RA6E1 칩의 자체 블록(시스템·ICU… · `fbd4dcb` 1.63.50 Rust 이전(62번, 5단계 ③-17): RA6E1의 USBFS 모델과 그 PC…
-- 이력: 커밋 60개, 버전 24개(1.20.0 ~ 1.63.59). 전부 보기: `git log --oneline -- src/emu/ra6e1/ rust/stm-core/src/emu/ra6e1/`
+- 최근 변경(새 것부터): `abdf646` 1.63.60 Rust 이전(62번) 5단계 ④-4: 칩의 인터럽트 선 묶음과 타이머가 묻는 것… · `e856df5` 1.63.59 Rust 이전(62번) 5단계 ④-3: machine.run의 조각 루프를 Rus… · `2e4dea8` 1.63.58 Rust 이전(62번) 5단계 ④-2: 모델의 예약 이벤트·시각·클록을 Rust … · `1694cdb` 1.63.57 Rust 이전(62번) 5단계 ④-1: 코어가 주변장치 레지스터를 Rust 안에서… · `c8531c7` 1.63.56 Rust 이전(62번) 5단계 ③-19: RA6E1의 저전력 모델 · `bc06d49` 1.63.55 Rust 이전(62번) 5단계 ③-18: RA6E1 칩의 자체 블록(시스템·ICU…
+- 이력: 커밋 61개, 버전 25개(1.20.0 ~ 1.63.60). 전부 보기: `git log --oneline -- src/emu/ra6e1/ rust/stm-core/src/emu/ra6e1/`
 
 ### RA(FSP) 설정과 코드 생성
 
@@ -234,8 +234,8 @@
 - 파일: `src/update-ui.js`, `src/update-log.js`, `src/update-log-ui.js`, `src/update-log-data.js`
 - 시험·문서: tests/unit, docs/UPDATES.md
 - 처음: `7af1107` (0.16.0, 2026-10-14) feat: add verified portable automatic updates
-- 최근 변경(새 것부터): `2451d42` 1.63.58 1.63.58: 문서·버전 — Rust 이전 5단계 ④-2(모델의 예약 이벤트·시… · `2c1f7aa` 1.63.57 1.63.57: 문서·버전 — Rust 이전 5단계 ④-1(코어의 직접 레지스터 … · `92b3929` 1.63.56 1.63.56: 문서·버전 — Rust 이전 5단계 ③-19(RA6E1의 저전력 … · `caec292` 1.63.55 1.63.55: 문서·버전 — Rust 이전 5단계 ③-18(RA6E1 칩의 자체… · `1a804d1` 1.63.54 1.63.54: 문서·버전 — 남겨 둔 결함 정리(CNT > ARR, 동기식 US… · `07badda` 1.63.53 1.63.53: 문서·버전 — 32비트 타이머 결함 수정, 시작 화면 창 1280…
-- 이력: 커밋 139개, 버전 137개(0.16.0 ~ 1.63.58). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
+- 최근 변경(새 것부터): `3578caa` 1.63.59 1.63.59: 문서·버전 — Rust 이전 5단계 ④-3(실행 루프) · `2451d42` 1.63.58 1.63.58: 문서·버전 — Rust 이전 5단계 ④-2(모델의 예약 이벤트·시… · `2c1f7aa` 1.63.57 1.63.57: 문서·버전 — Rust 이전 5단계 ④-1(코어의 직접 레지스터 … · `92b3929` 1.63.56 1.63.56: 문서·버전 — Rust 이전 5단계 ③-19(RA6E1의 저전력 … · `caec292` 1.63.55 1.63.55: 문서·버전 — Rust 이전 5단계 ③-18(RA6E1 칩의 자체… · `1a804d1` 1.63.54 1.63.54: 문서·버전 — 남겨 둔 결함 정리(CNT > ARR, 동기식 US…
+- 이력: 커밋 140개, 버전 138개(0.16.0 ~ 1.63.59). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
 
 ### Rust 코어 연결
 
@@ -252,5 +252,5 @@
 - 파일: `scripts/clean-build.cjs`, `scripts/build-package.cjs`, `scripts/prepare-artifact.cjs`, `scripts/prepare-icon.cjs`, `scripts/verify-release.ps1`, `scripts/e2e-shard.mjs`, `scripts/toolchain-shard.mjs`, `scripts/build-editor.mjs`, `scripts/build-colorschemes.mjs`, `scripts/build-device-catalog.mjs`, `scripts/build-device-reference.mjs`, `scripts/build-model-gallery.mjs`, `scripts/build-codemap.mjs`, `scripts/serve.cjs`, `scripts/emu/*`, `.github/*`, `package.json`, `eslint.config.js`
 - 시험·문서: tests/release, .github/workflows/build-windows.yml
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `2451d42` 1.63.58 1.63.58: 문서·버전 — Rust 이전 5단계 ④-2(모델의 예약 이벤트·시… · `2c1f7aa` 1.63.57 1.63.57: 문서·버전 — Rust 이전 5단계 ④-1(코어의 직접 레지스터 … · `92b3929` 1.63.56 1.63.56: 문서·버전 — Rust 이전 5단계 ③-19(RA6E1의 저전력 … · `caec292` 1.63.55 1.63.55: 문서·버전 — Rust 이전 5단계 ③-18(RA6E1 칩의 자체… · `1a804d1` 1.63.54 1.63.54: 문서·버전 — 남겨 둔 결함 정리(CNT > ARR, 동기식 US… · `07badda` 1.63.53 1.63.53: 문서·버전 — 32비트 타이머 결함 수정, 시작 화면 창 1280…
-- 이력: 커밋 338개, 버전 224개(0.3.2 ~ 1.63.58). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`
+- 최근 변경(새 것부터): `3578caa` 1.63.59 1.63.59: 문서·버전 — Rust 이전 5단계 ④-3(실행 루프) · `2451d42` 1.63.58 1.63.58: 문서·버전 — Rust 이전 5단계 ④-2(모델의 예약 이벤트·시… · `2c1f7aa` 1.63.57 1.63.57: 문서·버전 — Rust 이전 5단계 ④-1(코어의 직접 레지스터 … · `92b3929` 1.63.56 1.63.56: 문서·버전 — Rust 이전 5단계 ③-19(RA6E1의 저전력 … · `caec292` 1.63.55 1.63.55: 문서·버전 — Rust 이전 5단계 ③-18(RA6E1 칩의 자체… · `1a804d1` 1.63.54 1.63.54: 문서·버전 — 남겨 둔 결함 정리(CNT > ARR, 동기식 US…
+- 이력: 커밋 339개, 버전 225개(0.3.2 ~ 1.63.59). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`
