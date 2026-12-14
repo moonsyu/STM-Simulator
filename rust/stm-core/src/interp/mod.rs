@@ -18,6 +18,7 @@
 pub mod abi;
 pub mod bytes;
 pub mod exec;
+pub mod halwdg;
 pub mod stdio;
 pub mod tree;
 
@@ -343,7 +344,23 @@ pub struct TypeInfo {
     pub pointer_elements: bool,
 }
 
+/// A timed event of an adapter on this side: what it does when its time comes.
+pub type NativeEvent = Rc<dyn Fn(&Rc<Machine>) -> R<()>>;
+/// An interrupt job of an adapter on this side: the program it runs when its interrupt is served.
+pub type NativeJob = Rc<dyn Fn(&Rc<Machine>) -> exec::Run<Value>>;
+/// The events and jobs that wait, by the number the JavaScript side holds for each.
+#[derive(Default)]
+pub struct Natives {
+    next: u32,
+    pub events: HashMap<u32, NativeEvent>,
+    pub jobs: HashMap<u32, NativeJob>,
+}
 pub struct Machine {
+    pub natives: RefCell<Natives>,
+    /// The watchdogs of the HAL adapter (one set for each adapter: a reset makes a new one).
+    pub wdg: RefCell<Option<Rc<halwdg::Wdg>>>,
+    /// When the last watchdog resets were: the machine outlives the resets.
+    pub wdg_resets: RefCell<Vec<f64>>,
     pub program: Program,
     pub globals: RefCell<Rc<Scope>>,
     /// The globals of before a reset: what was made for them (a literal, an array an adapter keeps) stays usable.
@@ -387,6 +404,9 @@ impl Machine {
         let globals = Scope::new();
         let hal = program.hal;
         Rc::new(Machine {
+            natives: RefCell::new(Natives::default()),
+            wdg: RefCell::new(None),
+            wdg_resets: RefCell::new(Vec::new()),
             program,
             scopes: RefCell::new(Rc::new(RefCell::new(vec![globals.clone()]))),
             globals: RefCell::new(globals),
@@ -429,6 +449,10 @@ impl Machine {
         let old = self.globals.replace(globals);
         self.retired.borrow_mut().push(old);
         self.frames.borrow_mut().clear();
+        // The events of before the reset are gone on the JavaScript side too.
+        let old = std::mem::take(&mut *self.natives.borrow_mut());
+        self.natives.borrow_mut().next = old.next;
+        drop(old);
         self.depth.set(0.0);
         self.loop_depth.set(0.0);
         self.layouts.borrow_mut().clear();
@@ -437,6 +461,40 @@ impl Machine {
         self.atomic.set(0.0);
         self.pin_pending.set(false);
         self.idle_main.set(false);
+    }
+    /// Sets a timed event of an adapter on this side: `run` is called at `at_ms` of the program's time.
+    pub fn native_event(self: &Rc<Self>, at_ms: f64, run: NativeEvent) -> R<()> {
+        let token = {
+            let mut natives = self.natives.borrow_mut();
+            natives.next += 1;
+            let token = natives.next;
+            natives.events.insert(token, run);
+            token
+        };
+        abi::host_fn(
+            self,
+            "event",
+            &[Value::Num(at_ms), Value::Num(f64::from(token))],
+        )
+        .map(|_| ())
+    }
+    /// Puts an interrupt job of an adapter on this side into the adapter's queue (`queue`: the JavaScript function
+    /// that does it): `run` is the program the job runs when the interrupt `irq` is served.
+    pub fn native_job(self: &Rc<Self>, queue: &str, irq: &str, key: &str, run: NativeJob) -> R<()> {
+        let token = {
+            let mut natives = self.natives.borrow_mut();
+            natives.next += 1;
+            let token = natives.next;
+            natives.jobs.insert(token, run);
+            token
+        };
+        let text = |s: &str| Value::Str(Rc::from(s));
+        abi::host_fn(
+            self,
+            queue,
+            &[text(irq), text(key), Value::Num(f64::from(token))],
+        )
+        .map(|_| ())
     }
     pub fn hal(&self) -> bool {
         self.program.hal

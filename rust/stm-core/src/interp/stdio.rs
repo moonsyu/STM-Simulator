@@ -1135,6 +1135,10 @@ impl Big {
 }
 /// |v| × 10^power rounded to an integer, ties to even: its digits.
 fn round_scaled(v: f64, power: i32) -> String {
+    round_scaled_with(v, power, true)
+}
+/// `tie_even` false: a tie rounds away from zero, as JavaScript's toFixed does.
+fn round_scaled_with(v: f64, power: i32, tie_even: bool) -> String {
     let bits = v.abs().to_bits();
     let (e, m) = (((bits >> 52) & 0x7ff) as i32, bits & 0xf_ffff_ffff_ffff);
     let (m, shift) = if e == 0 {
@@ -1159,10 +1163,24 @@ fn round_scaled(v: f64, power: i32) -> String {
     }
     let half = n.is_odd();
     n.shr(1);
-    if half && (!exact || n.is_odd()) {
+    if half && (!exact || !tie_even || n.is_odd()) {
         n.add_one();
     }
     n.digits()
+}
+/// `Number.prototype.toFixed` for a finite number below 1e21.
+pub fn js_fixed(v: f64, digits: usize) -> String {
+    let mut text = round_scaled_with(v, digits as i32, false);
+    while text.len() < digits + 1 {
+        text.insert(0, '0');
+    }
+    let negative = v < 0.0 && text.bytes().any(|b| b != b'0');
+    let sign = if negative { "-" } else { "" };
+    if digits == 0 {
+        return format!("{sign}{text}");
+    }
+    let split = text.len() - digits;
+    format!("{sign}{}.{}", &text[..split], &text[split..])
 }
 /// `%f` digits (`cFixed`).
 pub fn c_fixed(v: f64, precision: usize) -> String {

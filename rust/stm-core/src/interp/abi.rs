@@ -159,6 +159,7 @@ const H_DECLARE_GLOBALS: u32 = 7;
 const H_CELL_GET: u32 = 8;
 const H_CELL_SET: u32 = 9;
 const H_OUTSIDE: u32 = 10;
+const H_FN: u32 = 11;
 
 #[cfg(target_arch = "wasm32")]
 mod import {
@@ -287,6 +288,12 @@ pub fn host_cell_get(m: &Machine, cell: &CellRef) -> R<Value> {
 pub fn host_cell_set(m: &Machine, cell: &CellRef, value: &Value) -> R<()> {
     put_values(std::slice::from_ref(value));
     host(m, H_CELL_SET, f64::from(cell.host.get()), 0.0).map(|_| ())
+}
+/// A function the JavaScript side keeps by name (the runtime's own, or one an adapter there has put in): its answer.
+pub fn host_fn(m: &Machine, name: &str, args: &[Value]) -> R<Value> {
+    put(call_items(name, args));
+    host(m, H_FN, 0.0, 0.0)?;
+    Ok(first_value())
 }
 pub fn host_outside(m: &Machine, array: &ArrayObj, index: f64) -> R<Option<String>> {
     if host(m, H_OUTSIDE, f64::from(array.outside.get()), index)? == 0.0 {
@@ -1118,6 +1125,47 @@ fn operate(m: &Rc<Machine>, op: u32, a: f64, b: f64, x: &[Item]) -> R<Vec<Item>>
         76 => {
             m.buffer_check_range(&v(0), a, &text_of(x.get(1)))?;
             Ok(Vec::new())
+        }
+        // ---- adapters on this side ----
+        80 => {
+            *m.wdg.borrow_mut() = Some(super::halwdg::Wdg::new(
+                v(0).num().unwrap_or(f64::NAN),
+                v(1).num().unwrap_or(f64::NAN),
+                v(2).truthy(),
+                v(3).truthy(),
+            ));
+            Ok(Vec::new())
+        }
+        81 => {
+            // The time of a native event has come: it is taken out first (it may set others, or reset the machine).
+            let run = m.natives.borrow_mut().events.remove(&(a as u32));
+            if let Some(run) = run {
+                run(m)?;
+            }
+            Ok(Vec::new())
+        }
+        82 => {
+            let run = m.natives.borrow_mut().jobs.remove(&(a as u32));
+            match run {
+                Some(run) => one(Value::Num(f64::from(spawn(m, run(m))))),
+                None => fail("실행기: 없는 인터럽트 작업입니다."),
+            }
+        }
+        83 | 84 => {
+            let wdg = m.wdg.borrow().clone();
+            let Some(wdg) = wdg else {
+                return Ok(Vec::new());
+            };
+            let args: Vec<Value> = x.iter().skip(1).map(|i| value_of(Some(i))).collect();
+            let name = text_of(x.first());
+            if op == 83 {
+                return Ok(wdg
+                    .call(m, &name, &args)?
+                    .map_or_else(Vec::new, |value| vec![Item::V(value)]));
+            }
+            Ok(wdg
+                .invoke(m, &name, &args)?
+                .map_or_else(Vec::new, |what| vec![Item::V(Value::Str(Rc::from(what)))]))
         }
         _ => fail("실행기: 모르는 요청입니다."),
     }

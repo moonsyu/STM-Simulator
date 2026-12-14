@@ -208,6 +208,8 @@ export class Runtime {
   constructor(program,api={}){
     this.program=program;this.api=api;this.gpio={};this.time=0;
     this._hosted=[null];this._hostIds=new Map();this._hostError=null;this._waiting=[];this._running=new Set();
+    // What an adapter on the Rust side asks for by name: the runtime's own here, an adapter's shell adds its own.
+    this._hostFns={event:(at,token)=>{this.event(at,()=>{this._list(81,token);});},warn:message=>{this.warn(message);},restart:()=>{this.restart();}};
     {const text=encoder.encode(JSON.stringify(program)),at=W.stm_alloc(text.length);new Uint8Array(W.memory.buffer,at,text.length).set(text);this._m=W.ivm_new(at,text.length);W.stm_free(at,text.length);}
     if(!this._m)throw new Error('프로그램을 읽을 수 없습니다.');
     MACHINES.set(this._m,new WeakRef(this));freed.register(this,this._m);
@@ -342,6 +344,7 @@ export class Runtime {
       case 7:this.api.declareGlobals?.(this);return 1;
       case 8:send(this,this._hosted[a].value);return 1;
       case 9:this._hosted[a].value=read(this,0);return 1;
+      case 11:{const [name,...args]=readAll(this),fn=this._hostFns[name];if(!fn)throw new Error('실행기: 모르는 함수 '+name);send(this,fn(...args));return 1;}
       case 10:{const message=this._hosted[a]?.(b);if(message===null||message===undefined)return 0;send(this,String(message));return 1;}
     }
     return 0;
@@ -372,6 +375,8 @@ export class Runtime {
       }
     }finally{if(this._running.delete(co)&&!over)W.ivm_drop(co);}
   }
+  /** An interrupt job of an adapter on the Rust side, as the generator the adapter's queue runs. */
+  _job(token){return this._drive(()=>{op(this,82,token);const co=W.ivm_x_num(0);this._running.add(co);return co;});}
   *invoke(name,args=[]){return yield* this._drive(()=>this._spawn(47,String(name),...args));}
   /** The value of an expression tree where the program is (the debugger's watch). */
   *evaluate(expression){

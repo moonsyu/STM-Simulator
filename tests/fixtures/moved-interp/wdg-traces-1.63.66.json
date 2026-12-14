@@ -1,0 +1,4183 @@
+{
+ "note": "Recorded with the JavaScript watchdog adapter (src/hal-wdg.js of 1.63.66).",
+ "traces": {
+  "iwdg 32/99 18": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1"
+   ],
+   "warnings": [
+    "[IWDG] 100.0 ms 안에 HAL_IWDG_Refresh가 없었습니다 — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 2,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     465
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     465
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ]
+   ],
+   "early": null
+  },
+  "iwdg 32/99 48": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1"
+   ],
+   "warnings": [],
+   "resets": 0,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ]
+   ],
+   "early": null
+  },
+  "iwdg 32/99 75": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1"
+   ],
+   "warnings": [
+    "[IWDG] 100.0 ms 안에 HAL_IWDG_Refresh가 없었습니다 — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 1,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ]
+   ],
+   "early": null
+  },
+  "iwdg 4/49 18": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1"
+   ],
+   "warnings": [
+    "[IWDG] 6.3 ms 안에 HAL_IWDG_Refresh가 없었습니다 — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 41,
+   "marks": [
+    [
+     4,
+     1,
+     3,
+     0
+    ],
+    [
+     7,
+     1,
+     6,
+     0
+    ],
+    [
+     10,
+     1,
+     9,
+     0
+    ],
+    [
+     13,
+     1,
+     12,
+     0
+    ],
+    [
+     17,
+     1,
+     16,
+     465
+    ],
+    [
+     20,
+     1,
+     19,
+     0
+    ],
+    [
+     23,
+     1,
+     22,
+     0
+    ],
+    [
+     26,
+     1,
+     25,
+     0
+    ],
+    [
+     29,
+     1,
+     28,
+     0
+    ],
+    [
+     33,
+     1,
+     32,
+     465
+    ],
+    [
+     36,
+     1,
+     35,
+     0
+    ],
+    [
+     39,
+     1,
+     38,
+     0
+    ],
+    [
+     42,
+     1,
+     41,
+     0
+    ]
+   ],
+   "early": null
+  },
+  "iwdg 4/49 48": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1"
+   ],
+   "warnings": [
+    "[IWDG] 6.3 ms 안에 HAL_IWDG_Refresh가 없었습니다 — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 41,
+   "marks": [
+    [
+     4,
+     1,
+     3,
+     0
+    ],
+    [
+     7,
+     1,
+     6,
+     0
+    ],
+    [
+     10,
+     1,
+     9,
+     0
+    ],
+    [
+     13,
+     1,
+     12,
+     0
+    ],
+    [
+     17,
+     1,
+     16,
+     469
+    ],
+    [
+     20,
+     1,
+     19,
+     0
+    ],
+    [
+     23,
+     1,
+     22,
+     0
+    ],
+    [
+     26,
+     1,
+     25,
+     0
+    ],
+    [
+     29,
+     1,
+     28,
+     0
+    ],
+    [
+     33,
+     1,
+     32,
+     469
+    ],
+    [
+     36,
+     1,
+     35,
+     0
+    ],
+    [
+     39,
+     1,
+     38,
+     0
+    ],
+    [
+     42,
+     1,
+     41,
+     0
+    ]
+   ],
+   "early": null
+  },
+  "iwdg 4/49 75": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1"
+   ],
+   "warnings": [
+    "[IWDG] 6.3 ms 안에 HAL_IWDG_Refresh가 없었습니다 — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 41,
+   "marks": [
+    [
+     4,
+     1,
+     3,
+     0
+    ],
+    [
+     7,
+     1,
+     6,
+     0
+    ],
+    [
+     10,
+     1,
+     9,
+     0
+    ],
+    [
+     13,
+     1,
+     12,
+     0
+    ],
+    [
+     17,
+     1,
+     16,
+     476
+    ],
+    [
+     20,
+     1,
+     19,
+     0
+    ],
+    [
+     23,
+     1,
+     22,
+     0
+    ],
+    [
+     26,
+     1,
+     25,
+     0
+    ],
+    [
+     29,
+     1,
+     28,
+     0
+    ],
+    [
+     33,
+     1,
+     32,
+     476
+    ],
+    [
+     36,
+     1,
+     35,
+     0
+    ],
+    [
+     39,
+     1,
+     38,
+     0
+    ],
+    [
+     42,
+     1,
+     41,
+     0
+    ]
+   ],
+   "early": null
+  },
+  "iwdg 64/30 18": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1"
+   ],
+   "warnings": [
+    "[IWDG] 62.0 ms 안에 HAL_IWDG_Refresh가 없었습니다 — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 4,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ],
+    [
+     4,
+     1,
+     3,
+     0
+    ],
+    [
+     4,
+     1,
+     3,
+     0
+    ],
+    [
+     4,
+     1,
+     3,
+     0
+    ],
+    [
+     5,
+     1,
+     4,
+     0
+    ]
+   ],
+   "early": null
+  },
+  "iwdg 64/30 48": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1"
+   ],
+   "warnings": [],
+   "resets": 0,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ]
+   ],
+   "early": null
+  },
+  "iwdg 64/30 75": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1"
+   ],
+   "warnings": [
+    "[IWDG] 62.0 ms 안에 HAL_IWDG_Refresh가 없었습니다 — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 2,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     16
+    ]
+   ],
+   "early": null
+  },
+  "iwdg 256/5 18": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1"
+   ],
+   "warnings": [
+    "[IWDG] 48.0 ms 안에 HAL_IWDG_Refresh가 없었습니다 — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 5,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ],
+    [
+     4,
+     1,
+     3,
+     0
+    ],
+    [
+     4,
+     1,
+     3,
+     0
+    ],
+    [
+     5,
+     1,
+     4,
+     0
+    ],
+    [
+     5,
+     1,
+     4,
+     0
+    ],
+    [
+     6,
+     1,
+     5,
+     465
+    ],
+    [
+     6,
+     1,
+     5,
+     0
+    ]
+   ],
+   "early": null
+  },
+  "iwdg 256/5 48": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1"
+   ],
+   "warnings": [],
+   "resets": 0,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ]
+   ],
+   "early": null
+  },
+  "iwdg 256/5 75": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1"
+   ],
+   "warnings": [
+    "[IWDG] 48.0 ms 안에 HAL_IWDG_Refresh가 없었습니다 — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 2,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ]
+   ],
+   "early": null
+  },
+  "iwdg f1": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1"
+   ],
+   "warnings": [
+    "[IWDG] 80.0 ms 안에 HAL_IWDG_Refresh가 없었습니다 — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 3,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     437
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     437
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ],
+    [
+     4,
+     1,
+     3,
+     437
+    ],
+    [
+     4,
+     1,
+     3,
+     0
+    ]
+   ],
+   "early": null
+  },
+  "wwdg 1/80/127 48": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1"
+   ],
+   "warnings": [],
+   "resets": 0,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     6
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ]
+   ],
+   "early": null
+  },
+  "wwdg 1/80/127 47": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1"
+   ],
+   "warnings": [
+    "[WWDG] 카운터 0x6C가 Window 0x50보다 클 때 HAL_WWDG_Refresh를 불렀습니다 — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 52,
+   "marks": [
+    [
+     5,
+     1,
+     4,
+     489
+    ],
+    [
+     9,
+     1,
+     8,
+     489
+    ],
+    [
+     13,
+     1,
+     12,
+     489
+    ],
+    [
+     17,
+     1,
+     16,
+     489
+    ],
+    [
+     21,
+     1,
+     20,
+     489
+    ],
+    [
+     25,
+     1,
+     24,
+     489
+    ],
+    [
+     29,
+     1,
+     28,
+     489
+    ],
+    [
+     33,
+     1,
+     32,
+     489
+    ],
+    [
+     37,
+     1,
+     36,
+     489
+    ],
+    [
+     41,
+     1,
+     40,
+     489
+    ],
+    [
+     45,
+     1,
+     44,
+     489
+    ],
+    [
+     49,
+     1,
+     48,
+     489
+    ],
+    [
+     53,
+     1,
+     52,
+     489
+    ]
+   ],
+   "early": null
+  },
+  "wwdg 1/80/127 19": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1"
+   ],
+   "warnings": [
+    "[WWDG] 카운터가 0x40 아래로 내려갔습니다(마지막 Refresh 뒤 16.38 ms) — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 15,
+   "marks": [
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ],
+    [
+     4,
+     1,
+     3,
+     0
+    ],
+    [
+     5,
+     1,
+     4,
+     0
+    ],
+    [
+     7,
+     1,
+     6,
+     0
+    ],
+    [
+     8,
+     1,
+     7,
+     0
+    ],
+    [
+     9,
+     1,
+     8,
+     0
+    ],
+    [
+     10,
+     1,
+     9,
+     0
+    ],
+    [
+     11,
+     1,
+     10,
+     0
+    ],
+    [
+     13,
+     1,
+     12,
+     0
+    ],
+    [
+     14,
+     1,
+     13,
+     0
+    ],
+    [
+     15,
+     1,
+     14,
+     0
+    ],
+    [
+     16,
+     1,
+     15,
+     0
+    ]
+   ],
+   "early": null
+  },
+  "wwdg 1/80/127 17": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1"
+   ],
+   "warnings": [
+    "[WWDG] 카운터가 0x40 아래로 내려갔습니다(마지막 Refresh 뒤 16.38 ms) — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 15,
+   "marks": [
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     6
+    ],
+    [
+     4,
+     1,
+     3,
+     6
+    ],
+    [
+     5,
+     1,
+     4,
+     0
+    ],
+    [
+     7,
+     1,
+     6,
+     0
+    ],
+    [
+     8,
+     1,
+     7,
+     0
+    ],
+    [
+     9,
+     1,
+     8,
+     6
+    ],
+    [
+     10,
+     1,
+     9,
+     0
+    ],
+    [
+     11,
+     1,
+     10,
+     0
+    ],
+    [
+     13,
+     1,
+     12,
+     0
+    ],
+    [
+     14,
+     1,
+     13,
+     6
+    ],
+    [
+     15,
+     1,
+     14,
+     6
+    ],
+    [
+     16,
+     1,
+     15,
+     0
+    ]
+   ],
+   "early": null
+  },
+  "wwdg 8/127/127 48": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1"
+   ],
+   "warnings": [],
+   "resets": 0,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     6
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ]
+   ],
+   "early": null
+  },
+  "wwdg 8/127/127 47": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1"
+   ],
+   "warnings": [],
+   "resets": 0,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     6
+    ],
+    [
+     1,
+     0,
+     0,
+     6
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ]
+   ],
+   "early": null
+  },
+  "wwdg 8/127/127 19": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1"
+   ],
+   "warnings": [
+    "[WWDG] 카운터가 0x40 아래로 내려갔습니다(마지막 Refresh 뒤 131.07 ms) — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 1,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ]
+   ],
+   "early": null
+  },
+  "wwdg 8/127/127 17": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1"
+   ],
+   "warnings": [
+    "[WWDG] 카운터가 0x40 아래로 내려갔습니다(마지막 Refresh 뒤 131.07 ms) — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 1,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     6
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     6
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     6
+    ],
+    [
+     2,
+     1,
+     1,
+     6
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     6
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     6
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     6
+    ]
+   ],
+   "early": null
+  },
+  "wwdg 2/100/110 48": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1"
+   ],
+   "warnings": [],
+   "resets": 0,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     6
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ]
+   ],
+   "early": null
+  },
+  "wwdg 2/100/110 47": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1"
+   ],
+   "warnings": [
+    "[WWDG] 카운터 0x65가 Window 0x64보다 클 때 HAL_WWDG_Refresh를 불렀습니다 — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 52,
+   "marks": [
+    [
+     5,
+     1,
+     4,
+     489
+    ],
+    [
+     9,
+     1,
+     8,
+     489
+    ],
+    [
+     13,
+     1,
+     12,
+     489
+    ],
+    [
+     17,
+     1,
+     16,
+     489
+    ],
+    [
+     21,
+     1,
+     20,
+     489
+    ],
+    [
+     25,
+     1,
+     24,
+     489
+    ],
+    [
+     29,
+     1,
+     28,
+     489
+    ],
+    [
+     33,
+     1,
+     32,
+     489
+    ],
+    [
+     37,
+     1,
+     36,
+     489
+    ],
+    [
+     41,
+     1,
+     40,
+     489
+    ],
+    [
+     45,
+     1,
+     44,
+     489
+    ],
+    [
+     49,
+     1,
+     48,
+     489
+    ],
+    [
+     53,
+     1,
+     52,
+     489
+    ]
+   ],
+   "early": null
+  },
+  "wwdg 2/100/110 19": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1"
+   ],
+   "warnings": [
+    "[WWDG] 카운터가 0x40 아래로 내려갔습니다(마지막 Refresh 뒤 24.06 ms) — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 10,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ],
+    [
+     4,
+     1,
+     3,
+     0
+    ],
+    [
+     5,
+     1,
+     4,
+     0
+    ],
+    [
+     5,
+     1,
+     4,
+     0
+    ],
+    [
+     6,
+     1,
+     5,
+     0
+    ],
+    [
+     7,
+     1,
+     6,
+     0
+    ],
+    [
+     8,
+     1,
+     7,
+     0
+    ],
+    [
+     9,
+     1,
+     8,
+     0
+    ],
+    [
+     10,
+     1,
+     9,
+     0
+    ],
+    [
+     10,
+     1,
+     9,
+     0
+    ],
+    [
+     11,
+     1,
+     10,
+     0
+    ]
+   ],
+   "early": null
+  },
+  "wwdg 2/100/110 17": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1"
+   ],
+   "warnings": [
+    "[WWDG] 카운터가 0x40 아래로 내려갔습니다(마지막 Refresh 뒤 24.06 ms) — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 10,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ],
+    [
+     4,
+     1,
+     3,
+     0
+    ],
+    [
+     5,
+     1,
+     4,
+     0
+    ],
+    [
+     5,
+     1,
+     4,
+     6
+    ],
+    [
+     6,
+     1,
+     5,
+     6
+    ],
+    [
+     7,
+     1,
+     6,
+     6
+    ],
+    [
+     8,
+     1,
+     7,
+     0
+    ],
+    [
+     9,
+     1,
+     8,
+     0
+    ],
+    [
+     10,
+     1,
+     9,
+     0
+    ],
+    [
+     10,
+     1,
+     9,
+     6
+    ],
+    [
+     11,
+     1,
+     10,
+     6
+    ]
+   ],
+   "early": null
+  },
+  "wwdg 4/64/90 48": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1"
+   ],
+   "warnings": [
+    "[WWDG] 카운터 0x4D가 Window 0x40보다 클 때 HAL_WWDG_Refresh를 불렀습니다 — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 18,
+   "marks": [
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ],
+    [
+     5,
+     1,
+     4,
+     0
+    ],
+    [
+     6,
+     1,
+     5,
+     0
+    ],
+    [
+     8,
+     1,
+     7,
+     0
+    ],
+    [
+     9,
+     1,
+     8,
+     0
+    ],
+    [
+     11,
+     1,
+     10,
+     489
+    ],
+    [
+     12,
+     1,
+     11,
+     0
+    ],
+    [
+     13,
+     1,
+     12,
+     0
+    ],
+    [
+     15,
+     1,
+     14,
+     0
+    ],
+    [
+     16,
+     1,
+     15,
+     0
+    ],
+    [
+     18,
+     1,
+     17,
+     0
+    ],
+    [
+     19,
+     1,
+     18,
+     0
+    ]
+   ],
+   "early": null
+  },
+  "wwdg 4/64/90 47": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1"
+   ],
+   "warnings": [
+    "[WWDG] 카운터 0x56가 Window 0x40보다 클 때 HAL_WWDG_Refresh를 불렀습니다 — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 52,
+   "marks": [
+    [
+     5,
+     1,
+     4,
+     489
+    ],
+    [
+     9,
+     1,
+     8,
+     489
+    ],
+    [
+     13,
+     1,
+     12,
+     489
+    ],
+    [
+     17,
+     1,
+     16,
+     489
+    ],
+    [
+     21,
+     1,
+     20,
+     489
+    ],
+    [
+     25,
+     1,
+     24,
+     489
+    ],
+    [
+     29,
+     1,
+     28,
+     489
+    ],
+    [
+     33,
+     1,
+     32,
+     489
+    ],
+    [
+     37,
+     1,
+     36,
+     489
+    ],
+    [
+     41,
+     1,
+     40,
+     489
+    ],
+    [
+     45,
+     1,
+     44,
+     489
+    ],
+    [
+     49,
+     1,
+     48,
+     489
+    ],
+    [
+     53,
+     1,
+     52,
+     489
+    ]
+   ],
+   "early": null
+  },
+  "wwdg 4/64/90 19": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1"
+   ],
+   "warnings": [
+    "[WWDG] 카운터가 0x40 아래로 내려갔습니다(마지막 Refresh 뒤 27.65 ms) — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 9,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ],
+    [
+     4,
+     1,
+     3,
+     0
+    ],
+    [
+     5,
+     1,
+     4,
+     0
+    ],
+    [
+     6,
+     1,
+     5,
+     0
+    ],
+    [
+     6,
+     1,
+     5,
+     0
+    ],
+    [
+     7,
+     1,
+     6,
+     0
+    ],
+    [
+     8,
+     1,
+     7,
+     0
+    ],
+    [
+     8,
+     1,
+     7,
+     0
+    ],
+    [
+     9,
+     1,
+     8,
+     0
+    ],
+    [
+     10,
+     1,
+     9,
+     0
+    ]
+   ],
+   "early": null
+  },
+  "wwdg 4/64/90 17": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1"
+   ],
+   "warnings": [
+    "[WWDG] 카운터가 0x40 아래로 내려갔습니다(마지막 Refresh 뒤 27.65 ms) — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 9,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     6
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ],
+    [
+     4,
+     1,
+     3,
+     6
+    ],
+    [
+     5,
+     1,
+     4,
+     0
+    ],
+    [
+     6,
+     1,
+     5,
+     0
+    ],
+    [
+     6,
+     1,
+     5,
+     6
+    ],
+    [
+     7,
+     1,
+     6,
+     0
+    ],
+    [
+     8,
+     1,
+     7,
+     6
+    ],
+    [
+     8,
+     1,
+     7,
+     0
+    ],
+    [
+     9,
+     1,
+     8,
+     0
+    ],
+    [
+     10,
+     1,
+     9,
+     6
+    ]
+   ],
+   "early": null
+  },
+  "wwdg f1": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1"
+   ],
+   "warnings": [],
+   "resets": 0,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ]
+   ],
+   "early": null
+  },
+  "wwdg ewi 8 true": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "early 0",
+    "early 1",
+    "early 2",
+    "early 3"
+   ],
+   "warnings": [],
+   "resets": 0,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     0,
+     0,
+     0
+    ],
+    [
+     3,
+     0,
+     0,
+     0
+    ],
+    [
+     3,
+     0,
+     0,
+     0
+    ],
+    [
+     3,
+     0,
+     0,
+     0
+    ],
+    [
+     3,
+     0,
+     0,
+     0
+    ],
+    [
+     3,
+     0,
+     0,
+     0
+    ],
+    [
+     4,
+     0,
+     0,
+     0
+    ],
+    [
+     4,
+     0,
+     0,
+     0
+    ],
+    [
+     4,
+     0,
+     0,
+     0
+    ],
+    [
+     4,
+     0,
+     0,
+     0
+    ],
+    [
+     4,
+     0,
+     0,
+     0
+    ],
+    [
+     5,
+     0,
+     0,
+     0
+    ],
+    [
+     5,
+     0,
+     0,
+     0
+    ],
+    [
+     5,
+     0,
+     0,
+     0
+    ],
+    [
+     5,
+     0,
+     0,
+     0
+    ],
+    [
+     5,
+     0,
+     0,
+     0
+    ]
+   ],
+   "early": 3
+  },
+  "wwdg ewi 1 true": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "early 6",
+    "early 12",
+    "early 18",
+    "early 24"
+   ],
+   "warnings": [],
+   "resets": 0,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     0,
+     0,
+     0
+    ],
+    [
+     3,
+     0,
+     0,
+     0
+    ],
+    [
+     3,
+     0,
+     0,
+     0
+    ],
+    [
+     3,
+     0,
+     0,
+     0
+    ],
+    [
+     3,
+     0,
+     0,
+     0
+    ],
+    [
+     3,
+     0,
+     0,
+     0
+    ],
+    [
+     4,
+     0,
+     0,
+     0
+    ],
+    [
+     4,
+     0,
+     0,
+     0
+    ],
+    [
+     4,
+     0,
+     0,
+     0
+    ],
+    [
+     4,
+     0,
+     0,
+     0
+    ],
+    [
+     4,
+     0,
+     0,
+     0
+    ],
+    [
+     5,
+     0,
+     0,
+     12
+    ],
+    [
+     5,
+     0,
+     0,
+     0
+    ],
+    [
+     5,
+     0,
+     0,
+     0
+    ],
+    [
+     5,
+     0,
+     0,
+     0
+    ],
+    [
+     5,
+     0,
+     0,
+     12
+    ]
+   ],
+   "early": 31
+  },
+  "wwdg ewi 8 false": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "early 0",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "early 0",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "early 0",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "early 0"
+   ],
+   "warnings": [
+    "[NVIC] WWDG_IRQn가 활성화되지 않아 wwdg:ewi 완료 콜백이 대기 중입니다. NVIC에서 WWDG_IRQn를 켜세요.",
+    "[WWDG] 카운터가 0x40 아래로 내려갔습니다(마지막 Refresh 뒤 131.07 ms) — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 3,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     0,
+     0,
+     0
+    ],
+    [
+     3,
+     2,
+     1,
+     0
+    ],
+    [
+     3,
+     2,
+     1,
+     0
+    ],
+    [
+     3,
+     2,
+     1,
+     0
+    ],
+    [
+     3,
+     2,
+     1,
+     0
+    ],
+    [
+     3,
+     2,
+     1,
+     0
+    ],
+    [
+     4,
+     2,
+     1,
+     0
+    ],
+    [
+     4,
+     2,
+     1,
+     0
+    ],
+    [
+     5,
+     2,
+     2,
+     0
+    ],
+    [
+     5,
+     2,
+     2,
+     0
+    ],
+    [
+     5,
+     2,
+     2,
+     0
+    ],
+    [
+     5,
+     2,
+     2,
+     0
+    ],
+    [
+     5,
+     2,
+     2,
+     0
+    ],
+    [
+     6,
+     2,
+     2,
+     0
+    ],
+    [
+     7,
+     2,
+     3,
+     0
+    ],
+    [
+     7,
+     2,
+     3,
+     0
+    ],
+    [
+     7,
+     2,
+     3,
+     0
+    ],
+    [
+     7,
+     2,
+     3,
+     0
+    ],
+    [
+     7,
+     2,
+     3,
+     0
+    ],
+    [
+     8,
+     2,
+     3,
+     0
+    ]
+   ],
+   "early": 0
+  },
+  "wwdg ewi no handler": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1"
+   ],
+   "warnings": [],
+   "resets": 0,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ]
+   ],
+   "early": 2
+  },
+  "both": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1"
+   ],
+   "warnings": [
+    "[WWDG] 카운터가 0x40 아래로 내려갔습니다(마지막 Refresh 뒤 131.07 ms) — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 1,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     0
+    ]
+   ],
+   "early": null
+  },
+  "storm iwdg": {
+   "error": "[IWDG] 워치독 리셋이 계속 반복됩니다(0.1 ms 안에 HAL_IWDG_Refresh가 없었습니다). 타임아웃이 초기화 코드보다 짧습니다: Pinout의 IWDG에서 Prescaler·Reload를 키우거나 제때 HAL_IWDG_Refresh를 부르세요.",
+   "output": [],
+   "warnings": [
+    "[IWDG] 0.1 ms 안에 HAL_IWDG_Refresh가 없었습니다 — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 9,
+   "marks": [],
+   "early": null
+  },
+  "storm wwdg": {
+   "error": "[WWDG] 워치독 리셋이 계속 반복됩니다(카운터가 0x40 아래로 내려갔습니다(마지막 Refresh 뒤 0.26 ms)). 타임아웃이 초기화 코드보다 짧습니다: Pinout의 WWDG에서 Prescaler·Counter를 키우거나 제때 HAL_WWDG_Refresh를 부르세요.",
+   "output": [],
+   "warnings": [
+    "[WWDG] 카운터가 0x40 아래로 내려갔습니다(마지막 Refresh 뒤 0.26 ms) — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 9,
+   "marks": [],
+   "early": null
+  },
+  "reset flags cleared": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=0 wwdg=0 sft=0 por=0 pin=0",
+    "boot iwdg=1 wwdg=0 sft=0 por=0 pin=1",
+    "boot iwdg=0 wwdg=0 sft=0 por=0 pin=0",
+    "boot iwdg=1 wwdg=0 sft=0 por=0 pin=1",
+    "boot iwdg=0 wwdg=0 sft=0 por=0 pin=0",
+    "boot iwdg=1 wwdg=0 sft=0 por=0 pin=1",
+    "boot iwdg=0 wwdg=0 sft=0 por=0 pin=0",
+    "boot iwdg=1 wwdg=0 sft=0 por=0 pin=1",
+    "boot iwdg=0 wwdg=0 sft=0 por=0 pin=0",
+    "boot iwdg=1 wwdg=0 sft=0 por=0 pin=1",
+    "boot iwdg=0 wwdg=0 sft=0 por=0 pin=0",
+    "boot iwdg=1 wwdg=0 sft=0 por=0 pin=1",
+    "boot iwdg=0 wwdg=0 sft=0 por=0 pin=0",
+    "boot iwdg=1 wwdg=0 sft=0 por=0 pin=1",
+    "boot iwdg=0 wwdg=0 sft=0 por=0 pin=0",
+    "boot iwdg=1 wwdg=0 sft=0 por=0 pin=1",
+    "boot iwdg=0 wwdg=0 sft=0 por=0 pin=0",
+    "boot iwdg=1 wwdg=0 sft=0 por=0 pin=1",
+    "boot iwdg=0 wwdg=0 sft=0 por=0 pin=0"
+   ],
+   "warnings": [
+    "[IWDG] 12.5 ms 안에 HAL_IWDG_Refresh가 없었습니다 — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 9,
+   "marks": [
+    [
+     4,
+     1,
+     1,
+     6
+    ],
+    [
+     8,
+     1,
+     3,
+     6
+    ],
+    [
+     10,
+     1,
+     4,
+     6
+    ],
+    [
+     14,
+     1,
+     6,
+     6
+    ],
+    [
+     18,
+     1,
+     8,
+     206
+    ],
+    [
+     20,
+     1,
+     9,
+     6
+    ]
+   ],
+   "early": 0
+  },
+  "msp and clock": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "msp",
+    "msp",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "msp",
+    "msp",
+    "boot iwdg=0 wwdg=1 sft=0 por=1 pin=1",
+    "msp",
+    "msp"
+   ],
+   "warnings": [
+    "[WWDG] 카운터가 0x40 아래로 내려갔습니다(마지막 Refresh 뒤 131.07 ms) — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 2,
+   "marks": [
+    [
+     3,
+     0,
+     0,
+     6
+    ],
+    [
+     3,
+     0,
+     0,
+     6
+    ],
+    [
+     3,
+     0,
+     0,
+     6
+    ],
+    [
+     3,
+     0,
+     0,
+     6
+    ],
+    [
+     3,
+     0,
+     0,
+     0
+    ],
+    [
+     3,
+     0,
+     0,
+     6
+    ],
+    [
+     6,
+     1,
+     1,
+     6
+    ],
+    [
+     6,
+     1,
+     1,
+     6
+    ],
+    [
+     6,
+     1,
+     1,
+     6
+    ],
+    [
+     6,
+     1,
+     1,
+     6
+    ],
+    [
+     6,
+     1,
+     1,
+     6
+    ],
+    [
+     6,
+     1,
+     1,
+     6
+    ],
+    [
+     6,
+     1,
+     1,
+     6
+    ],
+    [
+     9,
+     1,
+     2,
+     6
+    ],
+    [
+     9,
+     1,
+     2,
+     6
+    ]
+   ],
+   "early": 0
+  },
+  "bad refresh before init": {
+   "error": "IWDG: HAL_IWDG_Init이 필요합니다.",
+   "output": null,
+   "warnings": null,
+   "resets": 0,
+   "marks": [],
+   "early": null
+  },
+  "bad wwdg refresh before init": {
+   "error": "WWDG: HAL_WWDG_Init이 필요합니다.",
+   "output": null,
+   "warnings": null,
+   "resets": 0,
+   "marks": [],
+   "early": null
+  },
+  "bad iwdg off": {
+   "error": "IWDG: Pinout & Configuration › System Core에서 IWDG를 활성화하세요.",
+   "output": null,
+   "warnings": null,
+   "resets": 0,
+   "marks": [],
+   "early": null
+  },
+  "bad wwdg off": {
+   "error": "WWDG: Pinout & Configuration › System Core에서 WWDG를 활성화하세요.",
+   "output": null,
+   "warnings": null,
+   "resets": 0,
+   "marks": [],
+   "early": null
+  },
+  "bad iwdg clock": {
+   "error": "__HAL_RCC_IWDG_CLK_ENABLE: IWDG는 LSI로 돌아 클록 켜기가 없습니다(HAL_IWDG_Init이 LSI를 켭니다).",
+   "output": null,
+   "warnings": null,
+   "resets": 0,
+   "marks": [],
+   "early": null
+  },
+  "bad iwdg prescaler": {
+   "error": "IWDG Prescaler는 IWDG_PRESCALER_4~256입니다.",
+   "output": null,
+   "warnings": null,
+   "resets": 0,
+   "marks": [],
+   "early": null
+  },
+  "bad iwdg reload": {
+   "error": "IWDG Reload는 0~4095입니다.",
+   "output": null,
+   "warnings": null,
+   "resets": 0,
+   "marks": [],
+   "early": null
+  },
+  "bad iwdg reload fraction": {
+   "error": "[IWDG] 워치독 리셋이 계속 반복됩니다(0.3 ms 안에 HAL_IWDG_Refresh가 없었습니다). 타임아웃이 초기화 코드보다 짧습니다: Pinout의 IWDG에서 Prescaler·Reload를 키우거나 제때 HAL_IWDG_Refresh를 부르세요.",
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1",
+    "boot iwdg=1 wwdg=0 sft=0 por=1 pin=1"
+   ],
+   "warnings": [
+    "[IWDG] 0.3 ms 안에 HAL_IWDG_Refresh가 없었습니다 — 워치독 리셋: 프로그램을 처음부터 다시 실행합니다."
+   ],
+   "resets": 9,
+   "marks": [],
+   "early": 0
+  },
+  "bad wwdg prescaler": {
+   "error": "WWDG Prescaler는 WWDG_PRESCALER_1/2/4/8입니다.",
+   "output": null,
+   "warnings": null,
+   "resets": 0,
+   "marks": [],
+   "early": null
+  },
+  "bad wwdg window": {
+   "error": "WWDG Window는 0x40~0x7F(64~127)입니다.",
+   "output": null,
+   "warnings": null,
+   "resets": 0,
+   "marks": [],
+   "early": null
+  },
+  "bad wwdg counter": {
+   "error": "WWDG Counter는 0x40~0x7F(64~127)입니다.",
+   "output": null,
+   "warnings": null,
+   "resets": 0,
+   "marks": [],
+   "early": null
+  },
+  "bad wwdg ewi": {
+   "error": "WWDG EWIMode는 WWDG_EWI_DISABLE 또는 WWDG_EWI_ENABLE입니다.",
+   "output": null,
+   "warnings": null,
+   "resets": 0,
+   "marks": [],
+   "early": null
+  },
+  "bad wrong handle": {
+   "error": "IWDG_HandleTypeDef 포인터가 필요합니다.",
+   "output": null,
+   "warnings": null,
+   "resets": 0,
+   "marks": [],
+   "early": null
+  },
+  "bad wrong instance": {
+   "error": "IWDG: Pinout & Configuration › System Core에서 IWDG를 활성화하세요.",
+   "output": null,
+   "warnings": null,
+   "resets": 0,
+   "marks": [],
+   "early": null
+  },
+  "bad flag range": {
+   "error": "__HAL_RCC_GET_FLAG: 리셋 원인은 RCC_FLAG_PINRST/PORRST/SFTRST/IWDGRST/WWDGRST/LPWRRST입니다.",
+   "output": null,
+   "warnings": null,
+   "resets": 0,
+   "marks": [],
+   "early": null
+  },
+  "bad unsupported": {
+   "error": "HAL_IWDG_DeInit: 내장 해석기에서 지원하지 않는 워치독 함수입니다. ARM GCC 시뮬레이터로 실행하세요.",
+   "output": null,
+   "warnings": null,
+   "resets": 0,
+   "marks": [],
+   "early": null
+  },
+  "bad irq handler": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1"
+   ],
+   "warnings": [],
+   "resets": 0,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     6
+    ]
+   ],
+   "early": 0
+  },
+  "bad refresh counter": {
+   "error": "WWDG Counter는 0x40~0x7F(64~127)입니다.",
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1"
+   ],
+   "warnings": [],
+   "resets": 0,
+   "marks": [],
+   "early": 0
+  },
+  "bad reinit": {
+   "error": null,
+   "output": [
+    "boot iwdg=0 wwdg=0 sft=0 por=1 pin=1"
+   ],
+   "warnings": [],
+   "resets": 0,
+   "marks": [
+    [
+     1,
+     0,
+     0,
+     6
+    ]
+   ],
+   "early": 0
+  }
+ }
+}

@@ -214,6 +214,7 @@ pub fn dispatch(name: &str, args: &Value) -> Result<Value, String> {
         "hal_source_tables" => Ok(chal::tables()),
         // [source, helpers, prefix] → {text} or {failed} (c-inline.js)
         "c_inline" => Ok(cinline::call(args)),
+        "hal_wdg_tables" => Ok(interp::halwdg::tables()),
         // The NVIC model of the HAL interpreter (hal-nvic.js): its tables, a model for a list of line names, and the
         // two settings that can be refused.
         "hal_nvic_tables" => Ok(halnvic::tables()),
