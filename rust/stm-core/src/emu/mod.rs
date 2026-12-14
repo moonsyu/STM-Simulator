@@ -199,6 +199,14 @@ pub struct Bus {
     rcc: Cell<*const periph::Periph>,
     time: Cell<*const timecore::TimeCore>,
     cycles: Cell<*const Cell<f64>>,
+    /// `soc.clock` as the chip last set it: sysclk, hclk, pclk1, pclk2, tim1, tim2, pll48, adc (NaN: the chip has no
+    /// such field). Not yet told: the JavaScript side is asked.
+    clock: [Cell<f64>; 8],
+    clock_told: Cell<bool>,
+    /// The chip's DBGMCU (null: none) and `soc.halted` (the debugger holds the core), once the chip told of them.
+    dbg: Cell<*const periph::Periph>,
+    halted: Cell<bool>,
+    chip_told: Cell<bool>,
 }
 /// A register block of a model on this side.
 #[derive(Clone, Copy)]
@@ -245,7 +253,41 @@ impl Bus {
             rcc: Cell::new(std::ptr::null()),
             time: Cell::new(std::ptr::null()),
             cycles: Cell::new(std::ptr::null()),
+            clock: [const { Cell::new(f64::NAN) }; 8],
+            clock_told: Cell::new(false),
+            dbg: Cell::new(std::ptr::null()),
+            halted: Cell::new(false),
+            chip_told: Cell::new(false),
         }
+    }
+    /// `soc.halted`, when the chip told of itself.
+    pub(crate) fn halted(&self) -> Option<bool> {
+        self.chip_told.get().then(|| self.halted.get())
+    }
+    /// `soc.dbg?.frozen(name)` by the number of the name, when the chip told of itself.
+    pub(crate) fn dbg_frozen(&self, name: u32) -> Option<bool> {
+        if !self.chip_told.get() {
+            return None;
+        }
+        let dbg = self.dbg.get();
+        Some(!dbg.is_null() && periph::within(dbg, |m| m.call(0, f64::from(name), 0.0, 0.0)) != 0.0)
+    }
+    /// The chip's time base with the cycles since its last reset (`soc.now()`), when the chip told of it.
+    pub(crate) fn time(&self) -> Option<(&timecore::TimeCore, f64)> {
+        let (time, cycles) = (self.time.get(), self.cycles.get());
+        if time.is_null() || cycles.is_null() {
+            return None;
+        }
+        // SAFETY: see `sync`.
+        let (time, cycles) = unsafe { (&*time, (*cycles).get()) };
+        Some((time, time.now(cycles)))
+    }
+    /// A field of `soc.clock` by its number, when the chip told of its clocks.
+    pub(crate) fn clock(&self, field: u32) -> Option<f64> {
+        if !self.clock_told.get() {
+            return None;
+        }
+        self.clock.get(field as usize).map(Cell::get)
     }
     /// The block at `a`, when a model on this side has it.
     #[inline]
@@ -550,6 +592,8 @@ pub extern "C" fn stm_emu_bus_map(
     raw: u32,
     gate: i32,
 ) {
+    // SAFETY: a model the JavaScript side keeps (see `periph`'s exports).
+    unsafe { &*periph }.1.set(bus);
     let mut devices = at!(bus).devices.borrow_mut();
     devices.retain(|d| d.base != base);
     let at = devices.partition_point(|d| d.base < base);
@@ -570,13 +614,51 @@ pub extern "C" fn stm_emu_bus_chip(
     bus: *const Bus,
     time: *const timecore::TimeCore,
     rcc: *const periph::Periph,
+    dbg: *const periph::Periph,
 ) {
     at!(bus).time.set(time);
     at!(bus).rcc.set(rcc);
+    at!(bus).dbg.set(dbg);
+    at!(bus).chip_told.set(true);
+}
+/// `soc.halted` changed.
+#[no_mangle]
+pub extern "C" fn stm_emu_bus_halted(bus: *const Bus, halted: u32) {
+    at!(bus).halted.set(halted != 0);
+}
+/// `soc.clock` changed: the eight fields, in the order of `Bus::clock`.
+#[no_mangle]
+pub extern "C" fn stm_emu_bus_clock(
+    bus: *const Bus,
+    sysclk: f64,
+    hclk: f64,
+    pclk1: f64,
+    pclk2: f64,
+    tim1: f64,
+    tim2: f64,
+    pll48: f64,
+    adc: f64,
+) {
+    let bus = at!(bus);
+    for (cell, hz) in bus
+        .clock
+        .iter()
+        .zip([sysclk, hclk, pclk1, pclk2, tim1, tim2, pll48, adc])
+    {
+        cell.set(hz);
+    }
+    bus.clock_told.set(true);
 }
 /// The core reaches no model by itself any more (the chip of the bus is taken apart).
 #[no_mangle]
 pub extern "C" fn stm_emu_bus_unmap(bus: *const Bus) {
+    for d in at!(bus).devices.borrow().iter() {
+        // SAFETY: as in `stm_emu_bus_map`.
+        unsafe { &*d.periph }.1.set(std::ptr::null());
+    }
+    at!(bus).clock_told.set(false);
+    at!(bus).chip_told.set(false);
+    at!(bus).dbg.set(std::ptr::null());
     at!(bus).devices.borrow_mut().clear();
     at!(bus).time.set(std::ptr::null());
     at!(bus).rcc.set(std::ptr::null());

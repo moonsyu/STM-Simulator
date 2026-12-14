@@ -133,9 +133,14 @@ export class Stm32f446 {
   attach(dev, base, size) { if (dev instanceof RustPeripheral && this.bus.attach) this.bus.attach(base, size, dev, { gate: nameIndex(dev.name) }); }
   attached() {
     if (!this.bus.chip) return;
-    this.bus.chip(this.scheduler, this.rcc);
+    this.bus.chip(this.scheduler, this.rcc, this.dbg);
     const host = this.machine.cpu?._host; if (host) host.sync = () => this.sync();
   }
+  // The clocks: the models on the Rust side read them from the bus (bus.clock), so every change is told to it.
+  get halted() { return this._halted; }
+  set halted(v) { this._halted = v; this.bus?.halted?.(v); }
+  get clock() { return this._clock; }
+  set clock(v) { this._clock = v; this.bus?.clock?.(v); }
   // Core clock after reset (HSI).
   get resetHz() { return 16e6; }
   peripheral(name) { return this.peripherals.get(name); }

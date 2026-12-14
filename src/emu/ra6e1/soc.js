@@ -201,6 +201,9 @@ export class Ra6e1 {
     this.build();
   }
   get resetHz() { return 8e6; } // MOCO
+  // The clocks: the models on the Rust side read them from the bus (bus.clock), so every change is told to it.
+  get clock() { return this._clock; }
+  set clock(v) { this._clock = v; this.bus?.clock?.(v); }
   build() {
     const soc = this;
     this.system = new System(this);
@@ -291,7 +294,7 @@ export class Ra6e1 {
     // 0x407E_0000. They are mapped on their own (the SoC resets the model with the other peripherals).
     const faci = this.faci; this.peripherals.set(faci.name, faci);
     this.bus.attach?.(RA_BASES.FACI, 0x100, faci, { raw: true });
-    if (this.bus.chip) { this.bus.chip(this.scheduler, null); const host = this.machine.cpu?._host; if (host) host.sync = () => this.sync(); }
+    if (this.bus.chip) { this.bus.chip(this.scheduler, null, null); const host = this.machine.cpu?._host; if (host) host.sync = () => this.sync(); }
     this.machine.map(RA_BASES.FACI, 0x400, { name: 'FACI', read: (off, size) => (off < 0x100 ? faci.read(off, size) : 0), write: (off, v, size) => { if (off < 0x100) faci.write(off, v, size); }, peek: (off, size) => (off < 0x100 ? faci.peek(off, size) : 0) }, 'RA6E1 FACI');
     this.machine.map(RA_BASES.FACI_CMD, 0x400, { name: 'FACI_CMD', read: () => 0, write: (off, v, size) => { if (off === 0) faci.command(v, size); }, peek: () => 0 }, 'RA6E1 FACI command area');
     void BusFaultSignal;

@@ -119,14 +119,32 @@ pub fn named(index: f64) -> &'static str {
 thread_local! {
     // The model whose call is under way (its pointer as the JavaScript side knows it), and how deep the calls the
     // core makes by itself are nested.
-    static CURRENT: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    static CURRENT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static NATIVE: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }
-pub(crate) fn current() -> u32 {
+pub(crate) fn current() -> usize {
     CURRENT.with(std::cell::Cell::get)
 }
-pub(crate) fn set_current(id: u32) {
+pub(crate) fn set_current(id: usize) {
     CURRENT.with(|c| c.set(id));
+}
+/// The bus of the chip the model under way is on, when its chip told the bus of it (`Bus::attach` of bus.js): what
+/// such a model asks about the time is answered on this side.
+fn chip() -> Option<&'static super::Bus> {
+    let p = current() as *const Periph;
+    if p.is_null() {
+        return None;
+    }
+    // SAFETY: the model under way is alive, and so is the bus of its chip (the JavaScript objects keep each other).
+    unsafe { (*p).1.get().as_ref() }
+}
+/// `Math.max(a, b)`: a NaN stays.
+fn js_max(a: f64, b: f64) -> f64 {
+    if a.is_nan() || b.is_nan() {
+        f64::NAN
+    } else {
+        a.max(b)
+    }
 }
 #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 pub(crate) fn native_depth() -> u32 {
@@ -139,7 +157,7 @@ pub(crate) fn native_reset() {
 /// Runs `call` on the model at `p` as a call of that model.
 pub(crate) fn within<T>(p: *const Periph, call: impl FnOnce(&dyn Model) -> T) -> T {
     let before = current();
-    set_current(p as usize as u32);
+    set_current(p as usize);
     // SAFETY: the pointer is one `stm_periph_new` answered and the JavaScript side keeps (see the exports below).
     let answer = call(unsafe { &*p }.0.as_ref());
     set_current(before);
@@ -214,7 +232,7 @@ pub mod soc {
                 0
             };
             // SAFETY: an import of the module (src/rust-core.js provides it); it takes and answers plain numbers.
-            let answer = unsafe { imp::soc(me, op | mark, a, b, c) };
+            let answer = unsafe { imp::soc(me as u32, op | mark, a, b, c) };
             // What the answer called meanwhile may have left through an error the JavaScript side caught: the model
             // under way is this one again.
             super::set_current(me);
@@ -298,16 +316,39 @@ pub mod soc {
 
     /// `soc.after(us, fn)`: the model's `event(n)` is called then. `kept`: the answer is a handle `cancel` takes
     /// (0 otherwise: the event cannot be taken back and the JavaScript side keeps nothing for it).
+    ///
+    /// On a chip that told its bus of the model the event is kept on this side (the time base orders it with the
+    /// events of the JavaScript side and calls the model when it is due); its handle is below 0.
     pub fn after(us: f64, n: u32, kept: bool) -> f64 {
+        if let Some((time, now)) = super::chip().and_then(super::super::Bus::time) {
+            let at = time.cycle_for_us(time.now_us(now) + super::js_max(0.0, us));
+            return own_event(time, super::js_max(at, now), n, kept);
+        }
         ask(AFTER, us, f64::from(n), f64::from(u8::from(kept)))
     }
     /// `soc.atUs(us, fn)`, kept.
     pub fn at_us(us: f64, n: u32) -> f64 {
+        if let Some((time, now)) = super::chip().and_then(super::super::Bus::time) {
+            return own_event(time, super::js_max(time.cycle_for_us(us), now), n, true);
+        }
         ask(AT_US, us, f64::from(n), 1.0)
+    }
+    /// An event of the model under way kept on this side: its handle (below 0) when it is `kept`, else 0.
+    fn own_event(time: &super::super::timecore::TimeCore, cycle: f64, n: u32, kept: bool) -> f64 {
+        let seq = time.at_own(cycle, super::current(), n);
+        if kept {
+            -(seq + 1.0)
+        } else {
+            0.0
+        }
     }
     /// `event.cancel()` of a kept event (0: none).
     pub fn cancel(handle: f64) {
-        if handle != 0.0 {
+        if handle < 0.0 {
+            if let Some((time, _)) = super::chip().and_then(super::super::Bus::time) {
+                time.cancel_own(-handle - 1.0);
+            }
+        } else if handle != 0.0 {
             ask(CANCEL, handle, 0.0, 0.0);
         }
     }
@@ -352,6 +393,9 @@ pub mod soc {
     }
     /// `soc.nowUs()`.
     pub fn now_us() -> f64 {
+        if let Some((time, now)) = super::chip().and_then(super::super::Bus::time) {
+            return time.now_us(now);
+        }
         ask(NOW_US, 0.0, 0.0, 0.0)
     }
     /// `soc.event?.()`: the event register of the core (WFE).
@@ -378,6 +422,9 @@ pub mod soc {
     }
     /// `soc.clock.pclk1`.
     pub fn pclk1() -> f64 {
+        if let Some(hz) = super::chip().and_then(|bus| bus.clock(2)) {
+            return hz;
+        }
         ask(CLOCK, 0.0, 0.0, 0.0)
     }
     /// `soc.dbg?.frozen(name)`.
@@ -399,18 +446,31 @@ pub mod soc {
     }
     /// `soc.now()`: the core cycle.
     pub fn now() -> f64 {
+        if let Some((_, now)) = super::chip().and_then(super::super::Bus::time) {
+            return now;
+        }
         ask(NOW, 0.0, 0.0, 0.0)
     }
     /// `soc.defer(fn)`: the model's `event(n)` once the access under way is over.
     pub fn defer(n: u32) {
+        if let Some((time, now)) = super::chip().and_then(super::super::Bus::time) {
+            own_event(time, now, n, false);
+            return;
+        }
         ask(DEFER, f64::from(n), 0.0, 0.0);
     }
     /// `soc.at(cycle, fn)`, kept: the answer is the handle `cancel` takes.
     pub fn at(cycle: f64, n: u32) -> f64 {
+        if let Some((time, now)) = super::chip().and_then(super::super::Bus::time) {
+            return own_event(time, super::js_max(cycle, now), n, true);
+        }
         ask(AT, cycle, f64::from(n), 1.0)
     }
     /// A field of `soc.clock`: sysclk, hclk, pclk1, pclk2, tim1, tim2, pll48, adc.
     pub fn clock(field: u32) -> f64 {
+        if let Some(hz) = super::chip().and_then(|bus| bus.clock(field)) {
+            return hz;
+        }
         ask(CLOCK_FIELD, f64::from(field), 0.0, 0.0)
     }
     /// `soc.dmaPulse(name)`: the model's update request (0) or that of its channel 1..4.
@@ -439,10 +499,16 @@ pub mod soc {
     }
     /// `soc.halted`.
     pub fn halted() -> bool {
+        if let Some(halted) = super::chip().and_then(super::super::Bus::halted) {
+            return halted;
+        }
         ask(HALTED, 0.0, 0.0, 0.0) != 0.0
     }
     /// `soc.dbg?.frozen(name)` by the number of the name.
     pub fn dbg_frozen_index(name: u32) -> bool {
+        if let Some(frozen) = super::chip().and_then(|bus| bus.dbg_frozen(name)) {
+            return frozen;
+        }
         ask(DBG_FROZEN_INDEX, f64::from(name), 0.0, 0.0) != 0.0
     }
     /// `soc.irqNumber(irq, key, active)` with the key by its number.
@@ -701,7 +767,11 @@ pub const KIND_RA_ICU: u32 = 48;
 pub const KIND_RA_PORTS: u32 = 49;
 pub const KIND_RA_LPM: u32 = 50;
 
-pub struct Periph(Box<dyn Model>);
+/// A model, and the bus of the chip that told the bus of it (null: none).
+pub struct Periph(
+    Box<dyn Model>,
+    pub(crate) std::cell::Cell<*const super::Bus>,
+);
 
 fn make(kind: u32) -> Box<dyn Model> {
     use super::ra6e1;
@@ -773,7 +843,10 @@ macro_rules! at {
 /// A model of `kind`, not yet reset (its JavaScript class calls `reset()` as the constructor did).
 #[no_mangle]
 pub extern "C" fn stm_periph_new(kind: u32) -> *mut Periph {
-    Box::into_raw(Box::new(Periph(make(kind))))
+    Box::into_raw(Box::new(Periph(
+        make(kind),
+        std::cell::Cell::new(std::ptr::null()),
+    )))
 }
 #[no_mangle]
 pub extern "C" fn stm_periph_free(p: *mut Periph) {

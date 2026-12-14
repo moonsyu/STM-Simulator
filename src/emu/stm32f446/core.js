@@ -60,6 +60,9 @@ export class Scheduler {
     let count = 0;
     for (;;) {
       const seq = wasm.stm_time_take(this._ptr, cycle);
+      // -2: a million events of models on the Rust side were called in a row (they are called there; `seq` is an event
+      // of this side).
+      if (seq === -2) throw new Error('주변장치 이벤트가 너무 많습니다.');
       if (seq < 0) break;
       const event = this.events.get(seq); this.events.delete(seq);
       if (++count > limit) throw new Error('주변장치 이벤트가 너무 많습니다.');

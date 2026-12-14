@@ -10,7 +10,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::cmp::Ordering;
-use std::collections::{BinaryHeap, HashSet};
+use std::collections::{BinaryHeap, HashMap, HashSet};
 
 /// An event of the heap: the earliest cycle first, then the earliest asked.
 #[derive(PartialEq)]
@@ -38,6 +38,9 @@ impl PartialOrd for Event {
 pub struct TimeCore {
     heap: RefCell<BinaryHeap<Event>>,
     cancelled: RefCell<HashSet<u64>>,
+    /// The events that are a model's on this side: the model (its pointer) and the number its `event` is called
+    /// with. The others are functions the JavaScript side keeps under the event's number.
+    own: RefCell<HashMap<u64, (usize, u32)>>,
     seq: Cell<f64>,
     /// The segment of the time base: the cycle and the time it starts at, and its frequency.
     cycle: Cell<f64>,
@@ -65,6 +68,39 @@ impl TimeCore {
     }
     pub fn cancel(&self, seq: f64) {
         self.cancelled.borrow_mut().insert(seq as u64);
+    }
+    /// An event of the model at `model`: its `event(n)` is called when it is due.
+    pub fn at_own(&self, cycle: f64, model: usize, n: u32) -> f64 {
+        let seq = self.at(cycle);
+        self.own.borrow_mut().insert(seq as u64, (model, n));
+        seq
+    }
+    /// An event of a model is taken back; one that was already called (or dropped by `clear`) is left alone.
+    pub fn cancel_own(&self, seq: f64) {
+        if self.own.borrow_mut().remove(&(seq as u64)).is_some() {
+            self.cancel(seq);
+        }
+    }
+    /// As `take`, but the events of models on this side are called here and the search goes on: the answer is the
+    /// number of the next due event of the JavaScript side, -1 when none is due, -2 when a million events of models
+    /// were called in a row (the JavaScript side says the same as for its own).
+    pub fn take_calling(&self, cycle: f64) -> f64 {
+        let mut count = 0u32;
+        loop {
+            let seq = self.take(cycle);
+            if seq < 0.0 {
+                return seq;
+            }
+            let own = self.own.borrow_mut().remove(&(seq as u64));
+            let Some((model, n)) = own else {
+                return seq;
+            };
+            count += 1;
+            if count > 1_000_000 {
+                return -2.0;
+            }
+            super::periph::within(model as *const super::periph::Periph, |m| m.event(n));
+        }
     }
     /// The cancelled events on top are dropped.
     fn settle(&self) {
@@ -99,6 +135,7 @@ impl TimeCore {
     pub fn clear(&self) {
         self.heap.borrow_mut().clear();
         self.cancelled.borrow_mut().clear();
+        self.own.borrow_mut().clear();
     }
     /// The cycles since the last reset, of the machine's count (a count below the offset is of a machine that
     /// started again: the offset is dropped).
@@ -159,7 +196,7 @@ pub extern "C" fn stm_time_next(t: *const TimeCore) -> f64 {
 }
 #[no_mangle]
 pub extern "C" fn stm_time_take(t: *const TimeCore, cycle: f64) -> f64 {
-    at!(t).take(cycle)
+    at!(t).take_calling(cycle)
 }
 #[no_mangle]
 pub extern "C" fn stm_time_size(t: *const TimeCore) -> f64 {
