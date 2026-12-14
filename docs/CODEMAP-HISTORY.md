@@ -1770,3 +1770,10 @@
 ## 1.63.56 (2026-12-14)
 
 - `c8531c7` Rust 이전(62번) 5단계 ③-19: RA6E1의 저전력 모델 — rust:emu, rust:emu/ra6e1, rust:raconfig.rs, emu/ra6e1, emu/stm32f446 외 2
+- `92b3929` 1.63.56: 문서·버전 — Rust 이전 5단계 ③-19(RA6E1의 저전력 모델) — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.63.57 (2026-12-14)
+
+- `1694cdb` Rust 이전(62번) 5단계 ④-1: 코어가 주변장치 레지스터를 Rust 안에서 바로 읽고 쓴다 — rust:emu, emu, emu/ra6e1, emu/stm32f103, emu/stm32f446 외 2
+- `738ea0a` 직접 접근 앞의 예약 이벤트에서 난 폴트도 코어에 넘긴다 — emu
+- 문서만 바꾼 커밋 1개: `93740bf`

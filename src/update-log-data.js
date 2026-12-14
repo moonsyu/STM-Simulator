@@ -1,5 +1,6 @@
 // User-facing update log shown in 도움말 → 업데이트 로그: one entry per released version (date = the release tag's commit date).
 export const UPDATE_LOG=Object.freeze([
+ {version:'1.63.57',date:'2026-12-14',items:['ARM GCC 엔진: 펌웨어가 주변장치 레지스터를 읽고 쓰는 속도가 빨라짐(GPIO 접근만 도는 루프 기준 약 3배). 동작은 같음']},
  {version:'1.63.56',date:'2026-12-14',items:['내부: FPB-RA6E1 에뮬레이터의 저전력 모드 모델(Sleep·Software Standby·Deep Software Standby)을 Rust로 옮김(동작과 속도는 같음)']},
  {version:'1.63.55',date:'2026-12-14',items:['내부: FPB-RA6E1 에뮬레이터의 시스템(클록·리셋 상태)·인터럽트 제어(ICU)·I/O 포트 모델을 Rust로 옮김(동작과 속도는 같음)']},
  {version:'1.63.54',date:'2026-12-14',items:['수정: 타이머의 카운터(CNT)가 주기(ARR)보다 클 때 실제 칩처럼 카운터 폭의 끝까지 센 뒤 0으로 넘어감(ARM GCC 엔진). 전에는 주기에 붙거나 0으로 돌아갔음','수정: 동기식 USART의 클록 극성·위상·마지막 비트 설정이 내보낸 .ioc를 STM32CubeMX에서 열 때 사라지던 문제','카메라 → TFT 예제의 핀을 실제 STM32F446RE의 DCMI 핀에 맞춤(SCCB는 I2C2 PB10/PC12, TFT CS PB13 · DC PB14, 카메라 RESET PC5). 내보낸 .ioc에서 STM32CubeMX가 DCMI를 인식하고, 생성 코드가 DCMI 핀을 설정함']},
