@@ -15,6 +15,7 @@ import { Sdio } from './sdio.js';
 import { Can } from './can.js';
 import { Dac } from './dac.js';
 import { Signals } from './signals.js';
+import { RustPeripheral, nameIndex } from './rust.js';
 
 // STM32F446RE system-on-chip: maps every peripheral model onto the machine bus,
 // keeps the time base (cycles ↔ µs across clock changes), the event scheduler,
@@ -71,6 +72,7 @@ export class Stm32f446 {
     const add = (name, dev, base = BASES[name], size = 0x400) => {
       this.peripherals.set(name, dev); dev.base = base;
       if (size < 0x400) small.set(base, dev); else for (let a = base; a < base + size; a += 0x400) pages.set(a >>> 10, dev);
+      this.attach(dev, base, size);
       return dev;
     };
     const lookup = addr => { const d = small.get((addr & ~0xff) >>> 0); if (d) return [d, addr & 0xff]; const p = pages.get(addr >>> 10); return p ? [p, addr - p.base] : null; };
@@ -114,7 +116,8 @@ export class Stm32f446 {
     // DBGMCU lives inside the PPB window handled by the SCS model; it maps a
     // more specific entry when the bus allows overlapping pages.
     this.dbg = new Dbgmcu(this); this.peripherals.set('DBGMCU', this.dbg);
-    this.machine.map(BASES.DBGMCU, 0x10, this.dbg, 'DBGMCU');
+    this.machine.map(BASES.DBGMCU, 0x10, this.dbg, 'DBGMCU'); this.attach(this.dbg, BASES.DBGMCU, 0x10);
+    this.attached();
     // Unique ID / flash size / package in system memory (bus ROM).
     const uid = this.options.uid ?? [0x0032003b, 0x3436510b, 0x36353233], bytes = new Uint8Array(0x14);
     const dv = new DataView(bytes.buffer); dv.setUint32(0, uid[0], true); dv.setUint32(4, uid[1], true); dv.setUint32(8, uid[2], true); dv.setUint16(0x12, 512, true);
@@ -123,6 +126,15 @@ export class Stm32f446 {
     this.machine.onResetRequest = reason => this.prepareReset(reason);
     this.machine.describeAddress = addr => this.addressHint(addr);
     this.republishAll();
+  }
+  // The core reads and writes the registers of a model on the Rust side without coming back here (bus.attach): the
+  // routers above stay for what is asked from JavaScript (the debugger's view, a DMA transfer) and for an address the
+  // chip has nothing at (a bus fault). `attached()` is called when every model is in place.
+  attach(dev, base, size) { if (dev instanceof RustPeripheral && this.bus.attach) this.bus.attach(base, size, dev, { gate: nameIndex(dev.name) }); }
+  attached() {
+    if (!this.bus.chip) return;
+    this.bus.chip(this.scheduler, this.rcc);
+    const host = this.machine.cpu?._host; if (host) host.sync = () => this.sync();
   }
   // Core clock after reset (HSI).
   get resetHz() { return 16e6; }

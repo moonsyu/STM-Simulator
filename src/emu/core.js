@@ -48,7 +48,7 @@ let BusFault=null,CoreFault=null;
 export function faultClasses(bus,core){if(bus)BusFault=bus;if(core)CoreFault=core;}
 // A fault a device access ends in goes back as a mark (the Rust side takes it as the result of the access); any
 // other error leaves through the Rust call as it is.
-function faulted(e){
+export function faulted(e){
  if(BusFault&&e instanceof BusFault){wasm.stm_emu_fault(0,0,0,e.address>>>0,e.ifetch?1:0);return;}
  if(CoreFault&&e instanceof CoreFault){wasm.stm_emu_fault(1,e.exc,e.bits>>>0,e.addr===undefined||e.addr===null?0:e.addr>>>0,e.addr===undefined||e.addr===null?0:1);return;}
  throw e;
@@ -60,3 +60,6 @@ emuHost.wake=n=>{const cpu=current?.cpu;if(cpu&&cpu.onWake)cpu.onWake(n);};
 emuHost.itm=(port,byte)=>{const m=current?.machine;if(m&&typeof m.onItm==='function')m.onItm(port,byte);};
 emuHost.reset_request=()=>{const m=current?.machine;if(m&&m.requestReset)m.requestReset('SYSRESETREQ');};
 emuHost.hclk=()=>{const m=current?.machine;return (m&&m.clock&&m.clock.hclk)||16e6;};
+// The core reads or writes a register of a model on the Rust side by itself (bus.attach): the chip's timed events that
+// are due run first, as its `sync()` did at the start of every access.
+emuHost.sync=()=>{current?.sync?.();};

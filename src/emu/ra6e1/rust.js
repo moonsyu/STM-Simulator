@@ -3,14 +3,14 @@
 // model with its offset and size as they are. What the model asks of its chip comes back through the import
 // `emu.soc`: the time and timed events as the STM32 models ask them (src/emu/stm32f446/rust.js), everything of the
 // RA chip through the model's own `_face`.
-import { wasm, owns } from '../core.js';
-import { within, KIND } from '../stm32f446/rust.js';
+import { wasm } from '../core.js';
+import { within, model, KIND } from '../stm32f446/rust.js';
 
 export { KIND };
 export class RaModel {
   constructor(soc, name, kind, size) {
     this.soc = soc; this.name = name; this.size = size;
-    this._ptr = owns(this, 'stm_periph_free', wasm.stm_periph_new(kind));
+    this._ptr = model(this, kind);
     this._events = new Map();
   }
   reset() { within(this, () => wasm.stm_periph_reset(this._ptr)); }

@@ -4,7 +4,7 @@
 // model asks of its chip (the time, a timed event, an interrupt line, another peripheral) comes back through the
 // import `emu.soc` and is answered here from the `soc` of the model whose call is under way.
 import { Peripheral } from './core.js';
-import { wasm, owns, viewOf } from '../core.js';
+import { wasm, owns, viewOf, faulted } from '../core.js';
 import { rustTable, emuHost } from '../../rust-core.js';
 
 // The names the two sides tell each other by number.
@@ -16,20 +16,29 @@ export const nameIndex = name => NAME_INDEX.get(name) ?? -1;
 // The kinds of model (`KIND_*` of periph.rs).
 export const KIND = { RCC: 0, RCC_F1: 1, FLASH: 2, PWR: 3, SYSCFG: 4, EXTI: 5, DBGMCU: 6, CRC: 7, IWDG: 8, WWDG: 9, TIMER: 10, DAC: 11, DMA: 12, DMA_F1: 13, ADC: 14, ADC_F1: 15, RTC: 16, RTC_F1: 17, BKP_F1: 18, AFIO: 19, FLASH_F1: 20, DBGMCU_F1: 21, PWR_F1: 22, USART: 23, SPI: 24, I2C: 25, CAN: 26, SDIO: 27, DCMI: 28, GPIO: 29, GPIO_F1: 30, ADC_COMMON: 31, RA_ELC: 32, RA_AGT: 33, RA_WDT: 34, RA_GPT: 35, RA_ADC: 36, RA_DTC: 37, RA_DMAC: 38, RA_RTC: 39, RA_SCI: 40, RA_SPI: 41, RA_IIC: 42, RA_FACI: 43, RA_CAN: 44, RA_USBFS: 45, RA_FILE: 46, RA_SYSTEM: 47, RA_ICU: 48, RA_PORTS: 49, RA_LPM: 50 };
 
-// Whose call is under way (calls nest: a clock change inside RCC makes a timer ask RCC again).
-let current = null;
+// The class of each model on the Rust side, by the model's pointer: what a model asks of its chip is answered from its
+// class and that class's `soc`. The Rust side says whose call is under way (calls nest: a clock change inside RCC makes
+// a timer ask RCC again; the core reads a register by itself). A class is held weakly: it owns the model, not this table.
+const FACES = new Map();
+const gone = typeof FinalizationRegistry === 'function' ? new FinalizationRegistry(ptr => { if (FACES.get(ptr)?.deref() === undefined) FACES.delete(ptr); }) : null;
+/** Makes the model of `kind` for `face` and answers its pointer. */
+export function model(face, kind) {
+  const ptr = owns(face, 'stm_periph_free', wasm.stm_periph_new(kind));
+  FACES.set(ptr, new WeakRef(face)); gone?.register(face, ptr);
+  return ptr;
+}
 let handles = 0;
 
 export class RustPeripheral extends Peripheral {
   constructor(soc, name, kind, size = 0x400) {
     super(soc, name, size);
-    this._ptr = owns(this, 'stm_periph_free', wasm.stm_periph_new(kind));
+    this._ptr = model(this, kind);
     this._events = new Map();
   }
   // The registers: the model's words (the base class's own array is not kept).
   get r() { return viewOf(this, 'r', Uint32Array, wasm.stm_periph_regs(this._ptr), this.size >> 2); }
   set r(_) { /* the base constructor's array */ }
-  _in(call) { const before = current; current = this; try { return call(); } finally { current = before; } }
+  _in(call) { return call(); }
   reset() { if (this._ptr !== undefined) this._in(() => wasm.stm_periph_reset(this._ptr)); }
   readReg(off, size, shift) { return this._in(() => wasm.stm_periph_read_reg(this._ptr, off, size, shift)) >>> 0; }
   writeReg(off, value, mask, size) { this._in(() => wasm.stm_periph_write_reg(this._ptr, off, value, mask, size)); }
@@ -38,8 +47,8 @@ export class RustPeripheral extends Peripheral {
   _event(n) { this._in(() => wasm.stm_periph_event(this._ptr, n)); }
 }
 
-/** Runs `call` as a call of `dev` (what the model asks of its chip meanwhile is answered from `dev.soc`). */
-export function within(dev, call) { const before = current; current = dev; try { return call(); } finally { current = before; } }
+/** Runs `call`, a call of `dev`'s model (the Rust side keeps whose call is under way). */
+export function within(dev, call) { return call(); }
 
 // A timed event of a model: `kept` ones can be cancelled by their handle.
 function timed(dev, make, n, kept) {
@@ -124,4 +133,14 @@ export const ADC_PINS = ['PA0', 'PA1', 'PA2', 'PA3', 'PA4', 'PA5', 'PA6', 'PA7',
 // The triggers the DAC and ADC models select by number, as the names the chip calls them.
 export const TABLES = rustTable('emu_stm32_tables');
 const CLOCK_FIELDS = ['sysclk', 'hclk', 'pclk1', 'pclk2', 'tim1', 'tim2', 'pll48', 'adc'];
-emuHost.soc = (op, a, b, c) => OPS[op](current, current.soc, a, b, c);
+// A question asked while the core reads or writes a register by itself carries NATIVE_CALL: no JavaScript frame is
+// between the core and the model then, so a bus or core fault the answer ends in is left for the core (as the bus
+// leaves the fault of an access) and the model is told the access failed.
+const NATIVE_CALL = 0x100, BUS_READ = 34, BUS_WRITE = 35;
+emuHost.soc = (ptr, op, a, b, c) => {
+  const dev = FACES.get(ptr)?.deref();
+  if (!(op & NATIVE_CALL)) return OPS[op](dev, dev.soc, a, b, c);
+  op &= ~NATIVE_CALL;
+  try { return OPS[op](dev, dev.soc, a, b, c); }
+  catch (e) { faulted(e); return op === BUS_READ ? -1 : op === BUS_WRITE ? 1 : 0; }
+};

@@ -35,6 +35,7 @@ export class Stm32f103 extends Stm32f446 {
     const add = (name, dev, base = BASES[name], size = 0x400) => {
       this.peripherals.set(name, dev); dev.base = base;
       for (let a = base; a < base + size; a += 0x400) pages.set(a >>> 10, dev);
+      this.attach(dev, base, size);
       return dev;
     };
     const lookup = addr => { const p = pages.get(addr >>> 10); return p ? [p, addr - p.base] : null; };
@@ -74,7 +75,8 @@ export class Stm32f103 extends Stm32f446 {
     this.bkp = add('BKP', new BkpF1(this));
     this.wwdg = add('WWDG', new Wwdg(this));
     this.dbg = new DbgmcuF1(this); this.peripherals.set('DBGMCU', this.dbg);
-    this.machine.map(BASES.DBGMCU, 0x10, this.dbg, 'DBGMCU');
+    this.machine.map(BASES.DBGMCU, 0x10, this.dbg, 'DBGMCU'); this.attach(this.dbg, BASES.DBGMCU, 0x10);
+    this.attached();
     // Flash size (KB) and unique ID in system memory.
     const uid = this.options.uid ?? [0x0668ff54, 0x49498786, 0x67173544], bytes = new Uint8Array(0x14);
     const dv = new DataView(bytes.buffer); dv.setUint16(0, 128, true); dv.setUint32(8, uid[0], true); dv.setUint32(12, uid[1], true); dv.setUint32(16, uid[2], true);

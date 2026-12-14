@@ -38,6 +38,10 @@ const VIEWS = { flash: ['flash', Uint8Array, 1], flash16: ['flash', Uint16Array,
   sram: ['sram', Uint8Array, 1], sram16: ['sram', Uint16Array, 2], sram32: ['sram', Int32Array, 4], sramDV: ['sram', DataView, 1],
   rom: ['rom', Uint8Array, 1], romDV: ['rom', DataView, 1] };
 
+// Whether a chip tells the Rust side where its models are (`attach`). Off, every access of the core goes through the
+// JavaScript bus as it did before 1.63.57: a test runs a program both ways and compares.
+export const directAccess = { on: true };
+
 export class Bus {
   // The memory is on the Rust side (rust/stm-core/src/emu, feature 62 stage 5): the core reads and writes it there,
   // and the typed arrays here (flash, sram, rom and their 16/32-bit and DataView forms) are views of the same bytes.
@@ -70,6 +74,20 @@ export class Bus {
     this.romDV.setUint16(0xc008, 0x0fff, true);
     this.romDV.setUint16(0xc00a, 0xf000, true);
   }
+
+  // ---- the models on the Rust side (feature 62 stage 5 ③) ----
+  // The core reads and writes the registers of such a model without coming here: `attach` tells the Rust side where a
+  // model's block is. `raw`: the model takes the offset and size of an access as they are (the RA6E1 models); else the
+  // access is the register word with the lane's shift and mask, as `Peripheral.read` / `write` make it. `gate`: the number
+  // of the name the RCC gates the block by (-1: not gated). An access from JavaScript (the debugger, a DMA model)
+  // still goes through `find` and the device's own `read` / `write`: both ways reach the same model.
+  attach(base, size, device, { raw = false, gate = -1 } = {}) {
+    if (!directAccess.on) return;
+    (this._attached ??= []).push(device);
+    wasm.stm_emu_bus_map(this._ptr, base >>> 0, size >>> 0, device._ptr, raw ? 1 : 0, gate);
+  }
+  /** The chip's time base and RCC (null: nothing is gated), for the accesses the core makes by itself. */
+  chip(scheduler, rcc = null) { this._chip = [scheduler, rcc]; wasm.stm_emu_bus_chip(this._ptr, scheduler._ptr, rcc ? rcc._ptr : 0); }
 
   // ---- 주변장치 등록 ----
   map(base, size, device, name = '') {

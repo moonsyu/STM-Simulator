@@ -57,6 +57,7 @@ pub mod host {
             pub fn itm(port: u32, byte: u32);
             pub fn reset_request();
             pub fn hclk() -> f64;
+            pub fn sync();
         }
     }
     thread_local! {
@@ -65,11 +66,24 @@ pub mod host {
         static PENDING: Cell<Option<Fault>> = const { Cell::new(None) };
     }
     /// Called by the JavaScript side from inside an import.
+    /// The first fault of an access stays (a model that goes on after a fault may meet another).
     pub fn set_fault(fault: Fault) {
-        PENDING.with(|p| p.set(Some(fault)));
+        PENDING.with(|p| {
+            if p.get().is_none() {
+                p.set(Some(fault));
+            }
+        });
     }
-    fn taken() -> Option<Fault> {
+    pub(super) fn taken() -> Option<Fault> {
         PENDING.with(Cell::take)
+    }
+    /// `soc.sync()`: the chip runs the timed events that are due.
+    pub fn sync() {
+        #[cfg(target_arch = "wasm32")]
+        // SAFETY: as for `read`.
+        unsafe {
+            imp::sync();
+        }
     }
     /// `bus.slowRead(addr, size)`.
     pub fn read(addr: u32, size: u32) -> Result<u32, Fault> {
@@ -177,6 +191,26 @@ pub struct Bus {
     sram_len: usize,
     rom: *mut u8,
     rom_len: usize,
+    /// The register blocks of models on this side, by address (sorted by base): the core reads and writes them
+    /// without asking the JavaScript `Bus`. What is not here (bit-band, system memory, a block the chip does not have,
+    /// a model that is still JavaScript) is asked of it as before.
+    devices: std::cell::RefCell<Vec<Device>>,
+    /// The chip's RCC (0: none — nothing is gated), its time base, and the core's cycle count.
+    rcc: Cell<*const periph::Periph>,
+    time: Cell<*const timecore::TimeCore>,
+    cycles: Cell<*const Cell<f64>>,
+}
+/// A register block of a model on this side.
+#[derive(Clone, Copy)]
+struct Device {
+    base: u32,
+    size: u32,
+    periph: *const periph::Periph,
+    /// The model takes the offset and size of the access as they are (the RA6E1 models); else the access is the
+    /// register word with the lane's shift and mask (`Peripheral.read` / `write` of the STM32 models).
+    raw: bool,
+    /// The name the RCC gates the block by (its number in `periph::NAMES`), below 0 when it is not gated.
+    gate: i32,
 }
 /// A block of `len` bytes and 8 more (as the JavaScript buffers had: an unaligned word at the very end stays
 /// inside), aligned for the typed arrays the JavaScript side lays over it.
@@ -207,6 +241,102 @@ impl Bus {
             sram_len,
             rom: block(rom_len, 0),
             rom_len,
+            devices: std::cell::RefCell::new(Vec::new()),
+            rcc: Cell::new(std::ptr::null()),
+            time: Cell::new(std::ptr::null()),
+            cycles: Cell::new(std::ptr::null()),
+        }
+    }
+    /// The block at `a`, when a model on this side has it.
+    #[inline]
+    fn device(&self, a: u32) -> Option<Device> {
+        let devices = self.devices.borrow();
+        let i = devices.partition_point(|d| d.base <= a);
+        let d = *devices.get(i.checked_sub(1)?)?;
+        (a - d.base < d.size).then_some(d)
+    }
+    /// What `soc.sync()` does before every access: the timed events that are due run first.
+    fn sync(&self) {
+        let (time, cycles) = (self.time.get(), self.cycles.get());
+        if time.is_null() || cycles.is_null() {
+            return;
+        }
+        // SAFETY: the time base and the core's cycle count are kept alive by the JavaScript objects that own this bus.
+        if unsafe { (*time).due((*cycles).get()) } >= 0.0 {
+            host::sync();
+        }
+    }
+    /// `peripheral.clocked()`: an unclocked block reads as 0 and ignores writes.
+    fn clocked(&self, d: Device) -> bool {
+        let rcc = self.rcc.get();
+        d.gate < 0
+            || rcc.is_null()
+            || periph::within_native(rcc, |m| m.call(0, f64::from(d.gate), 0.0, 0.0)) != 0.0
+    }
+    fn device_read(&self, d: Device, a: u32, size: u32) -> R<u32> {
+        self.sync();
+        let mask = match size {
+            4 => u32::MAX,
+            2 => 0xffff,
+            _ => 0xff,
+        };
+        let value = if !self.clocked(d) {
+            0
+        } else {
+            let off = a - d.base;
+            periph::within_native(d.periph, |m| {
+                if d.raw {
+                    m.read_reg(off, size, 0) & mask
+                } else {
+                    let shift = (off & 3) * 8;
+                    let word = m.read_reg(off & !3, size, shift);
+                    if size == 4 {
+                        word
+                    } else {
+                        (word >> shift) & mask
+                    }
+                }
+            })
+        };
+        match host::taken() {
+            Some(fault) => Err(fault),
+            None => Ok(value),
+        }
+    }
+    fn device_write(&self, d: Device, a: u32, value: u32, size: u32) -> R<()> {
+        self.sync();
+        if self.clocked(d) {
+            let off = a - d.base;
+            periph::within_native(d.periph, |m| {
+                if d.raw {
+                    m.write_reg(off, value, 0, size);
+                } else if size == 4 {
+                    m.write_reg(off & !3, value, u32::MAX, size);
+                } else {
+                    let shift = (off & 3) * 8;
+                    let mask = (if size == 1 { 0xff } else { 0xffff }) << shift;
+                    m.write_reg(off & !3, (value << shift) & mask, mask, size);
+                }
+            });
+        }
+        match host::taken() {
+            Some(fault) => Err(fault),
+            None => Ok(()),
+        }
+    }
+    /// An address outside the memory blocks: a model on this side, else the JavaScript `Bus`.
+    #[inline]
+    fn outside_read(&self, a: u32, size: u32) -> R<u32> {
+        match self.device(a) {
+            Some(d) => self.device_read(d, a, size),
+            None => host::read(a, size),
+        }
+    }
+    #[inline]
+    fn outside_write(&self, a: u32, value: u32, size: u32) -> R<()> {
+        match self.device(a) {
+            Some(d) => self.device_write(d, a, value, size),
+            None => host::write(a, value, size),
         }
     }
     pub fn flash(&self) -> (*mut u8, usize) {
@@ -266,7 +396,7 @@ impl Bus {
         match self.place(a, false, 4)? {
             // SAFETY: four bytes from a place inside a block (its 8 spare bytes cover the end).
             Some(p) => Ok(unsafe { p.cast::<i32>().read_unaligned() }),
-            None => host::read(a, 4).map(|v| v as i32),
+            None => self.outside_read(a, 4).map(|v| v as i32),
         }
     }
     /// `bus.read16(a)`: unsigned.
@@ -275,7 +405,7 @@ impl Bus {
         match self.place(a, false, 2)? {
             // SAFETY: as for `read32`.
             Some(p) => Ok(u32::from(unsafe { p.cast::<u16>().read_unaligned() })),
-            None => host::read(a, 2).map(|v| v & 0xffff),
+            None => self.outside_read(a, 2).map(|v| v & 0xffff),
         }
     }
     /// `bus.read8(a)`: unsigned.
@@ -284,7 +414,7 @@ impl Bus {
         match self.place(a, false, 1)? {
             // SAFETY: as for `read32`.
             Some(p) => Ok(u32::from(unsafe { p.read() })),
-            None => host::read(a, 1).map(|v| v & 0xff),
+            None => self.outside_read(a, 1).map(|v| v & 0xff),
         }
     }
     #[inline]
@@ -295,7 +425,7 @@ impl Bus {
                 unsafe { p.cast::<i32>().write_unaligned(v) };
                 Ok(())
             }
-            None => host::write(a, v as u32, 4),
+            None => self.outside_write(a, v as u32, 4),
         }
     }
     #[inline]
@@ -306,7 +436,7 @@ impl Bus {
                 unsafe { p.cast::<u16>().write_unaligned(v as u16) };
                 Ok(())
             }
-            None => host::write(a, (v as u32) & 0xffff, 2),
+            None => self.outside_write(a, (v as u32) & 0xffff, 2),
         }
     }
     #[inline]
@@ -317,7 +447,7 @@ impl Bus {
                 unsafe { p.write(v as u8) };
                 Ok(())
             }
-            None => host::write(a, (v as u32) & 0xff, 1),
+            None => self.outside_write(a, (v as u32) & 0xff, 1),
         }
     }
     /// The half-word of flash the core fetches without asking the bus (`cpu.flash16[(pc & 0x7ffff) >>> 1]`).
@@ -409,6 +539,47 @@ macro_rules! at {
 #[no_mangle]
 pub extern "C" fn stm_emu_bus_new(kind: u32) -> *mut Bus {
     Box::into_raw(Box::new(Bus::new(kind)))
+}
+/// A model's register block at `base` (see `Device`). A block mapped again at the same base takes the place of the old.
+#[no_mangle]
+pub extern "C" fn stm_emu_bus_map(
+    bus: *const Bus,
+    base: u32,
+    size: u32,
+    periph: *const periph::Periph,
+    raw: u32,
+    gate: i32,
+) {
+    let mut devices = at!(bus).devices.borrow_mut();
+    devices.retain(|d| d.base != base);
+    let at = devices.partition_point(|d| d.base < base);
+    devices.insert(
+        at,
+        Device {
+            base,
+            size,
+            periph,
+            raw: raw != 0,
+            gate,
+        },
+    );
+}
+/// The chip of the bus: its time base and its RCC (0: none).
+#[no_mangle]
+pub extern "C" fn stm_emu_bus_chip(
+    bus: *const Bus,
+    time: *const timecore::TimeCore,
+    rcc: *const periph::Periph,
+) {
+    at!(bus).time.set(time);
+    at!(bus).rcc.set(rcc);
+}
+/// The core reaches no model by itself any more (the chip of the bus is taken apart).
+#[no_mangle]
+pub extern "C" fn stm_emu_bus_unmap(bus: *const Bus) {
+    at!(bus).devices.borrow_mut().clear();
+    at!(bus).time.set(std::ptr::null());
+    at!(bus).rcc.set(std::ptr::null());
 }
 #[no_mangle]
 pub extern "C" fn stm_emu_bus_free(bus: *mut Bus) {
@@ -539,6 +710,7 @@ pub extern "C" fn stm_emu_nvic_any_external_pending(scs: *const Scs) -> u32 {
 #[no_mangle]
 pub extern "C" fn stm_emu_cpu_new(bus: *const Bus, scs: *const Scs) -> *mut Cpu {
     let cpu = Box::into_raw(Box::new(Cpu::new(bus, scs)));
+    at!(bus).cycles.set(&at!(cpu).cycles);
     at!(scs).cpu.set(cpu);
     at!(scs).nvic.cpu.set(cpu);
     cpu
@@ -558,10 +730,12 @@ pub extern "C" fn stm_emu_cpu_reset(cpu: *const Cpu) {
 }
 #[no_mangle]
 pub extern "C" fn stm_emu_cpu_run(cpu: *const Cpu, end_cycles: f64, ignore_bp_once: u32) -> i32 {
+    periph::native_reset();
     at!(cpu).run(end_cycles, ignore_bp_once != 0)
 }
 #[no_mangle]
 pub extern "C" fn stm_emu_cpu_step_one(cpu: *const Cpu) -> i32 {
+    periph::native_reset();
     at!(cpu).step_one()
 }
 /// `cpu.step()`: one instruction; 1 when it ended in a fault (the caller raises it with `stm_emu_cpu_raise`).

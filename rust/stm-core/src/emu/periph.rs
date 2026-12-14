@@ -116,13 +116,50 @@ pub fn named(index: f64) -> &'static str {
     }
 }
 
+thread_local! {
+    // The model whose call is under way (its pointer as the JavaScript side knows it), and how deep the calls the
+    // core makes by itself are nested.
+    static CURRENT: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    static NATIVE: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+pub(crate) fn current() -> u32 {
+    CURRENT.with(std::cell::Cell::get)
+}
+pub(crate) fn set_current(id: u32) {
+    CURRENT.with(|c| c.set(id));
+}
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+pub(crate) fn native_depth() -> u32 {
+    NATIVE.with(std::cell::Cell::get)
+}
+/// A run of the core starts: nothing of an earlier one that ended in an error is left.
+pub(crate) fn native_reset() {
+    NATIVE.with(|n| n.set(0));
+}
+/// Runs `call` on the model at `p` as a call of that model.
+pub(crate) fn within<T>(p: *const Periph, call: impl FnOnce(&dyn Model) -> T) -> T {
+    let before = current();
+    set_current(p as usize as u32);
+    // SAFETY: the pointer is one `stm_periph_new` answered and the JavaScript side keeps (see the exports below).
+    let answer = call(unsafe { &*p }.0.as_ref());
+    set_current(before);
+    answer
+}
+/// As `within`, for an access the core makes by itself (no JavaScript frame is between the core and the model).
+pub(crate) fn within_native<T>(p: *const Periph, call: impl FnOnce(&dyn Model) -> T) -> T {
+    NATIVE.with(|n| n.set(n.get() + 1));
+    let answer = within(p, call);
+    NATIVE.with(|n| n.set(n.get().saturating_sub(1)));
+    answer
+}
+
 /// What a model asks of its chip.
 pub mod soc {
     #[cfg(target_arch = "wasm32")]
     mod imp {
         #[link(wasm_import_module = "emu")]
         extern "C" {
-            pub fn soc(op: u32, a: f64, b: f64, c: f64) -> f64;
+            pub fn soc(dev: u32, op: u32, a: f64, b: f64, c: f64) -> f64;
         }
     }
     #[cfg(not(target_arch = "wasm32"))]
@@ -165,13 +202,30 @@ pub mod soc {
             })
         }
     }
+    /// The question goes out with the model whose call is under way (the JavaScript side answers from that model's
+    /// class and chip), and with a mark when the call came from the core's own access to a register (`NATIVE_CALL`).
     fn ask(op: u32, a: f64, b: f64, c: f64) -> f64 {
         #[cfg(target_arch = "wasm32")]
-        // SAFETY: an import of the module (src/rust-core.js provides it); it takes and answers plain numbers.
-        return unsafe { imp::soc(op, a, b, c) };
+        {
+            let me = super::current();
+            let mark = if super::native_depth() > 0 {
+                NATIVE_CALL
+            } else {
+                0
+            };
+            // SAFETY: an import of the module (src/rust-core.js provides it); it takes and answers plain numbers.
+            let answer = unsafe { imp::soc(me, op | mark, a, b, c) };
+            // What the answer called meanwhile may have left through an error the JavaScript side caught: the model
+            // under way is this one again.
+            super::set_current(me);
+            answer
+        }
         #[cfg(not(target_arch = "wasm32"))]
         mock::soc(op, a, b, c)
     }
+    /// Added to the number of a question asked while the core reads or writes a register by itself: a bus or core
+    /// fault the answer ends in is then left for the core (as `emu.read` / `emu.write` leave it) instead of thrown.
+    pub const NATIVE_CALL: u32 = 0x100;
 
     pub const AFTER: u32 = 0;
     pub const AT_US: u32 = 1;
@@ -733,11 +787,11 @@ pub extern "C" fn stm_periph_regs(p: *const Periph) -> *const u32 {
 }
 #[no_mangle]
 pub extern "C" fn stm_periph_reset(p: *const Periph) {
-    at!(p).0.reset();
+    within(p, |m| m.reset());
 }
 #[no_mangle]
 pub extern "C" fn stm_periph_read_reg(p: *const Periph, off: u32, size: u32, shift: u32) -> u32 {
-    at!(p).0.read_reg(off, size, shift)
+    within(p, |m| m.read_reg(off, size, shift))
 }
 #[no_mangle]
 pub extern "C" fn stm_periph_write_reg(
@@ -747,13 +801,13 @@ pub extern "C" fn stm_periph_write_reg(
     mask: u32,
     size: u32,
 ) {
-    at!(p).0.write_reg(off, value, mask, size);
+    within(p, |m| m.write_reg(off, value, mask, size));
 }
 #[no_mangle]
 pub extern "C" fn stm_periph_event(p: *const Periph, n: u32) {
-    at!(p).0.event(n);
+    within(p, |m| m.event(n));
 }
 #[no_mangle]
 pub extern "C" fn stm_periph_call(p: *const Periph, method: u32, a: f64, b: f64, c: f64) -> f64 {
-    at!(p).0.call(method, a, b, c)
+    within(p, |m| m.call(method, a, b, c))
 }
