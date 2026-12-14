@@ -26,7 +26,7 @@ test('the start screen makes a project in the default folder; changes reach the 
   assert.equal(await win.locator('#start-recent li').count(),0);assert.equal(await win.locator('#start-empty').isVisible(),true);
   assert.deepEqual(await win.evaluate(()=>[...document.querySelectorAll('#start-screen .start-actions button')].map(b=>b.textContent)),['프로젝트 만들기','프로젝트 열기','회로 파일(.stm32lab)에서 가져오기']);
   assert.equal(await win.evaluate(()=>document.querySelector('html[data-shell] body > :not(dialog):not(#start-screen):not(script)').inert),true);
-  // The titles and buttons are on the right, the list on the left (feature 70). (The window's own start size, 1280×800,
+  // The titles and buttons are on the right, the list on the left (feature 70). (The window's own start size, 1280×960,
   // cannot be seen here: the harness gives every test window its size.)
   const size=()=>s.app.evaluate(({BrowserWindow})=>{const b=BrowserWindow.getAllWindows()[0].getBounds();return [b.width,b.height];});
   assert.ok(await win.evaluate(()=>document.querySelector('.start-side').getBoundingClientRect().left>document.querySelector('.start-main').getBoundingClientRect().left));

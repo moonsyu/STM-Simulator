@@ -23,7 +23,7 @@ const projects=new Projects(app.getPath('userData'),{defaultParent:process.env.S
 const startScreen=!process.env.CIRCUIT_LAB_TEST_PROFILE&&process.env.CIRCUIT_LAB_SMOKE!=='1'||process.env.STM_SIMULATOR_WELCOME==='1';
 // Feature 70: the start screen is shown in a smaller window; a project that is made or opened gets the working size
 // back (the size the window had before the start screen, when it was shown from a project).
-const WORK_SIZE={width:1540,height:1020},START_SIZE={width:1280,height:800};let startWindow=startScreen,workBounds=null;
+const WORK_SIZE={width:1540,height:1020},START_SIZE={width:1280,height:960};let startWindow=startScreen,workBounds=null;
 const resizeAround=({width,height})=>{
   // The window keeps its middle where it was, and its top-left corner stays on its display.
   const b=win.getBounds(),area=screen.getDisplayMatching(b).workArea;
