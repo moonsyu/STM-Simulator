@@ -24,6 +24,8 @@ import { UsbFs } from './usbfs.js';
 import { Can } from './can.js';
 import { EXC_NMI } from '../scs.js';
 import { RaModel, KIND } from './rust.js';
+import { keyId, keyName } from '../stm32f446/rust.js';
+import { directAccess } from '../bus.js';
 import { RA_PERIPHERAL_PINS, RA_SCI_CHANNELS, RA_GPT_CHANNELS, RA_AGT_CHANNELS, RA_IIC_CHANNELS, raPsel } from '../../ra-config.js';
 
 export { RaBus };
@@ -184,7 +186,7 @@ export class Ra6e1 {
     this.clock = { iclk: hz, pclka: hz, pclkb: hz, pclkc: hz, pclkd: hz, fclk: hz, bclk: hz, sysclk: hz, hclk: hz, pclk1: hz, pclk2: hz };
     this.segment = { cycle: 0, us: 0, hz };
     this.cycleOffset = 0;
-    this.irqSources = new Map();
+    this._irqSources = new Map(); this._rustIrq = directAccess.on && !!this.bus.irqLine;
     this.pins = new Map();
     this.signals = new Signals(options.noise, () => this.nowUs());
     this.peripherals = new Map();
@@ -274,7 +276,7 @@ export class Ra6e1 {
     // The core reads and writes the registers of these models without coming back here (bus.attach, the offset and size
     // of the access as they are); the router below stays for what is asked from JavaScript and for the registers the
     // model does not have.
-    for (const [base, size, dev] of devices) if (dev instanceof RaModel) this.bus.attach?.(base, size, dev, { raw: true });
+    for (const [base, size, dev] of devices) if (dev instanceof RaModel) this.bus.attach?.(base, size, dev, { raw: true, key: keyId(dev.name) });
     // Everything else in the peripheral area reads 0 and keeps writes, noted once (so firmware that touches a module the
     // model does not have yet keeps running instead of faulting).
     const fallback = new Map();
@@ -293,7 +295,7 @@ export class Ra6e1 {
     // The FACI lies above the other peripherals: its registers at 0x407F_E000 and the command-issuing area at
     // 0x407E_0000. They are mapped on their own (the SoC resets the model with the other peripherals).
     const faci = this.faci; this.peripherals.set(faci.name, faci);
-    this.bus.attach?.(RA_BASES.FACI, 0x100, faci, { raw: true });
+    this.bus.attach?.(RA_BASES.FACI, 0x100, faci, { raw: true, key: keyId(faci.name) });
     if (this.bus.chip) { this.bus.chip(this.scheduler, null, null); const host = this.machine.cpu?._host; if (host) host.sync = () => this.sync(); }
     this.machine.map(RA_BASES.FACI, 0x400, { name: 'FACI', read: (off, size) => (off < 0x100 ? faci.read(off, size) : 0), write: (off, v, size) => { if (off < 0x100) faci.write(off, v, size); }, peek: (off, size) => (off < 0x100 ? faci.peek(off, size) : 0) }, 'RA6E1 FACI');
     this.machine.map(RA_BASES.FACI_CMD, 0x400, { name: 'FACI_CMD', read: () => 0, write: (off, v, size) => { if (off === 0) faci.command(v, size); }, peek: () => 0 }, 'RA6E1 FACI command area');
@@ -370,10 +372,20 @@ export class Ra6e1 {
   }
   systemReset(reason) { this.lastReset = { reason, us: this.nowUs() }; this.machine.requestReset(reason); }
   // ------------------------------------------------------------ interrupts
+  // The interrupt lines: a line is active while any key holds it (soc.irqSources: Map of irq → Set of keys). On a bus of
+  // the Rust side the lines are kept there (the models on that side drive them without coming back here), and
+  // `irqSources` reads them out; `directAccess.on = false` keeps them here as before.
+  get irqSources() {
+    if (!this._rustIrq) return this._irqSources;
+    const map = new Map(this.bus.irqLines().map(([irq, keys]) => [irq, new Set(keys.map(keyName))]));
+    map.clear = () => this.bus.irqClear();
+    return map;
+  }
   irqNumber(irq, key, active) {
     if (irq == null) return;
-    let set = this.irqSources.get(irq);
-    if (!set) { set = new Set(); this.irqSources.set(irq, set); }
+    if (this._rustIrq && Number.isInteger(irq)) { this.bus.irqLine(irq, keyId(key), active); return; }
+    let set = this._irqSources.get(irq);
+    if (!set) { set = new Set(); this._irqSources.set(irq, set); }
     const before = set.size > 0;
     if (active) set.add(key); else set.delete(key);
     const after = set.size > 0;

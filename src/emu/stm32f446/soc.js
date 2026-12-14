@@ -15,7 +15,8 @@ import { Sdio } from './sdio.js';
 import { Can } from './can.js';
 import { Dac } from './dac.js';
 import { Signals } from './signals.js';
-import { RustPeripheral, nameIndex } from './rust.js';
+import { RustPeripheral, nameIndex, keyId, keyName, NAMES, TABLES } from './rust.js';
+import { directAccess } from '../bus.js';
 
 // STM32F446RE system-on-chip: maps every peripheral model onto the machine bus,
 // keeps the time base (cycles ↔ µs across clock changes), the event scheduler,
@@ -49,12 +50,15 @@ export const BASES = {
 export class Stm32f446 {
   constructor(machine, env = {}, options = {}) {
     this.machine = machine; this.bus = machine.bus; this.env = env; this.options = { pwmWaveform: false, ...options };
+    // pwmWaveform may be changed while the chip runs: the bus is told (the timers on the Rust side read it there).
+    { let on = this.options.pwmWaveform; Object.defineProperty(this.options, 'pwmWaveform', { enumerable: true, configurable: true, get: () => on, set: v => { on = v; this.bus?.option?.(0, v ? 1 : 0); } }); this.bus?.option?.(0, on ? 1 : 0); }
     this.scheduler = new Scheduler();
     const hz = this.resetHz;
     this.clock = { sysclk: hz, hclk: hz, pclk1: hz, pclk2: hz, tim1: hz, tim2: hz, pll48: 0 };
     this.segment = { cycle: 0, us: 0, hz };
     this.cycleOffset = 0;
-    this.irqSources = new Map();
+    this._irqSources = new Map(); this._rustIrq = directAccess.on && !!this.bus.irqLine;
+    if (this._rustIrq) NAMES.forEach((name, i) => { if (IRQ[name] !== undefined) this.bus.irqName(i, IRQ[name]); });
     this.dmaLines = new Map(); this.kickPending = false;
     this.pins = new Map();
     this.routes = new Map();
@@ -130,10 +134,17 @@ export class Stm32f446 {
   // The core reads and writes the registers of a model on the Rust side without coming back here (bus.attach): the
   // routers above stay for what is asked from JavaScript (the debugger's view, a DMA transfer) and for an address the
   // chip has nothing at (a bus fault). `attached()` is called when every model is in place.
-  attach(dev, base, size) { if (dev instanceof RustPeripheral && this.bus.attach) this.bus.attach(base, size, dev, { gate: nameIndex(dev.name) }); }
+  attach(dev, base, size) { if (dev instanceof RustPeripheral && this.bus.attach) this.bus.attach(base, size, dev, { gate: nameIndex(dev.name), key: keyId(dev.name) }); }
   attached() {
     if (!this.bus.chip) return;
     this.bus.chip(this.scheduler, this.rcc, this.dbg);
+    // Who takes a timer's triggers (triggerWanted below): the ADCs, then the DAC, with the values the trigger's name has
+    // in their tables — the timers ask the Rust side whether anyone does.
+    for (const t of Object.values(this.timers)) for (let which = 0; which < 5; which++) {
+      const name = `${t.name}_${which ? 'CC' + which : 'TRGO'}`;
+      for (const a of this.adcs) this.bus.triggerUser(t, which, a, 2, a.extsel.indexOf(name), a.jextsel.indexOf(name));
+      const tsel = TABLES.dacTsel.indexOf(name); if (this.dac && tsel >= 0) this.bus.triggerUser(t, which, this.dac, 1, tsel);
+    }
     const host = this.machine.cpu?._host; if (host) host.sync = () => this.sync();
   }
   // The clocks: the models on the Rust side read them from the bus (bus.clock), so every change is told to it.
@@ -209,10 +220,20 @@ export class Stm32f446 {
     if (name.startsWith('GPIO')) this.republishAll();
   }
   // ------------------------------------------------------------ interrupts
+  // The interrupt lines: a line is active while any key holds it (soc.irqSources: Map of irq → Set of keys). On a bus of
+  // the Rust side the lines are kept there (the models on that side drive them without coming back here), and
+  // `irqSources` reads them out; `directAccess.on = false` keeps them here as before.
+  get irqSources() {
+    if (!this._rustIrq) return this._irqSources;
+    const map = new Map(this.bus.irqLines().map(([irq, keys]) => [irq, new Set(keys.map(keyName))]));
+    map.clear = () => this.bus.irqClear();
+    return map;
+  }
   irqNumber(irq, key, active) {
     if (irq == null) return;
-    let set = this.irqSources.get(irq);
-    if (!set) { set = new Set(); this.irqSources.set(irq, set); }
+    if (this._rustIrq && Number.isInteger(irq)) { this.bus.irqLine(irq, keyId(key), active); return; }
+    let set = this._irqSources.get(irq);
+    if (!set) { set = new Set(); this._irqSources.set(irq, set); }
     const before = set.size > 0;
     if (active) set.add(key); else set.delete(key);
     const after = set.size > 0;

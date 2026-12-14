@@ -354,6 +354,14 @@ pub mod soc {
     }
     /// `soc.irq(name, key, active)`.
     pub fn irq(name: &str, key: &str, active: bool) {
+        if let Some(bus) = super::chip() {
+            if let Some(irq) = bus.irq_of(super::name(name)) {
+                if let Some(irq) = irq {
+                    bus.irq_number(irq, super::name(key), active);
+                }
+                return;
+            }
+        }
         ask(
             IRQ,
             f64::from(super::name(name)),
@@ -363,6 +371,10 @@ pub mod soc {
     }
     /// `soc.irqNumber(irq, key, active)`.
     pub fn irq_number(irq: u32, key: &str, active: bool) {
+        if let Some(bus) = super::chip() {
+            bus.irq_number(irq as i32, super::name(key), active);
+            return;
+        }
         ask(
             IRQ_NUMBER,
             f64::from(irq),
@@ -483,6 +495,11 @@ pub mod soc {
     }
     /// `soc.triggerWanted(name)`, numbered as for `trigger`.
     pub fn trigger_wanted(which: u32) -> bool {
+        if let Some(wanted) =
+            super::chip().and_then(|bus| bus.trigger_wanted(super::current(), which))
+        {
+            return wanted;
+        }
         ask(TRIGGER_WANTED, f64::from(which), 0.0, 0.0) != 0.0
     }
     /// `soc.afChanged(signal)`: the model's channel 1..4 (0..3) or its complementary output (4..7).
@@ -495,6 +512,9 @@ pub mod soc {
     }
     /// `soc.options.pwmWaveform`.
     pub fn pwm_waveform() -> bool {
+        if let Some(on) = super::chip().and_then(super::super::Bus::pwm_waveform) {
+            return on;
+        }
         ask(PWM_WAVEFORM, 0.0, 0.0, 0.0) != 0.0
     }
     /// `soc.halted`.
@@ -513,6 +533,10 @@ pub mod soc {
     }
     /// `soc.irqNumber(irq, key, active)` with the key by its number.
     pub fn irq_number_index(irq: i32, key: u32, active: bool) {
+        if let Some(bus) = super::chip() {
+            bus.irq_number(irq, key, active);
+            return;
+        }
         ask(
             IRQ_NUMBER_INDEX,
             f64::from(irq),
@@ -588,6 +612,10 @@ pub mod soc {
     }
     /// `soc.irqNumber(irq, this.name, active)`.
     pub fn irq_number_own(irq: u32, active: bool) {
+        if let Some(bus) = super::chip() {
+            bus.irq_number(irq as i32, super::own_key(), active);
+            return;
+        }
         ask(
             IRQ_NUMBER_OWN,
             f64::from(irq),
@@ -767,11 +795,22 @@ pub const KIND_RA_ICU: u32 = 48;
 pub const KIND_RA_PORTS: u32 = 49;
 pub const KIND_RA_LPM: u32 = 50;
 
-/// A model, and the bus of the chip that told the bus of it (null: none).
+/// A model, the bus of the chip that told the bus of it (null: none), and the number of the key its own name is as
+/// what holds an interrupt line (`soc.irqNumber(irq, dev.name, active)`).
 pub struct Periph(
     Box<dyn Model>,
     pub(crate) std::cell::Cell<*const super::Bus>,
+    pub(crate) std::cell::Cell<u32>,
 );
+/// The key of the model under way (its own name).
+fn own_key() -> u32 {
+    let p = current() as *const Periph;
+    if p.is_null() {
+        return 0;
+    }
+    // SAFETY: the model under way is alive.
+    unsafe { (*p).2.get() }
+}
 
 fn make(kind: u32) -> Box<dyn Model> {
     use super::ra6e1;
@@ -846,6 +885,7 @@ pub extern "C" fn stm_periph_new(kind: u32) -> *mut Periph {
     Box::into_raw(Box::new(Periph(
         make(kind),
         std::cell::Cell::new(std::ptr::null()),
+        std::cell::Cell::new(0),
     )))
 }
 #[no_mangle]

@@ -81,15 +81,37 @@ export class Bus {
   // access is the register word with the lane's shift and mask, as `Peripheral.read` / `write` make it. `gate`: the number
   // of the name the RCC gates the block by (-1: not gated). An access from JavaScript (the debugger, a DMA model)
   // still goes through `find` and the device's own `read` / `write`: both ways reach the same model.
-  attach(base, size, device, { raw = false, gate = -1 } = {}) {
+  attach(base, size, device, { raw = false, gate = -1, key = 0 } = {}) {
     if (!directAccess.on) return;
     (this._attached ??= []).push(device);
-    wasm.stm_emu_bus_map(this._ptr, base >>> 0, size >>> 0, device._ptr, raw ? 1 : 0, gate);
+    wasm.stm_emu_bus_map(this._ptr, base >>> 0, size >>> 0, device._ptr, raw ? 1 : 0, gate, key);
   }
   /** `soc.clock` changed: the models on the Rust side read its fields there (a field the chip does not have is NaN). */
   clock(c) { wasm.stm_emu_bus_clock(this._ptr, ...['sysclk', 'hclk', 'pclk1', 'pclk2', 'tim1', 'tim2', 'pll48', 'adc'].map(f => c[f] ?? NaN)); }
   /** The chip's time base and RCC (null: nothing is gated), for the accesses the core makes by itself. */
   chip(scheduler, rcc = null, dbg = null) { if (!directAccess.on) return; this._chip = [scheduler, rcc, dbg]; wasm.stm_emu_bus_chip(this._ptr, scheduler._ptr, rcc ? rcc._ptr : 0, dbg ? dbg._ptr : 0); }
+  // ---- the chip's interrupt lines (soc.irqSources), kept on the Rust side by the numbers of their keys ----
+  /** `soc.irqNumber(irq, key, active)` with the key by its number: the NVIC line follows. */
+  irqLine(irq, key, active) { wasm.stm_emu_bus_irq(this._ptr, irq, key, active ? 1 : 0); }
+  /** The interrupt number of a name (by its number), for the models that name their line. */
+  irqName(name, irq) { wasm.stm_emu_bus_irq_name(this._ptr, name, irq); }
+  /** The lines that were ever driven, in the order they came: [[irq, [key number …]] …]. */
+  irqLines() {
+    const p = this._ptr, out = [];
+    for (let i = 0, n = wasm.stm_emu_bus_irq_sources(p, 0, 0, 0); i < n; i++) {
+      const keys = [];
+      for (let j = 0, m = wasm.stm_emu_bus_irq_sources(p, 2, i, 0); j < m; j++) keys.push(wasm.stm_emu_bus_irq_sources(p, 3, i, j));
+      out.push([wasm.stm_emu_bus_irq_sources(p, 1, i, 0), keys]);
+    }
+    return out;
+  }
+  irqClear() { wasm.stm_emu_bus_irq_sources(this._ptr, 4, 0, 0); }
+  /** A model that takes trigger `which` (0 TRGO, 1..4 CC1..CC4) of the timer `source`: its method `wants` is called with
+   *  `a` and `b` when the timer asks whether anyone takes the trigger (soc.triggerWanted). The users are asked in the
+   *  order they are told. That a trigger fired still goes through soc.trigger. */
+  triggerUser(source, which, user, wants, a = 0, b = 0) { if (directAccess.on) wasm.stm_emu_bus_trigger_user(this._ptr, source._ptr, which, user._ptr, wants, a, b); }
+  /** An option of the chip changed: 0 pwmWaveform. */
+  option(which, value) { wasm.stm_emu_bus_option(this._ptr, which, value); }
   /** `soc.halted` changed (the debugger holds the core: timers frozen by DBGMCU stop). */
   halted(on) { wasm.stm_emu_bus_halted(this._ptr, on ? 1 : 0); }
 

@@ -12,6 +12,15 @@ export const NAMES = rustTable('emu_periph_names');
 const NAME_INDEX = new Map(NAMES.map((name, i) => [name, i]));
 /** The number of a name, -1 when the Rust side does not know it. */
 export const nameIndex = name => NAME_INDEX.get(name) ?? -1;
+// What holds an interrupt line active is named by a key (soc.irqNumber(irq, key, active)); the chip's lines are kept on
+// the Rust side by the number of the key. The names of NAMES have their own numbers; any other key gets the next.
+const KEY_IDS = new Map(NAMES.map((name, i) => [name, i])), KEY_NAMES = [...NAMES];
+export function keyId(key) {
+  const name = String(key); let id = KEY_IDS.get(name);
+  if (id === undefined) { id = KEY_NAMES.length; KEY_NAMES.push(name); KEY_IDS.set(name, id); }
+  return id;
+}
+export const keyName = id => KEY_NAMES[id];
 
 // The kinds of model (`KIND_*` of periph.rs).
 export const KIND = { RCC: 0, RCC_F1: 1, FLASH: 2, PWR: 3, SYSCFG: 4, EXTI: 5, DBGMCU: 6, CRC: 7, IWDG: 8, WWDG: 9, TIMER: 10, DAC: 11, DMA: 12, DMA_F1: 13, ADC: 14, ADC_F1: 15, RTC: 16, RTC_F1: 17, BKP_F1: 18, AFIO: 19, FLASH_F1: 20, DBGMCU_F1: 21, PWR_F1: 22, USART: 23, SPI: 24, I2C: 25, CAN: 26, SDIO: 27, DCMI: 28, GPIO: 29, GPIO_F1: 30, ADC_COMMON: 31, RA_ELC: 32, RA_AGT: 33, RA_WDT: 34, RA_GPT: 35, RA_ADC: 36, RA_DTC: 37, RA_DMAC: 38, RA_RTC: 39, RA_SCI: 40, RA_SPI: 41, RA_IIC: 42, RA_FACI: 43, RA_CAN: 44, RA_USBFS: 45, RA_FILE: 46, RA_SYSTEM: 47, RA_ICU: 48, RA_PORTS: 49, RA_LPM: 50 };

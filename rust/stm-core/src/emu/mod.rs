@@ -216,6 +216,30 @@ pub struct Bus {
     dbg: Cell<*const periph::Periph>,
     halted: Cell<bool>,
     chip_told: Cell<bool>,
+    /// `soc.irqSources`: for each interrupt line that was ever driven, the keys of what holds it active — in the
+    /// order they came (an emptied line stays in the list, as the Map of the JavaScript chip kept it). A key is a
+    /// number the JavaScript side gives a name (the names of `periph::NAMES` have their own).
+    irq_sources: std::cell::RefCell<Vec<(i32, Vec<u32>)>>,
+    /// The interrupt number of a name of `periph::NAMES` (`IRQ[name]` of the chip's table; below 0: none), once told.
+    irq_of_name: std::cell::RefCell<Vec<i32>>,
+    scs: Cell<*const Scs>,
+    /// Who takes the triggers of a timer (`soc.trigger(name)` / `soc.triggerWanted(name)`): the ADCs and the DAC with
+    /// the values the trigger's name has in their tables, once the chip told of them.
+    trigger_users: std::cell::RefCell<Vec<TriggerUser>>,
+    triggers_told: Cell<bool>,
+    /// `soc.options.pwmWaveform`, once told.
+    pwm_waveform: Cell<Option<bool>>,
+}
+/// A model that takes trigger `which` (0 TRGO, 1..4 CC1..CC4) of the timer `source`: its method for "wanted?"
+/// is called with `a` and `b`. (That a trigger fired is told through the JavaScript chip, as before.)
+#[derive(Clone, Copy)]
+struct TriggerUser {
+    source: usize,
+    which: u32,
+    user: *const periph::Periph,
+    wants: u32,
+    a: f64,
+    b: f64,
 }
 /// A register block of a model on this side.
 #[derive(Clone, Copy)]
@@ -267,7 +291,72 @@ impl Bus {
             dbg: Cell::new(std::ptr::null()),
             halted: Cell::new(false),
             chip_told: Cell::new(false),
+            irq_sources: std::cell::RefCell::new(Vec::new()),
+            irq_of_name: std::cell::RefCell::new(Vec::new()),
+            scs: Cell::new(std::ptr::null()),
+            trigger_users: std::cell::RefCell::new(Vec::new()),
+            triggers_told: Cell::new(false),
+            pwm_waveform: Cell::new(None),
         }
+    }
+    fn users(&self, source: usize, which: u32) -> Option<Vec<TriggerUser>> {
+        self.triggers_told.get().then(|| {
+            self.trigger_users
+                .borrow()
+                .iter()
+                .filter(|u| u.source == source && u.which == which)
+                .copied()
+                .collect()
+        })
+    }
+    /// `soc.triggerWanted(name)` for trigger `which` of the timer at `source`, when the chip told of its users.
+    pub(crate) fn trigger_wanted(&self, source: usize, which: u32) -> Option<bool> {
+        let users = self.users(source, which)?;
+        Some(
+            users
+                .iter()
+                .any(|u| periph::within(u.user, |m| m.call(u.wants, u.a, u.b, 0.0)) != 0.0),
+        )
+    }
+    pub(crate) fn pwm_waveform(&self) -> Option<bool> {
+        self.pwm_waveform.get()
+    }
+    /// `soc.irqNumber(irq, key, active)`: the line is active while any key holds it. The NVIC is told when the
+    /// line changes, and again on every activation (a level that is raised again pends again).
+    pub(crate) fn irq_number(&self, irq: i32, key: u32, active: bool) {
+        let (before, after) = {
+            let mut sources = self.irq_sources.borrow_mut();
+            let at = match sources.iter().position(|(n, _)| *n == irq) {
+                Some(at) => at,
+                None => {
+                    sources.push((irq, Vec::new()));
+                    sources.len() - 1
+                }
+            };
+            let keys = &mut sources[at].1;
+            let before = !keys.is_empty();
+            if active {
+                if !keys.contains(&key) {
+                    keys.push(key);
+                }
+            } else {
+                keys.retain(|k| *k != key);
+            }
+            (before, !keys.is_empty())
+        };
+        let scs = self.scs.get();
+        if (before != after || active) && !scs.is_null() {
+            // SAFETY: the SCS of the core this bus belongs to (set when the core was made, alive as long as it).
+            unsafe { &*scs }.nvic.set_line(irq, after);
+        }
+    }
+    /// The interrupt number of a name, when the chip told of its table: `Some(None)` is a name without one.
+    pub(crate) fn irq_of(&self, name: u32) -> Option<Option<i32>> {
+        let table = self.irq_of_name.borrow();
+        if table.is_empty() {
+            return None;
+        }
+        Some(table.get(name as usize).copied().filter(|irq| *irq >= 0))
     }
     /// `soc.halted`, when the chip told of itself.
     pub(crate) fn halted(&self) -> Option<bool> {
@@ -611,9 +700,11 @@ pub extern "C" fn stm_emu_bus_map(
     periph: *const periph::Periph,
     raw: u32,
     gate: i32,
+    key: u32,
 ) {
     // SAFETY: a model the JavaScript side keeps (see `periph`'s exports).
     unsafe { &*periph }.1.set(bus);
+    unsafe { &*periph }.2.set(key);
     let mut devices = at!(bus).devices.borrow_mut();
     devices.retain(|d| d.base != base);
     let at = devices.partition_point(|d| d.base < base);
@@ -640,6 +731,67 @@ pub extern "C" fn stm_emu_bus_chip(
     at!(bus).rcc.set(rcc);
     at!(bus).dbg.set(dbg);
     at!(bus).chip_told.set(true);
+}
+/// `soc.irqNumber(irq, key, active)` with the key by its number.
+#[no_mangle]
+pub extern "C" fn stm_emu_bus_irq(bus: *const Bus, irq: i32, key: u32, active: u32) {
+    at!(bus).irq_number(irq, key, active != 0);
+}
+/// `IRQ[name] = irq` of the chip's table, for the name with number `name`.
+#[no_mangle]
+pub extern "C" fn stm_emu_bus_irq_name(bus: *const Bus, name: u32, irq: i32) {
+    let mut table = at!(bus).irq_of_name.borrow_mut();
+    if table.len() <= name as usize {
+        table.resize(name as usize + 1, -1);
+    }
+    table[name as usize] = irq;
+}
+/// `soc.irqSources` read out: `what` 0 the number of lines, 1 the interrupt number of line `i`, 2 the number of
+/// its keys, 3 its `j`-th key; 4 clears the list.
+#[no_mangle]
+pub extern "C" fn stm_emu_bus_irq_sources(bus: *const Bus, what: u32, i: u32, j: u32) -> f64 {
+    let mut sources = at!(bus).irq_sources.borrow_mut();
+    let line = sources.get(i as usize);
+    match what {
+        0 => sources.len() as f64,
+        1 => line.map_or(-1.0, |(irq, _)| f64::from(*irq)),
+        2 => line.map_or(0.0, |(_, keys)| keys.len() as f64),
+        3 => line
+            .and_then(|(_, keys)| keys.get(j as usize))
+            .map_or(-1.0, |k| f64::from(*k)),
+        _ => {
+            sources.clear();
+            0.0
+        }
+    }
+}
+/// A user of trigger `which` of the timer `source` (see `TriggerUser`); the users are asked in the order they are told.
+#[no_mangle]
+pub extern "C" fn stm_emu_bus_trigger_user(
+    bus: *const Bus,
+    source: *const periph::Periph,
+    which: u32,
+    user: *const periph::Periph,
+    wants: u32,
+    a: f64,
+    b: f64,
+) {
+    at!(bus).trigger_users.borrow_mut().push(TriggerUser {
+        source: source as usize,
+        which,
+        user,
+        wants,
+        a,
+        b,
+    });
+    at!(bus).triggers_told.set(true);
+}
+/// An option of the chip changed: 0 `pwmWaveform`.
+#[no_mangle]
+pub extern "C" fn stm_emu_bus_option(bus: *const Bus, which: u32, value: f64) {
+    if which == 0 {
+        at!(bus).pwm_waveform.set(Some(value != 0.0));
+    }
 }
 /// `soc.halted` changed.
 #[no_mangle]
@@ -678,6 +830,8 @@ pub extern "C" fn stm_emu_bus_unmap(bus: *const Bus) {
     }
     at!(bus).clock_told.set(false);
     at!(bus).chip_told.set(false);
+    at!(bus).triggers_told.set(false);
+    at!(bus).trigger_users.borrow_mut().clear();
     at!(bus).dbg.set(std::ptr::null());
     at!(bus).devices.borrow_mut().clear();
     at!(bus).time.set(std::ptr::null());
@@ -813,6 +967,7 @@ pub extern "C" fn stm_emu_nvic_any_external_pending(scs: *const Scs) -> u32 {
 pub extern "C" fn stm_emu_cpu_new(bus: *const Bus, scs: *const Scs) -> *mut Cpu {
     let cpu = Box::into_raw(Box::new(Cpu::new(bus, scs)));
     at!(bus).cycles.set(&at!(cpu).cycles);
+    at!(bus).scs.set(scs);
     at!(scs).cpu.set(cpu);
     at!(scs).nvic.cpu.set(cpu);
     cpu
