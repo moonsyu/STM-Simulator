@@ -1792,3 +1792,8 @@
 ## 1.63.60 (2026-12-14)
 
 - `abdf646` Rust 이전(62번) 5단계 ④-4: 칩의 인터럽트 선 묶음과 타이머가 묻는 것을 Rust에서 — rust:emu, emu, emu/ra6e1, emu/stm32f446
+- `12b8f9e` 1.63.60: 문서·버전 — Rust 이전 5단계 ④-4(인터럽트 선 묶음, 타이머가 묻는 것) — update-log-data.js
+
+## 1.63.61 (2026-12-14)
+
+- `b0442f3` Rust 이전(62번) 6단계 ①: 내장 인터프리터의 C 파서 — rust:cparse.rs, rust:lib.rs, parser.js, tests/unit

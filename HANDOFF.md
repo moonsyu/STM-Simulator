@@ -1,6 +1,16 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.60**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.61**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.61 Rust 이전(62번) 6단계 ①: 내장 인터프리터의 C 파서
+
+- **옮긴 것**(`rust/stm-core/src/cparse.rs`, 요청 `c_compile`): `parser.js`의 `compile` 전부 — 토큰 나누기(`#include` 확인, `#define`을 상수 선언으로 바꾸기), 선언·식·문장·구조체·공용체·열거형·함수의 트리, 상수식 계산, 그리고 파서가 쓰던 `c-types.js`의 변환·연산·숫자 상수 읽기.
+- **`parser.js`에 남은 것**: 요청을 보내고 결과를 전과 같은 모양으로 돌려주는 층. `functions`·`structs`·`unions`를 프로토타입 없는 객체로 만들고, 프로젝트가 준 구조체는 준 객체로, 이름이 둘인 구조체는 한 목록을 같이 가리키게 한다(Rust가 `same`으로 알려 준다). 실패는 `{message, location}`으로 받아 Error로 던진다.
+- **트리**: 옮기기 전과 키·순서까지 같다. 줄 정보(`loc`)는 줄 지도의 항목과 같은 값이지만 같은 객체는 아니다(전에는 지도의 객체를 그대로 가리켰다 — 동일성을 보는 코드는 없다).
+- **`c-types.js`**: 실행 중(`runtime.js`)에 연산마다 쓰이므로 JavaScript에 그대로 있다. 같은 계산이 Rust에도 있다(파서의 상수식용) — 인터프리터 본체를 옮길 때 하나로 합친다.
+- **알고 둔 차이**: 문자열 상수의 짝 없는 서로게이트는 이제 오류다. 식 뒤의 `toString`·`constructor` 같은 이름을 연산자로 읽던 결함이 없어졌다. 컴파일 시간은 늘었다(blink 0.6 → 2.6 ms, camera_tft 1.6 → 7.1 ms: 구조체 표·줄 지도·트리를 JSON으로 주고받는 값).
+- **시험용**: `parserProbe.seen`(컴파일에 들어오는 소스와 옵션을 본다), 옮기기 전 파서 `tests/unit/helpers/parser-before-move.js`.
+- **6단계의 다음**: 전처리(`hal-source.js`의 `prepareHalSource`), `c-expression-type`·`c-inline`·`irq-duplicates`, 그 뒤 실행기(`runtime.js`)와 HAL·FSP 어댑터.
 
 ## 1.63.60 Rust 이전(62번) 5단계 ④-4: 칩의 인터럽트 선 묶음과 타이머가 묻는 것
 

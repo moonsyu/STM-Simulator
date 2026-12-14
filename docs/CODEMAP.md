@@ -42,11 +42,11 @@
 ### 내장 C 해석기
 
 - 하는 일: 빌드 없이 C 코드를 읽어 실행하는 해석기: 구문 해석, 실행기, 세션(시간·인터럽트·부품과의 연결), C 형식 도구.
-- 파일: `src/parser.js`, `src/runtime.js`, `src/session.js`, `src/program.js`, `src/c-inline.js`, `src/c-types.js`, `src/c-expression-type.js`, `src/c-struct-fields.js`
+- 파일: `src/parser.js`, `rust/stm-core/src/cparse.rs`, `src/runtime.js`, `src/session.js`, `src/program.js`, `src/c-inline.js`, `src/c-types.js`, `src/c-expression-type.js`, `src/c-struct-fields.js`
 - 시험·문서: tests/interp
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `60f1bfa` 1.63.44 한 회로의 STM32 보드끼리 CAN 통신 (기능 66): F446RE ⇄ F10… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `1856b0d` 1.63.5 C 코드 정렬·C 심볼·구조체 필드 읽기를 Rust로 옮김(기능 목록 62번 2단… · `f15a674` 1.63.1 기능 목록 57번: 코드로 빠르게 켜고 끄는 GPIO 출력을 화면 갱신 사이의 듀… · `d87c212` 1.61.0 기능 목록 40번: 내장 해석기 R_CAN_* — r_can.c를 같은 CAN0 … · `6be3df7` 1.60.0 기능 목록 41번: 내장 해석기 R_USB_* — r_usb_basic·r_usb…
-- 이력: 커밋 71개, 버전 51개(0.3.2 ~ 1.63.44). 전부 보기: `git log --oneline -- src/parser.js src/runtime.js src/session.js`
+- 최근 변경(새 것부터): `b0442f3` 1.63.61 Rust 이전(62번) 6단계 ①: 내장 인터프리터의 C 파서 · `60f1bfa` 1.63.44 한 회로의 STM32 보드끼리 CAN 통신 (기능 66): F446RE ⇄ F10… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `1856b0d` 1.63.5 C 코드 정렬·C 심볼·구조체 필드 읽기를 Rust로 옮김(기능 목록 62번 2단… · `f15a674` 1.63.1 기능 목록 57번: 코드로 빠르게 켜고 끄는 GPIO 출력을 화면 갱신 사이의 듀… · `d87c212` 1.61.0 기능 목록 40번: 내장 해석기 R_CAN_* — r_can.c를 같은 CAN0 …
+- 이력: 커밋 72개, 버전 52개(0.3.2 ~ 1.63.61). 전부 보기: `git log --oneline -- src/parser.js rust/stm-core/src/cparse.rs src/runtime.js`
 
 ### 내장 해석기의 HAL(STM32)
 
@@ -234,8 +234,8 @@
 - 파일: `src/update-ui.js`, `src/update-log.js`, `src/update-log-ui.js`, `src/update-log-data.js`
 - 시험·문서: tests/unit, docs/UPDATES.md
 - 처음: `7af1107` (0.16.0, 2026-10-14) feat: add verified portable automatic updates
-- 최근 변경(새 것부터): `3578caa` 1.63.59 1.63.59: 문서·버전 — Rust 이전 5단계 ④-3(실행 루프) · `2451d42` 1.63.58 1.63.58: 문서·버전 — Rust 이전 5단계 ④-2(모델의 예약 이벤트·시… · `2c1f7aa` 1.63.57 1.63.57: 문서·버전 — Rust 이전 5단계 ④-1(코어의 직접 레지스터 … · `92b3929` 1.63.56 1.63.56: 문서·버전 — Rust 이전 5단계 ③-19(RA6E1의 저전력 … · `caec292` 1.63.55 1.63.55: 문서·버전 — Rust 이전 5단계 ③-18(RA6E1 칩의 자체… · `1a804d1` 1.63.54 1.63.54: 문서·버전 — 남겨 둔 결함 정리(CNT > ARR, 동기식 US…
-- 이력: 커밋 140개, 버전 138개(0.16.0 ~ 1.63.59). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
+- 최근 변경(새 것부터): `12b8f9e` 1.63.60 1.63.60: 문서·버전 — Rust 이전 5단계 ④-4(인터럽트 선 묶음, 타… · `3578caa` 1.63.59 1.63.59: 문서·버전 — Rust 이전 5단계 ④-3(실행 루프) · `2451d42` 1.63.58 1.63.58: 문서·버전 — Rust 이전 5단계 ④-2(모델의 예약 이벤트·시… · `2c1f7aa` 1.63.57 1.63.57: 문서·버전 — Rust 이전 5단계 ④-1(코어의 직접 레지스터 … · `92b3929` 1.63.56 1.63.56: 문서·버전 — Rust 이전 5단계 ③-19(RA6E1의 저전력 … · `caec292` 1.63.55 1.63.55: 문서·버전 — Rust 이전 5단계 ③-18(RA6E1 칩의 자체…
+- 이력: 커밋 141개, 버전 139개(0.16.0 ~ 1.63.60). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
 
 ### Rust 코어 연결
 
@@ -243,8 +243,8 @@
 - 파일: `src/rust-core.js`, `rust/stm-core/src/lib.rs`, `rust/stm-core/src/jsre.rs`, `rust/stm-core/src/jsmath.rs`, `scripts/build-rust.mjs`, `scripts/rust-source-hash.mjs`
 - 시험·문서: npm run test:rust, tests/unit/rust-*.test.js, docs/RUST-MIGRATION-PLAN.md
 - 처음: `883c794` (1.61.0, 2026-11-25) 기능 목록 53번: FPB-RA6E1에서 다른 보드로 바꾸지 못하던 오류 — MCU 계열의 GPIO 핀 목록을 Rust(ru…
-- 최근 변경(새 것부터): `e856df5` 1.63.59 Rust 이전(62번) 5단계 ④-3: machine.run의 조각 루프를 Rus… · `1694cdb` 1.63.57 Rust 이전(62번) 5단계 ④-1: 코어가 주변장치 레지스터를 Rust 안에서… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `9de1a05` 1.63.40 Clock 탭: 원하는 클록 값을 적고 "반영"으로 설정 맞추기 (기능 64) · `fb27aa3` 1.63.34 SD 카드와 SDIO 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `69656ef` 1.63.25 Rust 마이그레이션 5단계 ③-1: 주변장치 모델의 틀, RCC와 시스템 블록을…
-- 이력: 커밋 42개, 버전 33개(1.61.0 ~ 1.63.59). 전부 보기: `git log --oneline -- src/rust-core.js rust/stm-core/src/lib.rs rust/stm-core/src/jsre.rs`
+- 최근 변경(새 것부터): `b0442f3` 1.63.61 Rust 이전(62번) 6단계 ①: 내장 인터프리터의 C 파서 · `e856df5` 1.63.59 Rust 이전(62번) 5단계 ④-3: machine.run의 조각 루프를 Rus… · `1694cdb` 1.63.57 Rust 이전(62번) 5단계 ④-1: 코어가 주변장치 레지스터를 Rust 안에서… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `9de1a05` 1.63.40 Clock 탭: 원하는 클록 값을 적고 "반영"으로 설정 맞추기 (기능 64) · `fb27aa3` 1.63.34 SD 카드와 SDIO 모델을 Rust로 옮김 (기능 62, 5단계 ③)
+- 이력: 커밋 43개, 버전 34개(1.61.0 ~ 1.63.61). 전부 보기: `git log --oneline -- src/rust-core.js rust/stm-core/src/lib.rs rust/stm-core/src/jsre.rs`
 
 ### 빌드·패키지·CI
 
@@ -252,5 +252,5 @@
 - 파일: `scripts/clean-build.cjs`, `scripts/build-package.cjs`, `scripts/prepare-artifact.cjs`, `scripts/prepare-icon.cjs`, `scripts/verify-release.ps1`, `scripts/e2e-shard.mjs`, `scripts/toolchain-shard.mjs`, `scripts/build-editor.mjs`, `scripts/build-colorschemes.mjs`, `scripts/build-device-catalog.mjs`, `scripts/build-device-reference.mjs`, `scripts/build-model-gallery.mjs`, `scripts/build-codemap.mjs`, `scripts/serve.cjs`, `scripts/emu/*`, `.github/*`, `package.json`, `eslint.config.js`
 - 시험·문서: tests/release, .github/workflows/build-windows.yml
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `3578caa` 1.63.59 1.63.59: 문서·버전 — Rust 이전 5단계 ④-3(실행 루프) · `2451d42` 1.63.58 1.63.58: 문서·버전 — Rust 이전 5단계 ④-2(모델의 예약 이벤트·시… · `2c1f7aa` 1.63.57 1.63.57: 문서·버전 — Rust 이전 5단계 ④-1(코어의 직접 레지스터 … · `92b3929` 1.63.56 1.63.56: 문서·버전 — Rust 이전 5단계 ③-19(RA6E1의 저전력 … · `caec292` 1.63.55 1.63.55: 문서·버전 — Rust 이전 5단계 ③-18(RA6E1 칩의 자체… · `1a804d1` 1.63.54 1.63.54: 문서·버전 — 남겨 둔 결함 정리(CNT > ARR, 동기식 US…
-- 이력: 커밋 339개, 버전 225개(0.3.2 ~ 1.63.59). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`
+- 최근 변경(새 것부터): `12b8f9e` 1.63.60 1.63.60: 문서·버전 — Rust 이전 5단계 ④-4(인터럽트 선 묶음, 타… · `3578caa` 1.63.59 1.63.59: 문서·버전 — Rust 이전 5단계 ④-3(실행 루프) · `2451d42` 1.63.58 1.63.58: 문서·버전 — Rust 이전 5단계 ④-2(모델의 예약 이벤트·시… · `2c1f7aa` 1.63.57 1.63.57: 문서·버전 — Rust 이전 5단계 ④-1(코어의 직접 레지스터 … · `92b3929` 1.63.56 1.63.56: 문서·버전 — Rust 이전 5단계 ③-19(RA6E1의 저전력 … · `caec292` 1.63.55 1.63.55: 문서·버전 — Rust 이전 5단계 ③-18(RA6E1 칩의 자체…
+- 이력: 커밋 340개, 버전 226개(0.3.2 ~ 1.63.60). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`
