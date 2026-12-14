@@ -31,6 +31,7 @@ pub mod explorer;
 pub mod family;
 pub mod geom;
 pub mod halgen;
+pub mod halnvic;
 pub mod interp;
 pub mod ioc;
 pub mod iocout;
@@ -213,6 +214,14 @@ pub fn dispatch(name: &str, args: &Value) -> Result<Value, String> {
         "hal_source_tables" => Ok(chal::tables()),
         // [source, helpers, prefix] → {text} or {failed} (c-inline.js)
         "c_inline" => Ok(cinline::call(args)),
+        // The NVIC model of the HAL interpreter (hal-nvic.js): its tables, a model for a list of line names, and the
+        // two settings that can be refused.
+        "hal_nvic_tables" => Ok(halnvic::tables()),
+        "hal_nvic_new" => Ok(halnvic::create(args)),
+        "hal_nvic_free" => Ok(halnvic::free(args)),
+        "hal_nvic_name" => Ok(halnvic::name(args)),
+        "hal_nvic_set_grouping" => halnvic::set_grouping(args),
+        "hal_nvic_set_priority" => halnvic::set_priority(args),
         // printf formatting without a running program: [format, values…] of texts and numbers → the text
         "c_printf" => interp::stdio::printf_plain(args),
         // [value, precision] → the digits C prints for %f / %e
