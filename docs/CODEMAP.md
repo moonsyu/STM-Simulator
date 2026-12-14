@@ -54,8 +54,8 @@
 - 파일: `src/hal.js`, `src/hal-*`, `src/uart-text.js`
 - 시험·문서: tests/interp, docs/HAL-API.md
 - 처음: `3fd60d0` (0.5.1, 2026-09-07) feat: add HAL source workflows and fixed UART pin configuration
-- 최근 변경(새 것부터): `bb14e30` 1.63.49 RA 프로젝트가 열린 상태에서 HAL 예제를 NUCLEO 핀으로 만들도록 고침 · `60f1bfa` 1.63.44 한 회로의 STM32 보드끼리 CAN 통신 (기능 66): F446RE ⇄ F10… · `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `fb3760d` 1.63.6 HAL main.c 생성기를 Rust로 옮김(기능 목록 62번 3단계) · `b4b5796` 1.62.0 기능 목록 51번: 새 STM32 프로젝트와 예제를 주변장치별 .c/.h로 시작 …
-- 이력: 커밋 107개, 버전 70개(0.5.1 ~ 1.63.49). 전부 보기: `git log --oneline -- src/hal.js src/hal- src/uart-text.js`
+- 최근 변경(새 것부터): `c0ede99` 1.63.54 .ioc: 동기식 USART의 클록 설정과 카메라 예제의 DCMI를 CubeMX가… · `bb14e30` 1.63.49 RA 프로젝트가 열린 상태에서 HAL 예제를 NUCLEO 핀으로 만들도록 고침 · `60f1bfa` 1.63.44 한 회로의 STM32 보드끼리 CAN 통신 (기능 66): F446RE ⇄ F10… · `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `fb3760d` 1.63.6 HAL main.c 생성기를 Rust로 옮김(기능 목록 62번 3단계)
+- 이력: 커밋 108개, 버전 71개(0.5.1 ~ 1.63.54). 전부 보기: `git log --oneline -- src/hal.js src/hal- src/uart-text.js`
 
 ### 버스와 부품 모델
 
@@ -99,8 +99,8 @@
 - 파일: `src/hal-generator.js`, `src/peripheral-files.js`, `src/c-source-edit.js`, `src/code-reset.js`, `src/irq-handlers.js`, `src/irq-duplicates.js`, `rust/stm-core/src/halgen.rs`, `rust/stm-core/src/regen.rs`, `rust/stm-core/src/csource.rs`, `rust/stm-core/src/csedit.rs`, `rust/stm-core/src/pfiles.rs`, `rust/stm-core/src/couple.rs`, `rust/stm-core/src/docs_regions.rs`
 - 시험·문서: tests/unit (hal-generator·regenerate·peripheral-files), tests/toolchain
 - 처음: `4d5fe42` (0.11.0, 2026-09-10) feat: add circuit diagnostics portable HAL main and expanded timers
-- 최근 변경(새 것부터): `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `917ed79` 1.63.18 Rust 마이그레이션 4단계(62번): 프로젝트 도구(코드·보드 초기화, Cube… · `5400090` 1.63.17 Rust 마이그레이션 4단계(62번): 프로젝트 검사와 빈 프로젝트(project… · `40c412a` 1.63.7 주변장치별 .c/.h 나누기와 generateHal을 Rust로 옮김(기능 목록 … · `343f536` 1.63.6 Pinout 설정의 검사·문제 목록·표를 Rust로 옮김(기능 목록 62번 3단계) · `fb3760d` 1.63.6 HAL main.c 생성기를 Rust로 옮김(기능 목록 62번 3단계)
-- 이력: 커밋 51개, 버전 43개(0.11.0 ~ 1.63.43). 전부 보기: `git log --oneline -- src/hal-generator.js src/peripheral-files.js src/c-source-edit.js`
+- 최근 변경(새 것부터): `c0ede99` 1.63.54 .ioc: 동기식 USART의 클록 설정과 카메라 예제의 DCMI를 CubeMX가… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `917ed79` 1.63.18 Rust 마이그레이션 4단계(62번): 프로젝트 도구(코드·보드 초기화, Cube… · `5400090` 1.63.17 Rust 마이그레이션 4단계(62번): 프로젝트 검사와 빈 프로젝트(project… · `40c412a` 1.63.7 주변장치별 .c/.h 나누기와 generateHal을 Rust로 옮김(기능 목록 … · `343f536` 1.63.6 Pinout 설정의 검사·문제 목록·표를 Rust로 옮김(기능 목록 62번 3단계)
+- 이력: 커밋 52개, 버전 44개(0.11.0 ~ 1.63.54). 전부 보기: `git log --oneline -- src/hal-generator.js src/peripheral-files.js src/c-source-edit.js`
 
 ### .ioc 가져오기·내보내기
 
@@ -108,8 +108,8 @@
 - 파일: `src/ioc-circuit.js`, `src/ioc-circuit-ui.js`, `src/ioc-export.js`, `rust/stm-core/src/ioc.rs`, `rust/stm-core/src/iocout.rs`
 - 시험·문서: tests/unit (ioc-*), tests/fixtures/ioc
 - 처음: `4e214dd` (1.35.0, 2026-11-10) .ioc를 가져오면 회로 초안 만들기(기능 목록 13번): 핀 기능·라벨로 부품 제안(출력→LED+330 Ω·부저, 입력→버…
-- 최근 변경(새 것부터): `a2edc32` 1.63.52 .ioc 내보내기를 STM32CubeMX가 그대로 받아들이는 형식으로 (기능 73) · `b9cb774` 1.63.51 프로젝트 폴더에 CubeMX 설정 파일(.ioc) 쓰기 (기능 71, 게시 전) · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `917ed79` 1.63.18 Rust 마이그레이션 4단계(62번): 프로젝트 도구(코드·보드 초기화, Cube… · `58b7d8f` 1.63.8 Rust 마이그레이션 3단계(62번): .ioc 내보내기와 빌드 환경을 Rust로 · `8c3ff8f` 1.63.7 .ioc 가져오기와 UART 콘솔 설정을 Rust로 옮김(기능 목록 62번 3단계)
-- 이력: 커밋 14개, 버전 13개(1.35.0 ~ 1.63.52). 전부 보기: `git log --oneline -- src/ioc-circuit.js src/ioc-circuit-ui.js src/ioc-export.js`
+- 최근 변경(새 것부터): `c0ede99` 1.63.54 .ioc: 동기식 USART의 클록 설정과 카메라 예제의 DCMI를 CubeMX가… · `a2edc32` 1.63.52 .ioc 내보내기를 STM32CubeMX가 그대로 받아들이는 형식으로 (기능 73) · `b9cb774` 1.63.51 프로젝트 폴더에 CubeMX 설정 파일(.ioc) 쓰기 (기능 71, 게시 전) · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `917ed79` 1.63.18 Rust 마이그레이션 4단계(62번): 프로젝트 도구(코드·보드 초기화, Cube… · `58b7d8f` 1.63.8 Rust 마이그레이션 3단계(62번): .ioc 내보내기와 빌드 환경을 Rust로
+- 이력: 커밋 15개, 버전 14개(1.35.0 ~ 1.63.54). 전부 보기: `git log --oneline -- src/ioc-circuit.js src/ioc-circuit-ui.js src/ioc-export.js`
 
 ### 예제
 
@@ -117,8 +117,8 @@
 - 파일: `src/hal-examples.js`, `src/basic-hal-examples.js`, `src/timer-examples.js`, `src/device-examples.js`, `src/device-inline-example.js`, `src/device-example-preview.js`, `src/catalog-examples.js`, `src/catalog-advanced-examples.js`, `src/catalog-hardware-examples.js`, `src/catalog-protocol-examples.js`, `src/advanced-examples.js`, `src/lecture-examples.js`, `src/wireless-examples.js`, `src/l298n-example.js`, `src/passive-buzzer-example.js`, `src/hal-example-search.js`, `src/hal-circuits.js`, `src/example-*`
 - 시험·문서: tests/interp (examples), tests/e2e (examples)
 - 처음: `3fd60d0` (0.5.1, 2026-09-07) feat: add HAL source workflows and fixed UART pin configuration
-- 최근 변경(새 것부터): `bb14e30` 1.63.49 RA 프로젝트가 열린 상태에서 HAL 예제를 NUCLEO 핀으로 만들도록 고침 · `60f1bfa` 1.63.44 한 회로의 STM32 보드끼리 CAN 통신 (기능 66): F446RE ⇄ F10… · `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `b4b5796` 1.62.0 기능 목록 51번: 새 STM32 프로젝트와 예제를 주변장치별 .c/.h로 시작 … · `6eb009b` 1.59.0 기능 목록 49번: ESP32·라즈베리파이 예제 삭제
-- 이력: 커밋 69개, 버전 49개(0.5.1 ~ 1.63.49). 전부 보기: `git log --oneline -- src/hal-examples.js src/basic-hal-examples.js src/timer-examples.js`
+- 최근 변경(새 것부터): `c0ede99` 1.63.54 .ioc: 동기식 USART의 클록 설정과 카메라 예제의 DCMI를 CubeMX가… · `bb14e30` 1.63.49 RA 프로젝트가 열린 상태에서 HAL 예제를 NUCLEO 핀으로 만들도록 고침 · `60f1bfa` 1.63.44 한 회로의 STM32 보드끼리 CAN 통신 (기능 66): F446RE ⇄ F10… · `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `b4b5796` 1.62.0 기능 목록 51번: 새 STM32 프로젝트와 예제를 주변장치별 .c/.h로 시작 …
+- 이력: 커밋 70개, 버전 50개(0.5.1 ~ 1.63.54). 전부 보기: `git log --oneline -- src/hal-examples.js src/basic-hal-examples.js src/timer-examples.js`
 
 ### 보드
 
@@ -189,8 +189,8 @@
 - 파일: `src/emu/stm32f446/*`, `rust/stm-core/src/emu/stm32/*`
 - 시험·문서: tests/emu/stm32-periph-moved.test.js, tests/firmware, tests/toolchain
 - 처음: `63fc2bc` (0.26.0, 2026-10-20) WIP: emulator, peripheral models and interpreter extensions in progre…
-- 최근 변경(새 것부터): `e4f2cd7` 1.63.53 32비트 타이머(TIM2·TIM5)에서 최상위 비트가 선 ARR·CNT·CCR이 … · `fbd4dcb` 1.63.50 Rust 이전(62번, 5단계 ③-17): RA6E1의 USBFS 모델과 그 PC… · `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `2e0994f` 1.63.40 RA6E1의 CAN 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `bac51e7` 1.63.39 RA6E1의 RIIC와 플래시 시퀀서 모델을 Rust로 옮기고, RTC 기록 시험… · `2e62d6c` 1.63.38 RA6E1의 SCI와 RSPI 모델을 Rust로 옮김 (기능 62, 5단계 ③)
-- 이력: 커밋 39개, 버전 32개(0.26.0 ~ 1.63.53). 전부 보기: `git log --oneline -- src/emu/stm32f446/ rust/stm-core/src/emu/stm32/`
+- 최근 변경(새 것부터): `fd89fa5` 1.63.54 타이머: 주기(ARR)보다 큰 카운터(CNT)가 폭 끝까지 세도록 수정 · `e4f2cd7` 1.63.53 32비트 타이머(TIM2·TIM5)에서 최상위 비트가 선 ARR·CNT·CCR이 … · `fbd4dcb` 1.63.50 Rust 이전(62번, 5단계 ③-17): RA6E1의 USBFS 모델과 그 PC… · `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `2e0994f` 1.63.40 RA6E1의 CAN 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `bac51e7` 1.63.39 RA6E1의 RIIC와 플래시 시퀀서 모델을 Rust로 옮기고, RTC 기록 시험…
+- 이력: 커밋 40개, 버전 33개(0.26.0 ~ 1.63.54). 전부 보기: `git log --oneline -- src/emu/stm32f446/ rust/stm-core/src/emu/stm32/`
 
 ### 에뮬레이터: STM32F103 주변장치
 
@@ -234,8 +234,8 @@
 - 파일: `src/update-ui.js`, `src/update-log.js`, `src/update-log-ui.js`, `src/update-log-data.js`
 - 시험·문서: tests/unit, docs/UPDATES.md
 - 처음: `7af1107` (0.16.0, 2026-10-14) feat: add verified portable automatic updates
-- 최근 변경(새 것부터): `a5af801` 1.63.52 1.63.52: 문서·버전 — .ioc 내보내기를 CubeMX의 형식으로 (기능 … · `0354f77` 1.63.51 1.63.51: 문서·버전 — 프로젝트 폴더에 .ioc와 CMake 프로젝트(CL… · `bc31e73` 1.63.50 1.63.50: 문서·버전 — RA6E1의 USBFS 모델을 Rust로 (62번 … · `31f5223` 1.63.49 1.63.49: 문서·버전 — 시작 화면·새 프로젝트 화면을 시안대로, 시작 화면… · `a6859b4` 1.63.48 1.63.48: 문서·버전 — 회로 파일 여러 개 가져오기, 가져온 폴더 기억 (… · `53bdfec` 1.63.47 1.63.47: 보드 간 CAN 툴체인 시험 수정, 1.63.46의 내용 게시
-- 이력: 커밋 133개, 버전 131개(0.16.0 ~ 1.63.52). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
+- 최근 변경(새 것부터): `07badda` 1.63.53 1.63.53: 문서·버전 — 32비트 타이머 결함 수정, 시작 화면 창 1280… · `a5af801` 1.63.52 1.63.52: 문서·버전 — .ioc 내보내기를 CubeMX의 형식으로 (기능 … · `0354f77` 1.63.51 1.63.51: 문서·버전 — 프로젝트 폴더에 .ioc와 CMake 프로젝트(CL… · `bc31e73` 1.63.50 1.63.50: 문서·버전 — RA6E1의 USBFS 모델을 Rust로 (62번 … · `31f5223` 1.63.49 1.63.49: 문서·버전 — 시작 화면·새 프로젝트 화면을 시안대로, 시작 화면… · `a6859b4` 1.63.48 1.63.48: 문서·버전 — 회로 파일 여러 개 가져오기, 가져온 폴더 기억 (…
+- 이력: 커밋 134개, 버전 132개(0.16.0 ~ 1.63.53). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
 
 ### Rust 코어 연결
 
@@ -252,5 +252,5 @@
 - 파일: `scripts/clean-build.cjs`, `scripts/build-package.cjs`, `scripts/prepare-artifact.cjs`, `scripts/prepare-icon.cjs`, `scripts/verify-release.ps1`, `scripts/e2e-shard.mjs`, `scripts/toolchain-shard.mjs`, `scripts/build-editor.mjs`, `scripts/build-colorschemes.mjs`, `scripts/build-device-catalog.mjs`, `scripts/build-device-reference.mjs`, `scripts/build-model-gallery.mjs`, `scripts/build-codemap.mjs`, `scripts/serve.cjs`, `scripts/emu/*`, `.github/*`, `package.json`, `eslint.config.js`
 - 시험·문서: tests/release, .github/workflows/build-windows.yml
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `a5af801` 1.63.52 1.63.52: 문서·버전 — .ioc 내보내기를 CubeMX의 형식으로 (기능 … · `a2edc32` 1.63.52 .ioc 내보내기를 STM32CubeMX가 그대로 받아들이는 형식으로 (기능 73) · `0354f77` 1.63.51 1.63.51: 문서·버전 — 프로젝트 폴더에 .ioc와 CMake 프로젝트(CL… · `823f5f4` 1.63.51 프로젝트 폴더를 CMake 프로젝트로: CMakeLists.txt와 빌드에 드는 … · `bc31e73` 1.63.50 1.63.50: 문서·버전 — RA6E1의 USBFS 모델을 Rust로 (62번 … · `31f5223` 1.63.49 1.63.49: 문서·버전 — 시작 화면·새 프로젝트 화면을 시안대로, 시작 화면…
-- 이력: 커밋 332개, 버전 218개(0.3.2 ~ 1.63.52). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`
+- 최근 변경(새 것부터): `07badda` 1.63.53 1.63.53: 문서·버전 — 32비트 타이머 결함 수정, 시작 화면 창 1280… · `a5af801` 1.63.52 1.63.52: 문서·버전 — .ioc 내보내기를 CubeMX의 형식으로 (기능 … · `a2edc32` 1.63.52 .ioc 내보내기를 STM32CubeMX가 그대로 받아들이는 형식으로 (기능 73) · `0354f77` 1.63.51 1.63.51: 문서·버전 — 프로젝트 폴더에 .ioc와 CMake 프로젝트(CL… · `823f5f4` 1.63.51 프로젝트 폴더를 CMake 프로젝트로: CMakeLists.txt와 빌드에 드는 … · `bc31e73` 1.63.50 1.63.50: 문서·버전 — RA6E1의 USBFS 모델을 Rust로 (62번 …
+- 이력: 커밋 333개, 버전 219개(0.3.2 ~ 1.63.53). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`

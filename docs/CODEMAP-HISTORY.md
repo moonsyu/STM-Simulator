@@ -1750,4 +1750,12 @@
 
 - `a53d2f9` 시작 화면 창 크기를 1280×960으로 — desktop/main.cjs, tests/e2e
 - `e4f2cd7` 32비트 타이머(TIM2·TIM5)에서 최상위 비트가 선 ARR·CNT·CCR이 음수가 되던 결함 수정 — rust:emu/stm32, tests/emu
+- `07badda` 1.63.53: 문서·버전 — 32비트 타이머 결함 수정, 시작 화면 창 1280×960 — update-log-data.js
 - 문서만 바꾼 커밋 1개: `c89ce29`
+
+## 1.63.54 (2026-12-14)
+
+- `fd89fa5` 타이머: 주기(ARR)보다 큰 카운터(CNT)가 폭 끝까지 세도록 수정 — rust:emu/stm32, tests/emu, tests/fixtures, tests/interp
+- `c0ede99` .ioc: 동기식 USART의 클록 설정과 카메라 예제의 DCMI를 CubeMX가 받아들이도록 수정 — rust:halgen.rs, rust:iocout.rs, advanced-examples.js, hal.js, tests/toolchain 외 1
+- `dc236cd` E2E: 시작 화면 창의 처음 크기(1280×960) 자동 시험 추가 — tests/e2e
+- 문서만 바꾼 커밋 1개: `d0802de`

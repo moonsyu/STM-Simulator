@@ -1,5 +1,21 @@
 # 검증 기록
 
+## 1.63.54 CNT > ARR, 동기식 USART의 클록 설정, 카메라 예제의 DCMI — 로컬 검증
+
+2026-12-14.
+- 타이머(`tests/emu/stm32-timer-over-arr.test.js` 4건, F446 칩 모델): ① TIM3(16비트) ARR 100, CNT 0xFF00 → 쓴 값이 읽히고, 위로 세어 0xFFFF를 지나 0으로 넘어가며 그때 갱신 플래그가 서지 않고, 그 뒤 ARR에서 갱신이 온다. ② 0xF000에서 돌던 카운터에 ARR 0x100을 쓰면 0으로 돌아가지 않고 폭 끝을 돌아 새 주기로 들어온다. ③ TIM2(32비트) ARR 0x80000000, CNT 0xFFFFFFF0 → 쓴 값이 읽힌다(전에는 ARR+1). ④ 아래로 세는 타이머는 300에서 내려와 0 밑에서 갱신과 함께 다시 싣는다. 고치기 전 코드에서는 ①②③이 실패한다.
+- 타이머 기록(옮기기 전 모델): 12개 중 8개가 달라졌고, 처음 달라지는 단계가 모두 CNT(0x24) 또는 ARR(0x2C) 쓰기인 것을 확인한 뒤 그 기록의 기대값을 다시 만들었다. 나머지 기록(타이머 4개와 다른 주변장치 전부)은 그대로 통과한다.
+- 인터프리터의 32비트 타이머(`tests/interp/timer-32bit.test.js` 2건): 주기 0xFFFFFFFF에서 세고, 갱신 인터럽트를 켜도 돈다. 카운터 0x90000000, 주기 0x80000000이 그대로 읽히고, 끝에서 100 앞에 둔 카운터는 넘어간 뒤 갱신 플래그가 선다.
+- STM32CubeMX 6.19(스크립트 모드, `tests/toolchain/cubemx-ioc.test.mjs` 2건, `STM_CUBEMX` 필요):
+  - F103RB 코드 생성 8개 Pinout(동기식 USART 추가): `husart1.Init.CLKPolarity = USART_POLARITY_HIGH`, `CLKPhase = USART_PHASE_2EDGE`, `CLKLastBit = USART_LASTBIT_ENABLE`.
+  - F446RE는 읽고 다시 저장한 파일로 확인: 동기식 USART의 설정 3개가 남고, 카메라 예제는 DCMI가 블록 목록·인터럽트·함수 목록(`MX_DCMI_Init`)에 있으며 핀 6개의 신호와 모드가 남는다. I2C2·SPI1도 남는다.
+  - 원인 확인: 같은 파일에서 `IPParameters`의 순서만 바꾼 것 6가지를 CubeMX에 넣어, 클록 설정이 앞에 있을 때만 남는 것을 봤다.
+- ARM GCC + ST HAL로 `camera_tft`·`usart_sync_matrix`를 빌드해 에뮬레이터에서 실행(`tests/toolchain/arm-examples.test.mjs`, 로컬): 통과.
+- 카메라 예제의 배선: 길이 10158 → 10154, 교차 10 → 11(허용값을 11로, 이유를 시험에 적음). 예제 실행 시험(프레임이 TFT에 표시)은 그대로 통과.
+- 시작 화면 창(`project-folders.e2e` 새 시험): 1280×960으로 뜨고, 프로젝트를 만들면 1540×1020.
+- 게시 전 검사(63번 ④): eslint 오류 0, cargo 시험 191건 통과. unit·interp·emu·firmware 1651건 중 1650 통과·1 건너뜀. E2E 146건 중 143 통과·3 건너뜀. 패키지 검사 4건 중 3 통과·1 건너뜀.
+- 확인하지 못한 것: F446RE의 CubeMX 코드 생성(FW_F4 패키지 없음).
+
 ## 1.63.53 32비트 타이머의 음수 값 결함, 시작 화면 창 크기 — 로컬 검증
 
 2026-12-14.
