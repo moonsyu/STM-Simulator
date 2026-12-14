@@ -1758,4 +1758,10 @@
 - `fd89fa5` 타이머: 주기(ARR)보다 큰 카운터(CNT)가 폭 끝까지 세도록 수정 — rust:emu/stm32, tests/emu, tests/fixtures, tests/interp
 - `c0ede99` .ioc: 동기식 USART의 클록 설정과 카메라 예제의 DCMI를 CubeMX가 받아들이도록 수정 — rust:halgen.rs, rust:iocout.rs, advanced-examples.js, hal.js, tests/toolchain 외 1
 - `dc236cd` E2E: 시작 화면 창의 처음 크기(1280×960) 자동 시험 추가 — tests/e2e
+- `1a804d1` 1.63.54: 문서·버전 — 남겨 둔 결함 정리(CNT > ARR, 동기식 USART, 카메라 DCMI) — update-log-data.js
 - 문서만 바꾼 커밋 1개: `d0802de`
+
+## 1.63.55 (2026-12-14)
+
+- `48d1b5c` E2E: 시작 창 크기 시험을 작은 화면(CI 러너)에서도 맞게 — tests/e2e
+- `bc06d49` Rust 이전(62번) 5단계 ③-18: RA6E1 칩의 자체 블록(시스템·ICU·포트·레지스터 파일) — rust:emu, rust:emu/ra6e1, emu/ra6e1, emu/stm32f446, tests/emu 외 1

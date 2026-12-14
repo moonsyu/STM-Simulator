@@ -82,7 +82,7 @@ const AREAS = [
   ['에뮬레이터: STM32F103 주변장치', 'F103의 RCC·GPIO·AFIO·ADC·DMA·RTC와 칩 조립(F446 칩을 물려받는다). 모델은 Rust(`emu/stm32/`의 F1 종류).',
     ['src/emu/stm32f103/*'],
     'tests/emu, tests/firmware/firmware-f103.test.js'],
-  ['에뮬레이터: RA6E1 칩 모델', 'SCI·GPT·AGT·ADC·IIC·RSPI·워치독·RTC·저전력·데이터 플래시·DMAC·DTC·ELC·USBFS·CAN과 칩(System·Ports·ICU). ELC·AGT·워치독·GPT·ADC·DTC·DMAC·RTC·SCI·RSPI·IIC·FACI·CAN은 Rust(`emu/ra6e1/`), JavaScript는 껍데기(`ra6e1/rust.js`의 `RaModel`). USBFS·저전력·버스·칩은 아직 JavaScript.',
+  ['에뮬레이터: RA6E1 칩 모델', 'SCI·GPT·AGT·ADC·IIC·RSPI·워치독·RTC·저전력·데이터 플래시·DMAC·DTC·ELC·USBFS·CAN과 칩(System·Ports·ICU). ELC·AGT·워치독·GPT·ADC·DTC·DMAC·RTC·SCI·RSPI·IIC·FACI·CAN·USBFS와 칩의 자체 블록(System·Ports·ICU·레지스터 파일, `chip.rs`)은 Rust(`emu/ra6e1/`), JavaScript는 껍데기(`ra6e1/rust.js`의 `RaModel`). 저전력·버스·칩 본체(`Ra6e1`)는 아직 JavaScript.',
     ['src/emu/ra6e1/*', 'rust/stm-core/src/emu/ra6e1/*'],
     'tests/emu/ra-moved.test.js, tests/unit/ra-*.test.js, tests/firmware/firmware-ra6e1.test.js'],
   ['RA(FSP) 설정과 코드 생성', 'RA Smart Configurator에 해당하는 화면(22번)과 설정 검증, ra_gen·ra_cfg 코드 만들기, RA 예제, 저전력·데이터 플래시·USB 디스크립터의 표. 검증·생성은 Rust.',

@@ -1,6 +1,15 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.54**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.55**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.55 Rust 이전(62번) 5단계 ③-18: RA6E1 칩의 자체 블록
+
+- **옮긴 것**(`rust/stm-core/src/emu/ra6e1/chip.rs`, 모델 종류 46~49): `soc.js`에 있던 `RegisterFile`(값만 보관하는 블록 8개), `System`(클록 생성, 리셋 상태, USBCKCR·OPCMTSF 읽기), `Icu`(IELSR·IR·NVIC 선, 이벤트 올리기와 DTC 경유, NMI 레지스터, IRQ 핀 가장자리), `Ports`(PCNTR1~4·PmnPFS·PWPR, 핀의 전기 상태, 입력 비트·가장자리).
+- **면에 남긴 것**(`soc.js`의 같은 이름 클래스, `RaModel`을 잇는다): 핀 이름 글자, 회로에 내보내는 상태 객체(타이머의 PWM 정보는 면이 붙인다), 다른 모델에 묻는 것 — 저전력 모델의 레지스터(`lpm.read`·`write`), DTC(`enabled`·`activate`), 주변장치가 핀에 내보내는 값(`peripheralOutput`), 회로의 핀 레벨(`digitalIn`).
+- **`soc.resetStatus`**: 시스템 블록의 RSTSR0~2를 읽고 쓰는 객체다(`system.resetStatus`와 같은 것). 쓰는 방법(`s.rstsr1 |= flag`, `{...soc.resetStatus}`)은 전과 같다. 블록의 리셋에도 남는다.
+- **전과 다른 점**: 없는 포트 15의 PCNTR에 쓰면 전에는 `P15nn`이라는 없는 핀이 한 번 게시됐는데 이제 아무 일도 없다. 블록 끝을 넘는 접근은 전에는 예외(RangeError)였고 이제 없는 바이트를 0으로 읽는다.
+- **기록**: `tests/fixtures/moved-emu/ra-chip-1.63.54.json`(16개, 8,323단계). 재생기(`ra-replay.mjs`)에 보기 `chip`과 단계 `P`(핀의 회로 레벨)·`M`(NMI 요청, 2는 코어가 NMI를 받음)·`Z`(리셋 요청)·`O`(핀이 내보내는 것)가 생겼다.
+- **남은 것**(5단계 ③의 RA6E1): 저전력 모델(`lpm.js`와 `ra-lpm.js`), 버스(`bus.js`와 `ra-data-flash.js`), 칩 본체(`Ra6e1`: 시간축·인터럽트 묶음·핀 경로·리셋). 그 뒤 계열별 칩과 `machine`의 실행 루프, `Bus`의 장치 찾기.
 
 ## 1.63.54 남겨 둔 결함 정리: CNT > ARR, 동기식 USART의 클록 설정, 카메라 예제의 DCMI
 

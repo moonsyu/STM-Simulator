@@ -180,8 +180,8 @@
 - 파일: `src/emu/bus.js`, `src/emu/cpu.js`, `src/emu/scs.js`, `src/emu/elf.js`, `src/emu/machine.js`, `src/emu/core.js`, `src/firmware-session.js`, `rust/stm-core/src/emu/cpu.rs`, `rust/stm-core/src/emu/exec.rs`, `rust/stm-core/src/emu/fp.rs`, `rust/stm-core/src/emu/scs.rs`, `rust/stm-core/src/emu/elf.rs`, `rust/stm-core/src/emu/mod.rs`, `rust/stm-core/src/emu/periph.rs`, `rust/stm-core/src/emu/timecore.rs`
 - 시험·문서: tests/emu, tests/firmware, tests/fixtures/moved-emu
 - 처음: `63fc2bc` (0.26.0, 2026-10-20) WIP: emulator, peripheral models and interpreter extensions in progre…
-- 최근 변경(새 것부터): `fbd4dcb` 1.63.50 Rust 이전(62번, 5단계 ③-17): RA6E1의 USBFS 모델과 그 PC… · `60f1bfa` 1.63.44 한 회로의 STM32 보드끼리 CAN 통신 (기능 66): F446RE ⇄ F10… · `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `2e0994f` 1.63.40 RA6E1의 CAN 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `bac51e7` 1.63.39 RA6E1의 RIIC와 플래시 시퀀서 모델을 Rust로 옮기고, RTC 기록 시험… · `2e62d6c` 1.63.38 RA6E1의 SCI와 RSPI 모델을 Rust로 옮김 (기능 62, 5단계 ③)
-- 이력: 커밋 59개, 버전 45개(0.26.0 ~ 1.63.50). 전부 보기: `git log --oneline -- src/emu/bus.js src/emu/cpu.js src/emu/scs.js`
+- 최근 변경(새 것부터): `bc06d49` 1.63.55 Rust 이전(62번) 5단계 ③-18: RA6E1 칩의 자체 블록(시스템·ICU… · `fbd4dcb` 1.63.50 Rust 이전(62번, 5단계 ③-17): RA6E1의 USBFS 모델과 그 PC… · `60f1bfa` 1.63.44 한 회로의 STM32 보드끼리 CAN 통신 (기능 66): F446RE ⇄ F10… · `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `2e0994f` 1.63.40 RA6E1의 CAN 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `bac51e7` 1.63.39 RA6E1의 RIIC와 플래시 시퀀서 모델을 Rust로 옮기고, RTC 기록 시험…
+- 이력: 커밋 60개, 버전 46개(0.26.0 ~ 1.63.55). 전부 보기: `git log --oneline -- src/emu/bus.js src/emu/cpu.js src/emu/scs.js`
 
 ### 에뮬레이터: STM32F446 주변장치
 
@@ -189,8 +189,8 @@
 - 파일: `src/emu/stm32f446/*`, `rust/stm-core/src/emu/stm32/*`
 - 시험·문서: tests/emu/stm32-periph-moved.test.js, tests/firmware, tests/toolchain
 - 처음: `63fc2bc` (0.26.0, 2026-10-20) WIP: emulator, peripheral models and interpreter extensions in progre…
-- 최근 변경(새 것부터): `fd89fa5` 1.63.54 타이머: 주기(ARR)보다 큰 카운터(CNT)가 폭 끝까지 세도록 수정 · `e4f2cd7` 1.63.53 32비트 타이머(TIM2·TIM5)에서 최상위 비트가 선 ARR·CNT·CCR이 … · `fbd4dcb` 1.63.50 Rust 이전(62번, 5단계 ③-17): RA6E1의 USBFS 모델과 그 PC… · `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `2e0994f` 1.63.40 RA6E1의 CAN 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `bac51e7` 1.63.39 RA6E1의 RIIC와 플래시 시퀀서 모델을 Rust로 옮기고, RTC 기록 시험…
-- 이력: 커밋 40개, 버전 33개(0.26.0 ~ 1.63.54). 전부 보기: `git log --oneline -- src/emu/stm32f446/ rust/stm-core/src/emu/stm32/`
+- 최근 변경(새 것부터): `bc06d49` 1.63.55 Rust 이전(62번) 5단계 ③-18: RA6E1 칩의 자체 블록(시스템·ICU… · `fd89fa5` 1.63.54 타이머: 주기(ARR)보다 큰 카운터(CNT)가 폭 끝까지 세도록 수정 · `e4f2cd7` 1.63.53 32비트 타이머(TIM2·TIM5)에서 최상위 비트가 선 ARR·CNT·CCR이 … · `fbd4dcb` 1.63.50 Rust 이전(62번, 5단계 ③-17): RA6E1의 USBFS 모델과 그 PC… · `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `2e0994f` 1.63.40 RA6E1의 CAN 모델을 Rust로 옮김 (기능 62, 5단계 ③)
+- 이력: 커밋 41개, 버전 34개(0.26.0 ~ 1.63.55). 전부 보기: `git log --oneline -- src/emu/stm32f446/ rust/stm-core/src/emu/stm32/`
 
 ### 에뮬레이터: STM32F103 주변장치
 
@@ -203,12 +203,12 @@
 
 ### 에뮬레이터: RA6E1 칩 모델
 
-- 하는 일: SCI·GPT·AGT·ADC·IIC·RSPI·워치독·RTC·저전력·데이터 플래시·DMAC·DTC·ELC·USBFS·CAN과 칩(System·Ports·ICU). ELC·AGT·워치독·GPT·ADC·DTC·DMAC·RTC·SCI·RSPI·IIC·FACI·CAN은 Rust(`emu/ra6e1/`), JavaScript는 껍데기(`ra6e1/rust.js`의 `RaModel`). USBFS·저전력·버스·칩은 아직 JavaScript.
+- 하는 일: SCI·GPT·AGT·ADC·IIC·RSPI·워치독·RTC·저전력·데이터 플래시·DMAC·DTC·ELC·USBFS·CAN과 칩(System·Ports·ICU). ELC·AGT·워치독·GPT·ADC·DTC·DMAC·RTC·SCI·RSPI·IIC·FACI·CAN·USBFS와 칩의 자체 블록(System·Ports·ICU·레지스터 파일, `chip.rs`)은 Rust(`emu/ra6e1/`), JavaScript는 껍데기(`ra6e1/rust.js`의 `RaModel`). 저전력·버스·칩 본체(`Ra6e1`)는 아직 JavaScript.
 - 파일: `src/emu/ra6e1/*`, `rust/stm-core/src/emu/ra6e1/*`
 - 시험·문서: tests/emu/ra-moved.test.js, tests/unit/ra-*.test.js, tests/firmware/firmware-ra6e1.test.js
 - 처음: `ccb2a20` (1.20.0, 2026-11-06) RA6E1 펌웨어 에뮬레이터: 메모리 맵·CGC·PORT/PFS·ICU/IELSR·FCACHE·RTC
-- 최근 변경(새 것부터): `fbd4dcb` 1.63.50 Rust 이전(62번, 5단계 ③-17): RA6E1의 USBFS 모델과 그 PC… · `2e0994f` 1.63.40 RA6E1의 CAN 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `bac51e7` 1.63.39 RA6E1의 RIIC와 플래시 시퀀서 모델을 Rust로 옮기고, RTC 기록 시험… · `2e62d6c` 1.63.38 RA6E1의 SCI와 RSPI 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `ab84ec8` 1.63.38 RA6E1의 DMAC와 RTC 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `2ecfda3` 1.63.37 RA6E1의 ADC12와 DTC 모델을 Rust로 옮김 (기능 62, 5단계 ③)
-- 이력: 커밋 55개, 버전 19개(1.20.0 ~ 1.63.50). 전부 보기: `git log --oneline -- src/emu/ra6e1/ rust/stm-core/src/emu/ra6e1/`
+- 최근 변경(새 것부터): `bc06d49` 1.63.55 Rust 이전(62번) 5단계 ③-18: RA6E1 칩의 자체 블록(시스템·ICU… · `fbd4dcb` 1.63.50 Rust 이전(62번, 5단계 ③-17): RA6E1의 USBFS 모델과 그 PC… · `2e0994f` 1.63.40 RA6E1의 CAN 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `bac51e7` 1.63.39 RA6E1의 RIIC와 플래시 시퀀서 모델을 Rust로 옮기고, RTC 기록 시험… · `2e62d6c` 1.63.38 RA6E1의 SCI와 RSPI 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `ab84ec8` 1.63.38 RA6E1의 DMAC와 RTC 모델을 Rust로 옮김 (기능 62, 5단계 ③)
+- 이력: 커밋 56개, 버전 20개(1.20.0 ~ 1.63.55). 전부 보기: `git log --oneline -- src/emu/ra6e1/ rust/stm-core/src/emu/ra6e1/`
 
 ### RA(FSP) 설정과 코드 생성
 
@@ -234,8 +234,8 @@
 - 파일: `src/update-ui.js`, `src/update-log.js`, `src/update-log-ui.js`, `src/update-log-data.js`
 - 시험·문서: tests/unit, docs/UPDATES.md
 - 처음: `7af1107` (0.16.0, 2026-10-14) feat: add verified portable automatic updates
-- 최근 변경(새 것부터): `07badda` 1.63.53 1.63.53: 문서·버전 — 32비트 타이머 결함 수정, 시작 화면 창 1280… · `a5af801` 1.63.52 1.63.52: 문서·버전 — .ioc 내보내기를 CubeMX의 형식으로 (기능 … · `0354f77` 1.63.51 1.63.51: 문서·버전 — 프로젝트 폴더에 .ioc와 CMake 프로젝트(CL… · `bc31e73` 1.63.50 1.63.50: 문서·버전 — RA6E1의 USBFS 모델을 Rust로 (62번 … · `31f5223` 1.63.49 1.63.49: 문서·버전 — 시작 화면·새 프로젝트 화면을 시안대로, 시작 화면… · `a6859b4` 1.63.48 1.63.48: 문서·버전 — 회로 파일 여러 개 가져오기, 가져온 폴더 기억 (…
-- 이력: 커밋 134개, 버전 132개(0.16.0 ~ 1.63.53). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
+- 최근 변경(새 것부터): `1a804d1` 1.63.54 1.63.54: 문서·버전 — 남겨 둔 결함 정리(CNT > ARR, 동기식 US… · `07badda` 1.63.53 1.63.53: 문서·버전 — 32비트 타이머 결함 수정, 시작 화면 창 1280… · `a5af801` 1.63.52 1.63.52: 문서·버전 — .ioc 내보내기를 CubeMX의 형식으로 (기능 … · `0354f77` 1.63.51 1.63.51: 문서·버전 — 프로젝트 폴더에 .ioc와 CMake 프로젝트(CL… · `bc31e73` 1.63.50 1.63.50: 문서·버전 — RA6E1의 USBFS 모델을 Rust로 (62번 … · `31f5223` 1.63.49 1.63.49: 문서·버전 — 시작 화면·새 프로젝트 화면을 시안대로, 시작 화면…
+- 이력: 커밋 135개, 버전 133개(0.16.0 ~ 1.63.54). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
 
 ### Rust 코어 연결
 
@@ -252,5 +252,5 @@
 - 파일: `scripts/clean-build.cjs`, `scripts/build-package.cjs`, `scripts/prepare-artifact.cjs`, `scripts/prepare-icon.cjs`, `scripts/verify-release.ps1`, `scripts/e2e-shard.mjs`, `scripts/toolchain-shard.mjs`, `scripts/build-editor.mjs`, `scripts/build-colorschemes.mjs`, `scripts/build-device-catalog.mjs`, `scripts/build-device-reference.mjs`, `scripts/build-model-gallery.mjs`, `scripts/build-codemap.mjs`, `scripts/serve.cjs`, `scripts/emu/*`, `.github/*`, `package.json`, `eslint.config.js`
 - 시험·문서: tests/release, .github/workflows/build-windows.yml
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `07badda` 1.63.53 1.63.53: 문서·버전 — 32비트 타이머 결함 수정, 시작 화면 창 1280… · `a5af801` 1.63.52 1.63.52: 문서·버전 — .ioc 내보내기를 CubeMX의 형식으로 (기능 … · `a2edc32` 1.63.52 .ioc 내보내기를 STM32CubeMX가 그대로 받아들이는 형식으로 (기능 73) · `0354f77` 1.63.51 1.63.51: 문서·버전 — 프로젝트 폴더에 .ioc와 CMake 프로젝트(CL… · `823f5f4` 1.63.51 프로젝트 폴더를 CMake 프로젝트로: CMakeLists.txt와 빌드에 드는 … · `bc31e73` 1.63.50 1.63.50: 문서·버전 — RA6E1의 USBFS 모델을 Rust로 (62번 …
-- 이력: 커밋 333개, 버전 219개(0.3.2 ~ 1.63.53). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`
+- 최근 변경(새 것부터): `1a804d1` 1.63.54 1.63.54: 문서·버전 — 남겨 둔 결함 정리(CNT > ARR, 동기식 US… · `07badda` 1.63.53 1.63.53: 문서·버전 — 32비트 타이머 결함 수정, 시작 화면 창 1280… · `a5af801` 1.63.52 1.63.52: 문서·버전 — .ioc 내보내기를 CubeMX의 형식으로 (기능 … · `a2edc32` 1.63.52 .ioc 내보내기를 STM32CubeMX가 그대로 받아들이는 형식으로 (기능 73) · `0354f77` 1.63.51 1.63.51: 문서·버전 — 프로젝트 폴더에 .ioc와 CMake 프로젝트(CL… · `823f5f4` 1.63.51 프로젝트 폴더를 CMake 프로젝트로: CMakeLists.txt와 빌드에 드는 …
+- 이력: 커밋 334개, 버전 220개(0.3.2 ~ 1.63.54). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`
