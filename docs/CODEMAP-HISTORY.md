@@ -1797,3 +1797,8 @@
 ## 1.63.61 (2026-12-14)
 
 - `b0442f3` Rust 이전(62번) 6단계 ①: 내장 인터프리터의 C 파서 — rust:cparse.rs, rust:lib.rs, parser.js, tests/unit
+- `5f89d46` 1.63.61: 문서·버전 — Rust 이전 6단계 ①(C 파서) — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.63.62 (2026-12-14)
+
+- `1a4ae43` Rust 이전(62번) 6단계 ②: 인터프리터의 전처리기와 중복 핸들러 검사 — rust:cprep.rs, rust:irqdup.rs, rust:lib.rs, hal-source.js, irq-duplicates.js 외 1

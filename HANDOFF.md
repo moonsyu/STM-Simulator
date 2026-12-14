@@ -1,6 +1,15 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.61**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.62**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.62 Rust 이전(62번) 6단계 ②: 전처리기와 중복 핸들러 검사
+
+- **전처리기**(`rust/stm-core/src/cprep.rs`; 요청 `c_prepare`, `c_condition`, `c_expand`): `hal-source.js`의 `prepareHalSource`·`evalCondition`·`expandMacros`. 주석 제거, 프로젝트 파일의 `#include` 넣기(한 번만), 조건부 블록, 값 매크로는 `#define` 줄로 남기기(파서가 상수로 만든다), 함수형 매크로는 글로 펼치기, 결과의 줄마다 원래 파일·줄을 적은 줄 지도.
+- **`hal-source.js`에 남은 것**: 구조체 표(`HAL_STRUCTS` 등), 계열의 헤더 이름 목록(`systemHeaders`), `compileHal`, 그리고 세 함수의 부르는 층. 계열 자료(HAL 접두사, 칩 매크로)는 JavaScript가 정해 `headers`·`defines`로 넘긴다.
+- **중복 핸들러 검사**(`rust/stm-core/src/irqdup.rs`; 요청 `irq_duplicates`, `irq_duplicate_message`, `hal_callback_for`): `irq-duplicates.js`의 세 함수. RA 프로젝트인지는 JavaScript가 먼저 본다.
+- **그대로 둔 예전 동작**(옮기면서 고치지 않았다): 중복 핸들러 검사는 지시문 줄을 비운 글에서 찾은 자리를 원문에 그대로 쓴다(앞에 지시문이 있으면 "생성된 형태인지" 보는 창이 어긋난다). 이름 바로 뒤에 괄호가 오는 `#define`은 이름의 마지막 글자가 빠진 채 기억된다. `\r`이 붙은 줄의 지시문은 보지 않는다(앱은 소스를 `\n`으로 맞춰 둔다).
+- **시험용**: `prepProbe.seen`, 옮기기 전 코드 `tests/unit/helpers/hal-source-before-move.js`·`irq-duplicates-before-move.js`.
+- **6단계의 다음**: `hal-source.js`의 표와 `compileHal`, `c-inline` → 실행기(`runtime.js`, `c-expression-type`, `c-types`)와 HAL·FSP 어댑터.
 
 ## 1.63.61 Rust 이전(62번) 6단계 ①: 내장 인터프리터의 C 파서
 
