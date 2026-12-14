@@ -410,7 +410,16 @@ pub fn generate_main(config: &Value, minimal: bool, legacy_gpio: bool) -> Result
         .into_iter()
         .filter(|(_, p)| truthy(p.get("enabled")))
         .collect();
-    let gpio_init = !minimal || !pins.is_empty() || !irqs.is_empty();
+    // The camera lines of the DCMI: Reserved pins that keep their signal (DCMI_D0 …, the STM32F446RE only). The Pinout
+    // does not manage them, but MX_DCMI_Init is generated, so their alternate function is set with the other pins.
+    let dcmi_pins: Vec<(&String, &Value)> = all_pins
+        .iter()
+        .copied()
+        .filter(|(_, p)| {
+            !f1 && function(p) == "Reserved" && text(p.get("signal")).starts_with("DCMI_")
+        })
+        .collect();
+    let gpio_init = !minimal || !pins.is_empty() || !irqs.is_empty() || !dcmi_pins.is_empty();
     let mut lines: Vec<String> = vec!["#include \"main.h\"".into()];
     if !minimal {
         lines.push("#include <stdio.h>".into());
@@ -769,11 +778,11 @@ pub fn generate_main(config: &Value, minimal: bool, legacy_gpio: bool) -> Result
     if gpio_init {
         lines.push(String::new());
         lines.push("static void MX_GPIO_Init(void) {".into());
-        if !pins.is_empty() {
+        if !pins.is_empty() || !dcmi_pins.is_empty() {
             lines.push("  GPIO_InitTypeDef GPIO_InitStruct = {0};".into());
         }
         let mut ports: Vec<String> = Vec::new();
-        for (pin, _) in &pins {
+        for (pin, _) in pins.iter().chain(dcmi_pins.iter()) {
             let p = port(pin);
             if !ports.contains(&p) {
                 ports.push(p);
@@ -890,6 +899,17 @@ pub fn generate_main(config: &Value, minimal: bool, legacy_gpio: bool) -> Result
                 lines.push(format!("  GPIO_InitStruct.Alternate = {af};"));
             }
             lines.push(format!("  HAL_GPIO_Init(GPIO{gpio}, &GPIO_InitStruct);"));
+        }
+        for (pin, _) in &dcmi_pins {
+            lines.push(format!("  GPIO_InitStruct.Pin = GPIO_PIN_{};", number(pin)));
+            lines.push("  GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;".into());
+            lines.push("  GPIO_InitStruct.Pull = GPIO_NOPULL;".into());
+            lines.push("  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;".into());
+            lines.push("  GPIO_InitStruct.Alternate = GPIO_AF13_DCMI;".into());
+            lines.push(format!(
+                "  HAL_GPIO_Init(GPIO{}, &GPIO_InitStruct);",
+                port(pin)
+            ));
         }
         for (irq, p) in &irqs {
             if mcu::is_dma_irq(irq) {

@@ -284,7 +284,16 @@ pub fn export_ioc_for(config: &Value, project: Option<&str>) -> Result<String, S
         } else {
             signal_of(&function, pin)
         };
+        // A camera line is a Reserved pin that keeps its signal (DCMI_D0 …): its mode is what turns the DCMI on in CubeMX.
+        let dcmi_mode = if reserved && signal.starts_with("DCMI_") {
+            pin_mode(&signal, &m, f1)
+        } else {
+            None
+        };
         set(format!("{pin}.Signal"), signal);
+        if let Some(mode) = dcmi_mode {
+            set(format!("{pin}.Mode"), mode);
+        }
         if crate::canconfig::can_of(&function).is_some() {
             set(format!("{pin}.Mode"), "CAN_Activate".into());
         }
@@ -378,6 +387,12 @@ pub fn export_ioc_for(config: &Value, project: Option<&str>) -> Result<String, S
             set(format!("{n}.BaudRate"), d("baud"));
             set(format!("{n}.IPParameters"), "VirtualMode,BaudRate".into());
             if p.get("mode") == Some(&json!("synchronous")) {
+                // CubeMX reads the list in its order, and drops the clock parameters when VirtualMode or BaudRate
+                // comes before them (found with STM32CubeMX 6.19): they go first.
+                set(
+                    format!("{n}.IPParameters"),
+                    "CLKPolarity,CLKPhase,CLKLastBit,VirtualMode,BaudRate".into(),
+                );
                 set(format!("{n}.VirtualMode"), "VM_SYNC".into());
                 set(
                     format!("{n}.CLKPolarity"),

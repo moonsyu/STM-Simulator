@@ -29,7 +29,8 @@ const CROSSING_ALLOWLIST={
  ref_capacitor_ceramic_2:1,ref_capacitor_electrolytic_2:1,ref_sevenseg_common_cathode_10:3,sevenseg:3,pwm:1,
  // Examples built from the real parts (1.4.0): module pins moved under their photo's terminals, the TFT's backlight pin
  // and the matrix's second header are wired too.
- ref_matrix_10:1,ref_motor_driver_hat:5,camera_tft:10,timer_multi:1,
+ // The camera's SCCB is I2C2 since 1.63.54 (the DCMI has I2C1's pins): its SDA, PC12, is on the other header.
+ ref_matrix_10:1,ref_motor_driver_hat:5,camera_tft:11,timer_multi:1,
  // Modules wired directly at their screw terminals and connectors (1.4.2): the wires leave the module's own contacts.
  ref_relay_module_6:1,relay:1,ref_stepper_bipolar_4:5,ref_l298p_bare_20:10,
  // The ESP-01 stands on a 2 × 4 header: the second row is reached past the first.

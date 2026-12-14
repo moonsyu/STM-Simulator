@@ -364,6 +364,10 @@ export class HalAdapter {
         // F1 alternate-function inputs (USART RX, SPI MISO, capture channels) are GPIO_MODE_INPUT as CubeMX writes them by
         // default — or GPIO_MODE_AF_PP when the .ioc says so: the NUCLEO-F103RB board template sets PA2 and PA3 together
         // (GPIO_InitStruct.Pin = USART_TX_Pin|USART_RX_Pin; Mode = GPIO_MODE_AF_PP), and that code must run as it is.
+        // A camera line of the DCMI: a Reserved pin that keeps its signal (DCMI_D0 …). The generated MX_GPIO_Init sets its
+        // alternate function; the camera model hands its frame to the DCMI without the lines, so nothing else happens.
+        const dvp=this.config.pins[pin];
+        if(dvp?.function==='Reserved'&&/^DCMI_/.test(dvp.signal??'')){if(mode!==2||this.field(init,'Alternate')!==13)throw new Error(`${pin}: DCMI 핀은 GPIO_MODE_AF_PP와 GPIO_AF13_DCMI로 설정하세요.`);this.initializedGpio.add(pin);continue;}
         const p=this.configured(pin),afInput=this.f1&&(/_RX$|^SPI[123]_MISO$/.test(p.function)||/^TIM\d_CH\d$/.test(p.function)&&['capture','encoder'].includes(this.config.peripherals[p.function.split('_')[0]]?.mode)),expected=p.function==='GPIO_Output'?(p.outputType==='OD'?17:1):p.function==='GPIO_Input'||afInput?0:p.function==='GPIO_EXTI'?HAL_CONSTANTS['GPIO_MODE_IT_'+(p.edge==='CHANGE'?'RISING_FALLING':p.edge)]:p.function==='Analog'||p.function.startsWith('ADC1_')||p.function.startsWith('DAC_')?3:/^I2C[123]_/.test(p.function)?18:2;
         const dynamic=this.initializedGpio.has(pin)&&(['GPIO_Output','GPIO_Input'].includes(p.function)&&[0,1,17,3].includes(mode)||(p.function==='Analog'||p.function.startsWith('ADC1_'))&&[0,3].includes(mode));
         if(!dynamic&&(mode!==expected&&!(expected===1&&mode===17)&&!(afInput&&mode===2)||pull!==['NOPULL','PULLUP','PULLDOWN'].indexOf(p.pull)))throw new Error(`${pin}: HAL_GPIO_Init 모드/풀 설정과 Pinout이 다릅니다.`);

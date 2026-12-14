@@ -75,3 +75,33 @@ test('random configurations of both boards: export → import gives the same set
  }
  assert.ok(total>360&&same>100,`${same} of ${total} configurations compared`);
 });
+
+// 1.63.54, found with STM32CubeMX 6.19 (tests/toolchain/cubemx-ioc.test.mjs runs CubeMX itself where it is installed).
+test('a synchronous USART names its clock settings first; the camera lines of the DCMI carry its mode',async()=>{
+ const m=defaultMcu();Object.assign(m.pins,{PA9:pin('USART1_TX'),PA10:pin('USART1_RX'),PA8:pin('USART1_CK')});
+ m.peripherals.USART1={enabled:true,baud:115200,mode:'synchronous',cpol:1,cpha:1,lastBit:1};
+ const {text,back,v}=roundTrip(m),lines=text.split('\n');
+ // CubeMX reads the list in order and drops CLKPolarity / CLKPhase / CLKLastBit when VirtualMode comes before them.
+ assert.ok(lines.includes('USART1.IPParameters=CLKPolarity,CLKPhase,CLKLastBit,VirtualMode,BaudRate'),lines.filter(l=>l.startsWith('USART1.')).join('|'));
+ for(const line of ['USART1.CLKPolarity=USART_POLARITY_HIGH','USART1.CLKPhase=USART_PHASE_2EDGE','USART1.CLKLastBit=USART_LASTBIT_ENABLE','USART1.VirtualMode=VM_SYNC'])assert.ok(lines.includes(line),line);
+ assert.deepEqual(back.config.peripherals.USART1,v.peripherals.USART1);
+ // The camera example: the eleven lines of the DCMI are Reserved pins that keep their signal, on the pins the
+ // STM32F446RE has for them, and nothing else of the example is on those pins.
+ const {halExample}=await import('../../src/hal-examples.js'),{generateHal}=await import('../../src/mcu-config.js');
+ const cam=halExample('camera_tft').mcu,ioc=exportIoc(cam).split('\n');
+ const dvp={PA9:'DCMI_D0',PA10:'DCMI_D1',PC8:'DCMI_D2',PC9:'DCMI_D3',PC11:'DCMI_D4',PB6:'DCMI_D5',PB8:'DCMI_D6',PB9:'DCMI_D7',PB7:'DCMI_VSYNC',PA4:'DCMI_HSYNC',PA6:'DCMI_PIXCLK'};
+ for(const [name,signal] of Object.entries(dvp)){
+  assert.deepEqual([cam.pins[name].function,cam.pins[name].signal],['Reserved',signal]);
+  assert.ok(ioc.includes(name+'.Signal='+signal)&&ioc.includes(name+'.Mode=Slave_8_bits_External_Synchro'),name);
+ }
+ assert.deepEqual([cam.pins.PB10.function,cam.pins.PC12.function,cam.pins.PB4.function],['I2C2_SCL','I2C2_SDA','SPI1_MISO']);
+ // Other Reserved pins (the clock output here) get no mode line, as before.
+ assert.ok(ioc.includes('PA8.Signal=RCC_MCO_1')&&!ioc.some(l=>l.startsWith('PA8.Mode=')));
+ assert.deepEqual(importIoc(ioc.join('\n')).config.pins.PA9,cam.pins.PA9);
+ // The generated MX_GPIO_Init gives them their alternate function.
+ const code=generateHal(cam,{minimal:true});
+ assert.equal(code.match(/GPIO_InitStruct\.Alternate = GPIO_AF13_DCMI;/g).length,11);
+ assert.match(code,/GPIO_InitStruct\.Pin = GPIO_PIN_11;\s*GPIO_InitStruct\.Mode = GPIO_MODE_AF_PP;\s*GPIO_InitStruct\.Pull = GPIO_NOPULL;\s*GPIO_InitStruct\.Speed = GPIO_SPEED_FREQ_LOW;\s*GPIO_InitStruct\.Alternate = GPIO_AF13_DCMI;\s*HAL_GPIO_Init\(GPIOC, &GPIO_InitStruct\);/);
+ // Without a camera nothing of this is generated.
+ assert.doesNotMatch(generateHal(v,{minimal:true}),/GPIO_AF13_DCMI/);
+});

@@ -13,7 +13,7 @@ export const ADVANCED_GUIDES={
  adc_dma_scan:'조이스틱 X→PA0(IN0), Y→PA1(IN1) · ADC1 스캔 2채널 연속 변환, DMA2 Stream0 순환 · HAL_ADC_ConvHalfCpltCallback/ConvCpltCallback으로 평균 계산',
  nvic_preemption:'PA5 LED, USER 버튼 PC13 EXTI(우선순위 0) · TIM2 주기 인터럽트(우선순위 3)의 긴 반복을 버튼 인터럽트가 중간에 선점 · SysTick 우선순위 확인',
  usart_sync_matrix:'USART1 동기: CK PA8(D7) → CLK, TX PA9(D8) → DIN, PB6 → LOAD · 5V/GND · LSB 우선 USART를 비트 반전해 MSB 우선 MAX7219에 전송, CPOL/CPHA/LastBit 실습',
- camera_tft:'OV2640: 3V3/GND, SCCB PB8/PB9, RESET PC8, PWDN PC6, XCLK PA8(MCO) · ST7735: PA5/PA7 SPI, PB6 CS, PB7 DC, PC7 RST · DCMI DMA 스냅샷(QQVGA RGB565) → SPI DMA로 화면 표시',
+ camera_tft:'OV2640: 3V3/GND, SCCB PB10/PC12(I2C2), RESET PC5, PWDN PC6, XCLK PA8(MCO), DCMI D0~D7 PA9/PA10/PC8/PC9/PC11/PB6/PB8/PB9 · VSYNC PB7 · HSYNC PA4 · PIXCLK PA6(데이터선은 Pinout에만 두고 회로에는 그리지 않음) · ST7735: PA5/PA7 SPI, PB13 CS, PB14 DC, PC7 RST · DCMI DMA 스냅샷(QQVGA RGB565) → SPI DMA로 화면 표시',
  sd_logger:'Micro SD 보드: 3V3/GND, PA5 CLK, PA7 CMD(MOSI), PA6 D0(MISO), PB6 D3(CS) · FatFs f_mount/f_open/f_printf/f_gets로 LOG.TXT 기록 · 카드 이미지는 프로젝트에 저장',
  can_loopback:'CAN1 Loopback 모드, 500 kbit/s(Prescaler 2 · BS1 13 · BS2 2) · 0.5초마다 ID 0x123을 보내면 자신의 FIFO 0으로 돌아와 수신 인터럽트(HAL_CAN_RxFifo0MsgPendingCallback)가 PA5 LED를 뒤집음 · 트랜시버 없이 동작',
  can_node:'CAN 트랜시버: 3V3/GND, CAN-TX ← PB9(CAN1_TX), CAN-RX → PB8(CAN1_RX) · CAN1 Normal 모드 500 kbit/s · 1초마다 ID 0x100을 보내고, 받은 프레임은 ID+1로 되돌려 보냄 · 하단 직렬 모니터의 대상을 "CAN 가상 노드"로 바꾸면 보드가 보낸 프레임이 보이고, 123 01 02 처럼 적어 보내면 보드가 받음',
@@ -113,17 +113,27 @@ void matrixWrite(uint8_t reg, uint8_t value) {
  }
  if(kind==='camera_tft'){
   const p=baseExample('ref_ov2640_camera'),tft=deviceExample('tft');p.mcu.timerClockHz=EXAMPLE_TIMER_CLOCK_HZ;
-  p.components[0].id='cam';p.wires.forEach(w=>{w.to=w.to.replace('part:demo:','part:cam:');w.id='c'+w.id;});p.wires.find(w=>w.to==='part:cam:p17').from=boardPin('PC8');
+  p.components[0].id='cam';p.wires.forEach(w=>{w.to=w.to.replace('part:demo:','part:cam:');w.id='c'+w.id;});p.wires.find(w=>w.to==='part:cam:p17').from=boardPin('PC5');
   const t=tft.components[0];t.id='tft';t.y=120;p.components.push(t);for(const w of tft.wires)p.wires.push({...w,id:'t'+w.id,to:w.to.replace('part:demo:','part:tft:')});
-  p.mcu.pins={PB8:pin('I2C1_SCL'),PB9:pin('I2C1_SDA'),PC8:pin('GPIO_Output'),PC6:pin('GPIO_Output'),PA8:pin('Reserved',{signal:'RCC_MCO_1'}),PA5:pin('SPI1_SCK'),PA6:pin('SPI1_MISO'),PA7:pin('SPI1_MOSI'),PB6:pin('GPIO_Output',{initial:1}),PB7:pin('GPIO_Output'),PC7:pin('GPIO_Output',{initial:1})};
-  p.mcu.peripherals={I2C1:{enabled:true,clock:100000},SPI1:{enabled:true,clock:10500000},DCMI:{enabled:true}};p.mcu.dma={DCMI:{mode:'normal',priority:'high'},SPI1_TX:{}};p.mcu.nvic={DCMI_IRQn:{enabled:true,priority:2}};
+  // The DCMI of the STM32F446RE (LQFP64) has one place for most of its lines: D2 PC8, D3 PC9, D4 PC11, D5 PB6, D6 PB8, D7 PB9,
+  // VSYNC PB7, HSYNC PA4, PIXCLK PA6 (D0 and D1 are on PA9 / PA10 here; PC6 / PC7 are the other choice). Everything else
+  // stays off those pins: the SCCB is I2C2 (I2C1 has only PB6-PB9), the TFT's CS / DC are PB13 / PB14, SPI1 MISO is PB4
+  // (pins on the same header as before, so the wires stay short).
+  const move=(from,to)=>{for(const w of p.wires)if(w.from===boardPin(from))w.from=boardPin(to);};
+  move('PB8','PB10');move('PB9','PC12');move('PB6','PB13');move('PB7','PB14');
+  // The eleven DVP lines are set in the Pinout (as CubeMX needs them) and not drawn as wires: the camera model hands its
+  // frame to the DCMI without them, as before.
+  const DVP={p5:['PB7','DCMI_VSYNC'],p6:['PA4','DCMI_HSYNC'],p7:['PA6','DCMI_PIXCLK'],p9:['PB9','DCMI_D7'],p10:['PB8','DCMI_D6'],p11:['PB6','DCMI_D5'],p12:['PC11','DCMI_D4'],p13:['PC9','DCMI_D3'],p14:['PC8','DCMI_D2'],p15:['PA10','DCMI_D1'],p16:['PA9','DCMI_D0']};
+  p.mcu.pins={PB10:pin('I2C2_SCL'),PC12:pin('I2C2_SDA'),PC5:pin('GPIO_Output'),PC6:pin('GPIO_Output'),PA8:pin('Reserved',{signal:'RCC_MCO_1'}),PA5:pin('SPI1_SCK'),PB4:pin('SPI1_MISO'),PA7:pin('SPI1_MOSI'),PB13:pin('GPIO_Output',{initial:1}),PB14:pin('GPIO_Output'),PC7:pin('GPIO_Output',{initial:1}),
+   ...Object.fromEntries(Object.values(DVP).map(([name,signal])=>[name,pin('Reserved',{signal})]))};
+  p.mcu.peripherals={I2C2:{enabled:true,clock:100000},SPI1:{enabled:true,clock:10500000},DCMI:{enabled:true}};p.mcu.dma={DCMI:{mode:'normal',priority:'high'},SPI1_TX:{}};p.mcu.nvic={DCMI_IRQn:{enabled:true,priority:2}};
   return finish(p,kind,{globals:`uint32_t frame[9600];  /* 160 x 120 RGB565 = 38400 bytes */
 volatile uint8_t frameReady = 0, sending = 0;
 volatile uint32_t frames = 0, shown = 0;
-${TFT_HELPERS}
+${TFT_HELPERS.replaceAll('GPIOB, GPIO_PIN_6','GPIOB, GPIO_PIN_13').replaceAll('GPIOB, GPIO_PIN_7','GPIOB, GPIO_PIN_14')}
 void sccb(uint8_t reg, uint8_t value) {
   uint8_t v[1] = {value};
-  if (HAL_I2C_Mem_Write(&hi2c1, 0x30 << 1, reg, I2C_MEMADD_SIZE_8BIT, v, 1, 100) != HAL_OK) printf("SCCB 0x%02x failed\\n", reg);
+  if (HAL_I2C_Mem_Write(&hi2c2, 0x30 << 1, reg, I2C_MEMADD_SIZE_8BIT, v, 1, 100) != HAL_OK) printf("SCCB 0x%02x failed\\n", reg);
 }`,init:`  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_7, GPIO_PIN_RESET); HAL_Delay(1); HAL_GPIO_WritePin(GPIOC, GPIO_PIN_7, GPIO_PIN_SET); HAL_Delay(120);
   tftCommand(0x11); tftEnd(); HAL_Delay(120);
   tftCommand(0x3A); transferByte(0x55); tftEnd();
@@ -131,8 +141,8 @@ void sccb(uint8_t reg, uint8_t value) {
   tftCommand(0x29); tftEnd();
   HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_HSI, RCC_MCODIV_1);  /* XCLK on PA8 */
   HAL_GPIO_WritePin(GPIOC, GPIO_PIN_6, GPIO_PIN_RESET);
-  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_8, GPIO_PIN_RESET); HAL_Delay(10);
-  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_8, GPIO_PIN_SET); HAL_Delay(20);
+  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_5, GPIO_PIN_RESET); HAL_Delay(10);
+  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_5, GPIO_PIN_SET); HAL_Delay(20);
   sccb(0xFF, 0x00);   /* DSP bank */
   sccb(0xDA, 0x08);   /* IMAGE_MODE: RGB565 */
   sccb(0x5A, 160 / 4); sccb(0x5B, 120 / 4); sccb(0x5C, 0x00);  /* output 160 x 120 (QQVGA) */
