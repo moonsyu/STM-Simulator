@@ -1,39 +1,223 @@
 import {ALL_GPIO_PINS as GPIO_PINS,ALIASES,canonicalPin} from './pins.js';
 // C <math.h> name → Math function; each also has a float form with an f suffix.
 const MATH_FUNCTIONS={sin:'sin',cos:'cos',tan:'tan',asin:'asin',acos:'acos',atan:'atan',atan2:'atan2',sinh:'sinh',cosh:'cosh',tanh:'tanh',sqrt:'sqrt',cbrt:'cbrt',floor:'floor',ceil:'ceil',round:'round',trunc:'trunc',pow:'pow',log:'log',log10:'log10',log2:'log2',exp:'exp',hypot:'hypot',fabs:'abs',fmin:'min',fmax:'max',fmod:'fmod'};
-import {convert,arithmetic} from './c-types.js';
-import {numberBytes,bytesNumber} from './hal-stdio.js';
-import {expressionType} from './c-expression-type.js';
+import {convert} from './c-types.js';
+import {rustExports as W,interpHost} from './rust-core.js';
 
-const own=(o,k)=>Object.hasOwn(o,k), truth=v=>!!v;
+// The interpreter is in Rust (rust/stm-core/src/interp; feature 62): it runs the program's tree and keeps its values
+// (cells, arrays, structures, scopes). This file is the JavaScript side of it:
+// - the scheduling of a program: time, execution contexts (main and nested interrupt handlers), timed events, pin
+//   interrupts, and the Arduino functions (`call`), as before the move;
+// - the object the HAL / FSP adapters and the debugger work with: its methods have the names and the results they
+//   had, and a value of the program is an object of the shape it had ({kind:'array',cells}, {kind:'struct',fields},
+//   a cell with value / dataType / constant …) that reads and writes the value on the Rust side — its "face".
+const own=(o,k)=>Object.hasOwn(o,k);
 const checkedNumber=v=>{if(typeof v!=='number'||!Number.isFinite(v))throw new Error('유한한 숫자가 필요합니다.');return v;};
 const integer=v=>Math.trunc(checkedNumber(v));
 const isArray=v=>v?.kind==='array', isPointer=v=>v?.kind==='pointer';
-const LOOP_ITERATION_US=.1,SPIN_LOOPS=32,BUSY_LOOPS=4096,STEP_NS=2;
-// The variable an expression names at its root (i, buf[i], p->n, s.count).
-const rootName=n=>{while(n&&(n.type==='index'||n.type==='member'))n=n.object;return n?.type==='name'?n.name:null;};
-const walk=(n,visit)=>{if(!n||typeof n!=='object')return;if(Array.isArray(n)){for(const x of n)walk(x,visit);return;}if(typeof n.type==='string')visit(n);for(const k in n)if(k!=='loc'&&n[k]&&typeof n[k]==='object')walk(n[k],visit);};
-// A loop whose body or update writes a variable its test reads (cached on the loop node).
-const counting=new WeakMap();
-const countingLoop=s=>{
-  if(counting.has(s))return counting.get(s);
-  const read=new Set(),written=new Set();
-  walk(s.test,n=>{if(n.type==='name')read.add(n.name);});
-  const write=n=>{if(n.type==='assign'||n.type==='postfix'||(n.type==='unary'&&(n.op==='++'||n.op==='--'))){const name=rootName(n.a);if(name)written.add(name);}};
-  walk(s.body,write);walk(s.update,write);walk(s.test,write);
-  const result=[...read].some(name=>written.has(name));counting.set(s,result);return result;
+
+// ---- the transfer list: how values cross (rust/stm-core/src/interp/abi.rs) ----
+const T={UNDEFINED:0,NULL:1,FALSE:2,TRUE:3,NUM:4,STR:5,FUNC:6,LIBRARY:7,DEVICE:8,INIT:9,DESIGNATED:10,ARRAY:11,STRUCT:12,POINTER:13,HOST:14,CELL:15,SCOPE:16};
+const encoder=new TextEncoder(),decoder=new TextDecoder();
+const SCRATCH=4096;let scratch=0;
+function pushText(tag,text){
+ if(text.length*3<=SCRATCH){scratch||=W.stm_alloc(SCRATCH);const {written}=encoder.encodeInto(text,new Uint8Array(W.memory.buffer,scratch,SCRATCH));W.ivm_x_push_str(tag,scratch,written);return;}
+ const bytes=encoder.encode(text),at=W.stm_alloc(bytes.length);new Uint8Array(W.memory.buffer,at,bytes.length).set(bytes);W.ivm_x_push_str(tag,at,bytes.length);W.stm_free(at,bytes.length);
+}
+function readText(i){
+ const length=W.ivm_x_str_len(i);if(!length)return '';
+ const bytes=new Uint8Array(W.memory.buffer,W.ivm_x_str_ptr(i),length);
+ if(length<24){let text='';for(let k=0;k<length;k++){const b=bytes[k];if(b>127)return decoder.decode(bytes);text+=String.fromCharCode(b);}return text;}
+ return decoder.decode(bytes);
+}
+// A face is found again by its handle for as long as it lives; when it is gone the Rust side lets go of what it stood for.
+const FACES=new Map();
+const gone=new FinalizationRegistry(handle=>{if(FACES.get(handle)?.deref())return;FACES.delete(handle);W.ivm_release(handle);});
+function bind(face,handle,rt){Object.defineProperty(face,'_h',{value:handle,writable:true,configurable:true});Object.defineProperty(face,'_rt',{value:rt,writable:true,configurable:true});FACES.set(handle,new WeakRef(face));gone.register(face,handle);return face;}
+function faceOf(handle,make,rt){return FACES.get(handle)?.deref()??bind(make(),handle,rt);}
+const MACHINES=new Map();
+// One operation of the machine on the transfer list (abi.rs `operate`): its results are in the list afterwards.
+function op(rt,code,a=0,b=0){
+ const status=W.ivm_op(rt._m,code,a,b);if(status===0)return;
+ if(status===5)throw new Error(readText(0));
+ const error=rt._hostError;rt._hostError=null;throw error??new Error('실행기 오류');
+}
+/** What a cell has besides its value, by the number the Rust side knows it by. */
+const CELL_PROPS={value:0,constant:1,dataType:2,pointeeType:3,volatile:4,async:5,cols:6,readOnly:7,owner:8};
+class CellFace{}
+for(const [name,prop]of Object.entries(CELL_PROPS))Object.defineProperty(CellFace.prototype,name,{enumerable:true,configurable:true,
+ get(){op(this._rt,27,this._h,prop);return read(this._rt,0);},set(value){send(this._rt,value);op(this._rt,28,this._h,prop);}});
+const cellFace=(handle,rt)=>faceOf(handle,()=>new CellFace(),rt);
+class ScopeFace{
+ get alive(){op(this._rt,44,this._h);return read(this._rt,0);}
+ get cells(){return this._cells??=new Proxy(Object.create(null),scopeCells(this));}
+}
+const scopeFace=(handle,rt)=>faceOf(handle,()=>new ScopeFace(),rt);
+const scopeCells=scope=>({
+ get(_,name){if(typeof name!=='string')return undefined;sendText(name);op(scope._rt,42,scope._h);return W.ivm_x_len()?read(scope._rt,0):undefined;},
+ has(_,name){if(typeof name!=='string')return false;sendText(name);op(scope._rt,42,scope._h);return W.ivm_x_len()>0;},
+ set(_,name,cell){const handle=cellHandle(scope._rt,cell);W.ivm_x_clear();pushText(T.STR,name);W.ivm_x_push_handle(handle);op(scope._rt,43,scope._h);return true;},
+ ownKeys(){op(scope._rt,41,scope._h);return readAll(scope._rt);},
+ getOwnPropertyDescriptor(target,name){const value=this.get(target,name);return value===undefined?undefined:{value,enumerable:true,configurable:true,writable:true};}
+});
+class ArrayFace{
+ get kind(){return 'array';}
+ // The cells as an array: its length and an element are asked of the Rust side when they are read.
+ get cells(){
+  if(this._cells)return this._cells;
+  const array=this,target=[],fill=()=>{const n=length();for(let i=0;i<n;i++)target[i]??=cellAt(i);return target;};
+  const length=()=>{op(array._rt,29,array._h);return W.ivm_x_num(0);},cellAt=i=>{op(array._rt,30,array._h,i);return W.ivm_x_len()?read(array._rt,0):undefined;};
+  const index=key=>{if(typeof key!=='string')return -1;const c=key.charCodeAt(0);if(c<48||c>57)return -1;const i=Number(key);return Number.isInteger(i)&&i>=0&&String(i)===key?i:-1;};
+  return this._cells=new Proxy(target,{
+   get(t,key){if(key==='length')return length();const i=index(key);if(i>=0)return t[i]??=cellAt(i);const value=fill()[key];return value;},
+   has(t,key){const i=index(key);return i>=0?i<length():key in t;},
+   ownKeys(t){return Reflect.ownKeys(fill());},
+   getOwnPropertyDescriptor(t,key){fill();return Reflect.getOwnPropertyDescriptor(t,key);}
+  });
+ }
+ get cols(){op(this._rt,31,this._h,0);return read(this._rt,0);}
+ set cols(value){send(this._rt,value);op(this._rt,32,this._h,0);}
+ get memory(){op(this._rt,31,this._h,1);const base=read(this._rt,0);if(base===undefined)return undefined;op(this._rt,31,this._h,2);return {base,size:read(this._rt,0)};}
+ set memory(m){send(this._rt,m?.base,m?.size);op(this._rt,32,this._h,1);}
+ get outside(){op(this._rt,31,this._h,3);const id=W.ivm_x_num(0);return id?this._rt._hosted[id]:undefined;}
+ set outside(fn){send(this._rt,fn?hostId(this._rt,fn):0);op(this._rt,32,this._h,2);}
+}
+const arrayFace=(handle,rt)=>faceOf(handle,()=>new ArrayFace(),rt);
+class StructFace{
+ get kind(){return 'struct';}
+ _info(){op(this._rt,34,this._h);return readAll(this._rt);}
+ get type(){return this._type??=this._info()[0];}
+ get fields(){
+  if(this._fields)return this._fields;
+  const names=this._info().slice(3),fields={};
+  for(const name of names){sendText(name);op(this._rt,35,this._h);fields[name]=read(this._rt,0);}
+  return this._fields=fields;
+ }
+ // A union: the member used last (undefined for a structure).
+ get last(){const [,union,last]=this._info();return union?last:undefined;}
+ set last(key){send(this._rt,key);op(this._rt,36,this._h);}
+ get bytes(){op(this._rt,37,this._h);const all=readAll(this._rt);return all.length===1&&all[0]===undefined?undefined:all;}
+ set bytes(bytes){if(bytes)send(this._rt,...bytes);else send(this._rt,undefined);op(this._rt,38,this._h);}
+}
+const structFace=(handle,rt)=>faceOf(handle,()=>new StructFace(),rt);
+class DeviceFace{
+ get kind(){return 'device';}
+ // Asked for when first read (not while the transfer list is being read).
+ _load(){if(!this._name){const rt=this._rt;op(rt,45,this._h);const [name,...args]=readAll(rt);this._name=name;this._args=args;}return this;}
+ get name(){return this._load()._name;}
+ get args(){return this._load()._args;}
+}
+const deviceFace=(handle,rt)=>faceOf(handle,()=>new DeviceFace(),rt);
+function read(rt,i){
+ switch(W.ivm_x_tag(i)){
+  case T.UNDEFINED:return undefined;case T.NULL:return null;case T.FALSE:return false;case T.TRUE:return true;
+  case T.NUM:return W.ivm_x_num(i);case T.STR:return readText(i);
+  case T.FUNC:return {kind:'function',name:readText(i)};case T.LIBRARY:return {kind:'library',name:readText(i)};
+  case T.DEVICE:return deviceFace(W.ivm_x_handle(i,0),rt);
+  case T.INIT:{const n=W.ivm_x_open(i),end=W.ivm_x_len(),values=[];for(let k=end-n;k<end;k++)values.push(read(rt,k));return {kind:'initializer',values};}
+  case T.DESIGNATED:{W.ivm_x_open(i);const end=W.ivm_x_len();return {kind:'designated',key:read(rt,end-3),index:read(rt,end-2),value:read(rt,end-1)};}
+  case T.ARRAY:return arrayFace(W.ivm_x_handle(i,0),rt);case T.STRUCT:return structFace(W.ivm_x_handle(i,0),rt);
+  case T.POINTER:{const array=W.ivm_x_handle(i,0),cell=W.ivm_x_handle(i,1);return array?{kind:'pointer',array:arrayFace(array,rt),index:W.ivm_x_num(i)}:cell?{kind:'pointer',cell:cellFace(cell,rt)}:{kind:'pointer',array:undefined,index:W.ivm_x_num(i)};}
+  case T.HOST:return rt._hosted[W.ivm_x_num(i)];
+  case T.CELL:return cellFace(W.ivm_x_handle(i,0),rt);case T.SCOPE:return scopeFace(W.ivm_x_handle(i,0),rt);
+ }
+ return undefined;
+}
+function readAll(rt){const n=W.ivm_x_len(),out=[];for(let i=0;i<n;i++)out.push(read(rt,i));return out;}
+function hostId(rt,object){let id=rt._hostIds.get(object);if(id===undefined){id=rt._hosted.length;rt._hosted.push(object);rt._hostIds.set(object,id);}return id;}
+// An object the adapter made itself — a cell {value, constant, dataType …}, {kind:'array',cells}, {kind:'struct',fields}
+// — is given to the Rust side once and becomes the face of what is made there, so both sides keep seeing one thing.
+function cellHandle(rt,cell){
+ if(cell._h!==undefined)return cell._h;
+ const described=Object.getOwnPropertyDescriptor(cell,'value'),live=!!(described&&(described.get||described.set));
+ // A cell whose value is computed where it is (memory the adapter stands in for) keeps its value there.
+ const settings={constant:cell.constant,dataType:cell.dataType,pointeeType:cell.pointeeType,volatile:cell.volatile,cols:cell.cols,readOnly:cell.readOnly,owner:cell.owner};
+ const value=live?undefined:cell.value;
+ prepare(rt,value);W.ivm_x_clear();push(rt,value);op(rt,40,0,live?hostId(rt,cell):0);
+ const handle=W.ivm_x_handle(0,0);
+ if(live)bind(cell,handle,rt);
+ else{for(const name of Object.keys(CELL_PROPS))delete cell[name];Object.setPrototypeOf(cell,CellFace.prototype);bind(cell,handle,rt);}
+ for(const [name,v]of Object.entries(settings))if(v!==undefined&&v!==false){if(name==='owner'&&v?._h===undefined)continue;send(rt,v);op(rt,28,handle,CELL_PROPS[name]);}
+ return handle;
+}
+function arrayHandle(rt,array){
+ if(array._h!==undefined)return array._h;
+ const cells=array.cells,handles=cells.map(cell=>cellHandle(rt,cell)),{memory,outside,cols}=array;
+ W.ivm_x_clear();for(const handle of handles)W.ivm_x_push_handle(handle);op(rt,33);
+ const handle=W.ivm_x_handle(0,0);
+ delete array.cells;delete array.kind;delete array.memory;delete array.outside;delete array.cols;
+ Object.setPrototypeOf(array,ArrayFace.prototype);bind(array,handle,rt);array._cells=cells;
+ if(memory)array.memory=memory;if(outside)array.outside=outside;if(cols)array.cols=cols;
+ return handle;
+}
+function structHandle(rt,struct){
+ if(struct._h!==undefined)return struct._h;
+ const fields=struct.fields,entries=Object.entries(fields).map(([name,cell])=>[name,cellHandle(rt,cell)]),{type,last,bytes}=struct;
+ W.ivm_x_clear();pushText(T.STR,String(type));W.ivm_x_push(last!==undefined?T.TRUE:T.FALSE);if(last===undefined)W.ivm_x_push(T.UNDEFINED);else pushText(T.STR,last);
+ for(const [name,handle]of entries){pushText(T.STR,name);W.ivm_x_push_handle(handle);}
+ op(rt,39);const handle=W.ivm_x_handle(0,0);
+ delete struct.fields;delete struct.kind;delete struct.type;delete struct.last;delete struct.bytes;
+ Object.setPrototypeOf(struct,StructFace.prototype);bind(struct,handle,rt);struct._fields=fields;struct._type=type;
+ if(bytes)struct.bytes=bytes;
+ return handle;
+}
+// Before a value is put in the list: the objects of the adapter in it are given to the Rust side (that uses the list).
+function prepare(rt,value){
+ if(value===null||typeof value!=='object')return;
+ if(value._h!==undefined)return;
+ switch(value.kind){
+  case 'array':arrayHandle(rt,value);return;case 'struct':structHandle(rt,value);return;
+  case 'pointer':if(value.array)prepare(rt,value.array);if(value.cell)cellHandle(rt,value.cell);return;
+  case 'initializer':for(const v of value.values)prepare(rt,v);return;case 'designated':prepare(rt,value.value);return;
+  case 'device':for(const v of value.args||[])prepare(rt,v);return;
+  default:if(value.kind===undefined&&('value' in value)&&('constant' in value||'owner' in value||'dataType' in value))cellHandle(rt,value);
+ }
+}
+function push(rt,value){
+ switch(typeof value){
+  case 'number':W.ivm_x_push_num(T.NUM,value);return;case 'string':pushText(T.STR,value);return;
+  case 'undefined':W.ivm_x_push(T.UNDEFINED);return;case 'boolean':W.ivm_x_push(value?T.TRUE:T.FALSE);return;
+  case 'object':{
+   if(value===null){W.ivm_x_push(T.NULL);return;}
+   if(value._h!==undefined){W.ivm_x_push_handle(value._h);return;}
+   switch(value.kind){
+    case 'function':pushText(T.FUNC,String(value.name));return;case 'library':pushText(T.LIBRARY,String(value.name));return;
+    case 'pointer':W.ivm_x_push_pointer(value.array?._h??0,value.index??0,value.cell?._h??0);return;
+    case 'initializer':for(const v of value.values)push(rt,v);W.ivm_x_close(T.INIT,value.values.length);return;
+    case 'designated':push(rt,value.key);push(rt,value.index);push(rt,value.value);W.ivm_x_close(T.DESIGNATED,3);return;
+    case 'device':{const args=value.args||[];pushText(T.STR,String(value.name));for(const v of args)push(rt,v);W.ivm_x_close(T.DEVICE,args.length+1);return;}
+   }
+  }
+ }
+ // Anything else is a value of this side: the program carries it around and gives it back.
+ W.ivm_x_push_num(T.HOST,hostId(rt,value));
+}
+function send(rt,...values){for(const value of values)prepare(rt,value);W.ivm_x_clear();for(const value of values)push(rt,value);}
+function sendText(text){W.ivm_x_clear();pushText(T.STR,text);}
+// What the Rust side asks of this one in the middle of a program (abi.rs `host`): an error is kept here and the
+// program is told to stop, so it leaves its blocks and calls the way an error of its own does.
+interpHost.host=(machine,code,a,b)=>{
+ const rt=MACHINES.get(machine)?.deref();if(!rt)return -1;
+ try{return rt._asked(code,a,b);}catch(error){rt._hostError=error;return -1;}
 };
+const freed=new FinalizationRegistry(machine=>{MACHINES.delete(machine);W.ivm_free(machine);});
+const FIELDS={steps:0,depth:1,loopDepth:2,allocations:3,maxArray:4,maxAllocations:5,microTime:6,polls:7,busyUs:8,atomic:9};
+const SWITCHES={interruptsEnabled:20,pinPending:21,idleMain:22};
 
 export class Runtime {
   constructor(program,api={}){
-    this.program=program;this.api=api;this.gpio={};this.time=0;this.microTime=0;this.steps=0;this.depth=0;this.loopDepth=0;this.allocations=0;
-    this.frames=[];this.location=null;this.finished=false;this.debug={enabled:!!api.debug,paused:false,mode:api.debug?.entry?'into':'continue',depth:0,breakpoints:new Set(api.debug?.breakpoints||[])};
-    this.globals={cells:Object.create(null),alive:true};this.scopes=[this.globals];this.vars=Object.create(null);
-    this.events=[];this.nextId=1;this.nextOrder=1;this.timers=new Map();this.dmas=new Map();this.interrupts=new Map();this.interruptsEnabled=true;this.atomic=0;this.pwm=new Map();this.pwmFrequency=new Map();this.polls=0;
-    // HAL arrays may hold camera frames / SD sectors; sketches keep the original bound.
-    this.maxArray=program.hal?131072:4096;this.maxAllocations=program.hal?400000:50000;this.warnings=[];this.busyUs=0;
+    this.program=program;this.api=api;this.gpio={};this.time=0;
+    this._hosted=[null];this._hostIds=new Map();this._hostError=null;this._waiting=[];this._running=new Set();
+    {const text=encoder.encode(JSON.stringify(program)),at=W.stm_alloc(text.length);new Uint8Array(W.memory.buffer,at,text.length).set(text);this._m=W.ivm_new(at,text.length);W.stm_free(at,text.length);}
+    if(!this._m)throw new Error('프로그램을 읽을 수 없습니다.');
+    MACHINES.set(this._m,new WeakRef(this));freed.register(this,this._m);
+    W.ivm_set(this._m,24,api.preciseTiming?1:0);W.ivm_set(this._m,25,api.invoke?1:0);W.ivm_set(this._m,26,api.memory?1:0);W.ivm_set(this._m,27,api.register?1:0);W.ivm_set(this._m,28,api.preempt?1:0);W.ivm_set(this._m,29,api.declareGlobals?1:0);
+    this.location=null;this.finished=false;
+    {const machine=this._m,debug={paused:false,mode:api.debug?.entry?'into':'continue',depth:0,breakpoints:new Set(api.debug?.breakpoints||[])};
+     Object.defineProperty(debug,'enabled',{enumerable:true,get:()=>!!W.ivm_get(machine,23),set:on=>W.ivm_set(machine,23,on?1:0)});debug.enabled=!!api.debug;this.debug=debug;}
+    this.events=[];this.nextId=1;this.nextOrder=1;this.timers=new Map();this.dmas=new Map();this.interrupts=new Map();this.pwm=new Map();this.pwmFrequency=new Map();this.warnings=[];
     this.contexts=[{name:'main',wake:0}];this.initGlobals();
-    this.staticCells=new Map();this.iterator=this.run();this.contexts[0].iterator=this.iterator;this.idleMain=false;
+    this.iterator=this.run();this.contexts[0].iterator=this.iterator;
   }
   initGlobals(){
     const api=this.api;
@@ -69,36 +253,50 @@ export class Runtime {
   // NVIC_SystemReset: thread and ISR state restart; external circuit state is kept.
   restart(){
     for(const pin of Object.keys(this.gpio))delete this.gpio[pin];
-    this.events=[];this.timers.clear();this.dmas.clear();this.interrupts.clear();this.pwm.clear();this.pwmFrequency.clear();this.interruptsEnabled=true;this.atomic=0;this.pinPending=false;
-    this.globals={cells:Object.create(null),alive:true};this.scopes=[this.globals];this.vars=Object.create(null);this.frames=[];this.depth=0;this.loopDepth=0;this.layouts=null;
-    this.initGlobals();this.staticCells=new Map();this.finished=false;this.resetCount=(this.resetCount||0)+1;
+    this.events=[];this.timers.clear();this.dmas.clear();this.interrupts.clear();this.pwm.clear();this.pwmFrequency.clear();
+    // The programs that were running are left where they are, then the program's own state starts over.
+    for(const co of this._running)W.ivm_drop(co);this._running.clear();this._waiting=[];
+    this._op(49);
+    this.finished=false;this.resetCount=(this.resetCount||0)+1;
+    this.initGlobals();
     this.api.reset?.(this);
     this.iterator=this.run();this.contexts=[{name:'main',wake:this.microTime/1000,iterator:this.iterator}];this.idleMain=false;
     this.api.changed?.(this.microTime);
   }
   budget(){if(++this.steps>30000)throw new Error('실행 한도를 넘었습니다. 반복문 안에 delay()를 넣으세요.');}
-  clone(value,owner,depth=0){
-    if(value?.kind==='array'&&depth>0)return {kind:'array',cells:value.cells.map(c=>({...c,owner,value:this.clone(c.value,owner,depth+1)}))};
-    if(value?.kind!=='struct')return value;
-    if(depth>80)throw new Error('구조체 중첩 한도를 넘었습니다.');
-    return {...(value.last!==undefined?{last:value.last,bytes:value.bytes&&[...value.bytes]}:{}),kind:'struct',type:value.type,fields:Object.fromEntries(Object.entries(value.fields).map(([key,cell])=>{this.budget();if(++this.allocations>this.maxAllocations)throw new Error('구조체 복사 한도를 넘었습니다.');return [key,{...cell,owner,value:this.clone(cell.value,owner,depth+1)}];}))};
+  // ---- the program's values and scopes: kept on the Rust side ----
+  _op(code,a=0,b=0){op(this,code,a,b);}
+  _one(code,a,b,...values){send(this,...values);op(this,code,a,b);return read(this,0);}
+  _cell(cell){return cellHandle(this,cell);}
+  get globals(){return this._one(21);}
+  get scopes(){op(this,22);return readAll(this);}
+  set scopes(list){send(this,...list);op(this,23);}
+  get frames(){
+    op(this,24);const count=W.ivm_x_num(0),frames=[];for(let i=0;i<count;i++){op(this,25,i);const [name,file,line,...scopes]=readAll(this);frames.push({name,scopes,loc:file===undefined?undefined:{file,line}});}return frames;
   }
-  scope(){return this.scopes.at(-1);}
-  pushScope(){const scope={cells:Object.create(null),alive:true};this.scopes.push(scope);return scope;}
-  popScope(){const scope=this.scopes.pop();scope.alive=false;}
-  declareCell(name,value,constant=false){
-    const scope=this.scope();if(own(scope.cells,name))throw new Error(`같은 범위에 중복된 변수: ${name}`);
-    if(++this.allocations>this.maxAllocations)throw new Error('한 단계의 메모리 할당 한도를 넘었습니다.');
-    const cell={value:this.clone(value,scope),constant,owner:scope};scope.cells[name]=cell;
-    if(scope===this.globals)Object.defineProperty(this.vars,name,{enumerable:true,configurable:true,get:()=>cell.value,set:value=>{cell.value=value;}});
-    return cell;
+  get location(){op(this,26);const file=read(this,0);return file===undefined?null:{file,line:read(this,1)};}
+  set location(loc){send(this,loc?.file,loc?.line);op(this,51);}
+  // The globals by name: reading and writing one reads and writes its cell as it is.
+  get vars(){
+    const rt=this;
+    return this._vars??=new Proxy(Object.create(null),{
+      get(_,name){return typeof name==='string'?rt.globals.cells[name]?.value:undefined;},
+      set(_,name,value){const cell=rt.globals.cells[name];if(!cell)return false;cell.value=value;return true;},
+      has(_,name){return typeof name==='string'&&name in rt.globals.cells;},
+      ownKeys(){return Reflect.ownKeys(rt.globals.cells);},
+      getOwnPropertyDescriptor(_,name){const cell=typeof name==='string'?rt.globals.cells[name]:undefined;return cell?{value:cell.value,enumerable:true,configurable:true,writable:true}:undefined;}
+    });
   }
-  cell(name){for(let i=this.scopes.length-1;i>=0;i--)if(own(this.scopes[i].cells,name))return this.scopes[i].cells[name];throw new Error(`정의되지 않은 이름: ${name}`);}
-  get(cell){if(cell.owner&&!cell.owner.alive)throw new Error('유효기간이 끝난 지역 변수를 참조했습니다.');return cell.value;}
+  clone(value,owner){return this._one(13,0,0,value,owner);}
+  scope(){return this._one(20);}
+  pushScope(){return this._one(18);}
+  popScope(){this._op(19);}
+  declareCell(name,value,constant=false){return this._one(1,constant?1:0,0,String(name),value);}
+  cell(name){return this._one(2,0,0,String(name));}
+  get(cell){return this._one(3,this._cell(cell));}
   coerce(type,value){return this.program.hal?convert(type,value):value;}
-  // The lifetime check of get(), without reading the cell (a cell of memory the adapter stands in for reads on get).
-  set(cell,value){if(cell.owner&&!cell.owner.alive)throw new Error('유효기간이 끝난 지역 변수를 참조했습니다.');if(cell.constant)throw new Error(cell.readOnly||'const 값은 변경할 수 없습니다.');if(this.contexts.length>1)cell.async=true;const stored=this.clone(this.coerce(cell.dataType,value),cell.owner);cell.value=stored;return stored;}
-  array(values,owner=this.scope()){if(values.length>this.maxArray)throw new Error(`배열은 ${this.maxArray}개 이하로 선언하세요.`);this.allocations+=values.length;if(this.allocations>this.maxAllocations)throw new Error('한 단계의 메모리 할당 한도를 넘었습니다.');return {kind:'array',cells:values.map(value=>({value:this.clone(value,owner),owner,constant:false}))};}
+  set(cell,value){W.ivm_set(this._m,10,this.contexts.length);const handle=this._cell(cell);return this._one(4,handle,0,value);}
+  array(values,owner=this.scope()){return this._one(6,0,0,owner,...values);}
   pointer(value){return isArray(value)?{kind:'pointer',array:value,index:0}:value;}
   /**
    * The address of a pointer into memory the adapter stands in for (an array with `memory: {base, size}`: the RA data
@@ -108,261 +306,74 @@ export class Runtime {
    */
   memoryAddress(p){const m=isPointer(p)?p.array?.memory:null;return m?m.base+p.index*m.size:null;}
   retype(p,type){const address=this.memoryAddress(p);if(address===null||!type||!this.api.memory)return p;return this.api.memory(address,type,this)??p;}
-  /**
-   * A union keeps one set of bytes for all its members. Members are separate cells here, so the bytes are brought up to
-   * date when another member is reached: the member used last is written into the bytes, the one asked for is read
-   * from them (little-endian, a float as its IEEE 754 bits).
-   */
-  unionField(u,key){
-    if(u.last===key)return;
-    const cellsOf=name=>{const f=u.fields[name];return f.value?.kind==='array'?f.value.cells:[f];},size=c=>this.typeSize(c.dataType),float=c=>c.dataType==='float'||c.dataType==='double';
-    u.bytes??=Array(this.typeSize(u.type)).fill(0);
-    let at=0;for(const c of cellsOf(u.last)){numberBytes(c.value,size(c),float(c)).forEach((b,i)=>{u.bytes[at+i]=b;});at+=size(c);}
-    at=0;for(const c of cellsOf(key)){c.value=this.coerce(c.dataType,bytesNumber(u.bytes.slice(at),size(c),float(c)));at+=size(c);}
-    u.last=key;
-  }
+  unionField(u,key){send(this,u,key);op(this,16);}
   /** A string literal as the character array it stands for (one per literal); other values as they are. */
-  literal(p){if(typeof p!=='string')return p;this.literals??=new Map();if(!this.literals.has(p)){const a=this.array([...p].map(c=>c.charCodeAt(0)).concat(0),this.globals);a.cells.forEach(c=>{c.dataType='char';c.constant=true;});this.literals.set(p,a);}return this.literals.get(p);}
-  pointerCell(p,offset=0){
-    // A string literal kept as a pointer value (an element of const char *names[], a struct field): its characters.
-    p=this.literal(p);
-    if(isArray(p))p=this.pointer(p);if(!isPointer(p))throw new Error('배열 또는 유효한 포인터가 필요합니다.');
-    // Memory the adapter stands in for says itself what is past it (`outside`: the RA data flash's bus error).
-    if(p.array){const index=p.index+integer(offset);if(index<0||index>=p.array.cells.length)throw new Error(p.array.outside?.(index)??'배열 인덱스가 범위를 벗어났습니다.');return p.array.cells[index];}
-    if(offset!==0)throw new Error('단일 변수 포인터에 범위를 벗어난 연산을 할 수 없습니다.');return p.cell;
-  }
+  literal(p){return typeof p==='string'?this._one(8,0,0,p):p;}
+  pointerCell(p,offset=0){return this._one(9,0,0,p,offset);}
   *invokeValue(value,args){
     if(value===0)throw new Error('NULL 함수 포인터를 호출했습니다.');
     if(value?.kind!=='function'||!own(this.program.functions,value.name))throw new Error('함수가 아닌 값을 호출했습니다.');
     return yield* this.invoke(value.name,args);
   }
   callback(value){if(value?.kind!=='function'||!own(this.program.functions,value.name))throw new Error('사용자 함수 이름을 콜백으로 지정하세요.');return value;}
-  *reference(n){
-    this.budget();
-    if(n.type==='name')return this.cell(n.name);
-    if(n.type==='unary'&&n.op==='*')return this.pointerCell(yield* this.evaluate(n.a));
-    if(n.type==='index')return this.pointerCell(yield* this.evaluate(n.object),yield* this.evaluate(n.index));
-    if(n.type==='member'){
-      let object=yield* this.evaluate(n.object);
-      // GPIOA->ODR, TIM2->CNT: a peripheral is a name here, with no registers behind it. The adapter may stand in for one
-      // read-only register (an FSP program's R_SYSTEM->RSTSR1 reset cause: fsp-interp.js FspAdapter.register).
-      if(n.pointer&&typeof object==='string'&&this.program.hal&&/^[A-Z][A-Z0-9_]*$/.test(object)){const cell=this.api.register?.(object,n.key,this);if(cell)return cell;}
-      if(n.pointer&&typeof object==='string'&&this.program.hal&&/^[A-Z][A-Z0-9_]*$/.test(object))throw new Error(this.program.fsp?`레지스터 직접 접근은 ARM GCC 실행에서만 됩니다(${object}->${n.key}). FSP API(R_IOPORT_PinWrite 등)를 쓰거나 시뮬레이터 실행 방식을 ARM GCC 빌드로 바꾸세요.`:`레지스터 직접 접근(${object}->${n.key})은 내장 해석기에서 지원하지 않습니다. HAL 함수를 쓰거나 ARM GCC 빌드로 실행하세요.`);
-      if(n.pointer)object=this.get(this.pointerCell(object));
-      if(object?.kind!=='struct'||!own(object.fields,n.key))throw new Error(`구조체 필드가 없습니다: ${n.key}`);
-      if(object.last!==undefined)this.unionField(object,n.key);
-      return object.fields[n.key];
-    }
-    throw new Error('대입할 수 없는 값입니다.');
-  }
-  binary(op,a,b,ta,tb){
-    // "text" + 1 in C is a pointer into the literal, not a longer text.
-    if(this.program.hal&&typeof a==='string'&&typeof b==='number'&&['+','-'].includes(op))a=this.literal(a);
-    {const x=this.memoryAddress(a),y=this.memoryAddress(b);if(x!==null&&y!==null){
-      if(op==='-')return (x-y)/a.array.memory.size;
-      const compare={'==':x===y,'!=':x!==y,'<':x<y,'>':x>y,'<=':x<=y,'>=':x>=y}[op];if(compare!==undefined)return Number(compare);
-    }}
-    if(op==='-'&&(isPointer(a)||isArray(a))&&(isPointer(b)||isArray(b))){const p=this.pointer(a),q=this.pointer(b);if(p.array&&p.array===q.array)return p.index-q.index;if(!p.array&&!q.array&&p.cell===q.cell)return 0;throw new Error('서로 다른 배열을 가리키는 포인터끼리는 뺄 수 없습니다.');}
-    if((isPointer(a)||isArray(a))&&['+','-'].includes(op)){const p=this.pointer(a);if(!p.array)throw new Error('포인터 산술에는 배열이 필요합니다.');const index=p.index+(op==='+'?1:-1)*integer(b);if(!p.array.memory&&(index<0||index>p.array.cells.length))throw new Error('포인터가 배열 범위를 벗어났습니다.');return {...p,index};}
-    if(op==='+'&&(typeof a==='string'||typeof b==='string'))return String(a)+String(b);
-    if(this.program.hal&&ta&&typeof a==='number'&&typeof b==='number')return arithmetic(op,a,b,ta,tb);
-    if(['==','!='].includes(op)){if(isArray(a))a=this.pointer(a);if(isArray(b))b=this.pointer(b);let eq=a===b;if(isPointer(a)&&isPointer(b))eq=a.array? a.array===b.array&&a.index===b.index:a.cell===b.cell;return Number(op==='=='?eq:!eq);}
-    // p < end, p >= buf: pointers into the same array compare by position.
-    if(['<','>','<=','>='].includes(op)&&(isPointer(a)||isArray(a))&&(isPointer(b)||isArray(b))){const p=this.pointer(a),q=this.pointer(b);if(!p.array||p.array!==q.array)throw new Error('서로 다른 배열을 가리키는 포인터끼리는 크기를 비교할 수 없습니다.');a=p.index;b=q.index;}
-    checkedNumber(a);checkedNumber(b);if(['/','%'].includes(op)&&b===0)throw new Error('0으로 나눌 수 없습니다.');
-    const value=({'+':()=>a+b,'-':()=>a-b,'*':()=>a*b,'/':()=>a/b,'%':()=>a%b,'<':()=>Number(a<b),'>':()=>Number(a>b),'<=':()=>Number(a<=b),'>=':()=>Number(a>=b),'&':()=>a&b,'|':()=>a|b,'^':()=>a^b,'<<':()=>a<<b,'>>':()=>a>>b})[op]?.();
-    if(value===undefined||!Number.isFinite(value))throw new Error('숫자 연산 결과가 유효하지 않습니다.');return value;
-  }
-  *evaluate(n){
-    this.budget();
-    if(n.type==='literal')return n.value;
-    // An enum type has the size ARM GCC gives it (parser.js enumLayout); a struct member of one is laid out so (typeLayout).
-    if(n.type==='sizeofType')return n.pointer?4:n.enumSize??this.typeSize(n.to);
-    if(n.type==='sizeofExpr'){const type=expressionType(this,n.arg);return type.pointerElements?4*type.length:type.pointer?4:this.typeSize(type.type)*(type.array?type.length:1);}
-    // Reading a volatile variable, or one an interrupt has written, counts as polling (the FSP loop rule above).
-    if(n.type==='name'){if(own(this.program.functions,n.name))return {kind:'function',name:n.name};const cell=this.cell(n.name);if(cell.volatile||cell.async)this.polls++;return this.get(cell);}
-    if(n.type==='list'){const values=[];for(const v of n.values)values.push(v.type==='designated'?{kind:'designated',key:v.key,index:v.index?integer(yield* this.evaluate(v.index)):undefined,value:yield* this.evaluate(v.value)}:yield* this.evaluate(v));return {kind:'initializer',values};}
-    if(n.type==='construct'){const args=[];for(const v of n.args)args.push(yield* this.evaluate(v));if(n.name!=='LiquidCrystal')throw new Error('지원하지 않는 생성자입니다.');return {kind:'device',name:n.name,args};}
-    if(n.type==='cast'){const value=yield* this.evaluate(n.a);if(n.pointer){
-      // (type *) 0x08000000: an address has no memory behind it here, unless the adapter stands in for that memory (an
-      // FSP program reading the RA data flash through a pointer: fsp-flash.js FLASH_METHODS.memory).
-      if(typeof value==='number'&&value!==0&&this.api.memory){const memory=this.api.memory(value,n.to,this);if(memory)return memory;}
-      if(this.memoryAddress(value)!==null)return this.retype(value,n.to);
-      if(typeof value==='string')return this.pointer(this.array([...value].map(c=>c.charCodeAt(0)).concat(0),this.globals));return this.pointer(value);}
-      // (uint32_t) p of a pointer into such memory: its address (other pointers stay pointers: an FSP call takes them so).
-      {const address=this.memoryAddress(value);if(address!==null&&n.to!=='String')return n.to==='bool'?1:this.program.hal?this.coerce(n.to,address):address;}
-      if(this.program.hal&&(isArray(value)||isPointer(value)||value?.kind==='function'))return isArray(value)?this.pointer(value):value;return n.to==='String'?String(value):n.to==='bool'?Number(truth(value)):this.program.hal?this.coerce(n.to,checkedNumber(value)):['float','double'].includes(n.to)?checkedNumber(value):integer(value);}
-    if(n.type==='index'||n.type==='member')return this.get(yield* this.reference(n));
-    if(n.type==='unary'){
-      if(n.op==='&'&&n.a.type==='name'&&own(this.program.functions,n.a.name))return {kind:'function',name:n.a.name};
-      // &p[i] is p + i: a pointer that does not start at element 0 (p = buf + 4) keeps its position.
-      if(n.op==='&'){if(n.a.type==='index'){const base=this.pointer(yield* this.evaluate(n.a.object)),i=integer(yield* this.evaluate(n.a.index));return {kind:'pointer',array:base.array,index:(base.array?base.index:0)+i};}return {kind:'pointer',cell:yield* this.reference(n.a)};}
-      if(n.op==='*')return this.get(this.pointerCell(yield* this.evaluate(n.a)));
-      if(n.op==='++'||n.op==='--'){const cell=yield* this.reference(n.a);return this.set(cell,this.binary(n.op==='++'?'+':'-',this.get(cell),1));}
-      const a=yield* this.evaluate(n.a),value=n.op==='!'?Number(!a):n.op==='~'?~integer(a):n.op==='-'?-checkedNumber(a):checkedNumber(a);return this.program.hal?this.coerce(expressionType(this,n).type,value):value;
-    }
-    if(n.type==='postfix'){const cell=yield* this.reference(n.a),old=this.get(cell);this.set(cell,this.binary(n.op==='++'?'+':'-',old,1));return old;}
-    if(n.type==='assign'){const cell=yield* this.reference(n.a);let value=yield* this.evaluate(n.b);if(n.op==='='&&cell.dataType==='pointer')value=this.retype(value,cell.pointeeType);return this.set(cell,n.op==='='?value:this.binary(n.op.slice(0,-1),this.get(cell),value,cell.dataType,this.program.hal?expressionType(this,n.b).type:undefined));}
-    if(n.type==='sequence'){let value;for(const e of n.exprs)value=yield* this.evaluate(e);return value;}
-    if(n.type==='conditional'){const value=yield* this.evaluate(truth(yield* this.evaluate(n.test))?n.yes:n.no);return this.program.hal?this.coerce(expressionType(this,n).type,value):value;}
-    if(n.type==='binary'){
-      const a=yield* this.evaluate(n.a);if(n.op==='&&')return a?Number(truth(yield* this.evaluate(n.b))):0;if(n.op==='||')return a?1:Number(truth(yield* this.evaluate(n.b)));
-      const b=yield* this.evaluate(n.b);return this.binary(n.op,a,b,this.program.hal?expressionType(this,n.a).type:undefined,this.program.hal?expressionType(this,n.b).type:undefined);
-    }
-    if(n.type==='call'&&this.program.hal&&n.callee.type==='name'&&n.callee.name==='__HAL_LINKDMA')return yield* this.linkDma(n.args);
-    if(n.type==='call'){
-      const args=[];for(const a of n.args)args.push(yield* this.evaluate(a));
-      if(n.callee.type==='name'){
-        if(this.api.invoke){const iterator=this.api.invoke(n.callee.name,args,this);if(iterator)return yield* iterator;}
-        if(own(this.program.functions,n.callee.name))return yield* this.invoke(n.callee.name,args);
-        // A variable that holds a function (a function pointer). Any other variable of that name leaves the call to the
-        // built-in functions below (a sketch may name a variable like one of them).
-        let empty=false;
-        for(let i=this.scopes.length-1;i>=0;i--)if(own(this.scopes[i].cells,n.callee.name)){const held=this.get(this.scopes[i].cells[n.callee.name]);if(held?.kind==='function')return yield* this.invokeValue(held,args);empty=held===0;break;}
-        if(empty)try{return this.call(n.callee.name,args);}catch(e){throw /지원하지 않는 (함수|HAL API)/.test(e.message)?new Error('NULL 함수 포인터를 호출했습니다.'):e;}
-        if(n.callee.name==='delay'){if(this.inCallback)throw new Error('콜백에서는 delay()를 사용할 수 없습니다.');const ms=this.interval(args[0],0);if(args.length!==1)throw new Error('delay(ms) 인수 하나가 필요합니다.');yield Math.max(.001,ms);return 0;}
-        return this.call(n.callee.name,args);
-      }
-      if(n.callee.type==='member'&&!n.callee.pointer){const object=yield* this.evaluate(n.callee.object);if(object?.kind==='library'){return this.call(`${object.name}.${n.callee.key}`,args);}if(object?.kind==='device')return this.api.deviceCall?.(object,n.callee.key,args,this)??0;}
-      // table[i](…), item.handler(…), p->handler(…), (*fn)(…): the value is a function.
-      if(this.program.hal)return yield* this.invokeValue(yield* this.evaluate(n.callee.type==='unary'&&n.callee.op==='*'?n.callee.a:n.callee),args);
-      throw new Error('지원하지 않는 함수 호출입니다.');
-    }
-    throw new Error('표현식을 실행할 수 없습니다.');
-  }
-  // __HAL_LINKDMA(handle, field, dma): (handle)->field=&dma; dma.Parent=handle.
-  *linkDma(args){
-    if(args.length!==3)throw new Error('__HAL_LINKDMA(핸들, 필드, DMA 핸들) 형식을 확인하세요.');const [h,field,dma]=args;
-    const target=field.type==='name'?{type:'member',object:h,key:field.name,pointer:true}:field.type==='index'&&field.object.type==='name'?{type:'index',object:{type:'member',object:h,key:field.object.name,pointer:true},index:field.index}:null;
-    if(!target)throw new Error('__HAL_LINKDMA의 두 번째 인수는 핸들 필드 이름입니다.');
-    const cell=yield* this.reference(target),dmaCell=yield* this.reference(dma),value=this.get(dmaCell);
-    if(value?.kind!=='struct'||value.type!=='DMA_HandleTypeDef')throw new Error('__HAL_LINKDMA: DMA_HandleTypeDef 변수가 필요합니다.');
-    this.set(cell,{kind:'pointer',cell:dmaCell});if(own(value.fields,'Parent'))value.fields.Parent.value=yield* this.evaluate(h);return 0;
-  }
-  typeLayout(type,depth=0){
-    if(depth>32)throw Error('구조체 중첩 한도를 넘었습니다.');
-    this.layouts??=new Map();if(this.layouts.has(type))return this.layouts.get(type);
-    let layout;
-    if(own(this.program.structs,type)){let size=0,alignment=1;const union=this.program.unions&&own(this.program.unions,type);for(const field of this.program.structs[type]){const next=field.pointer?{size:4,alignment:4}:field.enumSize?{size:field.enumSize,alignment:field.enumSize}:this.typeLayout(field.type,depth+1);alignment=Math.max(alignment,next.alignment);size=union?Math.max(size,next.size*(field.array?field.size:1)):Math.ceil(size/next.alignment)*next.alignment+next.size*(field.array?field.size:1);}layout={size:Math.ceil(size/alignment)*alignment,alignment};}
-    else{const size=['char','byte','bool','uint8_t','int8_t'].includes(type)?1:['short','uint16_t','int16_t'].includes(type)?2:type==='double'?8:4;layout={size,alignment:size};}
-    this.layouts.set(type,layout);return layout;
-  }
+  binary(operator,a,b,ta,tb){return this._one(17,0,0,operator,a,b,ta,tb);}
+  typeLayout(type){sendText(String(type));op(this,10);return {size:W.ivm_x_num(0),alignment:W.ivm_x_num(1)};}
   typeSize(type){return this.typeLayout(type).size;}
-  defaultValue(type,owner=this.scope(),depth=0){
-    this.budget();if(depth>32||++this.allocations>this.maxAllocations)throw new Error('구조체 메모리 한도를 넘었습니다.');
-    if(own(this.program.structs,type))return {...(this.program.unions&&own(this.program.unions,type)?{last:this.program.structs[type][0]?.name}:{}),kind:'struct',type,fields:Object.fromEntries(this.program.structs[type].map(f=>[f.name,f.pointer?{value:0,owner,constant:false,dataType:'pointer',pointeeType:f.type}:{value:f.array?this.fieldArray(f,owner,depth):this.defaultValue(f.type,owner,depth+1),owner,constant:f.constant,dataType:f.type}]))};
-    return type==='String'?'':0;
-  }
-  fieldArray(f,owner,depth){const a=this.array(Array.from({length:f.size},()=>this.defaultValue(f.type,owner,depth+1)),owner);a.cells.forEach(c=>c.dataType=f.type);return a;}
-  /**
-   * type name[rows][cols]: an array of rows, each row an array of its own, so name[i] is a row (it can be passed where a
-   * pointer is taken) and name[i][j] an element. { {…}, {…} } and { "ab", "cd" } give one row each; a flat list fills
-   * row after row. rows = 0: as many as the initializer gives.
-   */
-  matrix(d,value,cols,rows){
-    const list=value?.kind==='initializer'?this.arrayValues(value.values):[],nested=list.some(v=>v?.kind==='initializer'||typeof v==='string');
-    if(nested&&list.some(v=>v!==undefined&&v?.kind!=='initializer'&&typeof v!=='string'))throw new Error('2차원 배열 초기값은 행마다 { }로 묶거나 모두 한 줄로 쓰세요.');
-    const given=nested?list.length:Math.ceil(list.length/Math.max(1,cols));rows=rows||given;
-    if(!Number.isInteger(cols)||cols<1||rows<1||rows*cols>this.maxArray||given>rows)throw new Error('배열 크기 또는 초기값 개수를 확인하세요.');
-    const plain=this.program.hal&&!own(this.program.structs,d.type),zero=plain?this.coerce(d.type,0):0,owner=this.scope();
-    const cells=Array.from({length:rows},(_,i)=>{
-      const v=nested?list[i]:list.slice(i*cols,(i+1)*cols);
-      let values=v===undefined?[]:typeof v==='string'?[...v].map(c=>c.charCodeAt(0)):v?.kind==='initializer'?this.arrayValues(v.values):v;
-      if(values.length>cols)throw new Error('배열 크기 또는 초기값 개수를 확인하세요.');
-      const row=this.array(Array.from({length:cols},(_,j)=>plain&&values[j]===undefined?zero:this.initialize(d.type,values[j])),owner);
-      row.cells.forEach(c=>{c.dataType=d.type;if(d.constant)c.constant=true;});
-      // A row cannot be assigned as a whole (name[i] = …), only its elements.
-      return {value:row,owner,constant:true};
-    });
-    return {kind:'array',cells};
-  }
-  /** The values of an array initializer in order, with [index] = value placed at its index (the gaps stay undefined: zero). */
-  arrayValues(values){
-    if(!values.some(v=>v?.kind==='designated'))return values;
-    const out=[];let at=0;
-    for(const v of values){if(v?.kind==='designated'){if(v.index===undefined)throw new Error('배열 초기값에는 [번호] = 값 형식을 쓰세요.');if(v.index<0||v.index>=this.maxArray)throw new Error('배열 초기값의 번호가 범위를 벗어났습니다.');at=v.index;out[at++]=v.value;}else out[at++]=v;}
-    return Array.from(out,v=>v);
-  }
-  initialize(type,value,owner=this.scope()){
-    if(own(this.program.structs,type)){
-      if(value?.kind==='struct')return this.clone(value,owner);
-      const result=this.defaultValue(type,owner);if(value?.kind==='initializer'){const keys=Object.keys(result.fields);if(value.values.length===1&&value.values[0]===0)return result;let at=0;value.values.forEach(v=>{if(v?.kind==='designated'){if(v.key===undefined)throw new Error('구조체 초기값에는 .필드 = 값 형식을 쓰세요.');at=keys.indexOf(v.key);if(at<0)throw new Error(`구조체 필드가 없습니다: ${v.key}`);v=v.value;}if(at>=keys.length)throw new Error('구조체 초기값이 너무 많습니다.');const field=result.fields[keys[at++]];if(result.last!==undefined)result.last=keys[at-1];if(field.value?.kind==='array'){const list=v?.kind==='initializer'?this.arrayValues(v.values):typeof v==='string'?[...v].map(c=>c.charCodeAt(0)).concat(0):[v];if(list.length>field.value.cells.length)throw new Error('구조체 배열 필드 초기값이 너무 많습니다.');list.forEach((x,j)=>field.value.cells[j].value=this.coerce(field.dataType,x));return;}field.value=field.dataType==='pointer'?this.pointer(v):this.initialize(field.dataType,v,owner);});}return result;
+  defaultValue(type,owner=this.scope()){return this._one(11,0,0,String(type),owner);}
+  initialize(type,value,owner=this.scope()){return this._one(12,0,0,String(type),value,owner);}
+  // ---- running: a program on the Rust side is driven from a generator here, as its generator was before ----
+  _spawn(code,...values){send(this,...values);op(this,code);const co=W.ivm_x_num(0);this._running.add(co);return co;}
+  // What the Rust side asks while a program runs: the adapter's functions, the Arduino functions, memory and
+  // registers the adapter stands in for, and whether an interrupt is due.
+  _asked(code,a,b){
+    switch(code){
+      case 1:{const [name,...args]=readAll(this),iterator=this.api.invoke(name,args,this);if(!iterator)return 0;
+        const first=iterator.next();if(first.done){send(this,first.value);return 1;}this._waiting.push({iterator,value:first.value});return 2;}
+      case 2:{const [name,...args]=readAll(this);let result;
+        try{result=this.call(name,args);}catch(error){throw a&&/지원하지 않는 (함수|HAL API)/.test(error.message)?new Error('NULL 함수 포인터를 호출했습니다.'):error;}
+        send(this,result);return 1;}
+      case 3:{const [device,key,...args]=readAll(this);send(this,this.api.deviceCall?.(device,key,args,this)??0);return 1;}
+      case 4:{const [object,key]=readAll(this),cell=this.api.register?.(object,key,this);if(!cell)return 0;const handle=cellHandle(this,cell);W.ivm_x_clear();W.ivm_x_push_handle(handle);return 1;}
+      case 5:{const [type]=readAll(this),memory=this.api.memory?.(a,type,this);if(memory===null||memory===undefined)return 0;send(this,memory);return 1;}
+      case 6:return this.api.preempt?.(this)?1:0;
+      case 7:this.api.declareGlobals?.(this);return 1;
+      case 8:send(this,this._hosted[a].value);return 1;
+      case 9:this._hosted[a].value=read(this,0);return 1;
+      case 10:{const message=this._hosted[a]?.(b);if(message===null||message===undefined)return 0;send(this,String(message));return 1;}
     }
-    if(value?.kind==='initializer')throw new Error('배열 또는 구조체에만 초기값 목록을 사용하세요.');return this.coerce(type,value??this.defaultValue(type,owner));
+    return 0;
   }
-  *statement(s){
-    this.budget();
-    if(s.type!=='block'&&s.type!=='empty')yield* this.checkpoint(s.loc);
-    if(s.type==='declare'){
-      for(const d of s.declarations){if(d.external)continue;if(d.storage&&this.staticCells.has(d)){this.scope().cells[d.name]=this.staticCells.get(d);continue;}let value=d.value?yield* this.evaluate(d.value):undefined;
-        if(d.array&&d.size2){value=this.matrix(d,value,integer(yield* this.evaluate(d.size2)),d.size?integer(yield* this.evaluate(d.size)):0);}
-        else if(d.array){let values=value?.kind==='initializer'?this.arrayValues(value.values):typeof value==='string'?[...value].map(c=>c.charCodeAt(0)).concat(0):[];const length=d.size?integer(yield* this.evaluate(d.size)):values.length;if(length<1||length>this.maxArray||values.length>length)throw new Error('배열 크기 또는 초기값 개수를 확인하세요.');const plain=this.program.hal&&!own(this.program.structs,d.type),zero=plain?this.coerce(d.type,0):0;value=this.array(Array.from({length},(_,i)=>plain&&values[i]===undefined?zero:this.initialize(d.type,values[i])));if(d.constant)value.cells.forEach(c=>c.constant=true);}
-        else if(d.pointer){if(typeof value==='string')value=this.array([...value].map(c=>c.charCodeAt(0)).concat(0),this.globals);value=this.retype(this.pointer(value??0),d.type);if(value!==0&&!isPointer(value))throw new Error('포인터 초기값을 확인하세요.');}
-        else if(d.type!=='LiquidCrystal')value=this.initialize(d.type,value);
-        if(d.array)value.cells.forEach(c=>c.dataType=d.type);if(d.size2)value.cols=value.cells[0].value.cells.length;
-        // const char *p: what it points at is const; the pointer itself can move (p++).
-        const cell=this.declareCell(d.name,value,d.constant&&!(d.pointer&&!d.array));cell.dataType=d.pointer?'pointer':d.type;if(d.volatile)cell.volatile=true;if(d.size2)cell.cols=value.cols;if(d.pointer)cell.pointeeType=d.type;
-        if(d.storage){cell.owner=this.globals;this.staticCells.set(d,cell);if(d.array)value.cells.forEach(c=>c.owner=this.globals);}
-      }return;
-    }
-    if(s.type==='block'){this.pushScope();try{return yield* this.statements(s.body);}finally{this.popScope();}}
-    if(s.type==='expression'){yield* this.evaluate(s.expr);return;}
-    if(s.type==='if'){const branch=truth(yield* this.evaluate(s.test))?s.yes:s.no;if(branch)return yield* this.statement(branch);return;}
-    if(s.type==='switch'){
-      const target=yield* this.evaluate(s.discriminant);let matched=false,defaultIndex=-1;
-      this.pushScope();try{
-        for(let i=0;i<s.cases.length;i++){
-          const c=s.cases[i];
-          if(!matched){if(c.test===null){defaultIndex=i;continue;}if(this.binary('==',target,yield* this.evaluate(c.test)))matched=true;}
-          if(matched){const signal=yield* this.statements(c.body);if(signal?.type==='break')return;if(signal)return signal;}
-        }
-        if(!matched&&defaultIndex>=0){
-          for(let i=defaultIndex;i<s.cases.length;i++){const signal=yield* this.statements(s.cases[i].body);if(signal?.type==='break')return;if(signal)return signal;}
-        }
-      }finally{this.popScope();}return;
-    }
-    if(['while','for','do'].includes(s.type)){
-      this.loopDepth++;this.pushScope();try{
-        if(s.init)yield* this.statement(s.init);let first=true,spin=0,mark=this.microTime,polls=this.polls;
-        while((s.type==='do'&&first)||truth(yield* this.evaluate(s.test))){if(!first)yield* this.checkpoint(s.loc);first=false;const signal=yield* this.statement(s.body);if(signal?.type==='return')return signal;if(signal?.type==='break')break;if(s.update)yield* this.evaluate(s.update);
-          // FSP programs (hal_entry and the functions it calls, at any depth), with the time an iteration takes on the
-          // board in mind: a loop whose iteration waited (R_BSP_SoftwareDelay) costs nothing more and starts a new step
-          // budget; a computing loop costs its steps at STEP_NS each (microseconds for a thousand rounds, as on the
-          // 200 MHz core); a loop that polls what can change by itself (a volatile variable, one an interrupt wrote, a
-          // pin or a status read: this.polls) lets 0.1 ms pass an iteration after SPIN_LOOPS rounds, so callbacks and
-          // inputs come; a loop that does neither for BUSY_LOOPS rounds is a busy wait and is treated like a polling one.
-          if(this.program.fsp&&!this.inCallback){
-            const waited=this.microTime>mark,polled=this.polls>polls;
-            if(s.test.type==='literal'&&truth(s.test.value)&&!s.update&&s.body.type==='block'&&s.body.body.every(n=>n.type==='empty')){this.steps=0;this.idleMain=true;yield Infinity;}
-            else if(waited){spin=0;this.steps=0;}
-            // A counting loop (its body or update writes a variable its test reads: for i < N; i++, while n--) ends by
-            // itself, so it only costs its steps however many rounds it has.
-            else if(++spin>=(polled?SPIN_LOOPS:BUSY_LOOPS)&&(polled||!countingLoop(s))){this.steps=0;yield .1;}
-            else if(this.steps>15000){const ms=this.steps*STEP_NS/1e6;this.steps=0;yield ms;}
-            mark=this.microTime;polls=this.polls;
-          }
-          else if(this.program.hal&&!this.inCallback&&this.depth===1&&(!this.api.preciseTiming||this.loopDepth===1)){this.steps=0;const idle=this.loopDepth===1&&s.type==='while'&&s.test.type==='literal'&&truth(s.test.value)&&s.body.type==='block'&&s.body.body.every(n=>n.type==='empty');this.idleMain=idle;yield idle?Infinity:.1;}
-          // Inside an ISR a loop iteration costs CPU time, so a long loop can be preempted.
-          else if(this.program.hal&&this.inIsr&&!this.atomic){this.busyUs+=LOOP_ITERATION_US;if(this.steps>15000){const ms=Math.max(.001,this.busyUs/1000);this.busyUs=0;this.steps=0;yield ms;}}this.budget();}
-      }finally{this.popScope();this.loopDepth--;}return;
-    }
-    if(s.type==='return')return {type:'return',value:s.value?yield* this.evaluate(s.value):0};
-    if(s.type==='break'||s.type==='continue')return {type:s.type};
+  *_drive(spawn){
+    const co=spawn();let over=false;
+    try{
+      for(;;){
+        W.ivm_set(this._m,10,this.contexts.length);
+        let status,value;
+        
+          status=W.ivm_resume(co);
+          if(status===0)value=read(this,0);
+          else if(status===1)value=W.ivm_x_num(0);
+          else if(status===3)value={kind:'debug-location',loc:{file:readText(0),line:W.ivm_x_num(1)},depth:W.ivm_x_num(2)};
+          else if(status===5)value=readText(0);
+        
+        if(status===0){over=true;return value;}
+        if(status===5){over=true;throw new Error(value);}
+        if(status===6){over=true;const error=this._hostError;this._hostError=null;throw error??new Error('실행기 오류');}
+        if(status===1||status===3){yield value;continue;}
+        if(status===2){yield {kind:'preempt'};continue;}
+        // A function of the adapter is in the middle of its work (a delay, a transfer): what it yields is passed
+        // on, and the program goes on with its result.
+        const waiting=this._waiting.pop();let passed=waiting.value,finished=false;
+        try{for(;;){const sent=yield passed;const next=waiting.iterator.next(sent);if(next.done){finished=true;send(this,next.value);break;}passed=next.value;}}
+        finally{if(!finished)waiting.iterator.return?.();}
+      }
+    }finally{if(this._running.delete(co)&&!over)W.ivm_drop(co);}
   }
-  *statements(body){for(const statement of body){const signal=yield* this.statement(statement);if(signal)return signal;}}
-  *invoke(name,args=[]){
-    const fn=this.program.functions[name];if(!fn)throw new Error(`정의되지 않은 함수: ${name}`);if(args.length!==fn.params.length)throw new Error(`${name}(): 인수 개수를 확인하세요.`);
-    if(++this.depth>32)throw new Error('함수 호출 깊이 한도를 넘었습니다.');
-    const previous=this.scopes;this.scopes=[this.globals];this.pushScope();this.frames.push({name,scopes:this.scopes,loc:fn.loc});
-    try{fn.params.forEach((p,i)=>{const cell=this.declareCell(p.name,p.pointer?this.retype(this.pointer(this.program.hal?this.literal(args[i]):args[i]),p.type):this.initialize(p.type,args[i]),p.constant&&!p.pointer);cell.dataType=p.pointer?'pointer':p.type;if(p.pointer)cell.pointeeType=p.type;});const signal=yield* this.statement(fn.body);if(signal&&signal.type!=='return')throw new Error('break/continue는 반복문 안에서 사용하세요.');return this.coerce(fn.type,signal?.value??0);}
-    finally{this.frames.pop();this.popScope();this.scopes=previous;this.depth--;}
-  }
-  *checkpoint(loc){
-    if(!loc)return;this.location=loc;if(this.frames.length)this.frames.at(-1).loc=loc;
-    // Host-initiated callbacks (MspInit, sketch timers) stay atomic; HAL ISRs run in their own context.
-    if(this.atomic)return;
-    if(this.program.hal&&(this.pinPending&&this.interruptsEnabled||this.api.preempt?.(this)))yield {kind:'preempt'};
-    if(this.debug.enabled&&this.depth>0)yield {kind:'debug-location',loc,depth:this.depth};
+  *invoke(name,args=[]){return yield* this._drive(()=>this._spawn(47,String(name),...args));}
+  /** The value of an expression tree where the program is (the debugger's watch). */
+  *evaluate(expression){
+    let text=EXPRESSIONS.get(expression);if(text===undefined){text=JSON.stringify(expression);EXPRESSIONS.set(expression,text);}
+    return yield* this._drive(()=>this._spawn(48,text));
   }
   resume(mode='continue'){
     if(!['continue','into','over','out'].includes(mode))throw new Error('디버그 명령이 올바르지 않습니다.');
@@ -370,7 +381,7 @@ export class Runtime {
   }
   // program.entry: the calls start-up makes, in order (an FSP program: R_BSP_WarmStart for each start-up event when the
   // project defines it, then hal_entry), each at call depth 1 like main().
-  *run(){this.api.declareGlobals?.(this);yield* this.statements(this.program.globals);if(this.program.hal){for(const {name,args=[],optional}of this.program.entry??[{name:'main'}])if(!optional||own(this.program.functions,name))yield* this.invoke(name,args);return;}if(this.program.functions.setup)yield* this.invoke('setup');while(true){yield* this.invoke('loop');yield 1;}}
+  *run(){return yield* this._drive(()=>this._spawn(46));}
   pin(name){if(this.api.pin)return this.api.pin(name);const pin=canonicalPin(name);if(!GPIO_PINS.includes(pin))throw new Error(`GPIO 핀 이름을 확인하세요: ${name}`);return pin;}
   setPinMode(pin,mode){this.pwm.delete(pin);this.gpio[pin]={mode,value:0};this.api.changed?.(this.microTime);}
   inputLevel(pin){return this.gpio[pin]?.mode==='ANALOG'?0:Number(!!this.api.read?.(pin));}
@@ -460,3 +471,6 @@ export class Runtime {
     this.time=target;this.microTime=Math.max(this.microTime,target*1000);this.api.advance?.(this.microTime);
   }
 }
+const EXPRESSIONS=new WeakMap();
+for(const [name,field]of Object.entries(FIELDS))Object.defineProperty(Runtime.prototype,name,{configurable:true,get(){return W.ivm_get(this._m,field);},set(value){W.ivm_set(this._m,field,Number(value));}});
+for(const [name,field]of Object.entries(SWITCHES))Object.defineProperty(Runtime.prototype,name,{configurable:true,get(){return !!W.ivm_get(this._m,field);},set(value){W.ivm_set(this._m,field,value?1:0);}});

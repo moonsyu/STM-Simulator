@@ -1,0 +1,7403 @@
+{
+ "note": "Recorded with the JavaScript interpreter (src/runtime.js of 1.63.63). TICKS 120, STEP_MS 2.5.",
+ "traces": {
+  "sketch": {
+   "ticks": 120,
+   "hash": 1914976232,
+   "marks": [
+    142846174,
+    277747002,
+    631155905,
+    3965621703,
+    2440507672,
+    1914976232
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "HAL ready"
+   ],
+   "lastPrint": "HAL ready",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 31
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_nucleo_f446re": {
+   "ticks": 120,
+   "hash": 1838109780,
+   "marks": [
+    2430502540,
+    667163786,
+    3873433825,
+    1073736123,
+    3830115980,
+    1838109780
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "PA5=1"
+   ],
+   "lastPrint": "PA5=1",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 33
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_resistor_axial_2": {
+   "ticks": 120,
+   "hash": 618747878,
+   "marks": [
+    2018019904,
+    2000711784,
+    4199961383,
+    113219327,
+    3131923192,
+    618747878
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "2047"
+   ],
+   "lastPrint": "2047",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_led_tht_2": {
+   "ticks": 120,
+   "hash": 1838109780,
+   "marks": [
+    2430502540,
+    667163786,
+    3873433825,
+    1073736123,
+    3830115980,
+    1838109780
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "PA5=1"
+   ],
+   "lastPrint": "PA5=1",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 35
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_button_2": {
+   "ticks": 120,
+   "hash": 2413912245,
+   "marks": [
+    2471591567,
+    3049317655,
+    2891893209,
+    1567727881,
+    2537546543,
+    2413912245
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "button=0",
+    "button=0",
+    "button=0"
+   ],
+   "lastPrint": "button=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 36
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_button_4": {
+   "ticks": 120,
+   "hash": 2413912245,
+   "marks": [
+    2471591567,
+    3049317655,
+    2891893209,
+    1567727881,
+    2537546543,
+    2413912245
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "button=0",
+    "button=0",
+    "button=0"
+   ],
+   "lastPrint": "button=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 36
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_button_module_3": {
+   "ticks": 120,
+   "hash": 2413912245,
+   "marks": [
+    2471591567,
+    3049317655,
+    2891893209,
+    1567727881,
+    2537546543,
+    2413912245
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "button=0",
+    "button=0",
+    "button=0"
+   ],
+   "lastPrint": "button=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 36
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_lcd_parallel_16": {
+   "ticks": 120,
+   "hash": 870190238,
+   "marks": [
+    2514050621,
+    4250297019,
+    1165697692,
+    179690402,
+    2388212592,
+    870190238
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 51
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_lcd_i2c_4": {
+   "ticks": 120,
+   "hash": 1919350738,
+   "marks": [
+    1808172865,
+    1400226564,
+    4157655543,
+    3068780243,
+    2630452736,
+    1919350738
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 5,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 37
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_breadboard_400": {
+   "ticks": 120,
+   "hash": 1838109780,
+   "marks": [
+    2430502540,
+    667163786,
+    3873433825,
+    1073736123,
+    3830115980,
+    1838109780
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "PA5=1"
+   ],
+   "lastPrint": "PA5=1",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 33
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_ldr_bare_2": {
+   "ticks": 120,
+   "hash": 111879177,
+   "marks": [
+    3526039885,
+    1005041095,
+    2185875792,
+    3195016944,
+    3681089759,
+    111879177
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "LDR ADC=3414 voltage=2.751 V",
+    "LDR ADC=3414 voltage=2.751 V"
+   ],
+   "lastPrint": "LDR ADC=3414 voltage=2.751 V",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 42
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_ldr_module_3": {
+   "ticks": 120,
+   "hash": 3089990510,
+   "marks": [
+    1281952490,
+    1426897054,
+    26794893,
+    2991424245,
+    1303274528,
+    3089990510
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "ADC=3414 voltage=2.751 V",
+    "ADC=3414 voltage=2.751 V",
+    "ADC=3414 voltage=2.751 V"
+   ],
+   "lastPrint": "ADC=3414 voltage=2.751 V",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 41
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_ldr_comparator_4": {
+   "ticks": 120,
+   "hash": 2243318981,
+   "marks": [
+    3033070348,
+    1444526737,
+    742192328,
+    1926977908,
+    3407852887,
+    2243318981
+   ],
+   "error": null,
+   "prints": 5,
+   "firstPrints": [
+    "ADC=3414 voltage=2.751 V",
+    "threshold=0",
+    "ADC=3414 voltage=2.751 V",
+    "threshold=0"
+   ],
+   "lastPrint": "ADC=3414 voltage=2.751 V",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 41
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_ntc_bare_2": {
+   "ticks": 120,
+   "hash": 3398238012,
+   "marks": [
+    1103189939,
+    603592745,
+    1056334426,
+    2767297558,
+    1099453637,
+    3398238012
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "NTC=25.0 C R=9995 ohm",
+    "NTC=25.0 C R=9995 ohm"
+   ],
+   "lastPrint": "NTC=25.0 C R=9995 ohm",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 47
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_ntc_module_3": {
+   "ticks": 120,
+   "hash": 3089990510,
+   "marks": [
+    1281952490,
+    1426897054,
+    26794893,
+    2991424245,
+    1303274528,
+    3089990510
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "ADC=2047 voltage=1.650 V",
+    "ADC=2047 voltage=1.650 V",
+    "ADC=2047 voltage=1.650 V"
+   ],
+   "lastPrint": "ADC=2047 voltage=1.650 V",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 41
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_sht31_grove_4": {
+   "ticks": 120,
+   "hash": 3449328499,
+   "marks": [
+    1915471184,
+    3079666220,
+    3059689859,
+    1864605303,
+    2247119016,
+    3449328499
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "SHT31=25.0 C RH=50.0 %",
+    "SHT31=25.0 C RH=50.0 %"
+   ],
+   "lastPrint": "SHT31=25.0 C RH=50.0 %",
+   "uart": 0,
+   "trace": 4,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 57
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_sht31_breakout_7": {
+   "ticks": 120,
+   "hash": 3449328499,
+   "marks": [
+    1915471184,
+    3079666220,
+    3059689859,
+    1864605303,
+    2247119016,
+    3449328499
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "SHT31=25.0 C RH=50.0 %",
+    "SHT31=25.0 C RH=50.0 %"
+   ],
+   "lastPrint": "SHT31=25.0 C RH=50.0 %",
+   "uart": 0,
+   "trace": 4,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 57
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_mpu6050_8": {
+   "ticks": 120,
+   "hash": 2356259265,
+   "marks": [
+    2408874954,
+    3631074578,
+    3578880753,
+    780596065,
+    884373858,
+    2356259265
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "MPU6050 status=0 WHO_AM_I=0x68",
+    "MPU6050 g=(0.00,0.00,1.00) dps=(0.0,0.0,0.0)",
+    "MPU6050 g=(0.00,0.00,1.00) dps=(0.0,0.0,0.0)"
+   ],
+   "lastPrint": "MPU6050 g=(0.00,0.00,1.00) dps=(0.0,0.0,0.0)",
+   "uart": 0,
+   "trace": 7,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 51
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_pir_3": {
+   "ticks": 120,
+   "hash": 528822132,
+   "marks": [
+    4227671972,
+    1911354622,
+    102653107,
+    855870799,
+    1823472886,
+    528822132
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "PIR: change motion in part properties"
+   ],
+   "lastPrint": "PIR: change motion in part properties",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 35
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_oled_i2c_4": {
+   "ticks": 120,
+   "hash": 2552330523,
+   "marks": [
+    2545049694,
+    637069723,
+    3129114256,
+    1486626085,
+    1085484867,
+    2552330523
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "OLED init status=0",
+    "OLED frame=0 transfer status=0"
+   ],
+   "lastPrint": "OLED frame=0 transfer status=0",
+   "uart": 0,
+   "trace": 17,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 51
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_oled_configurable_7": {
+   "ticks": 120,
+   "hash": 3124220022,
+   "marks": [
+    4097309038,
+    1013919780,
+    3360975979,
+    1235349645,
+    1599176150,
+    3124220022
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 1073,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 38
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_oled_configurable_8": {
+   "ticks": 120,
+   "hash": 3124220022,
+   "marks": [
+    4097309038,
+    1013919780,
+    3360975979,
+    1235349645,
+    1599176150,
+    3124220022
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 1073,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 38
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_st7735_8": {
+   "ticks": 120,
+   "hash": 1620765985,
+   "marks": [
+    3403252417,
+    395501863,
+    1063002993,
+    2208472729,
+    3943547762,
+    1620765985
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "TFT: initializing RGB565 display"
+   ],
+   "lastPrint": "TFT: initializing RGB565 display",
+   "uart": 0,
+   "trace": 783,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 60
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_matrix_10": {
+   "ticks": 120,
+   "hash": 2906306362,
+   "marks": [
+    3471725396,
+    408097804,
+    4242182691,
+    2260229201,
+    2992558146,
+    2906306362
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "MAX7219 frame sent=0",
+    "MAX7219 frame sent=1"
+   ],
+   "lastPrint": "MAX7219 frame sent=1",
+   "uart": 0,
+   "trace": 40,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 48
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_servo_3": {
+   "ticks": 120,
+   "hash": 1805149187,
+   "marks": [
+    3617286657,
+    1534296629,
+    797883390,
+    1815411788,
+    3810838427,
+    1805149187
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "Servo command=0 deg pulse=1000 us"
+   ],
+   "lastPrint": "Servo command=0 deg pulse=1000 us",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 48
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_servo_feedback_4": {
+   "ticks": 120,
+   "hash": 3386159902,
+   "marks": [
+    1479161004,
+    2245484332,
+    3856414187,
+    620615625,
+    2426686402,
+    3386159902
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "Feedback=1.65 V",
+    "Servo command=0 deg pulse=1000 us"
+   ],
+   "lastPrint": "Servo command=0 deg pulse=1000 us",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 72
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_dc_motor_2": {
+   "ticks": 120,
+   "hash": 1288673188,
+   "marks": [
+    3784383978,
+    1032712826,
+    2421427801,
+    363684149,
+    1813768254,
+    1288673188
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "L298N: A forward 75%, B reverse 40% (1 kHz)"
+   ],
+   "lastPrint": "L298N: A forward 75%, B reverse 40% (1 kHz)",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 48
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_motor_driver_hat": {
+   "ticks": 120,
+   "hash": 959489563,
+   "marks": [
+    2048963413,
+    4249714537,
+    745446926,
+    3848942706,
+    3099736245,
+    959489563
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 6,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 36
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_stepper_bipolar_4": {
+   "ticks": 120,
+   "hash": 976313494,
+   "marks": [
+    583360778,
+    2548327550,
+    3732181831,
+    4134764575,
+    2102933396,
+    976313494
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 33
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_stepper_unipolar_5": {
+   "ticks": 120,
+   "hash": 4009653496,
+   "marks": [
+    3202408090,
+    3070988782,
+    665237923,
+    581766231,
+    3568360304,
+    4009653496
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 33
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_stepper_driver_11": {
+   "ticks": 120,
+   "hash": 4009653496,
+   "marks": [
+    3202408090,
+    3070988782,
+    665237923,
+    581766231,
+    3568360304,
+    4009653496
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 33
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_relay_module_6": {
+   "ticks": 120,
+   "hash": 1784142893,
+   "marks": [
+    3592955891,
+    1636821839,
+    4207588144,
+    157521038,
+    2636706669,
+    1784142893
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "Relay command=1 (LED on via NO)"
+   ],
+   "lastPrint": "Relay command=1 (LED on via NO)",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 37
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_joystick_module_5": {
+   "ticks": 120,
+   "hash": 898965652,
+   "marks": [
+    1464100474,
+    139486654,
+    2717100535,
+    3426523397,
+    2628235380,
+    898965652
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "Joystick X=2047 Y=2047 pressed=0",
+    "Joystick X=2047 Y=2047 pressed=0",
+    "Joystick X=2047 Y=2047 pressed=0"
+   ],
+   "lastPrint": "Joystick X=2047 Y=2047 pressed=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 45
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_encoder_bare_5": {
+   "ticks": 120,
+   "hash": 2061290918,
+   "marks": [
+    926623122,
+    1948144176,
+    3433685191,
+    863078105,
+    1877999988,
+    2061290918
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 35
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_encoder_module_5": {
+   "ticks": 120,
+   "hash": 1644691188,
+   "marks": [
+    1782676204,
+    3014101624,
+    1343616067,
+    542696997,
+    3656000184,
+    1644691188
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "TIM4 encoder: count=0 edges=0 pressed=0",
+    "TIM4 encoder: count=0 edges=0 pressed=0",
+    "TIM4 encoder: count=0 edges=0 pressed=0"
+   ],
+   "lastPrint": "TIM4 encoder: count=0 edges=0 pressed=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 39
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_l298n_module_13": {
+   "ticks": 120,
+   "hash": 1288673188,
+   "marks": [
+    3784383978,
+    1032712826,
+    2421427801,
+    363684149,
+    1813768254,
+    1288673188
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "L298N: A forward 75%, B reverse 40% (1 kHz)"
+   ],
+   "lastPrint": "L298N: A forward 75%, B reverse 40% (1 kHz)",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 48
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_dc_supply_2": {
+   "ticks": 120,
+   "hash": 1288673188,
+   "marks": [
+    3784383978,
+    1032712826,
+    2421427801,
+    363684149,
+    1813768254,
+    1288673188
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "L298N: A forward 75%, B reverse 40% (1 kHz)"
+   ],
+   "lastPrint": "L298N: A forward 75%, B reverse 40% (1 kHz)",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 48
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_uart_cable_4": {
+   "ticks": 120,
+   "hash": 4166059096,
+   "marks": [
+    4136945315,
+    947852625,
+    2909587700,
+    3607472185,
+    2307386182,
+    4166059096
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 1,
+   "trace": 1,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 47
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_uart_cable_6": {
+   "ticks": 120,
+   "hash": 4166059096,
+   "marks": [
+    4136945315,
+    947852625,
+    2909587700,
+    3607472185,
+    2307386182,
+    4166059096
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 1,
+   "trace": 1,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 47
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_i2c_eeprom_8": {
+   "ticks": 120,
+   "hash": 2705067063,
+   "marks": [
+    4245055791,
+    3129431453,
+    179118762,
+    1993919546,
+    2944340069,
+    2705067063
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "I2C write=0 read=0",
+    "42"
+   ],
+   "lastPrint": "42",
+   "uart": 0,
+   "trace": 3,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 42
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_i2c_eeprom_5": {
+   "ticks": 120,
+   "hash": 2705067063,
+   "marks": [
+    4245055791,
+    3129431453,
+    179118762,
+    1993919546,
+    2944340069,
+    2705067063
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "I2C write=0 read=0",
+    "42"
+   ],
+   "lastPrint": "42",
+   "uart": 0,
+   "trace": 3,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 42
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_spi_eeprom_8": {
+   "ticks": 120,
+   "hash": 864671167,
+   "marks": [
+    113213383,
+    1955232461,
+    3575400824,
+    469550416,
+    363587601,
+    864671167
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "42"
+   ],
+   "lastPrint": "42",
+   "uart": 0,
+   "trace": 7,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 50
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_pot_bare_3": {
+   "ticks": 120,
+   "hash": 797044857,
+   "marks": [
+    3573750327,
+    1837133437,
+    713931894,
+    3046063722,
+    1534881487,
+    797044857
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "ADC=2047, voltage=1.650 V",
+    "ADC=2047, voltage=1.650 V"
+   ],
+   "lastPrint": "ADC=2047, voltage=1.650 V",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 42
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_pot_module_3": {
+   "ticks": 120,
+   "hash": 797044857,
+   "marks": [
+    3573750327,
+    1837133437,
+    713931894,
+    3046063722,
+    1534881487,
+    797044857
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "ADC=2047, voltage=1.650 V",
+    "ADC=2047, voltage=1.650 V"
+   ],
+   "lastPrint": "ADC=2047, voltage=1.650 V",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 42
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_slide_spdt_3": {
+   "ticks": 120,
+   "hash": 3399026351,
+   "marks": [
+    2108874853,
+    2134116573,
+    407787193,
+    386572101,
+    3000741125,
+    3399026351
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "switch=0",
+    "switch=0",
+    "switch=0"
+   ],
+   "lastPrint": "switch=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 36
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_rgb_common_anode_4": {
+   "ticks": 120,
+   "hash": 1087455609,
+   "marks": [
+    2342339085,
+    2277489087,
+    851125656,
+    3402069678,
+    3182286389,
+    1087455609
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_rgb_common_cathode_4": {
+   "ticks": 120,
+   "hash": 1064718697,
+   "marks": [
+    2823249153,
+    2079394495,
+    3813759240,
+    1112596930,
+    3567093641,
+    1064718697
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_rgb_neopixel_4": {
+   "ticks": 120,
+   "hash": 3875164762,
+   "marks": [
+    2467033640,
+    105535396,
+    1302313399,
+    365612715,
+    3264619384,
+    3875164762
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "WS2812 G=0 R=64 B=0"
+   ],
+   "lastPrint": "WS2812 G=0 R=64 B=0",
+   "uart": 0,
+   "trace": 9,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 42
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_rgb_neopixel_flora_4": {
+   "ticks": 120,
+   "hash": 3875164762,
+   "marks": [
+    2467033640,
+    105535396,
+    1302313399,
+    365612715,
+    3264619384,
+    3875164762
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "WS2812 G=0 R=64 B=0"
+   ],
+   "lastPrint": "WS2812 G=0 R=64 B=0",
+   "uart": 0,
+   "trace": 9,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 42
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_rgb_gravity_3": {
+   "ticks": 120,
+   "hash": 3875164762,
+   "marks": [
+    2467033640,
+    105535396,
+    1302313399,
+    365612715,
+    3264619384,
+    3875164762
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "WS2812 G=0 R=64 B=0"
+   ],
+   "lastPrint": "WS2812 G=0 R=64 B=0",
+   "uart": 0,
+   "trace": 9,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 42
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_capacitor_ceramic_2": {
+   "ticks": 120,
+   "hash": 3726537262,
+   "marks": [
+    790447284,
+    4086536844,
+    1391906095,
+    2014195013,
+    3790806254,
+    3726537262
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "TIM2 PWM: 100 Hz, duty 50%"
+   ],
+   "lastPrint": "TIM2 PWM: 100 Hz, duty 50%",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 43
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_capacitor_electrolytic_2": {
+   "ticks": 120,
+   "hash": 3726537262,
+   "marks": [
+    790447284,
+    4086536844,
+    1391906095,
+    2014195013,
+    3790806254,
+    3726537262
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "TIM2 PWM: 100 Hz, duty 50%"
+   ],
+   "lastPrint": "TIM2 PWM: 100 Hz, duty 50%",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 43
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_diode_axial_2": {
+   "ticks": 120,
+   "hash": 3462058709,
+   "marks": [
+    2683612067,
+    758534537,
+    457010826,
+    1422685092,
+    545176249,
+    3462058709
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "ADC=872, voltage=0.703 V",
+    "ADC=872, voltage=0.703 V"
+   ],
+   "lastPrint": "ADC=872, voltage=0.703 V",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 42
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_buzzer_active_2": {
+   "ticks": 120,
+   "hash": 1115470750,
+   "marks": [
+    2828641816,
+    3638960428,
+    913677579,
+    2646943657,
+    60869194,
+    1115470750
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 36
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_buzzer_active_module_3": {
+   "ticks": 120,
+   "hash": 1115470750,
+   "marks": [
+    2828641816,
+    3638960428,
+    913677579,
+    2646943657,
+    60869194,
+    1115470750
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 36
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_buzzer_passive_2": {
+   "ticks": 120,
+   "hash": 1195057343,
+   "marks": [
+    947622237,
+    3358964273,
+    3137742684,
+    335167678,
+    333630351,
+    1195057343
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "Passive buzzer: 523 Hz"
+   ],
+   "lastPrint": "Passive buzzer: 523 Hz",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_buzzer_passive_module_3": {
+   "ticks": 120,
+   "hash": 1195057343,
+   "marks": [
+    947622237,
+    3358964273,
+    3137742684,
+    335167678,
+    333630351,
+    1195057343
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "Passive buzzer: 523 Hz"
+   ],
+   "lastPrint": "Passive buzzer: 523 Hz",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_sevenseg_common_cathode_10": {
+   "ticks": 120,
+   "hash": 3418537692,
+   "marks": [
+    4103005280,
+    865276702,
+    1270901261,
+    3040737349,
+    15874038,
+    3418537692
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "digit=0"
+   ],
+   "lastPrint": "digit=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 47
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_sevenseg_common_anode_10": {
+   "ticks": 120,
+   "hash": 992940612,
+   "marks": [
+    3938509632,
+    2966969654,
+    2126100565,
+    704252517,
+    1674959174,
+    992940612
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "digit=0"
+   ],
+   "lastPrint": "digit=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 47
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_sevenseg_4digit_12": {
+   "ticks": 120,
+   "hash": 1036713337,
+   "marks": [
+    3904979792,
+    214703900,
+    978360665,
+    2647424360,
+    704244702,
+    1036713337
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 33
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_sevenseg_tm1637_4": {
+   "ticks": 120,
+   "hash": 1723105717,
+   "marks": [
+    1055412506,
+    2791451537,
+    1956542322,
+    3691355366,
+    1094357679,
+    1723105717
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 37
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_tmp36_to92_3": {
+   "ticks": 120,
+   "hash": 456037484,
+   "marks": [
+    1259605622,
+    3814163946,
+    3472836593,
+    3176109677,
+    1582881830,
+    456037484
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "TMP36=25.0 C"
+   ],
+   "lastPrint": "TMP36=25.0 C",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 41
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_ds18b20_to92_3": {
+   "ticks": 120,
+   "hash": 129402776,
+   "marks": [
+    2707649258,
+    2964520026,
+    2518651625,
+    918353785,
+    4282722154,
+    129402776
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 42
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_ds18b20_probe_3": {
+   "ticks": 120,
+   "hash": 129402776,
+   "marks": [
+    2707649258,
+    2964520026,
+    2518651625,
+    918353785,
+    4282722154,
+    129402776
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 42
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_hcsr04_4": {
+   "ticks": 120,
+   "hash": 223186316,
+   "marks": [
+    3877532134,
+    3604570154,
+    4067561953,
+    4055083057,
+    666623222,
+    223186316
+   ],
+   "error": null,
+   "prints": 5,
+   "firstPrints": [
+    "distance=100.0 cm",
+    "distance=100.0 cm",
+    "distance=100.0 cm",
+    "distance=100.0 cm"
+   ],
+   "lastPrint": "distance=100.0 cm",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 49
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_urm09_trig_3": {
+   "ticks": 120,
+   "hash": 282525406,
+   "marks": [
+    3587505322,
+    1237503224,
+    3482332719,
+    1092129365,
+    1954596406,
+    282525406
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "URM09=100.0 cm",
+    "URM09=100.0 cm",
+    "URM09=100.0 cm"
+   ],
+   "lastPrint": "URM09=100.0 cm",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 41
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_urm09_i2c_4": {
+   "ticks": 120,
+   "hash": 1796501615,
+   "marks": [
+    260980365,
+    3306757799,
+    3169176018,
+    235170670,
+    3579987137,
+    1796501615
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "distance=100 cm"
+   ],
+   "lastPrint": "distance=100 cm",
+   "uart": 0,
+   "trace": 3,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 39
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_ads1115_10": {
+   "ticks": 120,
+   "hash": 785136684,
+   "marks": [
+    2648658223,
+    3008923015,
+    3465310444,
+    70645244,
+    2208613330,
+    785136684
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "AIN0=3.3000 V",
+    "AIN0=3.3000 V"
+   ],
+   "lastPrint": "AIN0=3.3000 V",
+   "uart": 0,
+   "trace": 6,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_mcp4725_6": {
+   "ticks": 120,
+   "hash": 2453113354,
+   "marks": [
+    2298170676,
+    2037019444,
+    954090494,
+    1980994986,
+    1056224940,
+    2453113354
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "ADC=2047 voltage=1.650 V",
+    "ADC=2047 voltage=1.650 V",
+    "ADC=2047 voltage=1.650 V"
+   ],
+   "lastPrint": "ADC=2047 voltage=1.650 V",
+   "uart": 0,
+   "trace": 3,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 46
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_can_transceiver_6": {
+   "ticks": 120,
+   "hash": 2484970234,
+   "marks": [
+    1859961314,
+    2901770764,
+    3547777623,
+    124434775,
+    2763342572,
+    2484970234
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "CAN id=123 length=2",
+    "CAN errors=0 (0 in loopback; an ACK error in normal mode without a second node)"
+   ],
+   "lastPrint": "CAN errors=0 (0 in loopback; an ACK error in normal mode without a second node)",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 41
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_isolated_rs485": {
+   "ticks": 120,
+   "hash": 3824036569,
+   "marks": [
+    2292872463,
+    3475185379,
+    2394035112,
+    1995038492,
+    2349097335,
+    3824036569
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 2,
+   "trace": 2,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 38
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_ds3231_8": {
+   "ticks": 120,
+   "hash": 1091718812,
+   "marks": [
+    3628518738,
+    4259725242,
+    1282380457,
+    1117137289,
+    2953759994,
+    1091718812
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "RTC 21:03:33"
+   ],
+   "lastPrint": "RTC 21:03:33",
+   "uart": 0,
+   "trace": 2,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 39
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_ds3231_zs042_10": {
+   "ticks": 120,
+   "hash": 4045410158,
+   "marks": [
+    4073548044,
+    3381429296,
+    1006225483,
+    3502799599,
+    3771996564,
+    4045410158
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "2026-12-14 21:03:33  25.00 C"
+   ],
+   "lastPrint": "2026-12-14 21:03:33  25.00 C",
+   "uart": 0,
+   "trace": 4,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 39
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_sd_storage_board": {
+   "ticks": 120,
+   "hash": 2258312609,
+   "marks": [
+    4015127885,
+    344609595,
+    1014341548,
+    2478691454,
+    1476242789,
+    2258312609
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "SD OCR=40ff8000"
+   ],
+   "lastPrint": "SD OCR=40ff8000",
+   "uart": 0,
+   "trace": 63,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 38
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_max98357a_9": {
+   "ticks": 120,
+   "hash": 473240619,
+   "marks": [
+    1819165876,
+    1285077734,
+    982459658,
+    3696638702,
+    2097138370,
+    473240619
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 56,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 35
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_ov2640_camera": {
+   "ticks": 120,
+   "hash": 228185973,
+   "marks": [
+    939268729,
+    767586011,
+    2421153384,
+    51250380,
+    998197695,
+    228185973
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "OV2640 sensor PID/VER=26 42"
+   ],
+   "lastPrint": "OV2640 sensor PID/VER=26 42",
+   "uart": 0,
+   "trace": 3,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 36
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_dht11_module_3": {
+   "ticks": 120,
+   "hash": 3277753978,
+   "marks": [
+    4107540328,
+    494451148,
+    2686537091,
+    3680533169,
+    1883798082,
+    3277753978
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 35
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_dht22_module_3": {
+   "ticks": 120,
+   "hash": 3277753978,
+   "marks": [
+    4107540328,
+    494451148,
+    2686537091,
+    3680533169,
+    1883798082,
+    3277753978
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 35
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_l298n_bare_15": {
+   "ticks": 120,
+   "hash": 1288673188,
+   "marks": [
+    3784383978,
+    1032712826,
+    2421427801,
+    363684149,
+    1813768254,
+    1288673188
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "L298N: A forward 75%, B reverse 40% (1 kHz)"
+   ],
+   "lastPrint": "L298N: A forward 75%, B reverse 40% (1 kHz)",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 48
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_l298p_bare_20": {
+   "ticks": 120,
+   "hash": 1288673188,
+   "marks": [
+    3784383978,
+    1032712826,
+    2421427801,
+    363684149,
+    1813768254,
+    1288673188
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "L298N: A forward 75%, B reverse 40% (1 kHz)"
+   ],
+   "lastPrint": "L298N: A forward 75%, B reverse 40% (1 kHz)",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 48
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_slide_dpdt_6": {
+   "ticks": 120,
+   "hash": 4285639939,
+   "marks": [
+    1850121121,
+    991123013,
+    1412570769,
+    837674613,
+    1605338045,
+    4285639939
+   ],
+   "error": null,
+   "prints": 6,
+   "firstPrints": [
+    "pole 1=0",
+    "pole 2=0",
+    "pole 1=0",
+    "pole 2=0"
+   ],
+   "lastPrint": "pole 2=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_slide_dp3t_8": {
+   "ticks": 120,
+   "hash": 4285639939,
+   "marks": [
+    1850121121,
+    991123013,
+    1412570769,
+    837674613,
+    1605338045,
+    4285639939
+   ],
+   "error": null,
+   "prints": 6,
+   "firstPrints": [
+    "pole 1=0",
+    "pole 2=0",
+    "pole 1=0",
+    "pole 2=0"
+   ],
+   "lastPrint": "pole 2=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_hc05_bluetooth_6": {
+   "ticks": 120,
+   "hash": 3055485241,
+   "marks": [
+    3927117386,
+    294156841,
+    1037460846,
+    4255278820,
+    3778931143,
+    3055485241
+   ],
+   "error": null,
+   "prints": 14,
+   "firstPrints": [
+    "OK",
+    "+VERSION:2.0-20100601",
+    "OK",
+    "OK"
+   ],
+   "lastPrint": "AT setup done",
+   "uart": 130,
+   "trace": 16,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 85
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_hc06_bluetooth_4": {
+   "ticks": 120,
+   "hash": 1751122681,
+   "marks": [
+    910063453,
+    713278583,
+    2545573840,
+    4242351880,
+    3670769567,
+    1751122681
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "HC-06 is in AT mode until it is paired"
+   ],
+   "lastPrint": "HC-06 is in AT mode until it is paired",
+   "uart": 1,
+   "trace": 1,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 55
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ref_esp01_wifi_8": {
+   "ticks": 120,
+   "hash": 552502319,
+   "marks": [
+    926881412,
+    1467612557,
+    2831278399,
+    3186969418,
+    2779975532,
+    552502319
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 39
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/potentiometer": {
+   "ticks": 120,
+   "hash": 797044857,
+   "marks": [
+    3573750327,
+    1837133437,
+    713931894,
+    3046063722,
+    1534881487,
+    797044857
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "ADC=2047, voltage=1.650 V",
+    "ADC=2047, voltage=1.650 V"
+   ],
+   "lastPrint": "ADC=2047, voltage=1.650 V",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/slide": {
+   "ticks": 120,
+   "hash": 3399026351,
+   "marks": [
+    2108874853,
+    2134116573,
+    407787193,
+    386572101,
+    3000741125,
+    3399026351
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "switch=0",
+    "switch=0",
+    "switch=0"
+   ],
+   "lastPrint": "switch=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 34
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/rgb": {
+   "ticks": 120,
+   "hash": 1064718697,
+   "marks": [
+    2823249153,
+    2079394495,
+    3813759240,
+    1112596930,
+    3567093641,
+    1064718697
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 38
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/lcd": {
+   "ticks": 120,
+   "hash": 870190238,
+   "marks": [
+    2514050621,
+    4250297019,
+    1165697692,
+    179690402,
+    2388212592,
+    870190238
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 49
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/diode": {
+   "ticks": 120,
+   "hash": 3462058709,
+   "marks": [
+    2683612067,
+    758534537,
+    457010826,
+    1422685092,
+    545176249,
+    3462058709
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "ADC=872, voltage=0.703 V",
+    "ADC=872, voltage=0.703 V"
+   ],
+   "lastPrint": "ADC=872, voltage=0.703 V",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/buzzer": {
+   "ticks": 120,
+   "hash": 1115470750,
+   "marks": [
+    2828641816,
+    3638960428,
+    913677579,
+    2646943657,
+    60869194,
+    1115470750
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 34
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/sevenseg": {
+   "ticks": 120,
+   "hash": 3418537692,
+   "marks": [
+    4103005280,
+    865276702,
+    1270901261,
+    3040737349,
+    15874038,
+    3418537692
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "digit=0"
+   ],
+   "lastPrint": "digit=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 45
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/l298n": {
+   "ticks": 120,
+   "hash": 1288673188,
+   "marks": [
+    3784383978,
+    1032712826,
+    2421427801,
+    363684149,
+    1813768254,
+    1288673188
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "L298N: A forward 75%, B reverse 40% (1 kHz)"
+   ],
+   "lastPrint": "L298N: A forward 75%, B reverse 40% (1 kHz)",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 46
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/passive_buzzer": {
+   "ticks": 120,
+   "hash": 1195057343,
+   "marks": [
+    947622237,
+    3358964273,
+    3137742684,
+    335167678,
+    333630351,
+    1195057343
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "Passive buzzer: 523 Hz"
+   ],
+   "lastPrint": "Passive buzzer: 523 Hz",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 38
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ldr": {
+   "ticks": 120,
+   "hash": 111879177,
+   "marks": [
+    3526039885,
+    1005041095,
+    2185875792,
+    3195016944,
+    3681089759,
+    111879177
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "LDR ADC=3414 voltage=2.751 V",
+    "LDR ADC=3414 voltage=2.751 V"
+   ],
+   "lastPrint": "LDR ADC=3414 voltage=2.751 V",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ntc": {
+   "ticks": 120,
+   "hash": 3398238012,
+   "marks": [
+    1103189939,
+    603592745,
+    1056334426,
+    2767297558,
+    1099453637,
+    3398238012
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "NTC=25.0 C R=9995 ohm",
+    "NTC=25.0 C R=9995 ohm"
+   ],
+   "lastPrint": "NTC=25.0 C R=9995 ohm",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 45
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/sht31": {
+   "ticks": 120,
+   "hash": 3449328499,
+   "marks": [
+    1915471184,
+    3079666220,
+    3059689859,
+    1864605303,
+    2247119016,
+    3449328499
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "SHT31=25.0 C RH=50.0 %",
+    "SHT31=25.0 C RH=50.0 %"
+   ],
+   "lastPrint": "SHT31=25.0 C RH=50.0 %",
+   "uart": 0,
+   "trace": 4,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 55
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/mpu6050": {
+   "ticks": 120,
+   "hash": 2356259265,
+   "marks": [
+    2408874954,
+    3631074578,
+    3578880753,
+    780596065,
+    884373858,
+    2356259265
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "MPU6050 status=0 WHO_AM_I=0x68",
+    "MPU6050 g=(0.00,0.00,1.00) dps=(0.0,0.0,0.0)",
+    "MPU6050 g=(0.00,0.00,1.00) dps=(0.0,0.0,0.0)"
+   ],
+   "lastPrint": "MPU6050 g=(0.00,0.00,1.00) dps=(0.0,0.0,0.0)",
+   "uart": 0,
+   "trace": 7,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 49
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/pir": {
+   "ticks": 120,
+   "hash": 528822132,
+   "marks": [
+    4227671972,
+    1911354622,
+    102653107,
+    855870799,
+    1823472886,
+    528822132
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "PIR: change motion in part properties"
+   ],
+   "lastPrint": "PIR: change motion in part properties",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 33
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/oled": {
+   "ticks": 120,
+   "hash": 2552330523,
+   "marks": [
+    2545049694,
+    637069723,
+    3129114256,
+    1486626085,
+    1085484867,
+    2552330523
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "OLED init status=0",
+    "OLED frame=0 transfer status=0"
+   ],
+   "lastPrint": "OLED frame=0 transfer status=0",
+   "uart": 0,
+   "trace": 17,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 49
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/tft": {
+   "ticks": 120,
+   "hash": 1620765985,
+   "marks": [
+    3403252417,
+    395501863,
+    1063002993,
+    2208472729,
+    3943547762,
+    1620765985
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "TFT: initializing RGB565 display"
+   ],
+   "lastPrint": "TFT: initializing RGB565 display",
+   "uart": 0,
+   "trace": 783,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 58
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/matrix": {
+   "ticks": 120,
+   "hash": 2906306362,
+   "marks": [
+    3471725396,
+    408097804,
+    4242182691,
+    2260229201,
+    2992558146,
+    2906306362
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "MAX7219 frame sent=0",
+    "MAX7219 frame sent=1"
+   ],
+   "lastPrint": "MAX7219 frame sent=1",
+   "uart": 0,
+   "trace": 40,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 46
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/servo": {
+   "ticks": 120,
+   "hash": 1805149187,
+   "marks": [
+    3617286657,
+    1534296629,
+    797883390,
+    1815411788,
+    3810838427,
+    1805149187
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "Servo command=0 deg pulse=1000 us"
+   ],
+   "lastPrint": "Servo command=0 deg pulse=1000 us",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 46
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/motor": {
+   "ticks": 120,
+   "hash": 2611063306,
+   "marks": [
+    84787030,
+    1932375680,
+    3801831043,
+    1736794371,
+    767950928,
+    2611063306
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "DC command direction=1 duty=75 %"
+   ],
+   "lastPrint": "DC command direction=1 duty=75 %",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 47
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/stepper": {
+   "ticks": 120,
+   "hash": 3867504895,
+   "marks": [
+    3261541370,
+    3899940592,
+    3945914631,
+    1138522951,
+    3552461942,
+    3867504895
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 39
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/relay": {
+   "ticks": 120,
+   "hash": 1784142893,
+   "marks": [
+    3592955891,
+    1636821839,
+    4207588144,
+    157521038,
+    2636706669,
+    1784142893
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "Relay command=1 (LED on via NO)"
+   ],
+   "lastPrint": "Relay command=1 (LED on via NO)",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 35
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/joystick": {
+   "ticks": 120,
+   "hash": 898965652,
+   "marks": [
+    1464100474,
+    139486654,
+    2717100535,
+    3426523397,
+    2628235380,
+    898965652
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "Joystick X=2047 Y=2047 pressed=0",
+    "Joystick X=2047 Y=2047 pressed=0",
+    "Joystick X=2047 Y=2047 pressed=0"
+   ],
+   "lastPrint": "Joystick X=2047 Y=2047 pressed=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 43
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/encoder": {
+   "ticks": 120,
+   "hash": 297548940,
+   "marks": [
+    1827540684,
+    4198109252,
+    1186324767,
+    2867333101,
+    4443348,
+    297548940
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "Encoder count=0 edges=0 pressed=0",
+    "Encoder count=0 edges=0 pressed=0",
+    "Encoder count=0 edges=0 pressed=0"
+   ],
+   "lastPrint": "Encoder count=0 edges=0 pressed=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 37
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/timer_multi": {
+   "ticks": 120,
+   "hash": 3203336809,
+   "marks": [
+    2876598777,
+    1191792059,
+    2609813768,
+    257547598,
+    2858973009,
+    3203336809
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "TIM2 servo=0 deg (50 Hz), TIM3 motor=75% (1000 Hz)"
+   ],
+   "lastPrint": "TIM2 servo=0 deg (50 Hz), TIM3 motor=75% (1000 Hz)",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 46
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/timer_capture": {
+   "ticks": 120,
+   "hash": 3750578929,
+   "marks": [
+    1732432633,
+    3450953647,
+    295023108,
+    2462742003,
+    943290488,
+    3750578929
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "TIM4 capture: period=4000 us frequency=250 Hz",
+    "TIM4 capture: period=4000 us frequency=250 Hz"
+   ],
+   "lastPrint": "TIM4 capture: period=4000 us frequency=250 Hz",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 149
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/timer_encoder": {
+   "ticks": 120,
+   "hash": 1644691188,
+   "marks": [
+    1782676204,
+    3014101624,
+    1343616067,
+    542696997,
+    3656000184,
+    1644691188
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "TIM4 encoder: count=0 edges=0 pressed=0",
+    "TIM4 encoder: count=0 edges=0 pressed=0",
+    "TIM4 encoder: count=0 edges=0 pressed=0"
+   ],
+   "lastPrint": "TIM4 encoder: count=0 edges=0 pressed=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 37
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/blink": {
+   "ticks": 120,
+   "hash": 1838109780,
+   "marks": [
+    2430502540,
+    667163786,
+    3873433825,
+    1073736123,
+    3830115980,
+    1838109780
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "PA5=1"
+   ],
+   "lastPrint": "PA5=1",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 33
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/button": {
+   "ticks": 120,
+   "hash": 2413912245,
+   "marks": [
+    2471591567,
+    3049317655,
+    2891893209,
+    1567727881,
+    2537546543,
+    2413912245
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "button=0",
+    "button=0",
+    "button=0"
+   ],
+   "lastPrint": "button=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 34
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/exti": {
+   "ticks": 120,
+   "hash": 3531772194,
+   "marks": [
+    1952416304,
+    1287447944,
+    116921489,
+    1284040015,
+    353444062,
+    3531772194
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 31
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/uart": {
+   "ticks": 120,
+   "hash": 1607460510,
+   "marks": [
+    768940721,
+    1308631655,
+    3535040350,
+    1698146645,
+    2580160258,
+    1607460510
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 1,
+   "trace": 1,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 45
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/uart_external": {
+   "ticks": 120,
+   "hash": 4166059096,
+   "marks": [
+    4136945315,
+    947852625,
+    2909587700,
+    3607472185,
+    2307386182,
+    4166059096
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 1,
+   "trace": 1,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 45
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/timer": {
+   "ticks": 120,
+   "hash": 13832223,
+   "marks": [
+    2002370758,
+    2889947987,
+    3367626582,
+    2712494303,
+    2020440610,
+    13832223
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "TIM2 tick=100",
+    "TIM2 tick=200",
+    "TIM2 tick=300"
+   ],
+   "lastPrint": "TIM2 tick=300",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 99
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/adc": {
+   "ticks": 120,
+   "hash": 618747878,
+   "marks": [
+    2018019904,
+    2000711784,
+    4199961383,
+    113219327,
+    3131923192,
+    618747878
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "2047"
+   ],
+   "lastPrint": "2047",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 38
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/temperature": {
+   "ticks": 120,
+   "hash": 456037484,
+   "marks": [
+    1259605622,
+    3814163946,
+    3472836593,
+    3176109677,
+    1582881830,
+    456037484
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "TMP36=25.0 C"
+   ],
+   "lastPrint": "TMP36=25.0 C",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 39
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/samples": {
+   "ticks": 120,
+   "hash": 2877684936,
+   "marks": [
+    339532325,
+    3373604066,
+    4088503965,
+    357563829,
+    2050891122,
+    2877684936
+   ],
+   "error": null,
+   "prints": 8,
+   "firstPrints": [
+    "sample[0]=2047",
+    "sample[1]=2047",
+    "sample[2]=2047",
+    "sample[3]=2047"
+   ],
+   "lastPrint": "sample[7]=2047",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 42
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/i2c": {
+   "ticks": 120,
+   "hash": 2705067063,
+   "marks": [
+    4245055791,
+    3129431453,
+    179118762,
+    1993919546,
+    2944340069,
+    2705067063
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "I2C write=0 read=0",
+    "42"
+   ],
+   "lastPrint": "42",
+   "uart": 0,
+   "trace": 3,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/spi": {
+   "ticks": 120,
+   "hash": 864671167,
+   "marks": [
+    113213383,
+    1955232461,
+    3575400824,
+    469550416,
+    363587601,
+    864671167
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "42"
+   ],
+   "lastPrint": "42",
+   "uart": 0,
+   "trace": 7,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 48
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/language": {
+   "ticks": 120,
+   "hash": 1899931707,
+   "marks": [
+    796033955,
+    3577310909,
+    1797394742,
+    1090505012,
+    1136099467,
+    1899931707
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "average=25"
+   ],
+   "lastPrint": "average=25",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/pwm": {
+   "ticks": 120,
+   "hash": 3726537262,
+   "marks": [
+    790447284,
+    4086536844,
+    1391906095,
+    2014195013,
+    3790806254,
+    3726537262
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "TIM2 PWM: 100 Hz, duty 50%"
+   ],
+   "lastPrint": "TIM2 PWM: 100 Hz, duty 50%",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 41
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/ultrasonic": {
+   "ticks": 120,
+   "hash": 223186316,
+   "marks": [
+    3877532134,
+    3604570154,
+    4067561953,
+    4055083057,
+    666623222,
+    223186316
+   ],
+   "error": null,
+   "prints": 5,
+   "firstPrints": [
+    "distance=100.0 cm",
+    "distance=100.0 cm",
+    "distance=100.0 cm",
+    "distance=100.0 cm"
+   ],
+   "lastPrint": "distance=100.0 cm",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 47
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/dma_uart_echo": {
+   "ticks": 120,
+   "hash": 2068683709,
+   "marks": [
+    1573212937,
+    3390702911,
+    182730978,
+    2636111568,
+    1762373429,
+    2068683709
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "DMA UART echo ready (USART2 115200)"
+   ],
+   "lastPrint": "DMA UART echo ready (USART2 115200)",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 44
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/adc_dma_scan": {
+   "ticks": 120,
+   "hash": 3954186076,
+   "marks": [
+    2837804815,
+    2322322987,
+    4293513877,
+    3940859596,
+    387417445,
+    3954186076
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "ADC DMA scan: IN0(X), IN1(Y), 32 samples per channel"
+   ],
+   "lastPrint": "ADC DMA scan: IN0(X), IN1(Y), 32 samples per channel",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 147
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/nvic_preemption": {
+   "ticks": 120,
+   "hash": 3029636722,
+   "marks": [
+    1621749607,
+    3299714996,
+    967905230,
+    455735347,
+    2669703477,
+    3029636722
+   ],
+   "error": null,
+   "prints": 6,
+   "firstPrints": [
+    "TIM2 priority 3, EXTI15_10 priority 0, SysTick priority 15",
+    "TIM2 #1: long work start",
+    "TIM2 #1: long work end (preempted=0)",
+    "TIM2 #2: long work start"
+   ],
+   "lastPrint": "TIM2 #3: long work start",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 109
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/usart_sync_matrix": {
+   "ticks": 120,
+   "hash": 697197250,
+   "marks": [
+    389418290,
+    3313941794,
+    3632038361,
+    3802035193,
+    3444294988,
+    697197250
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "USART1 synchronous: CK=PA8 100 kHz, CPOL=0 CPHA=0 LastBit=1"
+   ],
+   "lastPrint": "USART1 synchronous: CK=PA8 100 kHz, CPOL=0 CPHA=0 LastBit=1",
+   "uart": 0,
+   "trace": 20,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 45
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/camera_tft": {
+   "ticks": 120,
+   "hash": 2523911950,
+   "marks": [
+    95418179,
+    1199119053,
+    1948764037,
+    2878408905,
+    156117310,
+    2523911950
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "OV2640: QQVGA RGB565, DCMI snapshot start"
+   ],
+   "lastPrint": "OV2640: QQVGA RGB565, DCMI snapshot start",
+   "uart": 0,
+   "trace": 11,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 85
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/sd_logger": {
+   "ticks": 120,
+   "hash": 3535310903,
+   "marks": [
+    1182631315,
+    2657741449,
+    1465330006,
+    339805622,
+    3723920193,
+    3535310903
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "SD free: 64503 KB"
+   ],
+   "lastPrint": "SD free: 64503 KB",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 49
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/noise_errors": {
+   "ticks": 120,
+   "hash": 1945724286,
+   "marks": [
+    186511074,
+    1517983564,
+    378457891,
+    1650597841,
+    3993392506,
+    1945724286
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "noise: BER=0.003 glitch=0.01 jitter=200 ns",
+    "I2C ok=1 retries=2, UART errors=0"
+   ],
+   "lastPrint": "I2C ok=1 retries=2, UART errors=0",
+   "uart": 0,
+   "trace": 5,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 50
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/can_loopback": {
+   "ticks": 120,
+   "hash": 2446576191,
+   "marks": [
+    891302741,
+    4254541069,
+    3536754318,
+    3379589404,
+    4055381803,
+    2446576191
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "CAN1 loopback, 500 kbit/s",
+    "RX id=0x123 dlc=2 data=01 A5 (#1)"
+   ],
+   "lastPrint": "RX id=0x123 dlc=2 data=01 A5 (#1)",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 138
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/can_node": {
+   "ticks": 120,
+   "hash": 2006470542,
+   "marks": [
+    3214719075,
+    2491233528,
+    1128756919,
+    2670496503,
+    2191898992,
+    2006470542
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "CAN1 normal mode, 500 kbit/s. Serial monitor target: CAN virtual node"
+   ],
+   "lastPrint": "CAN1 normal mode, 500 kbit/s. Serial monitor target: CAN virtual node",
+   "uart": 0,
+   "trace": 1,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 61
+   },
+   "resets": 0
+  },
+  "nucleo-f446re/can_dual": {
+   "ticks": 120,
+   "hash": 4237494723,
+   "marks": [
+    725426925,
+    3920650273,
+    676934618,
+    2262353550,
+    3286880901,
+    4237494723
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "CAN1 <-> CAN2 on one bus, 500 kbit/s",
+    "CAN2 RX id=0x101 data=01",
+    "CAN1 RX id=0x202 data=02 (requests=1 replies=1)"
+   ],
+   "lastPrint": "CAN1 RX id=0x202 data=02 (requests=1 replies=1)",
+   "uart": 0,
+   "trace": 2,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 191
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_nucleo_f446re": {
+   "ticks": 120,
+   "hash": 2094558580,
+   "marks": [
+    773078572,
+    2337047210,
+    2649081985,
+    384060379,
+    3553280812,
+    2094558580
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "PA5=1"
+   ],
+   "lastPrint": "PA5=1",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 33
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_resistor_axial_2": {
+   "ticks": 120,
+   "hash": 3852055568,
+   "marks": [
+    1876925754,
+    1046709742,
+    19922269,
+    3542320177,
+    2341738178,
+    3852055568
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "2047"
+   ],
+   "lastPrint": "2047",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_led_tht_2": {
+   "ticks": 120,
+   "hash": 2094558580,
+   "marks": [
+    773078572,
+    2337047210,
+    2649081985,
+    384060379,
+    3553280812,
+    2094558580
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "PA5=1"
+   ],
+   "lastPrint": "PA5=1",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 35
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_button_2": {
+   "ticks": 120,
+   "hash": 4006487996,
+   "marks": [
+    1280043056,
+    201059438,
+    3778220410,
+    3283243754,
+    180680146,
+    4006487996
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "button=0",
+    "button=0",
+    "button=0"
+   ],
+   "lastPrint": "button=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 36
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_button_4": {
+   "ticks": 120,
+   "hash": 4006487996,
+   "marks": [
+    1280043056,
+    201059438,
+    3778220410,
+    3283243754,
+    180680146,
+    4006487996
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "button=0",
+    "button=0",
+    "button=0"
+   ],
+   "lastPrint": "button=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 36
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_button_module_3": {
+   "ticks": 120,
+   "hash": 4006487996,
+   "marks": [
+    1280043056,
+    201059438,
+    3778220410,
+    3283243754,
+    180680146,
+    4006487996
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "button=0",
+    "button=0",
+    "button=0"
+   ],
+   "lastPrint": "button=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 36
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_lcd_parallel_16": {
+   "ticks": 120,
+   "hash": 1409280715,
+   "marks": [
+    36820704,
+    1782214540,
+    2933917783,
+    2841281877,
+    1120683465,
+    1409280715
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 51
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_lcd_i2c_4": {
+   "ticks": 120,
+   "hash": 234921913,
+   "marks": [
+    2620857368,
+    3719566007,
+    3933643788,
+    2073106600,
+    775584499,
+    234921913
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 5,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 37
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_breadboard_400": {
+   "ticks": 120,
+   "hash": 2094558580,
+   "marks": [
+    773078572,
+    2337047210,
+    2649081985,
+    384060379,
+    3553280812,
+    2094558580
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "PA5=1"
+   ],
+   "lastPrint": "PA5=1",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 33
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_ldr_bare_2": {
+   "ticks": 120,
+   "hash": 2058265966,
+   "marks": [
+    2232200762,
+    16890094,
+    1372033117,
+    3930093361,
+    1061317058,
+    2058265966
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "LDR ADC=3414 voltage=2.751 V",
+    "LDR ADC=3414 voltage=2.751 V"
+   ],
+   "lastPrint": "LDR ADC=3414 voltage=2.751 V",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 42
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_ldr_module_3": {
+   "ticks": 120,
+   "hash": 1620401281,
+   "marks": [
+    2645946411,
+    695183217,
+    3958421928,
+    739096724,
+    4213005791,
+    1620401281
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "ADC=3414 voltage=2.751 V",
+    "ADC=3414 voltage=2.751 V",
+    "ADC=3414 voltage=2.751 V"
+   ],
+   "lastPrint": "ADC=3414 voltage=2.751 V",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 41
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_ldr_comparator_4": {
+   "ticks": 120,
+   "hash": 4072528198,
+   "marks": [
+    2979877349,
+    2901276098,
+    3997849001,
+    890218137,
+    945917404,
+    4072528198
+   ],
+   "error": null,
+   "prints": 5,
+   "firstPrints": [
+    "ADC=3414 voltage=2.751 V",
+    "threshold=0",
+    "ADC=3414 voltage=2.751 V",
+    "threshold=0"
+   ],
+   "lastPrint": "ADC=3414 voltage=2.751 V",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 41
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_ntc_bare_2": {
+   "ticks": 120,
+   "hash": 1757112155,
+   "marks": [
+    3374735784,
+    3939977440,
+    217968607,
+    4257210135,
+    2906488272,
+    1757112155
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "NTC=25.0 C R=9995 ohm",
+    "NTC=25.0 C R=9995 ohm"
+   ],
+   "lastPrint": "NTC=25.0 C R=9995 ohm",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 47
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_ntc_module_3": {
+   "ticks": 120,
+   "hash": 1620401281,
+   "marks": [
+    2645946411,
+    695183217,
+    3958421928,
+    739096724,
+    4213005791,
+    1620401281
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "ADC=2047 voltage=1.650 V",
+    "ADC=2047 voltage=1.650 V",
+    "ADC=2047 voltage=1.650 V"
+   ],
+   "lastPrint": "ADC=2047 voltage=1.650 V",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 41
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_sht31_grove_4": {
+   "ticks": 120,
+   "hash": 1051550797,
+   "marks": [
+    3554187626,
+    3845102522,
+    190456521,
+    1414954105,
+    3544830090,
+    1051550797
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "SHT31=25.0 C RH=50.0 %",
+    "SHT31=25.0 C RH=50.0 %"
+   ],
+   "lastPrint": "SHT31=25.0 C RH=50.0 %",
+   "uart": 0,
+   "trace": 4,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 57
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_sht31_breakout_7": {
+   "ticks": 120,
+   "hash": 1051550797,
+   "marks": [
+    3554187626,
+    3845102522,
+    190456521,
+    1414954105,
+    3544830090,
+    1051550797
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "SHT31=25.0 C RH=50.0 %",
+    "SHT31=25.0 C RH=50.0 %"
+   ],
+   "lastPrint": "SHT31=25.0 C RH=50.0 %",
+   "uart": 0,
+   "trace": 4,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 57
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_mpu6050_8": {
+   "ticks": 120,
+   "hash": 812270254,
+   "marks": [
+    3593142899,
+    1745881317,
+    784005382,
+    150401286,
+    1371992069,
+    812270254
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "MPU6050 status=0 WHO_AM_I=0x68",
+    "MPU6050 g=(0.00,0.00,1.00) dps=(0.0,0.0,0.0)",
+    "MPU6050 g=(0.00,0.00,1.00) dps=(0.0,0.0,0.0)"
+   ],
+   "lastPrint": "MPU6050 g=(0.00,0.00,1.00) dps=(0.0,0.0,0.0)",
+   "uart": 0,
+   "trace": 7,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 51
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_pir_3": {
+   "ticks": 120,
+   "hash": 484009392,
+   "marks": [
+    484036480,
+    4246900650,
+    3846384943,
+    1652581827,
+    814484490,
+    484009392
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "PIR: change motion in part properties"
+   ],
+   "lastPrint": "PIR: change motion in part properties",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 35
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_oled_i2c_4": {
+   "ticks": 120,
+   "hash": 2552330523,
+   "marks": [
+    2545049694,
+    637069723,
+    3129114256,
+    1486626085,
+    1085484867,
+    2552330523
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "OLED init status=0",
+    "OLED frame=0 transfer status=0"
+   ],
+   "lastPrint": "OLED frame=0 transfer status=0",
+   "uart": 0,
+   "trace": 17,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 51
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_oled_configurable_7": {
+   "ticks": 120,
+   "hash": 2064700490,
+   "marks": [
+    3828352162,
+    756175208,
+    254496343,
+    741540145,
+    3325768306,
+    2064700490
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 1073,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 38
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_oled_configurable_8": {
+   "ticks": 120,
+   "hash": 2064700490,
+   "marks": [
+    3828352162,
+    756175208,
+    254496343,
+    741540145,
+    3325768306,
+    2064700490
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 1073,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 38
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_st7735_8": {
+   "ticks": 120,
+   "hash": 3759655545,
+   "marks": [
+    1326684233,
+    1177147967,
+    251035577,
+    3955422145,
+    1274778970,
+    3759655545
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "TFT: initializing RGB565 display"
+   ],
+   "lastPrint": "TFT: initializing RGB565 display",
+   "uart": 0,
+   "trace": 783,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 60
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_matrix_10": {
+   "ticks": 120,
+   "hash": 2906306362,
+   "marks": [
+    3471725396,
+    408097804,
+    4242182691,
+    2260229201,
+    2992558146,
+    2906306362
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "MAX7219 frame sent=0",
+    "MAX7219 frame sent=1"
+   ],
+   "lastPrint": "MAX7219 frame sent=1",
+   "uart": 0,
+   "trace": 40,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 48
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_servo_3": {
+   "ticks": 120,
+   "hash": 3846353245,
+   "marks": [
+    1264969793,
+    375387703,
+    3492694804,
+    1231983710,
+    3809323337,
+    3846353245
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "Servo command=0 deg pulse=1000 us"
+   ],
+   "lastPrint": "Servo command=0 deg pulse=1000 us",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 48
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_servo_feedback_4": {
+   "ticks": 120,
+   "hash": 3760146892,
+   "marks": [
+    4137676276,
+    4212328218,
+    3488012185,
+    1052715589,
+    2996045110,
+    3760146892
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "Feedback=1.65 V",
+    "Servo command=0 deg pulse=1000 us"
+   ],
+   "lastPrint": "Servo command=0 deg pulse=1000 us",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 68
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_dc_motor_2": {
+   "ticks": 120,
+   "hash": 563473622,
+   "marks": [
+    2108653036,
+    2433889856,
+    475158951,
+    686152351,
+    2240444408,
+    563473622
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "L298N: A forward 75%, B reverse 40% (1 kHz)"
+   ],
+   "lastPrint": "L298N: A forward 75%, B reverse 40% (1 kHz)",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 48
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_motor_driver_hat": {
+   "ticks": 120,
+   "hash": 3197310892,
+   "marks": [
+    1417499288,
+    2926071846,
+    1818788681,
+    2622528077,
+    488697986,
+    3197310892
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 6,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 36
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_stepper_bipolar_4": {
+   "ticks": 120,
+   "hash": 976313494,
+   "marks": [
+    583360778,
+    2548327550,
+    3732181831,
+    4134764575,
+    2102933396,
+    976313494
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 33
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_stepper_unipolar_5": {
+   "ticks": 120,
+   "hash": 4009653496,
+   "marks": [
+    3202408090,
+    3070988782,
+    665237923,
+    581766231,
+    3568360304,
+    4009653496
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 33
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_stepper_driver_11": {
+   "ticks": 120,
+   "hash": 4009653496,
+   "marks": [
+    3202408090,
+    3070988782,
+    665237923,
+    581766231,
+    3568360304,
+    4009653496
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 33
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_relay_module_6": {
+   "ticks": 120,
+   "hash": 2458544187,
+   "marks": [
+    4057034441,
+    2921583881,
+    14216562,
+    1172001772,
+    4104576427,
+    2458544187
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "Relay command=1 (LED on via NO)"
+   ],
+   "lastPrint": "Relay command=1 (LED on via NO)",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 37
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_joystick_module_5": {
+   "ticks": 120,
+   "hash": 1948456491,
+   "marks": [
+    855294899,
+    609827853,
+    1971928480,
+    2364905334,
+    2077648155,
+    1948456491
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "Joystick X=2047 Y=2047 pressed=0",
+    "Joystick X=2047 Y=2047 pressed=0",
+    "Joystick X=2047 Y=2047 pressed=0"
+   ],
+   "lastPrint": "Joystick X=2047 Y=2047 pressed=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 45
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_encoder_bare_5": {
+   "ticks": 120,
+   "hash": 2061290918,
+   "marks": [
+    926623122,
+    1948144176,
+    3433685191,
+    863078105,
+    1877999988,
+    2061290918
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 35
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_encoder_module_5": {
+   "ticks": 120,
+   "hash": 1275416960,
+   "marks": [
+    2719907624,
+    236937044,
+    225319391,
+    3811754249,
+    4249090780,
+    1275416960
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "TIM4 encoder: count=0 edges=0 pressed=0",
+    "TIM4 encoder: count=0 edges=0 pressed=0",
+    "TIM4 encoder: count=0 edges=0 pressed=0"
+   ],
+   "lastPrint": "TIM4 encoder: count=0 edges=0 pressed=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 39
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_l298n_module_13": {
+   "ticks": 120,
+   "hash": 563473622,
+   "marks": [
+    2108653036,
+    2433889856,
+    475158951,
+    686152351,
+    2240444408,
+    563473622
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "L298N: A forward 75%, B reverse 40% (1 kHz)"
+   ],
+   "lastPrint": "L298N: A forward 75%, B reverse 40% (1 kHz)",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 48
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_dc_supply_2": {
+   "ticks": 120,
+   "hash": 563473622,
+   "marks": [
+    2108653036,
+    2433889856,
+    475158951,
+    686152351,
+    2240444408,
+    563473622
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "L298N: A forward 75%, B reverse 40% (1 kHz)"
+   ],
+   "lastPrint": "L298N: A forward 75%, B reverse 40% (1 kHz)",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 48
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_uart_cable_4": {
+   "ticks": 120,
+   "hash": 3723140950,
+   "marks": [
+    2133036317,
+    770611631,
+    430549002,
+    1732962727,
+    1766582812,
+    3723140950
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 1,
+   "trace": 1,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 47
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_uart_cable_6": {
+   "ticks": 120,
+   "hash": 3723140950,
+   "marks": [
+    2133036317,
+    770611631,
+    430549002,
+    1732962727,
+    1766582812,
+    3723140950
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 1,
+   "trace": 1,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 47
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_i2c_eeprom_8": {
+   "ticks": 120,
+   "hash": 4037582478,
+   "marks": [
+    3278985600,
+    1653776780,
+    2018069255,
+    3362844067,
+    4020617448,
+    4037582478
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "I2C write=0 read=0",
+    "42"
+   ],
+   "lastPrint": "42",
+   "uart": 0,
+   "trace": 3,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 42
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_i2c_eeprom_5": {
+   "ticks": 120,
+   "hash": 4037582478,
+   "marks": [
+    3278985600,
+    1653776780,
+    2018069255,
+    3362844067,
+    4020617448,
+    4037582478
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "I2C write=0 read=0",
+    "42"
+   ],
+   "lastPrint": "42",
+   "uart": 0,
+   "trace": 3,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 42
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_spi_eeprom_8": {
+   "ticks": 120,
+   "hash": 4242992750,
+   "marks": [
+    2249159004,
+    2103651724,
+    1308369789,
+    3381958193,
+    4273802524,
+    4242992750
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "42"
+   ],
+   "lastPrint": "42",
+   "uart": 0,
+   "trace": 7,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 50
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_pot_bare_3": {
+   "ticks": 120,
+   "hash": 4020595792,
+   "marks": [
+    1520605066,
+    927318334,
+    1668615085,
+    2860224193,
+    1855214802,
+    4020595792
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "ADC=2047, voltage=1.650 V",
+    "ADC=2047, voltage=1.650 V"
+   ],
+   "lastPrint": "ADC=2047, voltage=1.650 V",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 42
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_pot_module_3": {
+   "ticks": 120,
+   "hash": 4020595792,
+   "marks": [
+    1520605066,
+    927318334,
+    1668615085,
+    2860224193,
+    1855214802,
+    4020595792
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "ADC=2047, voltage=1.650 V",
+    "ADC=2047, voltage=1.650 V"
+   ],
+   "lastPrint": "ADC=2047, voltage=1.650 V",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 42
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_slide_spdt_3": {
+   "ticks": 120,
+   "hash": 3781931033,
+   "marks": [
+    1464509415,
+    2053826227,
+    820021311,
+    214666327,
+    226658863,
+    3781931033
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "switch=0",
+    "switch=0",
+    "switch=0"
+   ],
+   "lastPrint": "switch=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 36
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_rgb_common_anode_4": {
+   "ticks": 120,
+   "hash": 319818204,
+   "marks": [
+    2034550178,
+    473320894,
+    2946986501,
+    2123447879,
+    1575400904,
+    319818204
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_rgb_common_cathode_4": {
+   "ticks": 120,
+   "hash": 952498236,
+   "marks": [
+    765368930,
+    2007361806,
+    1519391357,
+    2309079955,
+    3442751484,
+    952498236
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_rgb_neopixel_4": {
+   "ticks": 120,
+   "hash": 3875164762,
+   "marks": [
+    2467033640,
+    105535396,
+    1302313399,
+    365612715,
+    3264619384,
+    3875164762
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "WS2812 G=0 R=64 B=0"
+   ],
+   "lastPrint": "WS2812 G=0 R=64 B=0",
+   "uart": 0,
+   "trace": 9,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 42
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_rgb_neopixel_flora_4": {
+   "ticks": 120,
+   "hash": 3875164762,
+   "marks": [
+    2467033640,
+    105535396,
+    1302313399,
+    365612715,
+    3264619384,
+    3875164762
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "WS2812 G=0 R=64 B=0"
+   ],
+   "lastPrint": "WS2812 G=0 R=64 B=0",
+   "uart": 0,
+   "trace": 9,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 42
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_rgb_gravity_3": {
+   "ticks": 120,
+   "hash": 3875164762,
+   "marks": [
+    2467033640,
+    105535396,
+    1302313399,
+    365612715,
+    3264619384,
+    3875164762
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "WS2812 G=0 R=64 B=0"
+   ],
+   "lastPrint": "WS2812 G=0 R=64 B=0",
+   "uart": 0,
+   "trace": 9,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 42
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_capacitor_ceramic_2": {
+   "ticks": 120,
+   "hash": 2153477855,
+   "marks": [
+    3904329227,
+    2948636273,
+    3069129722,
+    1276472518,
+    3648426461,
+    2153477855
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "TIM2 PWM: 100 Hz, duty 50%"
+   ],
+   "lastPrint": "TIM2 PWM: 100 Hz, duty 50%",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 43
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_capacitor_electrolytic_2": {
+   "ticks": 120,
+   "hash": 2153477855,
+   "marks": [
+    3904329227,
+    2948636273,
+    3069129722,
+    1276472518,
+    3648426461,
+    2153477855
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "TIM2 PWM: 100 Hz, duty 50%"
+   ],
+   "lastPrint": "TIM2 PWM: 100 Hz, duty 50%",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 43
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_diode_axial_2": {
+   "ticks": 120,
+   "hash": 1638947375,
+   "marks": [
+    3956919933,
+    2608703967,
+    2459679648,
+    88005910,
+    2936266123,
+    1638947375
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "ADC=872, voltage=0.703 V",
+    "ADC=872, voltage=0.703 V"
+   ],
+   "lastPrint": "ADC=872, voltage=0.703 V",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 42
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_buzzer_active_2": {
+   "ticks": 120,
+   "hash": 2444586946,
+   "marks": [
+    1585044348,
+    4212104800,
+    2819187527,
+    1562214525,
+    929412886,
+    2444586946
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 36
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_buzzer_active_module_3": {
+   "ticks": 120,
+   "hash": 2444586946,
+   "marks": [
+    1585044348,
+    4212104800,
+    2819187527,
+    1562214525,
+    929412886,
+    2444586946
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 36
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_buzzer_passive_2": {
+   "ticks": 120,
+   "hash": 300948741,
+   "marks": [
+    2787380027,
+    3024979291,
+    397391122,
+    2658867148,
+    264198953,
+    300948741
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "Passive buzzer: 523 Hz"
+   ],
+   "lastPrint": "Passive buzzer: 523 Hz",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_buzzer_passive_module_3": {
+   "ticks": 120,
+   "hash": 300948741,
+   "marks": [
+    2787380027,
+    3024979291,
+    397391122,
+    2658867148,
+    264198953,
+    300948741
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "Passive buzzer: 523 Hz"
+   ],
+   "lastPrint": "Passive buzzer: 523 Hz",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_sevenseg_common_cathode_10": {
+   "ticks": 120,
+   "hash": 379565740,
+   "marks": [
+    729193776,
+    2033943534,
+    3077812509,
+    3392015061,
+    634268742,
+    379565740
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "digit=0"
+   ],
+   "lastPrint": "digit=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 47
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_sevenseg_common_anode_10": {
+   "ticks": 120,
+   "hash": 523870100,
+   "marks": [
+    4250750544,
+    758491014,
+    3664527205,
+    984027765,
+    696679190,
+    523870100
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "digit=0"
+   ],
+   "lastPrint": "digit=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 47
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_sevenseg_4digit_12": {
+   "ticks": 120,
+   "hash": 1036713337,
+   "marks": [
+    3904979792,
+    214703900,
+    978360665,
+    2647424360,
+    704244702,
+    1036713337
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 33
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_sevenseg_tm1637_4": {
+   "ticks": 120,
+   "hash": 1795981847,
+   "marks": [
+    3475348419,
+    149498767,
+    3959064568,
+    3424844706,
+    533156985,
+    1795981847
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 37
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_tmp36_to92_3": {
+   "ticks": 120,
+   "hash": 277754001,
+   "marks": [
+    1427356293,
+    3470593775,
+    1678613912,
+    1702026968,
+    2252084423,
+    277754001
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "TMP36=25.0 C"
+   ],
+   "lastPrint": "TMP36=25.0 C",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 41
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_ds18b20_to92_3": {
+   "ticks": 120,
+   "hash": 129402776,
+   "marks": [
+    2707649258,
+    2964520026,
+    2518651625,
+    918353785,
+    4282722154,
+    129402776
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 42
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_ds18b20_probe_3": {
+   "ticks": 120,
+   "hash": 129402776,
+   "marks": [
+    2707649258,
+    2964520026,
+    2518651625,
+    918353785,
+    4282722154,
+    129402776
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 42
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_hcsr04_4": {
+   "ticks": 120,
+   "hash": 223186316,
+   "marks": [
+    3877532134,
+    3604570154,
+    4067561953,
+    4055083057,
+    666623222,
+    223186316
+   ],
+   "error": null,
+   "prints": 5,
+   "firstPrints": [
+    "distance=100.0 cm",
+    "distance=100.0 cm",
+    "distance=100.0 cm",
+    "distance=100.0 cm"
+   ],
+   "lastPrint": "distance=100.0 cm",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 49
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_urm09_trig_3": {
+   "ticks": 120,
+   "hash": 282525406,
+   "marks": [
+    3587505322,
+    1237503224,
+    3482332719,
+    1092129365,
+    1954596406,
+    282525406
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "URM09=100.0 cm",
+    "URM09=100.0 cm",
+    "URM09=100.0 cm"
+   ],
+   "lastPrint": "URM09=100.0 cm",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 41
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_urm09_i2c_4": {
+   "ticks": 120,
+   "hash": 3095539650,
+   "marks": [
+    1677464884,
+    716718424,
+    2357384771,
+    2196618363,
+    2452825176,
+    3095539650
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "distance=100 cm"
+   ],
+   "lastPrint": "distance=100 cm",
+   "uart": 0,
+   "trace": 3,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 39
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_ads1115_10": {
+   "ticks": 120,
+   "hash": 3810582574,
+   "marks": [
+    3848316561,
+    3298964589,
+    3484104194,
+    2372816414,
+    411677772,
+    3810582574
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "AIN0=3.3000 V",
+    "AIN0=3.3000 V"
+   ],
+   "lastPrint": "AIN0=3.3000 V",
+   "uart": 0,
+   "trace": 6,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_mcp4725_6": {
+   "ticks": 120,
+   "hash": 1585499329,
+   "marks": [
+    1616361533,
+    53035263,
+    16212423,
+    75977431,
+    2530507279,
+    1585499329
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "ADC=2047 voltage=1.650 V",
+    "ADC=2047 voltage=1.650 V",
+    "ADC=2047 voltage=1.650 V"
+   ],
+   "lastPrint": "ADC=2047 voltage=1.650 V",
+   "uart": 0,
+   "trace": 3,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 46
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_can_transceiver_6": {
+   "ticks": 120,
+   "hash": 1780766140,
+   "marks": [
+    3572276772,
+    1819179882,
+    2788182773,
+    4167871857,
+    3867155870,
+    1780766140
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "CAN id=123 length=2",
+    "CAN errors=0 (0 in loopback; an ACK error in normal mode without a second node)"
+   ],
+   "lastPrint": "CAN errors=0 (0 in loopback; an ACK error in normal mode without a second node)",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 41
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_isolated_rs485": {
+   "ticks": 120,
+   "hash": 995665827,
+   "marks": [
+    2281326745,
+    1446082649,
+    3011846534,
+    197911774,
+    2280706489,
+    995665827
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 2,
+   "trace": 2,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 38
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_ds3231_8": {
+   "ticks": 120,
+   "hash": 887446491,
+   "marks": [
+    3302720923,
+    1694430429,
+    3580387006,
+    1892240046,
+    1921685661,
+    887446491
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "RTC 21:03:50"
+   ],
+   "lastPrint": "RTC 21:03:50",
+   "uart": 0,
+   "trace": 2,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 39
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_ds3231_zs042_10": {
+   "ticks": 120,
+   "hash": 2725352466,
+   "marks": [
+    2815163984,
+    3534995620,
+    509986615,
+    45593203,
+    3409549696,
+    2725352466
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "2026-12-14 21:03:50  25.00 C"
+   ],
+   "lastPrint": "2026-12-14 21:03:50  25.00 C",
+   "uart": 0,
+   "trace": 4,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 39
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_sd_storage_board": {
+   "ticks": 120,
+   "hash": 628783905,
+   "marks": [
+    2015119821,
+    3243413691,
+    102589740,
+    2750325246,
+    2619933413,
+    628783905
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "SD OCR=40ff8000"
+   ],
+   "lastPrint": "SD OCR=40ff8000",
+   "uart": 0,
+   "trace": 63,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 38
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_ov2640_camera": {
+   "ticks": 120,
+   "hash": 2132934312,
+   "marks": [
+    3344146790,
+    680141766,
+    2498975809,
+    2820147561,
+    1945957718,
+    2132934312
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "OV2640 sensor PID/VER=26 42"
+   ],
+   "lastPrint": "OV2640 sensor PID/VER=26 42",
+   "uart": 0,
+   "trace": 3,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 36
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_dht11_module_3": {
+   "ticks": 120,
+   "hash": 3277753978,
+   "marks": [
+    4107540328,
+    494451148,
+    2686537091,
+    3680533169,
+    1883798082,
+    3277753978
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 35
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_dht22_module_3": {
+   "ticks": 120,
+   "hash": 3277753978,
+   "marks": [
+    4107540328,
+    494451148,
+    2686537091,
+    3680533169,
+    1883798082,
+    3277753978
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 35
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_l298n_bare_15": {
+   "ticks": 120,
+   "hash": 563473622,
+   "marks": [
+    2108653036,
+    2433889856,
+    475158951,
+    686152351,
+    2240444408,
+    563473622
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "L298N: A forward 75%, B reverse 40% (1 kHz)"
+   ],
+   "lastPrint": "L298N: A forward 75%, B reverse 40% (1 kHz)",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 48
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_l298p_bare_20": {
+   "ticks": 120,
+   "hash": 563473622,
+   "marks": [
+    2108653036,
+    2433889856,
+    475158951,
+    686152351,
+    2240444408,
+    563473622
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "L298N: A forward 75%, B reverse 40% (1 kHz)"
+   ],
+   "lastPrint": "L298N: A forward 75%, B reverse 40% (1 kHz)",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 48
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_slide_dpdt_6": {
+   "ticks": 120,
+   "hash": 4285639939,
+   "marks": [
+    1850121121,
+    991123013,
+    1412570769,
+    837674613,
+    1605338045,
+    4285639939
+   ],
+   "error": null,
+   "prints": 6,
+   "firstPrints": [
+    "pole 1=0",
+    "pole 2=0",
+    "pole 1=0",
+    "pole 2=0"
+   ],
+   "lastPrint": "pole 2=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_slide_dp3t_8": {
+   "ticks": 120,
+   "hash": 4285639939,
+   "marks": [
+    1850121121,
+    991123013,
+    1412570769,
+    837674613,
+    1605338045,
+    4285639939
+   ],
+   "error": null,
+   "prints": 6,
+   "firstPrints": [
+    "pole 1=0",
+    "pole 2=0",
+    "pole 1=0",
+    "pole 2=0"
+   ],
+   "lastPrint": "pole 2=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_hc05_bluetooth_6": {
+   "ticks": 120,
+   "hash": 148981345,
+   "marks": [
+    4238569714,
+    676064913,
+    31072054,
+    1660953388,
+    2191366831,
+    148981345
+   ],
+   "error": null,
+   "prints": 14,
+   "firstPrints": [
+    "OK",
+    "+VERSION:2.0-20100601",
+    "OK",
+    "OK"
+   ],
+   "lastPrint": "AT setup done",
+   "uart": 130,
+   "trace": 16,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 85
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_hc06_bluetooth_4": {
+   "ticks": 120,
+   "hash": 3419034103,
+   "marks": [
+    3446729399,
+    1970637721,
+    2887670458,
+    342774990,
+    870141253,
+    3419034103
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "HC-06 is in AT mode until it is paired"
+   ],
+   "lastPrint": "HC-06 is in AT mode until it is paired",
+   "uart": 1,
+   "trace": 1,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 55
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ref_esp01_wifi_8": {
+   "ticks": 120,
+   "hash": 1641625766,
+   "marks": [
+    1256514643,
+    3886967308,
+    1664067686,
+    3590384731,
+    1192399629,
+    1641625766
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 39
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/potentiometer": {
+   "ticks": 120,
+   "hash": 4020595792,
+   "marks": [
+    1520605066,
+    927318334,
+    1668615085,
+    2860224193,
+    1855214802,
+    4020595792
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "ADC=2047, voltage=1.650 V",
+    "ADC=2047, voltage=1.650 V"
+   ],
+   "lastPrint": "ADC=2047, voltage=1.650 V",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/slide": {
+   "ticks": 120,
+   "hash": 3781931033,
+   "marks": [
+    1464509415,
+    2053826227,
+    820021311,
+    214666327,
+    226658863,
+    3781931033
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "switch=0",
+    "switch=0",
+    "switch=0"
+   ],
+   "lastPrint": "switch=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 34
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/rgb": {
+   "ticks": 120,
+   "hash": 952498236,
+   "marks": [
+    765368930,
+    2007361806,
+    1519391357,
+    2309079955,
+    3442751484,
+    952498236
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 38
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/lcd": {
+   "ticks": 120,
+   "hash": 1409280715,
+   "marks": [
+    36820704,
+    1782214540,
+    2933917783,
+    2841281877,
+    1120683465,
+    1409280715
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 49
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/diode": {
+   "ticks": 120,
+   "hash": 1638947375,
+   "marks": [
+    3956919933,
+    2608703967,
+    2459679648,
+    88005910,
+    2936266123,
+    1638947375
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "ADC=872, voltage=0.703 V",
+    "ADC=872, voltage=0.703 V"
+   ],
+   "lastPrint": "ADC=872, voltage=0.703 V",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/buzzer": {
+   "ticks": 120,
+   "hash": 2444586946,
+   "marks": [
+    1585044348,
+    4212104800,
+    2819187527,
+    1562214525,
+    929412886,
+    2444586946
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 34
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/sevenseg": {
+   "ticks": 120,
+   "hash": 379565740,
+   "marks": [
+    729193776,
+    2033943534,
+    3077812509,
+    3392015061,
+    634268742,
+    379565740
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "digit=0"
+   ],
+   "lastPrint": "digit=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 45
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/l298n": {
+   "ticks": 120,
+   "hash": 563473622,
+   "marks": [
+    2108653036,
+    2433889856,
+    475158951,
+    686152351,
+    2240444408,
+    563473622
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "L298N: A forward 75%, B reverse 40% (1 kHz)"
+   ],
+   "lastPrint": "L298N: A forward 75%, B reverse 40% (1 kHz)",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 46
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/passive_buzzer": {
+   "ticks": 120,
+   "hash": 300948741,
+   "marks": [
+    2787380027,
+    3024979291,
+    397391122,
+    2658867148,
+    264198953,
+    300948741
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "Passive buzzer: 523 Hz"
+   ],
+   "lastPrint": "Passive buzzer: 523 Hz",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 38
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ldr": {
+   "ticks": 120,
+   "hash": 2058265966,
+   "marks": [
+    2232200762,
+    16890094,
+    1372033117,
+    3930093361,
+    1061317058,
+    2058265966
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "LDR ADC=3414 voltage=2.751 V",
+    "LDR ADC=3414 voltage=2.751 V"
+   ],
+   "lastPrint": "LDR ADC=3414 voltage=2.751 V",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ntc": {
+   "ticks": 120,
+   "hash": 1757112155,
+   "marks": [
+    3374735784,
+    3939977440,
+    217968607,
+    4257210135,
+    2906488272,
+    1757112155
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "NTC=25.0 C R=9995 ohm",
+    "NTC=25.0 C R=9995 ohm"
+   ],
+   "lastPrint": "NTC=25.0 C R=9995 ohm",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 45
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/sht31": {
+   "ticks": 120,
+   "hash": 1051550797,
+   "marks": [
+    3554187626,
+    3845102522,
+    190456521,
+    1414954105,
+    3544830090,
+    1051550797
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "SHT31=25.0 C RH=50.0 %",
+    "SHT31=25.0 C RH=50.0 %"
+   ],
+   "lastPrint": "SHT31=25.0 C RH=50.0 %",
+   "uart": 0,
+   "trace": 4,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 55
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/mpu6050": {
+   "ticks": 120,
+   "hash": 812270254,
+   "marks": [
+    3593142899,
+    1745881317,
+    784005382,
+    150401286,
+    1371992069,
+    812270254
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "MPU6050 status=0 WHO_AM_I=0x68",
+    "MPU6050 g=(0.00,0.00,1.00) dps=(0.0,0.0,0.0)",
+    "MPU6050 g=(0.00,0.00,1.00) dps=(0.0,0.0,0.0)"
+   ],
+   "lastPrint": "MPU6050 g=(0.00,0.00,1.00) dps=(0.0,0.0,0.0)",
+   "uart": 0,
+   "trace": 7,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 49
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/pir": {
+   "ticks": 120,
+   "hash": 484009392,
+   "marks": [
+    484036480,
+    4246900650,
+    3846384943,
+    1652581827,
+    814484490,
+    484009392
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "PIR: change motion in part properties"
+   ],
+   "lastPrint": "PIR: change motion in part properties",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 33
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/oled": {
+   "ticks": 120,
+   "hash": 2552330523,
+   "marks": [
+    2545049694,
+    637069723,
+    3129114256,
+    1486626085,
+    1085484867,
+    2552330523
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "OLED init status=0",
+    "OLED frame=0 transfer status=0"
+   ],
+   "lastPrint": "OLED frame=0 transfer status=0",
+   "uart": 0,
+   "trace": 17,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 49
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/tft": {
+   "ticks": 120,
+   "hash": 3759655545,
+   "marks": [
+    1326684233,
+    1177147967,
+    251035577,
+    3955422145,
+    1274778970,
+    3759655545
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "TFT: initializing RGB565 display"
+   ],
+   "lastPrint": "TFT: initializing RGB565 display",
+   "uart": 0,
+   "trace": 783,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 58
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/matrix": {
+   "ticks": 120,
+   "hash": 2906306362,
+   "marks": [
+    3471725396,
+    408097804,
+    4242182691,
+    2260229201,
+    2992558146,
+    2906306362
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "MAX7219 frame sent=0",
+    "MAX7219 frame sent=1"
+   ],
+   "lastPrint": "MAX7219 frame sent=1",
+   "uart": 0,
+   "trace": 40,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 46
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/servo": {
+   "ticks": 120,
+   "hash": 3846353245,
+   "marks": [
+    1264969793,
+    375387703,
+    3492694804,
+    1231983710,
+    3809323337,
+    3846353245
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "Servo command=0 deg pulse=1000 us"
+   ],
+   "lastPrint": "Servo command=0 deg pulse=1000 us",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 46
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/motor": {
+   "ticks": 120,
+   "hash": 771066541,
+   "marks": [
+    2413645261,
+    491519171,
+    2824455180,
+    1847261816,
+    3523171655,
+    771066541
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "DC command direction=1 duty=75 %"
+   ],
+   "lastPrint": "DC command direction=1 duty=75 %",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 47
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/stepper": {
+   "ticks": 120,
+   "hash": 2701338309,
+   "marks": [
+    153290572,
+    1701539166,
+    109862069,
+    1758071393,
+    2740651856,
+    2701338309
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 39
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/relay": {
+   "ticks": 120,
+   "hash": 2458544187,
+   "marks": [
+    4057034441,
+    2921583881,
+    14216562,
+    1172001772,
+    4104576427,
+    2458544187
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "Relay command=1 (LED on via NO)"
+   ],
+   "lastPrint": "Relay command=1 (LED on via NO)",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 35
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/joystick": {
+   "ticks": 120,
+   "hash": 1948456491,
+   "marks": [
+    855294899,
+    609827853,
+    1971928480,
+    2364905334,
+    2077648155,
+    1948456491
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "Joystick X=2047 Y=2047 pressed=0",
+    "Joystick X=2047 Y=2047 pressed=0",
+    "Joystick X=2047 Y=2047 pressed=0"
+   ],
+   "lastPrint": "Joystick X=2047 Y=2047 pressed=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 43
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/encoder": {
+   "ticks": 120,
+   "hash": 2116989264,
+   "marks": [
+    3378607520,
+    3699178184,
+    763256811,
+    2702184337,
+    467747712,
+    2116989264
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "Encoder count=0 edges=0 pressed=0",
+    "Encoder count=0 edges=0 pressed=0",
+    "Encoder count=0 edges=0 pressed=0"
+   ],
+   "lastPrint": "Encoder count=0 edges=0 pressed=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 37
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/timer_multi": {
+   "ticks": 120,
+   "hash": 1377168268,
+   "marks": [
+    260794052,
+    190547594,
+    3154583169,
+    2683582883,
+    4112252092,
+    1377168268
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "TIM2 servo=0 deg (50 Hz), TIM3 motor=75% (1000 Hz)"
+   ],
+   "lastPrint": "TIM2 servo=0 deg (50 Hz), TIM3 motor=75% (1000 Hz)",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 46
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/timer_capture": {
+   "ticks": 120,
+   "hash": 3061205855,
+   "marks": [
+    3673966595,
+    2188045041,
+    1195425514,
+    3459018061,
+    1915478374,
+    3061205855
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "TIM4 capture: period=4000 us frequency=250 Hz",
+    "TIM4 capture: period=4000 us frequency=250 Hz"
+   ],
+   "lastPrint": "TIM4 capture: period=4000 us frequency=250 Hz",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 140
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/timer_encoder": {
+   "ticks": 120,
+   "hash": 1275416960,
+   "marks": [
+    2719907624,
+    236937044,
+    225319391,
+    3811754249,
+    4249090780,
+    1275416960
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "TIM4 encoder: count=0 edges=0 pressed=0",
+    "TIM4 encoder: count=0 edges=0 pressed=0",
+    "TIM4 encoder: count=0 edges=0 pressed=0"
+   ],
+   "lastPrint": "TIM4 encoder: count=0 edges=0 pressed=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 37
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/blink": {
+   "ticks": 120,
+   "hash": 2094558580,
+   "marks": [
+    773078572,
+    2337047210,
+    2649081985,
+    384060379,
+    3553280812,
+    2094558580
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "PA5=1"
+   ],
+   "lastPrint": "PA5=1",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 33
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/button": {
+   "ticks": 120,
+   "hash": 4006487996,
+   "marks": [
+    1280043056,
+    201059438,
+    3778220410,
+    3283243754,
+    180680146,
+    4006487996
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "button=0",
+    "button=0",
+    "button=0"
+   ],
+   "lastPrint": "button=0",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 34
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/exti": {
+   "ticks": 120,
+   "hash": 4166894871,
+   "marks": [
+    1372272447,
+    1101352277,
+    2087944296,
+    3686163474,
+    1092059471,
+    4166894871
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 31
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/uart": {
+   "ticks": 120,
+   "hash": 2821040236,
+   "marks": [
+    2760893027,
+    2380608861,
+    3615051092,
+    2391380403,
+    428617680,
+    2821040236
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 1,
+   "trace": 1,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 45
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/uart_external": {
+   "ticks": 120,
+   "hash": 3723140950,
+   "marks": [
+    2133036317,
+    770611631,
+    430549002,
+    1732962727,
+    1766582812,
+    3723140950
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 1,
+   "trace": 1,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 45
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/timer": {
+   "ticks": 120,
+   "hash": 634541239,
+   "marks": [
+    3550755342,
+    3933437483,
+    2983839726,
+    3436194391,
+    1695815258,
+    634541239
+   ],
+   "error": null,
+   "prints": 3,
+   "firstPrints": [
+    "TIM2 tick=100",
+    "TIM2 tick=200",
+    "TIM2 tick=300"
+   ],
+   "lastPrint": "TIM2 tick=300",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 93
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/adc": {
+   "ticks": 120,
+   "hash": 3852055568,
+   "marks": [
+    1876925754,
+    1046709742,
+    19922269,
+    3542320177,
+    2341738178,
+    3852055568
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "2047"
+   ],
+   "lastPrint": "2047",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 38
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/temperature": {
+   "ticks": 120,
+   "hash": 277754001,
+   "marks": [
+    1427356293,
+    3470593775,
+    1678613912,
+    1702026968,
+    2252084423,
+    277754001
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "TMP36=25.0 C"
+   ],
+   "lastPrint": "TMP36=25.0 C",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 39
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/samples": {
+   "ticks": 120,
+   "hash": 3485120816,
+   "marks": [
+    776811437,
+    1421545994,
+    3082047365,
+    4038082877,
+    1190438106,
+    3485120816
+   ],
+   "error": null,
+   "prints": 8,
+   "firstPrints": [
+    "sample[0]=2047",
+    "sample[1]=2047",
+    "sample[2]=2047",
+    "sample[3]=2047"
+   ],
+   "lastPrint": "sample[7]=2047",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 42
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/i2c": {
+   "ticks": 120,
+   "hash": 4037582478,
+   "marks": [
+    3278985600,
+    1653776780,
+    2018069255,
+    3362844067,
+    4020617448,
+    4037582478
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "I2C write=0 read=0",
+    "42"
+   ],
+   "lastPrint": "42",
+   "uart": 0,
+   "trace": 3,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/spi": {
+   "ticks": 120,
+   "hash": 4242992750,
+   "marks": [
+    2249159004,
+    2103651724,
+    1308369789,
+    3381958193,
+    4273802524,
+    4242992750
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "42"
+   ],
+   "lastPrint": "42",
+   "uart": 0,
+   "trace": 7,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 48
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/language": {
+   "ticks": 120,
+   "hash": 2080607220,
+   "marks": [
+    4227408122,
+    1424810694,
+    848754389,
+    3445251123,
+    2337844652,
+    2080607220
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "average=25"
+   ],
+   "lastPrint": "average=25",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 40
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/pwm": {
+   "ticks": 120,
+   "hash": 2153477855,
+   "marks": [
+    3904329227,
+    2948636273,
+    3069129722,
+    1276472518,
+    3648426461,
+    2153477855
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "TIM2 PWM: 100 Hz, duty 50%"
+   ],
+   "lastPrint": "TIM2 PWM: 100 Hz, duty 50%",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 41
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/ultrasonic": {
+   "ticks": 120,
+   "hash": 223186316,
+   "marks": [
+    3877532134,
+    3604570154,
+    4067561953,
+    4055083057,
+    666623222,
+    223186316
+   ],
+   "error": null,
+   "prints": 5,
+   "firstPrints": [
+    "distance=100.0 cm",
+    "distance=100.0 cm",
+    "distance=100.0 cm",
+    "distance=100.0 cm"
+   ],
+   "lastPrint": "distance=100.0 cm",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 47
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/dma_uart_echo": {
+   "ticks": 120,
+   "hash": 209918595,
+   "marks": [
+    895077095,
+    833514281,
+    3894259864,
+    3801786682,
+    3832391139,
+    209918595
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "DMA UART echo ready (USART2 115200)"
+   ],
+   "lastPrint": "DMA UART echo ready (USART2 115200)",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 45
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/adc_dma_scan": {
+   "ticks": 120,
+   "hash": 2763150700,
+   "marks": [
+    3867196425,
+    999379262,
+    2841392228,
+    3230639827,
+    2312472249,
+    2763150700
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "ADC DMA scan: IN0(X), IN1(Y), 32 samples per channel"
+   ],
+   "lastPrint": "ADC DMA scan: IN0(X), IN1(Y), 32 samples per channel",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 139
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/nvic_preemption": {
+   "ticks": 120,
+   "hash": 3073616111,
+   "marks": [
+    2651234780,
+    871632745,
+    599296011,
+    997500346,
+    788895252,
+    3073616111
+   ],
+   "error": null,
+   "prints": 6,
+   "firstPrints": [
+    "TIM2 priority 3, EXTI15_10 priority 0, SysTick priority 15",
+    "TIM2 #1: long work start",
+    "TIM2 #1: long work end (preempted=0)",
+    "TIM2 #2: long work start"
+   ],
+   "lastPrint": "TIM2 #3: long work start",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 105
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/usart_sync_matrix": {
+   "ticks": 120,
+   "hash": 697197250,
+   "marks": [
+    389418290,
+    3313941794,
+    3632038361,
+    3802035193,
+    3444294988,
+    697197250
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "USART1 synchronous: CK=PA8 100 kHz, CPOL=0 CPHA=0 LastBit=1"
+   ],
+   "lastPrint": "USART1 synchronous: CK=PA8 100 kHz, CPOL=0 CPHA=0 LastBit=1",
+   "uart": 0,
+   "trace": 20,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 46
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/sd_logger": {
+   "ticks": 120,
+   "hash": 3196745090,
+   "marks": [
+    3557197952,
+    1428854412,
+    4273641919,
+    1522553419,
+    155705160,
+    3196745090
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "SD free: 64503 KB"
+   ],
+   "lastPrint": "SD free: 64503 KB",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 50
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/noise_errors": {
+   "ticks": 120,
+   "hash": 1945724286,
+   "marks": [
+    186511074,
+    1517983564,
+    378457891,
+    1650597841,
+    3993392506,
+    1945724286
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "noise: BER=0.003 glitch=0.01 jitter=200 ns",
+    "I2C ok=1 retries=2, UART errors=0"
+   ],
+   "lastPrint": "I2C ok=1 retries=2, UART errors=0",
+   "uart": 0,
+   "trace": 5,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 51
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/can_loopback": {
+   "ticks": 120,
+   "hash": 1834069054,
+   "marks": [
+    101083714,
+    1958649600,
+    2679034471,
+    3397820809,
+    2464599458,
+    1834069054
+   ],
+   "error": null,
+   "prints": 2,
+   "firstPrints": [
+    "CAN1 loopback, 500 kbit/s",
+    "RX id=0x123 dlc=2 data=01 A5 (#1)"
+   ],
+   "lastPrint": "RX id=0x123 dlc=2 data=01 A5 (#1)",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 136
+   },
+   "resets": 0
+  },
+  "nucleo-f103rb/can_node": {
+   "ticks": 120,
+   "hash": 2114034217,
+   "marks": [
+    1981217350,
+    898537159,
+    2912869608,
+    1987275752,
+    1788487999,
+    2114034217
+   ],
+   "error": null,
+   "prints": 1,
+   "firstPrints": [
+    "CAN1 normal mode, 500 kbit/s. Serial monitor target: CAN virtual node"
+   ],
+   "lastPrint": "CAN1 normal mode, 500 kbit/s. Serial monitor target: CAN virtual node",
+   "uart": 0,
+   "trace": 1,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 62
+   },
+   "resets": 0
+  },
+  "fpb-ra6e1/ra_blink": {
+   "ticks": 120,
+   "hash": 2532380233,
+   "marks": [
+    2820596485,
+    2207407395,
+    2356611500,
+    324870462,
+    3433325405,
+    2532380233
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 13
+   },
+   "resets": 0
+  },
+  "fpb-ra6e1/ra_button_irq": {
+   "ticks": 120,
+   "hash": 1944212599,
+   "marks": [
+    747863252,
+    3666413168,
+    4066959159,
+    3265242688,
+    2744160023,
+    1944212599
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 30
+   },
+   "resets": 0
+  },
+  "fpb-ra6e1/ra_button_poll": {
+   "ticks": 120,
+   "hash": 1208956954,
+   "marks": [
+    2417846872,
+    3554051364,
+    2370996795,
+    973893921,
+    1428572378,
+    1208956954
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 16
+   },
+   "resets": 0
+  },
+  "fpb-ra6e1/ra_button_irq_rising": {
+   "ticks": 120,
+   "hash": 2747582432,
+   "marks": [
+    2886419278,
+    665433478,
+    1700958917,
+    3726264171,
+    2461246772,
+    2747582432
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 27
+   },
+   "resets": 0
+  },
+  "fpb-ra6e1/ra_uart_echo": {
+   "ticks": 120,
+   "hash": 3831607694,
+   "marks": [
+    2378503392,
+    1719181520,
+    1064092011,
+    473870683,
+    3038822480,
+    3831607694
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 22,
+   "trace": 22,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 24
+   },
+   "resets": 0
+  },
+  "fpb-ra6e1/ra_gpt_pwm": {
+   "ticks": 120,
+   "hash": 1230218496,
+   "marks": [
+    1744140130,
+    2126906471,
+    4278302492,
+    605324770,
+    1123610965,
+    1230218496
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 39
+   },
+   "resets": 0
+  },
+  "fpb-ra6e1/ra_adc_pot": {
+   "ticks": 120,
+   "hash": 2391217250,
+   "marks": [
+    2005355193,
+    1071678930,
+    962617639,
+    3114100550,
+    1372509511,
+    2391217250
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 30
+   },
+   "resets": 0
+  },
+  "fpb-ra6e1/ra_agt_tick": {
+   "ticks": 120,
+   "hash": 2715424706,
+   "marks": [
+    490502344,
+    2286361376,
+    1299581887,
+    2892572581,
+    2808533622,
+    2715424706
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 22
+   },
+   "resets": 0
+  },
+  "fpb-ra6e1/ra_iic_memory": {
+   "ticks": 120,
+   "hash": 3995314524,
+   "marks": [
+    610344432,
+    2306141422,
+    442815037,
+    1159664031,
+    3897031080,
+    3995314524
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 4,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 56
+   },
+   "resets": 0
+  },
+  "fpb-ra6e1/ra_spi_memory": {
+   "ticks": 120,
+   "hash": 3014388932,
+   "marks": [
+    4023423110,
+    2243095810,
+    2384001953,
+    4178879851,
+    1579199812,
+    3014388932
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 16,
+   "trace": 18,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 21
+   },
+   "resets": 0
+  },
+  "fpb-ra6e1/ra_led4_switch2": {
+   "ticks": 120,
+   "hash": 2630533743,
+   "marks": [
+    471837717,
+    3125606178,
+    2326236758,
+    1723589746,
+    570671510,
+    2630533743
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 41
+   },
+   "resets": 0
+  },
+  "fpb-ra6e1/ra_wdt_reset": {
+   "ticks": 120,
+   "hash": 1462825488,
+   "marks": [
+    3131637303,
+    3780876436,
+    3383969155,
+    1372568266,
+    540710849,
+    1462825488
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 45
+   },
+   "resets": 0
+  },
+  "fpb-ra6e1/ra_rtc_clock": {
+   "ticks": 120,
+   "hash": 1439564464,
+   "marks": [
+    1328593930,
+    3387497334,
+    2680708381,
+    945606945,
+    209233722,
+    1439564464
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 66
+   },
+   "resets": 0
+  },
+  "fpb-ra6e1/ra_lpm_deep": {
+   "ticks": 120,
+   "hash": 2432855738,
+   "marks": [
+    976073996,
+    1780603128,
+    1450004795,
+    3024500503,
+    2418889428,
+    2432855738
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 16,
+   "trace": 16,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 58
+   },
+   "resets": 0
+  },
+  "fpb-ra6e1/ra_flash_counter": {
+   "ticks": 120,
+   "hash": 2318228174,
+   "marks": [
+    658902350,
+    3108972460,
+    3088597618,
+    4199198608,
+    2377336382,
+    2318228174
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 16,
+   "trace": 16,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 75
+   },
+   "resets": 0
+  },
+  "fpb-ra6e1/ra_elc_adc_dtc": {
+   "ticks": 120,
+   "hash": 2814790942,
+   "marks": [
+    3042325157,
+    3492303836,
+    2701677363,
+    2301503772,
+    3764838867,
+    2814790942
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 18,
+   "trace": 18,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 76
+   },
+   "resets": 0
+  },
+  "fpb-ra6e1/ra_usb_cdc_echo": {
+   "ticks": 120,
+   "hash": 668642744,
+   "marks": [
+    3615187638,
+    348280062,
+    248956125,
+    132209571,
+    165742188,
+    668642744
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 71
+   },
+   "resets": 0
+  },
+  "fpb-ra6e1/ra_can_loopback": {
+   "ticks": 120,
+   "hash": 909960339,
+   "marks": [
+    1307761315,
+    3267693065,
+    6337106,
+    686178004,
+    2504051611,
+    909960339
+   ],
+   "error": null,
+   "prints": 0,
+   "firstPrints": [],
+   "lastPrint": "",
+   "uart": 0,
+   "trace": 0,
+   "warn": [],
+   "location": {
+    "file": "main.c",
+    "line": 21
+   },
+   "resets": 0
+  }
+ }
+}

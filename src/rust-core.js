@@ -11,8 +11,10 @@ const bytes=Uint8Array.from(atob(WASM_BASE64),c=>c.charCodeAt(0));
 // callbacks through these: src/emu/core.js fills them in. `soc` is what a peripheral model on the Rust side asks of its
 // chip (src/emu/stm32f446/rust.js), `card` what an SD card model asks of its blocks (src/emu/stm32f446/sdcard.js).
 export const emuHost={read:()=>0,write:()=>{},bkpt:()=>0,wake:()=>{},itm:()=>{},reset_request:()=>{},hclk:()=>16e6,sync:()=>{},tick:()=>{},soc:()=>0,card:()=>0};
+// The interpreter (rust/stm-core/src/interp) asks the JavaScript runtime through this: src/runtime.js fills it in.
+export const interpHost={host:()=>-1};
 const emu={read:(a,size)=>emuHost.read(a,size),write:(a,v,size)=>emuHost.write(a,v,size),bkpt:imm=>emuHost.bkpt(imm),wake:n=>emuHost.wake(n),itm:(port,byte)=>emuHost.itm(port,byte),reset_request:()=>emuHost.reset_request(),hclk:()=>emuHost.hclk(),sync:()=>emuHost.sync(),tick:()=>emuHost.tick(),soc:(dev,op,a,b,c)=>emuHost.soc(dev,op,a,b,c),card:(op,id,a,b)=>emuHost.card(op,id,a,b)};
-const {exports:wasm}=new WebAssembly.Instance(new WebAssembly.Module(bytes),{math:{pow:Math.pow,exp:Math.exp,sin:Math.sin,cos:Math.cos,tan:Math.tan,atan:Math.atan,atan2:Math.atan2,hypot:Math.hypot},emu});
+const {exports:wasm}=new WebAssembly.Instance(new WebAssembly.Module(bytes),{math:{pow:Math.pow,exp:Math.exp,sin:Math.sin,cos:Math.cos,tan:Math.tan,atan:Math.atan,atan2:Math.atan2,hypot:Math.hypot},emu,interp:{host:(machine,op,a,b)=>interpHost.host(machine,op,a,b)}});
 /** The module's exports and memory, for the code that keeps state on the Rust side (src/emu/core.js). */
 export const rustExports=wasm;
 const encoder=new TextEncoder(),decoder=new TextDecoder();

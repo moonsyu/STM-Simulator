@@ -31,6 +31,7 @@ pub mod explorer;
 pub mod family;
 pub mod geom;
 pub mod halgen;
+pub mod interp;
 pub mod ioc;
 pub mod iocout;
 pub mod irqdup;

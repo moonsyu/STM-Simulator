@@ -24,7 +24,7 @@ const AREAS = [
     ['src/project.js', 'src/project-overrides.js', 'src/firmware-import.js', 'src/source-files.js', 'src/file-drop.js', 'src/project-folder-ui.js', 'rust/stm-core/src/project.rs', 'rust/stm-core/src/ptools.rs', 'rust/stm-core/src/overrides.rs'],
     'tests/unit (project·import·overrides)'],
   ['내장 C 해석기', '빌드 없이 C 코드를 읽어 실행하는 해석기: 구문 해석, 실행기, 세션(시간·인터럽트·부품과의 연결), C 형식 도구.',
-    ['src/parser.js', 'rust/stm-core/src/cparse.rs', 'rust/stm-core/src/cprep.rs', 'rust/stm-core/src/chal.rs', 'rust/stm-core/src/cinline.rs', 'src/runtime.js', 'src/session.js', 'src/program.js', 'src/c-inline.js', 'src/c-types.js', 'src/c-expression-type.js', 'src/c-struct-fields.js'],
+    ['src/parser.js', 'rust/stm-core/src/cparse.rs', 'rust/stm-core/src/cprep.rs', 'rust/stm-core/src/chal.rs', 'rust/stm-core/src/cinline.rs', 'src/runtime.js', 'src/session.js', 'src/program.js', 'src/c-inline.js', 'src/c-types.js', 'src/c-struct-fields.js'],
     'tests/interp'],
   ['내장 해석기의 HAL(STM32)', '해석기가 흉내 내는 HAL 함수: GPIO·UART·타이머·ADC·DAC·DMA·NVIC·RTC·워치독·SD·카메라·CAN(65번: `hal-can.js`, 에뮬레이터의 bxCAN 모델을 같이 쓴다), printf·scanf의 UART 연결(44번).',
     ['src/hal.js', 'src/hal-*', 'src/uart-text.js'],
