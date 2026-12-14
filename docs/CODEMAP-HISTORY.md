@@ -1802,3 +1802,8 @@
 ## 1.63.62 (2026-12-14)
 
 - `1a4ae43` Rust 이전(62번) 6단계 ②: 인터프리터의 전처리기와 중복 핸들러 검사 — rust:cprep.rs, rust:irqdup.rs, rust:lib.rs, hal-source.js, irq-duplicates.js 외 1
+- `aa57603` 1.63.62: 문서·버전 — Rust 이전 6단계 ②(전처리기, 중복 핸들러 검사) — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.63.63 (2026-12-14)
+
+- `688377a` Rust 이전(62번) 6단계 ③: HAL 프로젝트 컴파일(compileHal)과 예제 보조 함수 펼치기(c-inline) — rust:chal.rs, rust:cinline.rs, rust:cparse.rs, rust:cprep.rs, rust:lib.rs 외 4

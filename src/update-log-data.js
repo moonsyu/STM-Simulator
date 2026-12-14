@@ -1,5 +1,6 @@
 // User-facing update log shown in 도움말 → 업데이트 로그: one entry per released version (date = the release tag's commit date).
 export const UPDATE_LOG=Object.freeze([
+ {version:'1.63.63',date:'2026-12-14',items:['내부: HAL 소스 컴파일과 예제 코드 펼치기를 Rust로 옮김(결과와 오류 문구는 같음)']},
  {version:'1.63.62',date:'2026-12-14',items:['내부: 인터프리터의 전처리기와 중복 핸들러 검사를 Rust로 옮김(결과와 오류 문구는 같음)']},
  {version:'1.63.61',date:'2026-12-14',items:['내부: 내장 인터프리터의 C 파서를 Rust로 옮김(결과와 오류 문구는 같음)']},
  {version:'1.63.60',date:'2026-12-14',items:['ARM GCC 엔진: 인터럽트 선 관리와 타이머 레지스터 쓰기를 Rust 안에서 처리(타이머 카운터 읽고 쓰기 루프 기준 약 2.8배). 동작은 같음']},

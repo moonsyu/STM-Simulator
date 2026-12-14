@@ -1,6 +1,16 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.62**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.63**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.63 Rust 이전(62번) 6단계 ③: compileHal과 c-inline
+
+- **HAL 프로젝트 컴파일**(`rust/stm-core/src/chal.rs`; 요청 `c_compile_hal`, `hal_source_tables`): HAL 구조체 표(F4 54개, F1은 11개가 다르고 F4 전용 10개가 없다), 정수로 읽는 형 이름, 빈 것으로 읽는 헤더 목록, 그리고 전처리 → 파싱을 한 번에 하는 `compile_hal`. 토큰 단계의 오류(`N행:`)를 원래 파일·줄로 바꾸는 것도 여기서 한다.
+- **`hal-source.js`에 남은 것**: 표를 받아 내보내는 것(`HAL_STRUCTS`, `halStructs`, `HAL_ALIASES`), `compileHal`·`prepareHalSource`·`evalCondition`·`expandMacros`의 부르는 층. `prepareHalSource`는 FSP 쪽(`fsp-interp.js`)이 자기 헤더·매크로를 넘겨 계속 쓴다.
+- **`parser.js`의 `programOf`**: Rust가 준 프로그램을 인터프리터가 읽는 모양으로 만든다(프로토타입 없는 표, 두 이름의 구조체). `compile`과 `compileHal`이 같이 쓴다.
+- **`c-inline`**(`rust/stm-core/src/cinline.rs`; 요청 `c_inline`): 예제의 보조 함수 호출을 main에 넣을 수 있는 블록으로 펼친다. 이름 붙이는 순서(번호)가 결과에 드러나므로 식과 문장을 도는 순서를 전과 같게 했다.
+- **알고 둔 차이**: 보조 함수를 인자가 모자라게 부르면 전에는 엔진 오류였고 이제 "…의 인자가 부족합니다."다.
+- **시간**: `compileHal` blink 3.7 → 2.9 ms, camera_tft 8.5 → 7.6 ms(줄 지도와 구조체 표가 경계를 넘지 않는다).
+- **6단계의 다음**: 실행기(`runtime.js`, `c-expression-type`, `c-types`)와 HAL·FSP 어댑터. 실행기의 값(셀·배열·구조체·포인터)은 JavaScript 객체이고 어댑터(`hal.js`, `hal-*`, `fsp-*`)가 그 객체를 직접 읽고 고치므로, 값을 Rust에 두고 어댑터에는 같은 모양의 얼굴 객체를 주는 방식(5단계의 주변장치 모델과 같은 방식)으로 나눠 옮긴다.
 
 ## 1.63.62 Rust 이전(62번) 6단계 ②: 전처리기와 중복 핸들러 검사
 
