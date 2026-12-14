@@ -1,6 +1,16 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.64**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.65**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.65 Rust 이전(62번) 6단계 ⑤: 실행 중인 프로그램의 C 라이브러리
+
+- **옮긴 것**(`rust/stm-core/src/interp/stdio.rs`): `hal-stdio.js`의 printf 형식(`formatPrintf`), `stringCall`(sprintf·snprintf, `<string.h>`, sscanf, strtol 계열, atof 계열, `<ctype.h>`), 값↔바이트(`valueBytes`·`bytesValue`·`memoryBytes`), `writeCString`, %f·%e의 자릿수(`cFixed`·`cExponential`).
+- **C 문자열**: 0으로 끝나는 문자 코드의 줄이고, JavaScript가 문자열로 들고 있던 것과 같게 UTF-16 단위로 다룬다.
+- **자릿수**: double을 정확한 값으로 놓고 큰 정수(32비트 단위)로 반올림한다. 중간값은 짝수 쪽(2.5 → "2")이라 ARM GCC의 printf와 같다.
+- **부르는 길**: 실행기 연산 60~67(`abi.rs`). `hal-stdio.js`가 실행기의 `_one`·`_list`로 부른다. 실행 중인 프로그램 없이 형식만 쓰는 경우(시험)는 요청 `c_printf`·`c_fixed`·`c_exponential`.
+- **JavaScript에 남은 것**: `numberBytes`·`bytesNumber`(한 줄짜리 변환; 어댑터들이 직접 쓴다 — 어댑터와 함께 옮긴다), `runtime.format`(아두이노 `Serial.print`와 `String`이 쓴다).
+- **옮기기 전 코드**: `tests/unit/helpers/hal-stdio-before-move.js`.
+- **6단계의 다음**: HAL 어댑터(`hal.js`와 `hal-*`), FSP 어댑터. 어댑터는 버스·부품 모델·세션(7단계)의 객체를 직접 쓰므로, 그쪽에 묶이지 않은 부분부터 옮긴다.
 
 ## 1.63.64 Rust 이전(62번) 6단계 ④: 내장 인터프리터의 실행기
 

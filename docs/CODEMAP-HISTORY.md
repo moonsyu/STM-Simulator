@@ -1812,3 +1812,8 @@
 ## 1.63.64 (2026-12-14)
 
 - `7da969a` Rust 이전(62번) 6단계 ④: 내장 인터프리터의 실행기 — rust:interp/abi.rs, rust:interp/exec.rs, rust:interp/mod.rs, rust:interp/tree.rs, rust:lib.rs 외 6
+- `0932c1e` 1.63.64: 문서·버전 — Rust 이전 6단계 ④(인터프리터의 실행기) — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.63.65 (2026-12-14)
+
+- `616d649` Rust 이전(62번) 6단계 ⑤: 실행 중인 프로그램의 C 라이브러리(printf, 문자열 함수, 바이트 변환) — rust:interp/abi.rs, rust:interp/mod.rs, rust:interp/stdio.rs, rust:interp/tree.rs, rust:lib.rs 외 4
