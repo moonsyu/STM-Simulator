@@ -1807,3 +1807,8 @@
 ## 1.63.63 (2026-12-14)
 
 - `688377a` Rust 이전(62번) 6단계 ③: HAL 프로젝트 컴파일(compileHal)과 예제 보조 함수 펼치기(c-inline) — rust:chal.rs, rust:cinline.rs, rust:cparse.rs, rust:cprep.rs, rust:lib.rs 외 4
+- `e7e8c8f` 1.63.63: 문서·버전 — Rust 이전 6단계 ③(compileHal, c-inline) — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.63.64 (2026-12-14)
+
+- `7da969a` Rust 이전(62번) 6단계 ④: 내장 인터프리터의 실행기 — rust:interp/abi.rs, rust:interp/exec.rs, rust:interp/mod.rs, rust:interp/tree.rs, rust:lib.rs 외 6

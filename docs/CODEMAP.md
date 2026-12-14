@@ -42,11 +42,11 @@
 ### 내장 C 해석기
 
 - 하는 일: 빌드 없이 C 코드를 읽어 실행하는 해석기: 구문 해석, 실행기, 세션(시간·인터럽트·부품과의 연결), C 형식 도구.
-- 파일: `src/parser.js`, `rust/stm-core/src/cparse.rs`, `rust/stm-core/src/cprep.rs`, `rust/stm-core/src/chal.rs`, `rust/stm-core/src/cinline.rs`, `src/runtime.js`, `src/session.js`, `src/program.js`, `src/c-inline.js`, `src/c-types.js`, `src/c-expression-type.js`, `src/c-struct-fields.js`
+- 파일: `src/parser.js`, `rust/stm-core/src/cparse.rs`, `rust/stm-core/src/cprep.rs`, `rust/stm-core/src/chal.rs`, `rust/stm-core/src/cinline.rs`, `rust/stm-core/src/interp/mod.rs`, `rust/stm-core/src/interp/tree.rs`, `rust/stm-core/src/interp/exec.rs`, `rust/stm-core/src/interp/abi.rs`, `src/runtime.js`, `src/session.js`, `src/program.js`, `src/c-inline.js`, `src/c-types.js`, `src/c-struct-fields.js`
 - 시험·문서: tests/interp
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `688377a` 1.63.63 Rust 이전(62번) 6단계 ③: HAL 프로젝트 컴파일(compileHal)과… · `1a4ae43` 1.63.62 Rust 이전(62번) 6단계 ②: 인터프리터의 전처리기와 중복 핸들러 검사 · `b0442f3` 1.63.61 Rust 이전(62번) 6단계 ①: 내장 인터프리터의 C 파서 · `60f1bfa` 1.63.44 한 회로의 STM32 보드끼리 CAN 통신 (기능 66): F446RE ⇄ F10… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `1856b0d` 1.63.5 C 코드 정렬·C 심볼·구조체 필드 읽기를 Rust로 옮김(기능 목록 62번 2단…
-- 이력: 커밋 74개, 버전 54개(0.3.2 ~ 1.63.63). 전부 보기: `git log --oneline -- src/parser.js rust/stm-core/src/cparse.rs rust/stm-core/src/cprep.rs`
+- 최근 변경(새 것부터): `7da969a` 1.63.64 Rust 이전(62번) 6단계 ④: 내장 인터프리터의 실행기 · `688377a` 1.63.63 Rust 이전(62번) 6단계 ③: HAL 프로젝트 컴파일(compileHal)과… · `1a4ae43` 1.63.62 Rust 이전(62번) 6단계 ②: 인터프리터의 전처리기와 중복 핸들러 검사 · `b0442f3` 1.63.61 Rust 이전(62번) 6단계 ①: 내장 인터프리터의 C 파서 · `60f1bfa` 1.63.44 한 회로의 STM32 보드끼리 CAN 통신 (기능 66): F446RE ⇄ F10… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을…
+- 이력: 커밋 74개, 버전 55개(0.3.2 ~ 1.63.64). 전부 보기: `git log --oneline -- src/parser.js rust/stm-core/src/cparse.rs rust/stm-core/src/cprep.rs`
 
 ### 내장 해석기의 HAL(STM32)
 
@@ -234,8 +234,8 @@
 - 파일: `src/update-ui.js`, `src/update-log.js`, `src/update-log-ui.js`, `src/update-log-data.js`
 - 시험·문서: tests/unit, docs/UPDATES.md
 - 처음: `7af1107` (0.16.0, 2026-10-14) feat: add verified portable automatic updates
-- 최근 변경(새 것부터): `aa57603` 1.63.62 1.63.62: 문서·버전 — Rust 이전 6단계 ②(전처리기, 중복 핸들러 검… · `5f89d46` 1.63.61 1.63.61: 문서·버전 — Rust 이전 6단계 ①(C 파서) · `12b8f9e` 1.63.60 1.63.60: 문서·버전 — Rust 이전 5단계 ④-4(인터럽트 선 묶음, 타… · `3578caa` 1.63.59 1.63.59: 문서·버전 — Rust 이전 5단계 ④-3(실행 루프) · `2451d42` 1.63.58 1.63.58: 문서·버전 — Rust 이전 5단계 ④-2(모델의 예약 이벤트·시… · `2c1f7aa` 1.63.57 1.63.57: 문서·버전 — Rust 이전 5단계 ④-1(코어의 직접 레지스터 …
-- 이력: 커밋 143개, 버전 141개(0.16.0 ~ 1.63.62). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
+- 최근 변경(새 것부터): `e7e8c8f` 1.63.63 1.63.63: 문서·버전 — Rust 이전 6단계 ③(compileHal, c-… · `aa57603` 1.63.62 1.63.62: 문서·버전 — Rust 이전 6단계 ②(전처리기, 중복 핸들러 검… · `5f89d46` 1.63.61 1.63.61: 문서·버전 — Rust 이전 6단계 ①(C 파서) · `12b8f9e` 1.63.60 1.63.60: 문서·버전 — Rust 이전 5단계 ④-4(인터럽트 선 묶음, 타… · `3578caa` 1.63.59 1.63.59: 문서·버전 — Rust 이전 5단계 ④-3(실행 루프) · `2451d42` 1.63.58 1.63.58: 문서·버전 — Rust 이전 5단계 ④-2(모델의 예약 이벤트·시…
+- 이력: 커밋 144개, 버전 142개(0.16.0 ~ 1.63.63). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
 
 ### Rust 코어 연결
 
@@ -243,8 +243,8 @@
 - 파일: `src/rust-core.js`, `rust/stm-core/src/lib.rs`, `rust/stm-core/src/jsre.rs`, `rust/stm-core/src/jsmath.rs`, `scripts/build-rust.mjs`, `scripts/rust-source-hash.mjs`
 - 시험·문서: npm run test:rust, tests/unit/rust-*.test.js, docs/RUST-MIGRATION-PLAN.md
 - 처음: `883c794` (1.61.0, 2026-11-25) 기능 목록 53번: FPB-RA6E1에서 다른 보드로 바꾸지 못하던 오류 — MCU 계열의 GPIO 핀 목록을 Rust(ru…
-- 최근 변경(새 것부터): `688377a` 1.63.63 Rust 이전(62번) 6단계 ③: HAL 프로젝트 컴파일(compileHal)과… · `1a4ae43` 1.63.62 Rust 이전(62번) 6단계 ②: 인터프리터의 전처리기와 중복 핸들러 검사 · `b0442f3` 1.63.61 Rust 이전(62번) 6단계 ①: 내장 인터프리터의 C 파서 · `e856df5` 1.63.59 Rust 이전(62번) 5단계 ④-3: machine.run의 조각 루프를 Rus… · `1694cdb` 1.63.57 Rust 이전(62번) 5단계 ④-1: 코어가 주변장치 레지스터를 Rust 안에서… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을…
-- 이력: 커밋 45개, 버전 36개(1.61.0 ~ 1.63.63). 전부 보기: `git log --oneline -- src/rust-core.js rust/stm-core/src/lib.rs rust/stm-core/src/jsre.rs`
+- 최근 변경(새 것부터): `7da969a` 1.63.64 Rust 이전(62번) 6단계 ④: 내장 인터프리터의 실행기 · `688377a` 1.63.63 Rust 이전(62번) 6단계 ③: HAL 프로젝트 컴파일(compileHal)과… · `1a4ae43` 1.63.62 Rust 이전(62번) 6단계 ②: 인터프리터의 전처리기와 중복 핸들러 검사 · `b0442f3` 1.63.61 Rust 이전(62번) 6단계 ①: 내장 인터프리터의 C 파서 · `e856df5` 1.63.59 Rust 이전(62번) 5단계 ④-3: machine.run의 조각 루프를 Rus… · `1694cdb` 1.63.57 Rust 이전(62번) 5단계 ④-1: 코어가 주변장치 레지스터를 Rust 안에서…
+- 이력: 커밋 46개, 버전 37개(1.61.0 ~ 1.63.64). 전부 보기: `git log --oneline -- src/rust-core.js rust/stm-core/src/lib.rs rust/stm-core/src/jsre.rs`
 
 ### 빌드·패키지·CI
 
@@ -252,5 +252,5 @@
 - 파일: `scripts/clean-build.cjs`, `scripts/build-package.cjs`, `scripts/prepare-artifact.cjs`, `scripts/prepare-icon.cjs`, `scripts/verify-release.ps1`, `scripts/e2e-shard.mjs`, `scripts/toolchain-shard.mjs`, `scripts/build-editor.mjs`, `scripts/build-colorschemes.mjs`, `scripts/build-device-catalog.mjs`, `scripts/build-device-reference.mjs`, `scripts/build-model-gallery.mjs`, `scripts/build-codemap.mjs`, `scripts/serve.cjs`, `scripts/emu/*`, `.github/*`, `package.json`, `eslint.config.js`
 - 시험·문서: tests/release, .github/workflows/build-windows.yml
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `aa57603` 1.63.62 1.63.62: 문서·버전 — Rust 이전 6단계 ②(전처리기, 중복 핸들러 검… · `5f89d46` 1.63.61 1.63.61: 문서·버전 — Rust 이전 6단계 ①(C 파서) · `12b8f9e` 1.63.60 1.63.60: 문서·버전 — Rust 이전 5단계 ④-4(인터럽트 선 묶음, 타… · `3578caa` 1.63.59 1.63.59: 문서·버전 — Rust 이전 5단계 ④-3(실행 루프) · `2451d42` 1.63.58 1.63.58: 문서·버전 — Rust 이전 5단계 ④-2(모델의 예약 이벤트·시… · `2c1f7aa` 1.63.57 1.63.57: 문서·버전 — Rust 이전 5단계 ④-1(코어의 직접 레지스터 …
-- 이력: 커밋 342개, 버전 228개(0.3.2 ~ 1.63.62). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`
+- 최근 변경(새 것부터): `7da969a` 1.63.64 Rust 이전(62번) 6단계 ④: 내장 인터프리터의 실행기 · `e7e8c8f` 1.63.63 1.63.63: 문서·버전 — Rust 이전 6단계 ③(compileHal, c-… · `aa57603` 1.63.62 1.63.62: 문서·버전 — Rust 이전 6단계 ②(전처리기, 중복 핸들러 검… · `5f89d46` 1.63.61 1.63.61: 문서·버전 — Rust 이전 6단계 ①(C 파서) · `12b8f9e` 1.63.60 1.63.60: 문서·버전 — Rust 이전 5단계 ④-4(인터럽트 선 묶음, 타… · `3578caa` 1.63.59 1.63.59: 문서·버전 — Rust 이전 5단계 ④-3(실행 루프)
+- 이력: 커밋 344개, 버전 230개(0.3.2 ~ 1.63.64). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`

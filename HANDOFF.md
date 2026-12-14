@@ -1,6 +1,22 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.63**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.64**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.64 Rust 이전(62번) 6단계 ④: 내장 인터프리터의 실행기
+
+- **Rust 쪽**(`rust/stm-core/src/interp`):
+  - `tree.rs`: 파서의 프로그램을 Rust 구조로 한 번 읽는다(노드 종류, 자식, 선언, case; 반복문이 "세는 반복문"인지도 여기서 정한다).
+  - `mod.rs`: 값과 범위. `Value`(수, 글, 함수, 라이브러리, 장치, 초기값 목록, 배열, 구조체, 포인터, JavaScript만 아는 값), 셀(`CellData`: 값·const·소속 범위·형·volatile·인터럽트가 썼는지), `Scope`, 그리고 실행 없이 하는 일(선언, 복사, 형 변환, typeLayout, 기본값, 초기화, 공용체 바이트, 이항 연산).
+  - `exec.rs`: `reference`·`evaluate`·`statement`·`invoke`·`checkpoint`·`run`과 식의 선언된 형. JavaScript의 제너레이터 함수와 한 줄씩 대응하는 `async` 함수이고, 멈춤(`stop`)은 한 번 Pending을 돌려주는 future다. 블록·반복문·호출을 떠날 때의 정리(JavaScript의 finally)는 Drop 가드가 한다.
+  - `abi.rs`: 경계. 값은 "전달 목록"으로 오간다(부르는 쪽이 인자를 넣고 받는 쪽이 결과를 넣는다). 셀·배열·구조체·범위·장치는 손잡이(번호)로 오가고, JavaScript의 얼굴 객체가 살아 있는 동안 Rust가 그 값을 붙들고 있다. 내보내기: `ivm_new/free`, `ivm_get/set`(단계 수·시간 같은 수), `ivm_op`(연산 52가지), `ivm_resume/drop`(실행 단위), `ivm_x_*`(전달 목록), `ivm_release`. 가져오기: `interp.host`(어댑터 함수 호출, 아두이노 함수, 장치 호출, 레지스터·메모리 대역, 선점 여부, 전역 선언, 어댑터 셀 읽기·쓰기, 배열 밖 메시지).
+- **`runtime.js`**: Rust 실행기의 JavaScript 쪽.
+  - 그대로인 것: 일정(`tick`, 실행 문맥과 `enterIsr`·`stepContext`, 예약 이벤트, 타이머, 핀 인터럽트), 아두이노 함수(`call`), `format`, 디버그 `resume`.
+  - 바뀐 것: `run`·`invoke`·`evaluate`는 Rust 실행 단위를 도는 제너레이터(`_drive`)다. 어댑터 함수가 기다리면(지연·전송) 그 제너레이터가 내놓는 값을 그대로 밖으로 넘기고, 끝나면 결과를 Rust에 주고 이어 간다.
+  - 값의 얼굴: `CellFace`(value·constant·dataType·pointeeType·volatile·async·cols·readOnly·owner), `ArrayFace`(cells는 길이·원소를 읽을 때 Rust에 묻는 배열), `StructFace`(type·fields·last·bytes), `ScopeFace`(cells·alive), `DeviceFace`. 같은 값은 같은 얼굴 객체다(손잡이 → WeakRef). 어댑터가 직접 만든 셀·배열·구조체 객체는 Rust에 처음 넘어갈 때 그 자리에서 얼굴이 된다. 값을 계산해 주는 셀(getter가 있는 셀: 데이터 플래시)은 값이 JavaScript에 남고 Rust가 읽고 쓸 때 묻는다.
+  - `steps`·`microTime`·`polls`·`atomic`·`depth` 등은 Rust에 있는 수를 읽고 쓰는 접근자다. `globals`·`scopes`·`frames`·`location`·`vars`도 Rust에서 읽는다.
+- **옮기기 전 코드**: `tests/unit/helpers/runtime-before-move.js`, `c-expression-type-before-move.js`(비교 시험용). `src/c-expression-type.js`는 지웠다. `c-types.js`는 `runtime.coerce`와 시험이 써서 남아 있다.
+- **속도**: 계산 위주 스케치 1,610 → 1,064 ms. 식 하나마다 future를 하나 만드는 방식 그대로이고, 호출이 없는 식을 한 번에 계산하는 길은 아직 없다.
+- **6단계의 다음**: HAL 어댑터(`hal.js`, `hal-*`), FSP 어댑터(`fsp-interp.js`, `fsp-*`, RA 데이터 플래시), 그리고 `runtime.js`에 남은 일정·아두이노 함수(세션과 함께 7단계).
 
 ## 1.63.63 Rust 이전(62번) 6단계 ③: compileHal과 c-inline
 
