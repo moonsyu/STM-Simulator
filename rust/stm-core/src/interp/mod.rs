@@ -16,6 +16,7 @@
 //! takes and where a run is cut off come from those counts.
 
 pub mod abi;
+pub mod bytes;
 pub mod exec;
 pub mod stdio;
 pub mod tree;

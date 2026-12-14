@@ -1092,6 +1092,33 @@ fn operate(m: &Rc<Machine>, op: u32, a: f64, b: f64, x: &[Item]) -> R<Vec<Item>>
         67 => one(Value::Str(Rc::from(String::from_utf16_lossy(
             &m.c_text(&v(0))?,
         )))),
+        // ---- a buffer as bytes (bytes.rs) ----
+        70 => one(Value::Num(m.buffer_element_size(&v(0))?)),
+        71 => one(Value::Num(m.buffer_byte_length(&v(0))?)),
+        72 => Ok(values(
+            m.buffer_read(&v(0), a, b.max(0.0) as usize)?
+                .into_iter()
+                .map(Value::Num)
+                .collect(),
+        )),
+        73 => {
+            let bytes: Vec<f64> = x
+                .iter()
+                .skip(1)
+                .map(|i| value_of(Some(i)).num().unwrap_or(f64::NAN))
+                .collect();
+            m.buffer_write(&v(0), a, &bytes)?;
+            Ok(Vec::new())
+        }
+        74 => one(Value::Num(m.buffer_read_element(&v(0), a, b)?)),
+        75 => {
+            m.buffer_write_element(&v(0), a, b, &v(1))?;
+            Ok(Vec::new())
+        }
+        76 => {
+            m.buffer_check_range(&v(0), a, &text_of(x.get(1)))?;
+            Ok(Vec::new())
+        }
         _ => fail("실행기: 모르는 요청입니다."),
     }
 }

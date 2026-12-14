@@ -268,6 +268,8 @@ export class Runtime {
   _op(code,a=0,b=0){op(this,code,a,b);}
   _one(code,a,b,...values){send(this,...values);op(this,code,a,b);return read(this,0);}
   _list(code,a,b,...values){send(this,...values);op(this,code,a,b);return readAll(this);}
+  // A value and a list of numbers (the bytes of a transfer), however long.
+  _numbers(code,a,b,first,numbers){prepare(this,first);W.ivm_x_clear();push(this,first);for(let i=0;i<numbers.length;i++)W.ivm_x_push_num(T.NUM,Number(numbers[i]));op(this,code,a,b);return readAll(this);}
   _cell(cell){return cellHandle(this,cell);}
   get globals(){return this._one(21);}
   get scopes(){op(this,22);return readAll(this);}
