@@ -1,6 +1,20 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.51**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.52**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.52 기능 목록 73번: .ioc 내보내기를 STM32CubeMX가 받아들이는 형식으로
+
+- **무엇이 문제였나**: 내보낸 .ioc는 지금까지 앱 자신의 가져오기로만 확인했다(1.63.8). 실제 CubeMX로 읽히면 USART·SPI·I2C·타이머·ADC·SYS가 버려졌다 — 예제 Pinout 112가지 가운데 그대로 남는 것이 없었다.
+- **CubeMX가 보는 것**(`iocout.rs`가 이제 쓰는 것):
+  - 핀의 **Mode** 줄이 핀을 주변장치에 묶는다(`PA2.Mode=Asynchronous`, `I2C`, `Full_Duplex_Master` …, `pin_mode`). 없으면 주변장치를 버린다.
+  - **공유 신호**는 용도 줄이 있어야 한다: `SH.ADCx_IN0.0=ADC1_IN0,IN0`, `SH.S_TIM2_CH1_ETR.0=TIM2_CH1,PWM Generation1 CH1`, `SH.GPXTI13.0=GPIO_EXTI13`, `SH.COMP_DAC1_group.0=DAC_OUT1,DAC_OUT1`.
+  - **가상 핀**(`VP_TIM2_VS_ClockSourceINT`, `VP_SYS_VS_Systick`, 워치독·RTC)은 `Mcu.PinN` 목록에 있어야 한다.
+  - **핀 이름**은 CubeMX의 것이다(`cube_pin`: `PA0-WKUP`, `PC13-TAMPER-RTC`, `PD0-OSC_IN` …). 앱의 가져오기는 원래 이 이름을 읽는다.
+  - **매개변수 목록**(`<IP>.IPParameters`, DMA 요청의 `RequestParameters`)에 이름이 있는 설정만 남는다. 내보내기 끝에서 쓴 매개변수 전부로 목록을 만든다.
+- **클록**: 클록 트리가 없는 Pinout은 생성되는 main.c가 쓰는 계획(`halgen::clock_plan`·`clock_plan_f1`)과 같은 RCC 설정을 쓴다(`planned_tree`) — 전에는 비어 있어 CubeMX가 HSI 8 MHz로 잡았다. F1에서 PLL 입력이 HSI면 `RCC.PLLSourceVirtual`을 쓰지 않는다(CubeMX에 "HSI"라는 값이 없고, 모르는 값이면 발진기 설정 코드를 빼고 생성한다). HSE를 쓰는 트리는 발진기 핀을 `HSE-External-Clock-Source`로 쓴다: F1은 `PD0-OSC_IN`·`PD1-OSC_OUT` 둘, F4는 `PH0-OSC_IN` 하나(CubeMX가 직접 쓰는 방식을 그 스크립트로 확인했다). 이 핀들은 다시 가져오면 Reserved 핀으로 돌아온다(CubeMX 파일을 가져올 때와 같다).
+- **그 밖**: `board=custom`(NUCLEO 이름을 쓰면 CubeMX가 보드 지원 코드를 덧붙인다), 엔코더 모드 타이머는 내부 클록 가상 핀을 쓰지 않는다.
+- **확인하는 방법**: CubeMX에는 창 없이 도는 스크립트 모드가 있다 — `jre/bin/java -jar STM32CubeMX.exe -q <스크립트>`, 명령은 `config load <.ioc>`, `config saveas <.ioc>`, `project generate`, `load <MCU>`, `set mode <IP> <모드>`, `set pin <핀> <신호>`, `exit`. CubeMX가 직접 쓴 파일을 정답으로 삼을 수 있다. 이 모드에서도 경고 창은 뜰 수 있고(뜨면 클릭을 기다리며 멈춘다) 화면 없는 Java 옵션은 받지 않는다 — 시험은 출력이 멈추면 프로세스를 끝낸다. 스크립트의 경로에 `\t` 같은 것이 들어가지 않게 파일로 쓴다.
+- **남은 차이**: 동기식 USART의 CLKPolarity·CLKPhase·CLKLastBit를 CubeMX가 버린다(원인 모름). 카메라 예제의 DCMI는 Pinout에 DCMI 신호가 없어 인식되지 않는다. F446RE는 CubeMX가 FW_F4 패키지를 받으려면 ST 라이선스 동의가 필요해 코드 생성은 확인하지 못했다(읽기와 다시 저장은 된다).
 
 ## 1.63.51 기능 목록 71·72번: 프로젝트 폴더에 .ioc와 CMake 프로젝트(CLion)
 

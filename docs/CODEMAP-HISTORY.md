@@ -1737,4 +1737,10 @@
 
 - `b9cb774` 프로젝트 폴더에 CubeMX 설정 파일(.ioc) 쓰기 (기능 71, 게시 전) — desktop/workspace.cjs, rust:iocout.rs, ide-ui.js, ioc-export.js, tests/e2e 외 1
 - `823f5f4` 프로젝트 폴더를 CMake 프로젝트로: CMakeLists.txt와 빌드에 드는 파일 쓰기 (기능 72) — desktop/workspace.cjs, rust:buildenv.rs, scripts/toolchain-shard.mjs, build-environment.js, ide-ui.js 외 3
+- `0354f77` 1.63.51: 문서·버전 — 프로젝트 폴더에 .ioc와 CMake 프로젝트(CLion) (기능 71·72) — update-log-data.js
 - 문서만 바꾼 커밋 2개: `d7cc9b5` `737cff6`
+
+## 1.63.52 (2026-12-09 ~ 2026-12-14)
+
+- `a2edc32` .ioc 내보내기를 STM32CubeMX가 그대로 받아들이는 형식으로 (기능 73) — rust:iocout.rs, scripts/toolchain-shard.mjs, tests/fixtures, tests/toolchain, tests/unit
+- 문서만 바꾼 커밋 1개: `1cba495`
