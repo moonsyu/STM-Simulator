@@ -26,8 +26,8 @@ test('the start screen makes a project in the default folder; changes reach the 
   assert.equal(await win.locator('#start-recent li').count(),0);assert.equal(await win.locator('#start-empty').isVisible(),true);
   assert.deepEqual(await win.evaluate(()=>[...document.querySelectorAll('#start-screen .start-actions button')].map(b=>b.textContent)),['프로젝트 만들기','프로젝트 열기','회로 파일(.stm32lab)에서 가져오기']);
   assert.equal(await win.evaluate(()=>document.querySelector('html[data-shell] body > :not(dialog):not(#start-screen):not(script)').inert),true);
-  // The titles and buttons are on the right, the list on the left (feature 70). (The window's own start size, 1280×960,
-  // cannot be seen here: the harness gives every test window its size.)
+  // The titles and buttons are on the right, the list on the left (feature 70). (The window's own start size is the
+  // test at the end of this file: the harness gives this window its size.)
   const size=()=>s.app.evaluate(({BrowserWindow})=>{const b=BrowserWindow.getAllWindows()[0].getBounds();return [b.width,b.height];});
   assert.ok(await win.evaluate(()=>document.querySelector('.start-side').getBoundingClientRect().left>document.querySelector('.start-main').getBoundingClientRect().left));
   // "프로젝트 만들기": the default folder (not there yet), the first free name, and the path the project will have.
@@ -223,4 +223,20 @@ test('an app started with an RA project still opens the new-project page (the HA
   assert.equal(made.boardId,'nucleo-f103rb');assert.ok(made.wires.length>0);assert.ok(made.wires.every(w=>typeof w.from==='string'&&typeof w.to==='string'));
   assert.deepEqual(s.errors,[]);
  }finally{await s.close();await rm(path.dirname(projects),{recursive:true,force:true}).catch(()=>{});}
+});
+
+test('the window opens at the start size, 1280×960, and a project gives it the working size',{timeout:120000},async()=>{
+ const profile=await mkdtemp(path.join(tmpdir(),'stm-e2e-')),projects=path.join(await mkdtemp(path.join(tmpdir(),'stm-projects-')),'STMSimulatorProjects');
+ // The harness leaves the size alone here.
+ const s=await launch({profile,size:null,env:{STM_SIMULATOR_WELCOME:'1',STM_SIMULATOR_PROJECTS_DIR:projects}});
+ try{
+  const {win}=s,size=()=>s.app.evaluate(({BrowserWindow})=>{const b=BrowserWindow.getAllWindows()[0].getBounds();return [b.width,b.height];});
+  await win.waitForSelector('#start-screen:not([hidden])');
+  assert.deepEqual(await size(),[1280,960],'the start screen');
+  await win.click('#start-create');await win.waitForSelector('#project-dialog[open]');
+  assert.deepEqual(await size(),[1280,960],'the page that makes a project is in the same window');
+  await win.click('#project-create');await win.waitForSelector('#start-screen',{state:'hidden'});
+  assert.deepEqual(await size(),[1540,1020],'the project');
+  assert.deepEqual(s.errors,[]);
+ }finally{await s.close();await rm(profile,{recursive:true,force:true}).catch(()=>{});await rm(path.dirname(projects),{recursive:true,force:true}).catch(()=>{});}
 });

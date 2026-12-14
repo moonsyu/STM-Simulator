@@ -23,7 +23,8 @@ export async function launch({profile,env={},size={width:1600,height:900},toolsN
  const win=await app.firstWindow();const errors=[];
  win.on('pageerror',error=>errors.push(error.message));
  win.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
- await app.evaluate(({BrowserWindow},s)=>{const w=BrowserWindow.getAllWindows()[0];w.setSize(s.width,s.height);},size);
+ // size: null leaves the window at the size the app gave it (the test of the start window's own size).
+ if(size)await app.evaluate(({BrowserWindow},s)=>{const w=BrowserWindow.getAllWindows()[0];w.setSize(s.width,s.height);},size);
  if(process.env.E2E_SHOW!=='1'){
   // To the bottom of the z-order (and onto display 3) without activation while hidden, then shown without activation.
   const hwnd=await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].getNativeWindowHandle().readBigUInt64LE().toString());
