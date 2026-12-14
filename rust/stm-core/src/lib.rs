@@ -13,6 +13,7 @@ pub mod cformat;
 pub mod circuit;
 pub mod clock;
 pub mod couple;
+pub mod cparse;
 pub mod csedit;
 pub mod csource;
 pub mod csymbols;
@@ -197,6 +198,8 @@ pub fn dispatch(name: &str, args: &Value) -> Result<Value, String> {
             &texts(args, "includes"),
         ))),
         // {"file", "brief"} → the header CubeMX writes on top of a generated file
+        // [source, options] → {program} or {failed: {message, location}} (parser.js compile)
+        "c_compile" => Ok(cparse::call(args)),
         "cube_header" => Ok(json!(explorer::cube_header(
             text(args, "file"),
             text(args, "brief")
