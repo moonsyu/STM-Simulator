@@ -3,8 +3,10 @@
 //!   up: CNT = u, down: CNT = ARR - u, center: CNT = u ≤ ARR ? u : 2·ARR - u.
 //! Events (update, compare) are scheduled only when something observes them.
 //!
-//! The numbers are JavaScript's: doubles, with the 32-bit operators where the model used them (`v & this.max` is a
-//! signed 32-bit value on a 32-bit timer, as it was).
+//! The numbers are JavaScript's: doubles, with the 32-bit operators where the model used them. A value masked to the
+//! counter's width is unsigned: the JavaScript model's `v & this.max` was a signed 32-bit value on the 32-bit timers
+//! (TIM2, TIM5), so an ARR, CNT or CCR with its top bit set was negative there — a period of no length, and a schedule
+//! that never ended (fixed in 1.63.53).
 
 use crate::emu::periph::{bit, field, soc, Model, Regs};
 use std::cell::Cell;
@@ -183,13 +185,13 @@ impl Timer {
             0xffff
         }
     }
-    /// `x & this.max` of a number: JavaScript's 32-bit AND, signed.
+    /// A number in the counter's width (16 or 32 bits), unsigned.
     fn masked(&self, x: f64) -> f64 {
-        f64::from(to_int32(x) & self.max() as i32)
+        f64::from(to_int32(x) as u32 & self.max())
     }
-    /// `v & this.max` of a register value.
+    /// A register value in the counter's width, unsigned.
     fn masked_word(&self, v: u32) -> f64 {
-        f64::from(v as i32 & self.max() as i32)
+        f64::from(v & self.max())
     }
     fn channels(&self) -> usize {
         self.channels.get() as usize
@@ -1258,10 +1260,13 @@ mod tests {
         t
     }
     #[test]
-    fn the_masks_are_javascripts() {
+    fn a_masked_value_is_unsigned_in_the_counters_width() {
+        // A 32-bit timer's largest value is 4294967295, not -1 (the defect fixed in 1.63.53).
         let t = timer(4, 32);
-        assert_eq!(t.masked_word(0xffff_ffff), -1.0);
-        assert_eq!(t.masked(4_294_967_295.0), -1.0);
+        assert_eq!(t.masked_word(0xffff_ffff), 4_294_967_295.0);
+        assert_eq!(t.masked(4_294_967_295.0), 4_294_967_295.0);
+        assert_eq!(t.masked(-1.0), 4_294_967_295.0);
+        assert_eq!(t.masked_word(0x8000_0000), 2_147_483_648.0);
         let t = timer(4, 16);
         assert_eq!(t.masked_word(0x1_2345), 0x2345 as f64);
         assert!(js_max(0.0, f64::NAN).is_nan() && js_min(f64::NAN, 1.0).is_nan());
