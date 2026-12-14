@@ -1823,3 +1823,9 @@
 
 - `24ed111` Rust 이전(62번) 6단계 ⑥: 버퍼를 바이트로 다루기(hal-memory) — rust:interp/abi.rs, rust:interp/bytes.rs, rust:interp/mod.rs, hal-memory.js, runtime.js 외 2
 - `61e5e06` Rust 이전(62번) 6단계 ⑦: HAL 인터프리터의 NVIC 모델(hal-nvic) — rust:halnvic.rs, rust:lib.rs, hal-nvic.js, tests/interp, tests/unit
+- `6b7f1e0` 1.63.66: 문서·버전 — Rust 이전 6단계 ⑥·⑦(버퍼의 바이트 보기, NVIC 모델) — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.63.67 (2026-12-14)
+
+- `2d69f1c` Rust 이전(62번) 6단계 ⑧: 워치독 어댑터(hal-wdg) — Rust 쪽에서 도는 첫 어댑터 — rust:interp/abi.rs, rust:interp/halwdg.rs, rust:interp/mod.rs, rust:interp/stdio.rs, rust:lib.rs 외 4
+- `f87fba6` 저장: 파일 저장 뒤에 폴더 자동 저장이 "파일 저장됨"을 덮어쓰지 않게 — app-core.js, app-files.js

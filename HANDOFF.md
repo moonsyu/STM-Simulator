@@ -1,6 +1,17 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.66**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.67**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.67 Rust 이전(62번) 6단계 ⑧: 워치독 어댑터, Rust 쪽 어댑터의 통로 / 저장 상태 경합 수정
+
+- **Rust 쪽에서 도는 어댑터**(첫 번째: 워치독 `rust/stm-core/src/interp/halwdg.rs`): 어댑터가 프로그램 옆에서 돌며 핸들 구조체를 직접 읽는다. 다른 어댑터를 옮길 때 같은 통로를 쓴다.
+  - 예약 이벤트: `Machine::native_event(at_ms, 함수)` → 번호를 붙여 JavaScript의 `runtime.event`에 넣는다(`_hostFns.event`). 시각이 되면 JavaScript가 연산 81로 그 번호를 돌려주고 Rust가 함수를 실행한다. 순서(같은 시각의 예약 순서)는 JavaScript의 예약 목록이 정하므로 전과 같다.
+  - 인터럽트 작업: `Machine::native_job(대기열 함수, irq, key, 프로그램)` → 번호가 `hal.queue`에 들어가고, 서비스될 때 `runtime._job(번호)`가 연산 82로 Rust 프로그램을 시작해 제너레이터로 돈다(사용자 콜백을 부르고, 기다리고, 선점될 수 있다).
+  - JavaScript의 함수를 이름으로 부르기: `abi::host_fn(m, 이름, 인자)`(가져오기 11) → `runtime._hostFns[이름]`. 실행기 자신의 것은 `event`·`warn`·`restart`, 어댑터의 층이 자기 것을 더한다(워치독: `wdg.resetCause`·`wdg.notice`·`wdg.callback`·`wdg.queue`·`wdg.flag`·`wdg.clearFlags` — hal.js가 아직 가진 상태).
+  - 리셋: `reset_state`가 기다리던 Rust 이벤트·작업을 버린다(JavaScript의 예약 목록도 비워진다). 워치독 상태는 어댑터마다 새로 만든다(연산 80; 리셋 뒤 새 어댑터가 처음 불릴 때). 반복 리셋을 세는 기록만 실행기에 남는다.
+- **`hal-wdg.js`**: 상수 표를 받고, 워치독 이름의 호출을 Rust에 넘기는 층. `invoke`가 "reset"을 받으면 `{kind:'reset'}`을 내놓는 제너레이터를, "drain"을 받으면 `hal.drain`을 돌려준다.
+- **저장 상태 경합 수정**(`app-core.js`·`app-files.js`): 타이핑이 예약한 폴더 저장이 Ctrl+S 뒤에 실행되어 "파일 저장됨"을 "폴더에 저장됨"으로 바꾸던 것. 파일 저장이 폴더에 쓰면 예약된 폴더 저장을 취소하고, 쓰는 중이던 폴더 저장은 끝나도 문구를 바꾸지 않는다. 1.63.66의 CI가 이것으로 한 번 실패했다(재실행으로 게시).
+- **6단계의 다음**: 같은 통로로 `hal-rtc`, `hal-timers`, `hal-dma`, `hal-usart`, `hal-dac`, `hal-dcmi`, `hal-can`, `hal-storage`를 옮기고, 그 뒤 `hal.js` 본체(대기열·선점·GPIO·통신)와 FSP 어댑터.
 
 ## 1.63.66 Rust 이전(62번) 6단계 ⑥·⑦: 버퍼의 바이트 보기, NVIC 모델
 
