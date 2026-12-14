@@ -1743,4 +1743,11 @@
 ## 1.63.52 (2026-12-09 ~ 2026-12-14)
 
 - `a2edc32` .ioc 내보내기를 STM32CubeMX가 그대로 받아들이는 형식으로 (기능 73) — rust:iocout.rs, scripts/toolchain-shard.mjs, tests/fixtures, tests/toolchain, tests/unit
+- `a5af801` 1.63.52: 문서·버전 — .ioc 내보내기를 CubeMX의 형식으로 (기능 73) — update-log-data.js
 - 문서만 바꾼 커밋 1개: `1cba495`
+
+## 1.63.53 (2026-12-14)
+
+- `a53d2f9` 시작 화면 창 크기를 1280×960으로 — desktop/main.cjs, tests/e2e
+- `e4f2cd7` 32비트 타이머(TIM2·TIM5)에서 최상위 비트가 선 ARR·CNT·CCR이 음수가 되던 결함 수정 — rust:emu/stm32, tests/emu
+- 문서만 바꾼 커밋 1개: `c89ce29`

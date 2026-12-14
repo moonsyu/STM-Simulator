@@ -1,5 +1,6 @@
 // User-facing update log shown in 도움말 → 업데이트 로그: one entry per released version (date = the release tag's commit date).
 export const UPDATE_LOG=Object.freeze([
+ {version:'1.63.53',date:'2026-12-14',items:['수정: NUCLEO-F446RE의 32비트 타이머(TIM2·TIM5)를 주기 0x80000000 이상(리셋 값 0xFFFFFFFF 포함)으로 쓰면서 갱신 인터럽트를 켜면 ARM GCC 엔진의 실행이 멈추던 문제','시작 화면의 창 크기를 1280×960으로']},
  {version:'1.63.52',date:'2026-12-14',items:['.ioc 파일(프로젝트 폴더의 것과 ".ioc로 내보내기")을 STM32CubeMX가 그대로 읽음: 주변장치·핀·클록 설정이 유지되고 CubeMX에서 코드를 생성할 수 있음']},
  {version:'1.63.51',date:'2026-12-09',items:['STM32 프로젝트 폴더를 CLion에서 바로 열 수 있음: 폴더에 CMakeLists.txt를 함께 씀(HAL과 ARM GCC는 앱이 설치한 도구를 사용)','STM32 프로젝트 폴더에 CubeMX 설정 파일(.ioc)을 함께 씀']},
  {version:'1.63.50',date:'2026-12-08',items:['내부 정리: RA6E1 에뮬레이터의 USB(USBFS와 PC) 모델을 Rust로 옮김 — 화면·동작은 그대로']},

@@ -171,8 +171,8 @@
 - 파일: `desktop/*`, `src/build-environment.js`, `rust/stm-core/src/buildenv.rs`, `scripts/build-tool-manifest.mjs`, `scripts/setup-native-tools.ps1`
 - 시험·문서: tests/toolchain (CI만), tests/release
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `823f5f4` 1.63.51 프로젝트 폴더를 CMake 프로젝트로: CMakeLists.txt와 빌드에 드는 … · `b9cb774` 1.63.51 프로젝트 폴더에 CubeMX 설정 파일(.ioc) 쓰기 (기능 71, 게시 전) · `1c46995` 1.63.49 시작 화면과 새 프로젝트 화면을 피그마 시안대로, 시작 화면 창은 작게 (기능 7… · `942a137` 1.63.48 회로 파일 가져오기: 여러 개 한 번에, 마지막으로 가져온 폴더에서 열기 (기능 … · `de67239` 1.63.46 프로젝트를 폴더로: 시작 화면(최근 프로젝트·만들기·열기), 기본 폴더, 폴더 자… · `58b7d8f` 1.63.8 Rust 마이그레이션 3단계(62번): .ioc 내보내기와 빌드 환경을 Rust로
-- 이력: 커밋 100개, 버전 70개(0.3.2 ~ 1.63.51). 전부 보기: `git log --oneline -- desktop/ src/build-environment.js rust/stm-core/src/buildenv.rs`
+- 최근 변경(새 것부터): `a53d2f9` 1.63.53 시작 화면 창 크기를 1280×960으로 · `823f5f4` 1.63.51 프로젝트 폴더를 CMake 프로젝트로: CMakeLists.txt와 빌드에 드는 … · `b9cb774` 1.63.51 프로젝트 폴더에 CubeMX 설정 파일(.ioc) 쓰기 (기능 71, 게시 전) · `1c46995` 1.63.49 시작 화면과 새 프로젝트 화면을 피그마 시안대로, 시작 화면 창은 작게 (기능 7… · `942a137` 1.63.48 회로 파일 가져오기: 여러 개 한 번에, 마지막으로 가져온 폴더에서 열기 (기능 … · `de67239` 1.63.46 프로젝트를 폴더로: 시작 화면(최근 프로젝트·만들기·열기), 기본 폴더, 폴더 자…
+- 이력: 커밋 101개, 버전 71개(0.3.2 ~ 1.63.53). 전부 보기: `git log --oneline -- desktop/ src/build-environment.js rust/stm-core/src/buildenv.rs`
 
 ### 펌웨어 에뮬레이터: Cortex-M 코어와 틀
 
@@ -189,8 +189,8 @@
 - 파일: `src/emu/stm32f446/*`, `rust/stm-core/src/emu/stm32/*`
 - 시험·문서: tests/emu/stm32-periph-moved.test.js, tests/firmware, tests/toolchain
 - 처음: `63fc2bc` (0.26.0, 2026-10-20) WIP: emulator, peripheral models and interpreter extensions in progre…
-- 최근 변경(새 것부터): `fbd4dcb` 1.63.50 Rust 이전(62번, 5단계 ③-17): RA6E1의 USBFS 모델과 그 PC… · `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `2e0994f` 1.63.40 RA6E1의 CAN 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `bac51e7` 1.63.39 RA6E1의 RIIC와 플래시 시퀀서 모델을 Rust로 옮기고, RTC 기록 시험… · `2e62d6c` 1.63.38 RA6E1의 SCI와 RSPI 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `ab84ec8` 1.63.38 RA6E1의 DMAC와 RTC 모델을 Rust로 옮김 (기능 62, 5단계 ③)
-- 이력: 커밋 38개, 버전 31개(0.26.0 ~ 1.63.50). 전부 보기: `git log --oneline -- src/emu/stm32f446/ rust/stm-core/src/emu/stm32/`
+- 최근 변경(새 것부터): `e4f2cd7` 1.63.53 32비트 타이머(TIM2·TIM5)에서 최상위 비트가 선 ARR·CNT·CCR이 … · `fbd4dcb` 1.63.50 Rust 이전(62번, 5단계 ③-17): RA6E1의 USBFS 모델과 그 PC… · `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `2e0994f` 1.63.40 RA6E1의 CAN 모델을 Rust로 옮김 (기능 62, 5단계 ③) · `bac51e7` 1.63.39 RA6E1의 RIIC와 플래시 시퀀서 모델을 Rust로 옮기고, RTC 기록 시험… · `2e62d6c` 1.63.38 RA6E1의 SCI와 RSPI 모델을 Rust로 옮김 (기능 62, 5단계 ③)
+- 이력: 커밋 39개, 버전 32개(0.26.0 ~ 1.63.53). 전부 보기: `git log --oneline -- src/emu/stm32f446/ rust/stm-core/src/emu/stm32/`
 
 ### 에뮬레이터: STM32F103 주변장치
 
@@ -234,8 +234,8 @@
 - 파일: `src/update-ui.js`, `src/update-log.js`, `src/update-log-ui.js`, `src/update-log-data.js`
 - 시험·문서: tests/unit, docs/UPDATES.md
 - 처음: `7af1107` (0.16.0, 2026-10-14) feat: add verified portable automatic updates
-- 최근 변경(새 것부터): `0354f77` 1.63.51 1.63.51: 문서·버전 — 프로젝트 폴더에 .ioc와 CMake 프로젝트(CL… · `bc31e73` 1.63.50 1.63.50: 문서·버전 — RA6E1의 USBFS 모델을 Rust로 (62번 … · `31f5223` 1.63.49 1.63.49: 문서·버전 — 시작 화면·새 프로젝트 화면을 시안대로, 시작 화면… · `a6859b4` 1.63.48 1.63.48: 문서·버전 — 회로 파일 여러 개 가져오기, 가져온 폴더 기억 (… · `53bdfec` 1.63.47 1.63.47: 보드 간 CAN 툴체인 시험 수정, 1.63.46의 내용 게시 · `d66132c` 1.63.46 1.63.46: 프로젝트를 폴더로(기능 68) 기록과 버전 올림
-- 이력: 커밋 132개, 버전 130개(0.16.0 ~ 1.63.51). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
+- 최근 변경(새 것부터): `a5af801` 1.63.52 1.63.52: 문서·버전 — .ioc 내보내기를 CubeMX의 형식으로 (기능 … · `0354f77` 1.63.51 1.63.51: 문서·버전 — 프로젝트 폴더에 .ioc와 CMake 프로젝트(CL… · `bc31e73` 1.63.50 1.63.50: 문서·버전 — RA6E1의 USBFS 모델을 Rust로 (62번 … · `31f5223` 1.63.49 1.63.49: 문서·버전 — 시작 화면·새 프로젝트 화면을 시안대로, 시작 화면… · `a6859b4` 1.63.48 1.63.48: 문서·버전 — 회로 파일 여러 개 가져오기, 가져온 폴더 기억 (… · `53bdfec` 1.63.47 1.63.47: 보드 간 CAN 툴체인 시험 수정, 1.63.46의 내용 게시
+- 이력: 커밋 133개, 버전 131개(0.16.0 ~ 1.63.52). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
 
 ### Rust 코어 연결
 
@@ -252,5 +252,5 @@
 - 파일: `scripts/clean-build.cjs`, `scripts/build-package.cjs`, `scripts/prepare-artifact.cjs`, `scripts/prepare-icon.cjs`, `scripts/verify-release.ps1`, `scripts/e2e-shard.mjs`, `scripts/toolchain-shard.mjs`, `scripts/build-editor.mjs`, `scripts/build-colorschemes.mjs`, `scripts/build-device-catalog.mjs`, `scripts/build-device-reference.mjs`, `scripts/build-model-gallery.mjs`, `scripts/build-codemap.mjs`, `scripts/serve.cjs`, `scripts/emu/*`, `.github/*`, `package.json`, `eslint.config.js`
 - 시험·문서: tests/release, .github/workflows/build-windows.yml
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `a2edc32` 1.63.52 .ioc 내보내기를 STM32CubeMX가 그대로 받아들이는 형식으로 (기능 73) · `0354f77` 1.63.51 1.63.51: 문서·버전 — 프로젝트 폴더에 .ioc와 CMake 프로젝트(CL… · `823f5f4` 1.63.51 프로젝트 폴더를 CMake 프로젝트로: CMakeLists.txt와 빌드에 드는 … · `bc31e73` 1.63.50 1.63.50: 문서·버전 — RA6E1의 USBFS 모델을 Rust로 (62번 … · `31f5223` 1.63.49 1.63.49: 문서·버전 — 시작 화면·새 프로젝트 화면을 시안대로, 시작 화면… · `a6859b4` 1.63.48 1.63.48: 문서·버전 — 회로 파일 여러 개 가져오기, 가져온 폴더 기억 (…
-- 이력: 커밋 331개, 버전 218개(0.3.2 ~ 1.63.52). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`
+- 최근 변경(새 것부터): `a5af801` 1.63.52 1.63.52: 문서·버전 — .ioc 내보내기를 CubeMX의 형식으로 (기능 … · `a2edc32` 1.63.52 .ioc 내보내기를 STM32CubeMX가 그대로 받아들이는 형식으로 (기능 73) · `0354f77` 1.63.51 1.63.51: 문서·버전 — 프로젝트 폴더에 .ioc와 CMake 프로젝트(CL… · `823f5f4` 1.63.51 프로젝트 폴더를 CMake 프로젝트로: CMakeLists.txt와 빌드에 드는 … · `bc31e73` 1.63.50 1.63.50: 문서·버전 — RA6E1의 USBFS 모델을 Rust로 (62번 … · `31f5223` 1.63.49 1.63.49: 문서·버전 — 시작 화면·새 프로젝트 화면을 시안대로, 시작 화면…
+- 이력: 커밋 332개, 버전 218개(0.3.2 ~ 1.63.52). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`
