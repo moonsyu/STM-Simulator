@@ -1,6 +1,15 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.68**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.69**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.69 Rust 이전(62번) 6단계 ⑩: 타이머 어댑터
+
+- **옮긴 것**(`rust/stm-core/src/interp/haltim.rs`, 실행기 연산 90~98): `hal-timers.js`의 `HalTimers` 전부 — 상태와 채널, 초기화 검사, 위상으로 두는 카운터(업·다운·센터), 업데이트 이벤트·반복 카운터·One Pulse, PWM과 상보 출력, 출력 비교, 입력 캡처, 엔코더, 플래그 폴링, 실행 중 값 바꾸기.
+- **핀**: 출력은 실행기의 핀 함수(`runtime.call`의 pinMode·digitalWrite·analogWrite·analogWriteFrequency)를 부른다. 핀 읽기(`read`)와 1 Hz 미만 PWM 주파수(`pwmFrequency`)는 `runtime._hostFns`에 더했다.
+- **hal.js에 묻는 것**(`hal-timers.js`의 `bind`가 등록): `tim.handle`·`tim.require`(핸들 확인; 타이머 이름을 돌려준다), `tim.config`(Pinout의 프리스케일러·주기), `tim.pinFor`·`tim.hasPin`, `tim.clock`(프리스케일러 앞의 타이머 클록), `tim.trgoNames`, `tim.queue`.
+- **다른 어댑터에 주는 객체**: `timerModel.states.get(id)`(active·trgo·repetition을 읽는 객체; 초기화 전에는 undefined), `get(ptr, r)`, `channel(s, key)`(kind·active·it·pulse·pin; active·it·pulse는 쓸 수 있다), `period(s)`·`hz(s)`·`freeze(s)`·`syncActive(s)`·`pwm(s, ch, r)`. hal.js의 ADC 트리거, `hal-dac.js`, `hal-dma.js`가 그대로 쓴다.
+- **옮기기 전에 남기는 기록에서 배운 것**: 직접 쓴 프로그램은 `HAL_NVIC_EnableIRQ`를 불러야 인터럽트 콜백이 돈다(생성된 MspInit이 하는 일). 처음 남긴 RTC 기록은 콜백이 한 번도 돌지 않은 것이었고, 선을 켜고 옮기기 전 어댑터를 잠시 되돌려 다시 남겼다(`dc0c1a8`). 기록을 남긴 뒤에는 횟수(알람·업데이트·비교 인터럽트)가 0이 아닌지 눈으로 본다.
+- **6단계의 다음**: `hal-dma`(타이머·DAC·UART·ADC·SPI가 이 위에 있다), `hal-dac`, `hal-usart`, `hal-dcmi`, `hal-can`, `hal-storage`, 그 뒤 `hal.js` 본체와 FSP 어댑터.
 
 ## 1.63.68 Rust 이전(62번) 6단계 ⑨: RTC 어댑터
 

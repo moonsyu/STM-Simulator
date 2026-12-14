@@ -1831,6 +1831,12 @@
 - `f87fba6` 저장: 파일 저장 뒤에 폴더 자동 저장이 "파일 저장됨"을 덮어쓰지 않게 — app-core.js, app-files.js
 - `3765518` 1.63.67: 문서·버전 — Rust 이전 6단계 ⑧(워치독 어댑터), 저장 상태 경합 수정 — scripts/build-codemap.mjs, update-log-data.js
 
-## 1.63.68 (2026-12-14)
+## 1.63.68 (2026-12-14 ~ 2026-12-15)
 
 - `ab36c74` Rust 이전(62번) 6단계 ⑨: RTC 어댑터(hal-rtc) — rust:interp/abi.rs, rust:interp/halrtc.rs, rust:interp/mod.rs, rust:lib.rs, hal-rtc.js 외 2
+- `01aedd1` 1.63.68: 문서·버전 — Rust 이전 6단계 ⑨(RTC 어댑터) — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.63.69 (2026-12-15)
+
+- `dc0c1a8` 시험: RTC 실행 기록을 인터럽트가 켜진 프로그램으로 다시 남김, 타이머 프로그램의 실행 기록 추가 — tests/fixtures, tests/interp
+- `cfdfe3b` Rust 이전(62번) 6단계 ⑩: 타이머 어댑터(hal-timers) — rust:interp/abi.rs, rust:interp/haltim.rs, rust:interp/mod.rs, hal-timers.js, runtime.js 외 1

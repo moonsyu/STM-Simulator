@@ -42,11 +42,11 @@
 ### 내장 C 해석기
 
 - 하는 일: 빌드 없이 C 코드를 읽어 실행하는 해석기: 구문 해석, 실행기, 세션(시간·인터럽트·부품과의 연결), C 형식 도구.
-- 파일: `src/parser.js`, `rust/stm-core/src/cparse.rs`, `rust/stm-core/src/cprep.rs`, `rust/stm-core/src/chal.rs`, `rust/stm-core/src/cinline.rs`, `rust/stm-core/src/interp/mod.rs`, `rust/stm-core/src/interp/tree.rs`, `rust/stm-core/src/interp/exec.rs`, `rust/stm-core/src/interp/abi.rs`, `rust/stm-core/src/interp/stdio.rs`, `rust/stm-core/src/interp/bytes.rs`, `rust/stm-core/src/halnvic.rs`, `rust/stm-core/src/interp/halwdg.rs`, `rust/stm-core/src/interp/halrtc.rs`, `src/runtime.js`, `src/session.js`, `src/program.js`, `src/c-inline.js`, `src/c-types.js`, `src/c-struct-fields.js`
+- 파일: `src/parser.js`, `rust/stm-core/src/cparse.rs`, `rust/stm-core/src/cprep.rs`, `rust/stm-core/src/chal.rs`, `rust/stm-core/src/cinline.rs`, `rust/stm-core/src/interp/mod.rs`, `rust/stm-core/src/interp/tree.rs`, `rust/stm-core/src/interp/exec.rs`, `rust/stm-core/src/interp/abi.rs`, `rust/stm-core/src/interp/stdio.rs`, `rust/stm-core/src/interp/bytes.rs`, `rust/stm-core/src/halnvic.rs`, `rust/stm-core/src/interp/halwdg.rs`, `rust/stm-core/src/interp/halrtc.rs`, `rust/stm-core/src/interp/haltim.rs`, `src/runtime.js`, `src/session.js`, `src/program.js`, `src/c-inline.js`, `src/c-types.js`, `src/c-struct-fields.js`
 - 시험·문서: tests/interp
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `ab36c74` 1.63.68 Rust 이전(62번) 6단계 ⑨: RTC 어댑터(hal-rtc) · `2d69f1c` 1.63.67 Rust 이전(62번) 6단계 ⑧: 워치독 어댑터(hal-wdg) — Rust 쪽… · `61e5e06` 1.63.66 Rust 이전(62번) 6단계 ⑦: HAL 인터프리터의 NVIC 모델(hal-nv… · `24ed111` 1.63.66 Rust 이전(62번) 6단계 ⑥: 버퍼를 바이트로 다루기(hal-memory) · `616d649` 1.63.65 Rust 이전(62번) 6단계 ⑤: 실행 중인 프로그램의 C 라이브러리(print… · `7da969a` 1.63.64 Rust 이전(62번) 6단계 ④: 내장 인터프리터의 실행기
-- 이력: 커밋 79개, 버전 59개(0.3.2 ~ 1.63.68). 전부 보기: `git log --oneline -- src/parser.js rust/stm-core/src/cparse.rs rust/stm-core/src/cprep.rs`
+- 최근 변경(새 것부터): `cfdfe3b` 1.63.69 Rust 이전(62번) 6단계 ⑩: 타이머 어댑터(hal-timers) · `ab36c74` 1.63.68 Rust 이전(62번) 6단계 ⑨: RTC 어댑터(hal-rtc) · `2d69f1c` 1.63.67 Rust 이전(62번) 6단계 ⑧: 워치독 어댑터(hal-wdg) — Rust 쪽… · `61e5e06` 1.63.66 Rust 이전(62번) 6단계 ⑦: HAL 인터프리터의 NVIC 모델(hal-nv… · `24ed111` 1.63.66 Rust 이전(62번) 6단계 ⑥: 버퍼를 바이트로 다루기(hal-memory) · `616d649` 1.63.65 Rust 이전(62번) 6단계 ⑤: 실행 중인 프로그램의 C 라이브러리(print…
+- 이력: 커밋 80개, 버전 60개(0.3.2 ~ 1.63.69). 전부 보기: `git log --oneline -- src/parser.js rust/stm-core/src/cparse.rs rust/stm-core/src/cprep.rs`
 
 ### 내장 해석기의 HAL(STM32)
 
@@ -54,8 +54,8 @@
 - 파일: `src/hal.js`, `src/hal-*`, `src/uart-text.js`
 - 시험·문서: tests/interp, docs/HAL-API.md
 - 처음: `3fd60d0` (0.5.1, 2026-09-07) feat: add HAL source workflows and fixed UART pin configuration
-- 최근 변경(새 것부터): `ab36c74` 1.63.68 Rust 이전(62번) 6단계 ⑨: RTC 어댑터(hal-rtc) · `2d69f1c` 1.63.67 Rust 이전(62번) 6단계 ⑧: 워치독 어댑터(hal-wdg) — Rust 쪽… · `61e5e06` 1.63.66 Rust 이전(62번) 6단계 ⑦: HAL 인터프리터의 NVIC 모델(hal-nv… · `24ed111` 1.63.66 Rust 이전(62번) 6단계 ⑥: 버퍼를 바이트로 다루기(hal-memory) · `616d649` 1.63.65 Rust 이전(62번) 6단계 ⑤: 실행 중인 프로그램의 C 라이브러리(print… · `688377a` 1.63.63 Rust 이전(62번) 6단계 ③: HAL 프로젝트 컴파일(compileHal)과…
-- 이력: 커밋 115개, 버전 77개(0.5.1 ~ 1.63.68). 전부 보기: `git log --oneline -- src/hal.js src/hal- src/uart-text.js`
+- 최근 변경(새 것부터): `cfdfe3b` 1.63.69 Rust 이전(62번) 6단계 ⑩: 타이머 어댑터(hal-timers) · `ab36c74` 1.63.68 Rust 이전(62번) 6단계 ⑨: RTC 어댑터(hal-rtc) · `2d69f1c` 1.63.67 Rust 이전(62번) 6단계 ⑧: 워치독 어댑터(hal-wdg) — Rust 쪽… · `61e5e06` 1.63.66 Rust 이전(62번) 6단계 ⑦: HAL 인터프리터의 NVIC 모델(hal-nv… · `24ed111` 1.63.66 Rust 이전(62번) 6단계 ⑥: 버퍼를 바이트로 다루기(hal-memory) · `616d649` 1.63.65 Rust 이전(62번) 6단계 ⑤: 실행 중인 프로그램의 C 라이브러리(print…
+- 이력: 커밋 116개, 버전 78개(0.5.1 ~ 1.63.69). 전부 보기: `git log --oneline -- src/hal.js src/hal- src/uart-text.js`
 
 ### 버스와 부품 모델
 
@@ -234,8 +234,8 @@
 - 파일: `src/update-ui.js`, `src/update-log.js`, `src/update-log-ui.js`, `src/update-log-data.js`
 - 시험·문서: tests/unit, docs/UPDATES.md
 - 처음: `7af1107` (0.16.0, 2026-10-14) feat: add verified portable automatic updates
-- 최근 변경(새 것부터): `3765518` 1.63.67 1.63.67: 문서·버전 — Rust 이전 6단계 ⑧(워치독 어댑터), 저장 상… · `6b7f1e0` 1.63.66 1.63.66: 문서·버전 — Rust 이전 6단계 ⑥·⑦(버퍼의 바이트 보기, … · `cabe2e9` 1.63.65 1.63.65: 문서·버전 — Rust 이전 6단계 ⑤(C 라이브러리) · `0932c1e` 1.63.64 1.63.64: 문서·버전 — Rust 이전 6단계 ④(인터프리터의 실행기) · `e7e8c8f` 1.63.63 1.63.63: 문서·버전 — Rust 이전 6단계 ③(compileHal, c-… · `aa57603` 1.63.62 1.63.62: 문서·버전 — Rust 이전 6단계 ②(전처리기, 중복 핸들러 검…
-- 이력: 커밋 148개, 버전 146개(0.16.0 ~ 1.63.67). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
+- 최근 변경(새 것부터): `01aedd1` 1.63.68 1.63.68: 문서·버전 — Rust 이전 6단계 ⑨(RTC 어댑터) · `3765518` 1.63.67 1.63.67: 문서·버전 — Rust 이전 6단계 ⑧(워치독 어댑터), 저장 상… · `6b7f1e0` 1.63.66 1.63.66: 문서·버전 — Rust 이전 6단계 ⑥·⑦(버퍼의 바이트 보기, … · `cabe2e9` 1.63.65 1.63.65: 문서·버전 — Rust 이전 6단계 ⑤(C 라이브러리) · `0932c1e` 1.63.64 1.63.64: 문서·버전 — Rust 이전 6단계 ④(인터프리터의 실행기) · `e7e8c8f` 1.63.63 1.63.63: 문서·버전 — Rust 이전 6단계 ③(compileHal, c-…
+- 이력: 커밋 149개, 버전 147개(0.16.0 ~ 1.63.68). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
 
 ### Rust 코어 연결
 
@@ -252,5 +252,5 @@
 - 파일: `scripts/clean-build.cjs`, `scripts/build-package.cjs`, `scripts/prepare-artifact.cjs`, `scripts/prepare-icon.cjs`, `scripts/verify-release.ps1`, `scripts/e2e-shard.mjs`, `scripts/toolchain-shard.mjs`, `scripts/build-editor.mjs`, `scripts/build-colorschemes.mjs`, `scripts/build-device-catalog.mjs`, `scripts/build-device-reference.mjs`, `scripts/build-model-gallery.mjs`, `scripts/build-codemap.mjs`, `scripts/serve.cjs`, `scripts/emu/*`, `.github/*`, `package.json`, `eslint.config.js`
 - 시험·문서: tests/release, .github/workflows/build-windows.yml
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `3765518` 1.63.67 1.63.67: 문서·버전 — Rust 이전 6단계 ⑧(워치독 어댑터), 저장 상… · `6b7f1e0` 1.63.66 1.63.66: 문서·버전 — Rust 이전 6단계 ⑥·⑦(버퍼의 바이트 보기, … · `cabe2e9` 1.63.65 1.63.65: 문서·버전 — Rust 이전 6단계 ⑤(C 라이브러리) · `0932c1e` 1.63.64 1.63.64: 문서·버전 — Rust 이전 6단계 ④(인터프리터의 실행기) · `7da969a` 1.63.64 Rust 이전(62번) 6단계 ④: 내장 인터프리터의 실행기 · `e7e8c8f` 1.63.63 1.63.63: 문서·버전 — Rust 이전 6단계 ③(compileHal, c-…
-- 이력: 커밋 348개, 버전 233개(0.3.2 ~ 1.63.67). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`
+- 최근 변경(새 것부터): `01aedd1` 1.63.68 1.63.68: 문서·버전 — Rust 이전 6단계 ⑨(RTC 어댑터) · `3765518` 1.63.67 1.63.67: 문서·버전 — Rust 이전 6단계 ⑧(워치독 어댑터), 저장 상… · `6b7f1e0` 1.63.66 1.63.66: 문서·버전 — Rust 이전 6단계 ⑥·⑦(버퍼의 바이트 보기, … · `cabe2e9` 1.63.65 1.63.65: 문서·버전 — Rust 이전 6단계 ⑤(C 라이브러리) · `0932c1e` 1.63.64 1.63.64: 문서·버전 — Rust 이전 6단계 ④(인터프리터의 실행기) · `7da969a` 1.63.64 Rust 이전(62번) 6단계 ④: 내장 인터프리터의 실행기
+- 이력: 커밋 349개, 버전 234개(0.3.2 ~ 1.63.68). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`
