@@ -14,6 +14,7 @@ pub mod circuit;
 pub mod clock;
 pub mod couple;
 pub mod cparse;
+pub mod cprep;
 pub mod csedit;
 pub mod csource;
 pub mod csymbols;
@@ -30,6 +31,7 @@ pub mod geom;
 pub mod halgen;
 pub mod ioc;
 pub mod iocout;
+pub mod irqdup;
 pub mod jsmath;
 pub mod jsre;
 pub mod mcu;
@@ -200,6 +202,20 @@ pub fn dispatch(name: &str, args: &Value) -> Result<Value, String> {
         // {"file", "brief"} → the header CubeMX writes on top of a generated file
         // [source, options] → {program} or {failed: {message, location}} (parser.js compile)
         "c_compile" => Ok(cparse::call(args)),
+        "c_prepare" => Ok(cprep::call_prepare(args)),
+        "c_condition" => Ok(cprep::call_condition(args)),
+        "c_expand" => Ok(cprep::call_expand(args)),
+        // [mcu, [{name, text}]] → the handlers CubeIDE writes too (irq-duplicates.js)
+        "irq_duplicates" => Ok(Value::Array(irqdup::duplicates(
+            args.get(0).unwrap_or(&Value::Null),
+            args.get(1)
+                .and_then(Value::as_array)
+                .map_or(&[], Vec::as_slice),
+        ))),
+        "irq_duplicate_message" => Ok(json!(irqdup::message(args.get(0).unwrap_or(&Value::Null)))),
+        "hal_callback_for" => Ok(json!(irqdup::hal_callback_for(
+            args.get(0).and_then(Value::as_str).unwrap_or("")
+        ))),
         "cube_header" => Ok(json!(explorer::cube_header(
             text(args, "file"),
             text(args, "brief")
