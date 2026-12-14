@@ -24,10 +24,10 @@ const INIT4=(hour='RTC_HOURFORMAT_24',A=127,S=255)=>`  hrtc.Instance = RTC;\n  h
 const INIT1=(pre='RTC_AUTO_1_SECOND')=>`  hrtc.Instance = RTC;\n  hrtc.Init.AsynchPrediv = ${pre};\n  HAL_RTC_Init(&hrtc);\n`;
 const NVIC4={RTC_Alarm_IRQn:{enabled:true,priority:1},RTC_WKUP_IRQn:{enabled:true,priority:2}},NVIC1={RTC_Alarm_IRQn:{enabled:true,priority:1},RTC_IRQn:{enabled:true,priority:2}};
 const RTC=(clockSource='LSE')=>({RTC:{enabled:true,clockSource}});
-const f4=(body,{init=INIT4(),peripherals=RTC(),nvic=NVIC4,extra=CALLBACKS,period=500}={})=>()=>halProject({peripherals,nvic,code:`${HEAD}${extra}\n${SHOW4}int main(void) {\n  HAL_Init();\n${init}${body}\n  while (1) { show(); HAL_Delay(${period}); }\n}\n`});
+const f4=(body,{init=INIT4(),peripherals=RTC(),nvic=NVIC4,extra=CALLBACKS,period=500}={})=>()=>halProject({peripherals,nvic,code:`${HEAD}${extra}\n${SHOW4}int main(void) {\n  HAL_Init();\n${Object.keys(nvic??{}).map(irq=>`  HAL_NVIC_SetPriority(${irq}, 1, 0);\n  HAL_NVIC_EnableIRQ(${irq});\n`).join('')}${init}${body}\n  while (1) { show(); HAL_Delay(${period}); }\n}\n`});
 const f1=(body,{init=INIT1(),peripherals=RTC(),nvic=NVIC1,extra=CALLBACKS,period=500}={})=>()=>{
  const p=blankProject('STM32F103RB');p.boardId='nucleo-f103rb';Object.assign(p.mcu.peripherals,peripherals);Object.assign(p.mcu.nvic,nvic);
- p.code=`${HEAD}${extra}\n${SHOW1}int main(void) {\n  HAL_Init();\n${init}${body}\n  while (1) { show(); HAL_Delay(${period}); }\n}\n`;return p;};
+ p.code=`${HEAD}${extra}\n${SHOW1}int main(void) {\n  HAL_Init();\n${Object.keys(nvic??{}).map(irq=>`  HAL_NVIC_SetPriority(${irq}, 1, 0);\n  HAL_NVIC_EnableIRQ(${irq});\n`).join('')}${init}${body}\n  while (1) { show(); HAL_Delay(${period}); }\n}\n`;return p;};
 const time=(h,m,s,fmt='RTC_FORMAT_BIN',tf='')=>`  t.Hours = ${h}; t.Minutes = ${m}; t.Seconds = ${s};${tf?` t.TimeFormat = ${tf};`:''}\n  HAL_RTC_SetTime(&hrtc, &t, ${fmt});\n`;
 const date=(wd,mo,da,yr,fmt='RTC_FORMAT_BIN')=>`  d.WeekDay = ${wd}; d.Month = ${mo}; d.Date = ${da}; d.Year = ${yr};\n  HAL_RTC_SetDate(&hrtc, &d, ${fmt});\n`;
 const alarm=(h,m,s,{which='RTC_ALARM_A',mask='RTC_ALARMMASK_DATEWEEKDAY',sel='RTC_ALARMDATEWEEKDAYSEL_DATE',day=1,it=true,fmt='RTC_FORMAT_BIN',tf=''}={})=>`  al.AlarmTime.Hours = ${h}; al.AlarmTime.Minutes = ${m}; al.AlarmTime.Seconds = ${s};${tf?` al.AlarmTime.TimeFormat = ${tf};`:''}\n  al.AlarmMask = ${mask}; al.AlarmDateWeekDaySel = ${sel}; al.AlarmDateWeekDay = ${day}; al.Alarm = ${which};\n  HAL_RTC_SetAlarm${it?'_IT':''}(&hrtc, &al, ${fmt});\n`;

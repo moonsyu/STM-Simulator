@@ -1,0 +1,5415 @@
+{
+ "note": "Recorded with the JavaScript timer adapter (src/hal-timers.js of 1.63.68).",
+ "traces": {
+  "base": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=150 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=250 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=300 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=350 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=400 down=0 arr=499 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     1571140381
+    ],
+    [
+     2,
+     0,
+     1879370014
+    ],
+    [
+     3,
+     0,
+     107149867
+    ],
+    [
+     4,
+     0,
+     920282876
+    ],
+    [
+     5,
+     0,
+     3940202569
+    ],
+    [
+     6,
+     0,
+     1628877242
+    ],
+    [
+     7,
+     0,
+     3339677671
+    ],
+    [
+     8,
+     0,
+     3964561480
+    ]
+   ],
+   "gpio": "{}"
+  },
+  "base it": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=150 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=250 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=300 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=350 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=400 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=450 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=1 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=51 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=101 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=151 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=201 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=251 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=301 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=351 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=401 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=451 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=2 down=0 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=52 down=0 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=102 down=0 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=152 down=0 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=202 down=0 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=252 down=0 arr=499 ups=2 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     1571140381
+    ],
+    [
+     2,
+     0,
+     1879370014
+    ],
+    [
+     3,
+     0,
+     107149867
+    ],
+    [
+     4,
+     0,
+     920282876
+    ],
+    [
+     5,
+     0,
+     3940202569
+    ],
+    [
+     6,
+     0,
+     1628877242
+    ],
+    [
+     7,
+     0,
+     3339677671
+    ],
+    [
+     8,
+     0,
+     3964561480
+    ],
+    [
+     9,
+     0,
+     2518157141
+    ],
+    [
+     10,
+     0,
+     940702495
+    ],
+    [
+     11,
+     0,
+     3211643792
+    ],
+    [
+     12,
+     0,
+     2109172429
+    ],
+    [
+     13,
+     0,
+     84553230
+    ],
+    [
+     14,
+     0,
+     3926330331
+    ],
+    [
+     15,
+     0,
+     3717913324
+    ],
+    [
+     16,
+     0,
+     457167737
+    ],
+    [
+     17,
+     0,
+     3980313642
+    ],
+    [
+     18,
+     0,
+     2469611543
+    ],
+    [
+     19,
+     0,
+     3964425144
+    ],
+    [
+     20,
+     0,
+     3448952320
+    ],
+    [
+     21,
+     0,
+     1170376701
+    ],
+    [
+     22,
+     0,
+     4024052990
+    ],
+    [
+     23,
+     0,
+     2568369419
+    ],
+    [
+     24,
+     0,
+     2661995356
+    ],
+    [
+     25,
+     0,
+     3198354857
+    ],
+    [
+     26,
+     0,
+     1102925594
+    ]
+   ],
+   "gpio": "{}"
+  },
+  "base not started": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     1571140381
+    ],
+    [
+     2,
+     0,
+     1879370014
+    ],
+    [
+     3,
+     0,
+     107149867
+    ],
+    [
+     4,
+     0,
+     920282876
+    ],
+    [
+     5,
+     0,
+     3940202569
+    ],
+    [
+     6,
+     0,
+     1628877242
+    ],
+    [
+     7,
+     0,
+     3339677671
+    ],
+    [
+     8,
+     0,
+     3964561480
+    ]
+   ],
+   "gpio": "{}"
+  },
+  "base it fast": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=999 ups=50 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     2449131087
+    ]
+   ],
+   "gpio": "{}"
+  },
+  "base stop": {
+   "error": null,
+   "output": [
+    "cnt=200 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=1 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     0,
+     0,
+     1571140381
+    ],
+    [
+     0,
+     0,
+     1177531669
+    ],
+    [
+     0,
+     0,
+     2446746861
+    ],
+    [
+     0,
+     0,
+     68742117
+    ],
+    [
+     0,
+     0,
+     814493373
+    ],
+    [
+     0,
+     0,
+     1316127925
+    ],
+    [
+     0,
+     0,
+     190432781
+    ],
+    [
+     0,
+     0,
+     3194393477
+    ],
+    [
+     0,
+     0,
+     482137053
+    ],
+    [
+     0,
+     0,
+     1723998928
+    ],
+    [
+     0,
+     0,
+     3977573200
+    ],
+    [
+     0,
+     0,
+     1968935888
+    ],
+    [
+     0,
+     0,
+     3949462608
+    ],
+    [
+     1,
+     0,
+     3910470365
+    ],
+    [
+     1,
+     0,
+     2187445461
+    ],
+    [
+     2,
+     0,
+     3492484838
+    ],
+    [
+     3,
+     0,
+     3480575075
+    ],
+    [
+     4,
+     0,
+     2149551428
+    ],
+    [
+     5,
+     0,
+     12551809
+    ],
+    [
+     6,
+     0,
+     1553833378
+    ],
+    [
+     7,
+     0,
+     2748644511
+    ],
+    [
+     8,
+     0,
+     4065884176
+    ],
+    [
+     9,
+     0,
+     1434839117
+    ],
+    [
+     10,
+     0,
+     1833275022
+    ],
+    [
+     11,
+     0,
+     2064541019
+    ],
+    [
+     12,
+     0,
+     3100184428
+    ]
+   ],
+   "gpio": "{}"
+  },
+  "base start twice": {
+   "error": null,
+   "output": [
+    "0 2",
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=499 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     2,
+     0,
+     1571140381
+    ],
+    [
+     3,
+     0,
+     1879370014
+    ]
+   ],
+   "gpio": "{}"
+  },
+  "base it DOWN": {
+   "error": null,
+   "output": [
+    "cnt=499 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=449 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=399 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=349 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=299 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=249 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=199 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=149 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=99 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=49 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=498 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=448 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=398 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=348 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=298 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=248 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=198 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=148 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=98 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=48 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=497 down=1 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=447 down=1 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=397 down=1 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=347 down=1 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=297 down=1 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=247 down=1 arr=499 ups=2 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     1571140381
+    ],
+    [
+     2,
+     0,
+     1879370014
+    ],
+    [
+     3,
+     0,
+     107149867
+    ],
+    [
+     4,
+     0,
+     920282876
+    ],
+    [
+     5,
+     0,
+     3940202569
+    ],
+    [
+     6,
+     0,
+     1628877242
+    ],
+    [
+     7,
+     0,
+     3339677671
+    ],
+    [
+     8,
+     0,
+     3964561480
+    ],
+    [
+     9,
+     0,
+     2518157141
+    ],
+    [
+     10,
+     0,
+     940702495
+    ],
+    [
+     11,
+     0,
+     3211643792
+    ],
+    [
+     12,
+     0,
+     2109172429
+    ],
+    [
+     13,
+     0,
+     84553230
+    ],
+    [
+     14,
+     0,
+     3926330331
+    ],
+    [
+     15,
+     0,
+     3717913324
+    ],
+    [
+     16,
+     0,
+     457167737
+    ],
+    [
+     17,
+     0,
+     3980313642
+    ],
+    [
+     18,
+     0,
+     2469611543
+    ],
+    [
+     19,
+     0,
+     3964425144
+    ],
+    [
+     20,
+     0,
+     3448952320
+    ],
+    [
+     21,
+     0,
+     1170376701
+    ],
+    [
+     22,
+     0,
+     4024052990
+    ],
+    [
+     23,
+     0,
+     2568369419
+    ],
+    [
+     24,
+     0,
+     2661995356
+    ],
+    [
+     25,
+     0,
+     3198354857
+    ],
+    [
+     26,
+     0,
+     1102925594
+    ]
+   ],
+   "gpio": "{}"
+  },
+  "base it CENTERALIGNED1": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=150 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=250 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=300 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=350 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=400 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=450 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=497 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=447 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=397 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=347 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=297 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=247 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=197 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=147 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=97 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=47 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=4 down=0 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=54 down=0 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=104 down=0 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=154 down=0 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=204 down=0 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=254 down=0 arr=499 ups=2 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     1571140381
+    ],
+    [
+     2,
+     0,
+     1879370014
+    ],
+    [
+     3,
+     0,
+     107149867
+    ],
+    [
+     4,
+     0,
+     920282876
+    ],
+    [
+     5,
+     0,
+     3940202569
+    ],
+    [
+     6,
+     0,
+     1628877242
+    ],
+    [
+     7,
+     0,
+     3339677671
+    ],
+    [
+     8,
+     0,
+     3964561480
+    ],
+    [
+     9,
+     0,
+     2518157141
+    ],
+    [
+     10,
+     0,
+     940702495
+    ],
+    [
+     11,
+     0,
+     3211643792
+    ],
+    [
+     12,
+     0,
+     2109172429
+    ],
+    [
+     13,
+     0,
+     84553230
+    ],
+    [
+     14,
+     0,
+     3926330331
+    ],
+    [
+     15,
+     0,
+     3717913324
+    ],
+    [
+     16,
+     0,
+     457167737
+    ],
+    [
+     17,
+     0,
+     3980313642
+    ],
+    [
+     18,
+     0,
+     2469611543
+    ],
+    [
+     19,
+     0,
+     3964425144
+    ],
+    [
+     20,
+     0,
+     3448952320
+    ],
+    [
+     21,
+     0,
+     1170376701
+    ],
+    [
+     22,
+     0,
+     4024052990
+    ],
+    [
+     23,
+     0,
+     2568369419
+    ],
+    [
+     24,
+     0,
+     2661995356
+    ],
+    [
+     25,
+     0,
+     3198354857
+    ],
+    [
+     26,
+     0,
+     1102925594
+    ]
+   ],
+   "gpio": "{}"
+  },
+  "base it CENTERALIGNED3": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=150 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=250 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=300 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=350 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=400 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=450 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=497 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=447 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=397 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=347 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=297 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=247 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=197 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=147 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=97 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=47 down=1 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=4 down=0 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=54 down=0 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=104 down=0 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=154 down=0 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=204 down=0 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=254 down=0 arr=499 ups=2 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     1571140381
+    ],
+    [
+     2,
+     0,
+     1879370014
+    ],
+    [
+     3,
+     0,
+     107149867
+    ],
+    [
+     4,
+     0,
+     920282876
+    ],
+    [
+     5,
+     0,
+     3940202569
+    ],
+    [
+     6,
+     0,
+     1628877242
+    ],
+    [
+     7,
+     0,
+     3339677671
+    ],
+    [
+     8,
+     0,
+     3964561480
+    ],
+    [
+     9,
+     0,
+     2518157141
+    ],
+    [
+     10,
+     0,
+     940702495
+    ],
+    [
+     11,
+     0,
+     3211643792
+    ],
+    [
+     12,
+     0,
+     2109172429
+    ],
+    [
+     13,
+     0,
+     84553230
+    ],
+    [
+     14,
+     0,
+     3926330331
+    ],
+    [
+     15,
+     0,
+     3717913324
+    ],
+    [
+     16,
+     0,
+     457167737
+    ],
+    [
+     17,
+     0,
+     3980313642
+    ],
+    [
+     18,
+     0,
+     2469611543
+    ],
+    [
+     19,
+     0,
+     3964425144
+    ],
+    [
+     20,
+     0,
+     3448952320
+    ],
+    [
+     21,
+     0,
+     1170376701
+    ],
+    [
+     22,
+     0,
+     4024052990
+    ],
+    [
+     23,
+     0,
+     2568369419
+    ],
+    [
+     24,
+     0,
+     2661995356
+    ],
+    [
+     25,
+     0,
+     3198354857
+    ],
+    [
+     26,
+     0,
+     1102925594
+    ]
+   ],
+   "gpio": "{}"
+  },
+  "flag polling": {
+   "error": null,
+   "output": [
+    "flag 1",
+    "flag 0",
+    "cnt=100 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=150 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=250 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=300 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=350 down=0 arr=499 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     0,
+     0,
+     1571140381
+    ],
+    [
+     0,
+     0,
+     1177531669
+    ],
+    [
+     0,
+     0,
+     2446746861
+    ],
+    [
+     0,
+     0,
+     68742117
+    ],
+    [
+     0,
+     0,
+     814493373
+    ],
+    [
+     0,
+     0,
+     1316127925
+    ],
+    [
+     0,
+     0,
+     190432781
+    ],
+    [
+     0,
+     0,
+     3194393477
+    ],
+    [
+     0,
+     0,
+     482137053
+    ],
+    [
+     0,
+     0,
+     1841442261
+    ],
+    [
+     0,
+     0,
+     1620272557
+    ],
+    [
+     0,
+     0,
+     266136997
+    ],
+    [
+     0,
+     0,
+     197691773
+    ],
+    [
+     0,
+     0,
+     972939125
+    ],
+    [
+     0,
+     0,
+     1427050701
+    ],
+    [
+     0,
+     0,
+     2634413381
+    ],
+    [
+     0,
+     0,
+     3719051933
+    ],
+    [
+     0,
+     0,
+     3156307093
+    ],
+    [
+     0,
+     0,
+     440487021
+    ],
+    [
+     0,
+     0,
+     1045103461
+    ],
+    [
+     0,
+     0,
+     915633725
+    ],
+    [
+     3,
+     0,
+     211074597
+    ],
+    [
+     3,
+     0,
+     3096717821
+    ],
+    [
+     4,
+     0,
+     2620519166
+    ],
+    [
+     5,
+     0,
+     675817227
+    ],
+    [
+     6,
+     0,
+     1529252188
+    ],
+    [
+     7,
+     0,
+     580503465
+    ],
+    [
+     8,
+     0,
+     377648410
+    ]
+   ],
+   "gpio": "{}"
+  },
+  "set counter": {
+   "error": null,
+   "output": [
+    "cnt=450 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=150 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=250 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=300 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=350 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=400 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=451 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=1 down=0 arr=499 ups=2 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     0,
+     0,
+     1571140381
+    ],
+    [
+     1,
+     0,
+     806533636
+    ],
+    [
+     1,
+     0,
+     3059378596
+    ],
+    [
+     2,
+     0,
+     3901413857
+    ],
+    [
+     3,
+     0,
+     2928537218
+    ],
+    [
+     4,
+     0,
+     1684429951
+    ],
+    [
+     5,
+     0,
+     2430358640
+    ],
+    [
+     6,
+     0,
+     1722513965
+    ],
+    [
+     7,
+     0,
+     3720115822
+    ],
+    [
+     8,
+     0,
+     1484985019
+    ],
+    [
+     9,
+     0,
+     707823564
+    ],
+    [
+     10,
+     0,
+     3913482841
+    ],
+    [
+     11,
+     0,
+     3955218603
+    ],
+    [
+     12,
+     0,
+     780229244
+    ]
+   ],
+   "gpio": "{}"
+  },
+  "set counter center": {
+   "error": null,
+   "output": [
+    "cnt=100 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=150 down=0 arr=499 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     0,
+     0,
+     1571140381
+    ],
+    [
+     0,
+     0,
+     1177531669
+    ],
+    [
+     0,
+     0,
+     2446746861
+    ],
+    [
+     0,
+     0,
+     68742117
+    ],
+    [
+     0,
+     0,
+     814493373
+    ],
+    [
+     0,
+     0,
+     1316127925
+    ],
+    [
+     0,
+     0,
+     190432781
+    ],
+    [
+     0,
+     0,
+     3194393477
+    ],
+    [
+     0,
+     0,
+     482137053
+    ],
+    [
+     0,
+     0,
+     1841442261
+    ],
+    [
+     0,
+     0,
+     1620272557
+    ],
+    [
+     1,
+     0,
+     465736276
+    ],
+    [
+     1,
+     0,
+     2780018036
+    ],
+    [
+     2,
+     0,
+     3765752177
+    ],
+    [
+     3,
+     0,
+     2175383634
+    ],
+    [
+     4,
+     0,
+     2746073615
+    ],
+    [
+     5,
+     0,
+     73060416
+    ],
+    [
+     6,
+     0,
+     3928519869
+    ]
+   ],
+   "gpio": "{}"
+  },
+  "set autoreload": {
+   "error": null,
+   "output": [
+    "cnt=100 down=0 arr=199 ups=0 hits=0 caps=0 ch=0",
+    "cnt=150 down=0 arr=199 ups=0 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=199 ups=1 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=199 ups=1 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=199 ups=1 hits=0 caps=0 ch=0",
+    "cnt=150 down=0 arr=199 ups=1 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=199 ups=2 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=199 ups=2 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=199 ups=2 hits=0 caps=0 ch=0",
+    "cnt=150 down=0 arr=199 ups=2 hits=0 caps=0 ch=0",
+    "cnt=1 down=0 arr=199 ups=3 hits=0 caps=0 ch=0",
+    "cnt=51 down=0 arr=199 ups=3 hits=0 caps=0 ch=0",
+    "cnt=101 down=0 arr=199 ups=3 hits=0 caps=0 ch=0",
+    "cnt=151 down=0 arr=199 ups=3 hits=0 caps=0 ch=0",
+    "cnt=1 down=0 arr=199 ups=4 hits=0 caps=0 ch=0",
+    "cnt=51 down=0 arr=199 ups=4 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     0,
+     0,
+     1571140381
+    ],
+    [
+     1,
+     0,
+     806533636
+    ],
+    [
+     1,
+     0,
+     3059378596
+    ],
+    [
+     2,
+     0,
+     3918191476
+    ],
+    [
+     3,
+     0,
+     1545528177
+    ],
+    [
+     4,
+     0,
+     3470511698
+    ],
+    [
+     5,
+     0,
+     2177999887
+    ],
+    [
+     6,
+     0,
+     1193632069
+    ],
+    [
+     7,
+     0,
+     1415358998
+    ],
+    [
+     8,
+     0,
+     1387225939
+    ],
+    [
+     9,
+     0,
+     3999634804
+    ],
+    [
+     10,
+     0,
+     245134084
+    ],
+    [
+     11,
+     0,
+     1176609985
+    ],
+    [
+     12,
+     0,
+     1756583522
+    ],
+    [
+     13,
+     0,
+     2542562527
+    ],
+    [
+     14,
+     0,
+     790566613
+    ],
+    [
+     15,
+     0,
+     948104422
+    ],
+    [
+     16,
+     0,
+     3591274083
+    ]
+   ],
+   "gpio": "{}"
+  },
+  "set prescaler": {
+   "error": null,
+   "output": [
+    "cnt=100 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=300 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=400 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=101 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=201 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=301 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=401 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=1 down=0 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=102 down=0 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=202 down=0 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=302 down=0 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=402 down=0 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=2 down=0 arr=499 ups=3 hits=0 caps=0 ch=0",
+    "cnt=103 down=0 arr=499 ups=3 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     0,
+     0,
+     1571140381
+    ],
+    [
+     1,
+     0,
+     806533636
+    ],
+    [
+     1,
+     0,
+     3059378596
+    ],
+    [
+     2,
+     0,
+     3901413857
+    ],
+    [
+     3,
+     0,
+     2928537218
+    ],
+    [
+     4,
+     0,
+     1634097094
+    ],
+    [
+     5,
+     0,
+     2398991811
+    ],
+    [
+     6,
+     0,
+     890369828
+    ],
+    [
+     7,
+     0,
+     1960340065
+    ],
+    [
+     8,
+     0,
+     1239472130
+    ],
+    [
+     9,
+     0,
+     3437640774
+    ],
+    [
+     10,
+     0,
+     3416546115
+    ],
+    [
+     11,
+     0,
+     47665060
+    ],
+    [
+     12,
+     0,
+     1026173921
+    ],
+    [
+     13,
+     0,
+     762037378
+    ],
+    [
+     14,
+     0,
+     3392240070
+    ],
+    [
+     15,
+     0,
+     1533672387
+    ],
+    [
+     16,
+     0,
+     2155440420
+    ]
+   ],
+   "gpio": "{}"
+  },
+  "clock source, master": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=150 down=0 arr=499 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     1571140381
+    ],
+    [
+     2,
+     0,
+     1879370014
+    ],
+    [
+     3,
+     0,
+     107149867
+    ]
+   ],
+   "gpio": "{}"
+  },
+  "one pulse": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=150 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=250 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=300 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=350 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=400 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=450 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=499 ups=1 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     1108346139
+    ],
+    [
+     2,
+     0,
+     2733786218
+    ],
+    [
+     3,
+     0,
+     964311593
+    ],
+    [
+     4,
+     0,
+     2569512584
+    ],
+    [
+     5,
+     0,
+     3221506479
+    ],
+    [
+     6,
+     0,
+     1428038206
+    ],
+    [
+     7,
+     0,
+     4148245805
+    ],
+    [
+     8,
+     0,
+     2237967532
+    ],
+    [
+     9,
+     0,
+     3537283827
+    ],
+    [
+     10,
+     0,
+     2880401781
+    ],
+    [
+     11,
+     0,
+     529412072
+    ],
+    [
+     12,
+     0,
+     1397579915
+    ],
+    [
+     13,
+     0,
+     1891690718
+    ],
+    [
+     14,
+     0,
+     4151941609
+    ],
+    [
+     15,
+     0,
+     4210071916
+    ],
+    [
+     16,
+     0,
+     1382102255
+    ],
+    [
+     17,
+     0,
+     1508426914
+    ],
+    [
+     18,
+     0,
+     24557869
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":3.3}}"
+  },
+  "basic timer": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=99 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=99 ups=0 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=99 ups=1 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=99 ups=1 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=99 ups=2 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=99 ups=2 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=99 ups=3 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=99 ups=3 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=99 ups=4 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=99 ups=4 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     1571140381
+    ],
+    [
+     2,
+     0,
+     1929702871
+    ],
+    [
+     3,
+     0,
+     2155924216
+    ],
+    [
+     4,
+     0,
+     478390976
+    ],
+    [
+     5,
+     0,
+     4204371005
+    ],
+    [
+     6,
+     0,
+     2767432567
+    ],
+    [
+     7,
+     0,
+     1772810776
+    ],
+    [
+     8,
+     0,
+     3317631456
+    ],
+    [
+     9,
+     0,
+     3383759069
+    ],
+    [
+     10,
+     0,
+     1054715159
+    ]
+   ],
+   "gpio": "{}"
+  },
+  "pwm 0": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=199 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=299 down=0 arr=999 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     2965135491
+    ],
+    [
+     2,
+     0,
+     2173678466
+    ],
+    [
+     3,
+     0,
+     4073766161
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":0}}"
+  },
+  "pwm 250": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=199 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=299 down=0 arr=999 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     3136416261
+    ],
+    [
+     2,
+     0,
+     1589444458
+    ],
+    [
+     3,
+     0,
+     2828390059
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":0.825,\"pwm\":{\"duty\":0.25,\"frequency\":1000}}}"
+  },
+  "pwm 999": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=199 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=299 down=0 arr=999 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     1668745285
+    ],
+    [
+     2,
+     0,
+     1837974630
+    ],
+    [
+     3,
+     0,
+     1042553899
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":3.2967,\"pwm\":{\"duty\":0.999,\"frequency\":1000}}}"
+  },
+  "pwm 1000": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=199 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=299 down=0 arr=999 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     2517408755
+    ],
+    [
+     2,
+     0,
+     1677036822
+    ],
+    [
+     3,
+     0,
+     279081425
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":3.3}}"
+  },
+  "pwm 1500": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=199 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=299 down=0 arr=999 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     2517408755
+    ],
+    [
+     2,
+     0,
+     1677036822
+    ],
+    [
+     3,
+     0,
+     279081425
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":3.3}}"
+  },
+  "pwm two channels": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=199 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=299 down=0 arr=999 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     563872909
+    ],
+    [
+     2,
+     0,
+     3824129362
+    ],
+    [
+     3,
+     0,
+     293242731
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":0.825,\"pwm\":{\"duty\":0.25,\"frequency\":1000}},\"PB3\":{\"mode\":\"OUTPUT\",\"value\":2.4749999999999996,\"pwm\":{\"duty\":0.75,\"frequency\":1000}}}"
+  },
+  "pwm stop": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=999 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     0,
+     0,
+     3136416261
+    ],
+    [
+     1,
+     0,
+     440373995
+    ],
+    [
+     2,
+     0,
+     969783294
+    ],
+    [
+     3,
+     0,
+     1667161849
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":0}}"
+  },
+  "pwm set compare": {
+   "error": null,
+   "output": [
+    "ccr 100",
+    "ccr 300",
+    "ccr 500",
+    "ccr 700",
+    "ccr 900",
+    "cnt=500 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=600 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=700 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=799 down=0 arr=999 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     2,
+     0,
+     2449398489
+    ],
+    [
+     4,
+     0,
+     658515741
+    ],
+    [
+     6,
+     0,
+     87806608
+    ],
+    [
+     7,
+     0,
+     2983989511
+    ],
+    [
+     8,
+     0,
+     994598030
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":2.9699999999999998,\"pwm\":{\"duty\":0.9,\"frequency\":1000}}}"
+  },
+  "pwm slow": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=1999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=1999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=1999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=150 down=0 arr=1999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=1999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=250 down=0 arr=1999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=300 down=0 arr=1999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=350 down=0 arr=1999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=400 down=0 arr=1999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=450 down=0 arr=1999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=501 down=0 arr=1999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=551 down=0 arr=1999 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     177426757
+    ],
+    [
+     2,
+     0,
+     2263994992
+    ],
+    [
+     3,
+     0,
+     735344883
+    ],
+    [
+     4,
+     0,
+     4204855998
+    ],
+    [
+     5,
+     0,
+     3319767113
+    ],
+    [
+     6,
+     0,
+     1518328964
+    ],
+    [
+     7,
+     0,
+     715099799
+    ],
+    [
+     8,
+     0,
+     190160482
+    ],
+    [
+     9,
+     0,
+     2175489309
+    ],
+    [
+     10,
+     0,
+     218651768
+    ],
+    [
+     11,
+     0,
+     3126983723
+    ],
+    [
+     12,
+     0,
+     220944358
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":0.49499999999999994,\"pwm\":{\"duty\":0.15,\"frequency\":0.5}}}"
+  },
+  "pwm center": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=150 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=299 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=449 down=0 arr=999 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     2711729389
+    ],
+    [
+     2,
+     0,
+     4211350924
+    ],
+    [
+     3,
+     0,
+     2406005355
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":0.8258258258258259,\"pwm\":{\"duty\":0.2502502502502503,\"frequency\":500.5005005005005}}}"
+  },
+  "pwm period 1": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=0 ups=0 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=0 ups=0 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=0 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     2517408755
+    ],
+    [
+     2,
+     0,
+     1677036822
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":3.3}}"
+  },
+  "pwm with base it": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=99 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=99 ups=0 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=99 ups=1 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=99 ups=1 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=99 ups=2 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=99 ups=2 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=99 ups=3 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=99 ups=3 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=99 ups=4 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=99 ups=4 hits=0 caps=0 ch=0",
+    "cnt=1 down=0 arr=99 ups=5 hits=0 caps=0 ch=0",
+    "cnt=51 down=0 arr=99 ups=5 hits=0 caps=0 ch=0",
+    "cnt=1 down=0 arr=99 ups=6 hits=0 caps=0 ch=0",
+    "cnt=51 down=0 arr=99 ups=6 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     2517408755
+    ],
+    [
+     2,
+     0,
+     1727369679
+    ],
+    [
+     3,
+     0,
+     1905325570
+    ],
+    [
+     4,
+     0,
+     3818055048
+    ],
+    [
+     5,
+     0,
+     1718225707
+    ],
+    [
+     6,
+     0,
+     2274394039
+    ],
+    [
+     7,
+     0,
+     18377338
+    ],
+    [
+     8,
+     0,
+     1047273072
+    ],
+    [
+     9,
+     0,
+     231541219
+    ],
+    [
+     10,
+     0,
+     1801042047
+    ],
+    [
+     11,
+     0,
+     367739250
+    ],
+    [
+     12,
+     0,
+     1948061368
+    ],
+    [
+     13,
+     0,
+     2397177435
+    ],
+    [
+     14,
+     0,
+     226724839
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":3.3}}"
+  },
+  "pwm clock 84 MHz": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=199 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=299 down=0 arr=999 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     2089104617
+    ],
+    [
+     2,
+     0,
+     1998527116
+    ],
+    [
+     3,
+     0,
+     974619971
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":1.65,\"pwm\":{\"duty\":0.5,\"frequency\":1000}}}"
+  },
+  "oc TOGGLE HIGH": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=150 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=250 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=300 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=350 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=400 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=450 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=1 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=51 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=101 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=151 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=201 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=251 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=301 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=351 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=401 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=451 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=2 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=52 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=102 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=152 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=202 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=252 down=0 arr=499 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     4056522627
+    ],
+    [
+     2,
+     0,
+     2252722994
+    ],
+    [
+     3,
+     0,
+     983444273
+    ],
+    [
+     4,
+     0,
+     3264350976
+    ],
+    [
+     5,
+     0,
+     2391166599
+    ],
+    [
+     6,
+     0,
+     4235500278
+    ],
+    [
+     7,
+     0,
+     3673939301
+    ],
+    [
+     8,
+     0,
+     2368871396
+    ],
+    [
+     9,
+     0,
+     2426382651
+    ],
+    [
+     10,
+     0,
+     1540972602
+    ],
+    [
+     11,
+     0,
+     2345828937
+    ],
+    [
+     12,
+     0,
+     3760459240
+    ],
+    [
+     13,
+     0,
+     142710687
+    ],
+    [
+     14,
+     0,
+     3053249662
+    ],
+    [
+     15,
+     0,
+     2576590717
+    ],
+    [
+     16,
+     0,
+     2387320716
+    ],
+    [
+     17,
+     0,
+     1775141971
+    ],
+    [
+     18,
+     0,
+     2111781954
+    ],
+    [
+     19,
+     0,
+     164592193
+    ],
+    [
+     20,
+     0,
+     2100194192
+    ],
+    [
+     21,
+     0,
+     770905303
+    ],
+    [
+     22,
+     0,
+     2817398150
+    ],
+    [
+     23,
+     0,
+     1360154037
+    ],
+    [
+     24,
+     0,
+     293468852
+    ],
+    [
+     25,
+     0,
+     1793399051
+    ],
+    [
+     26,
+     0,
+     680280714
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":1.65,\"pwm\":{\"duty\":0.5,\"frequency\":1}}}"
+  },
+  "oc ACTIVE HIGH": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=150 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=250 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=300 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=350 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=400 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=450 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=1 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=51 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=101 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=151 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=201 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=251 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=301 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=351 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=401 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=451 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=2 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=52 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=102 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=152 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=202 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=252 down=0 arr=499 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     2965135491
+    ],
+    [
+     2,
+     0,
+     248891420
+    ],
+    [
+     3,
+     0,
+     3945804063
+    ],
+    [
+     4,
+     0,
+     2441836306
+    ],
+    [
+     5,
+     0,
+     2867698525
+    ],
+    [
+     6,
+     0,
+     748579776
+    ],
+    [
+     7,
+     0,
+     3543216947
+    ],
+    [
+     8,
+     0,
+     383412438
+    ],
+    [
+     9,
+     0,
+     2472692241
+    ],
+    [
+     10,
+     0,
+     588410500
+    ],
+    [
+     11,
+     0,
+     799278071
+    ],
+    [
+     12,
+     0,
+     1673377082
+    ],
+    [
+     13,
+     0,
+     2677276341
+    ],
+    [
+     14,
+     0,
+     3685704872
+    ],
+    [
+     15,
+     0,
+     3963405003
+    ],
+    [
+     16,
+     0,
+     3551306654
+    ],
+    [
+     17,
+     0,
+     1986821673
+    ],
+    [
+     18,
+     0,
+     801003564
+    ],
+    [
+     19,
+     0,
+     831602735
+    ],
+    [
+     20,
+     0,
+     3265178978
+    ],
+    [
+     21,
+     0,
+     2919080813
+    ],
+    [
+     22,
+     0,
+     2755876560
+    ],
+    [
+     23,
+     0,
+     157241155
+    ],
+    [
+     24,
+     0,
+     4039705894
+    ],
+    [
+     25,
+     0,
+     1353090337
+    ],
+    [
+     26,
+     0,
+     2948113172
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":3.3}}"
+  },
+  "oc ACTIVE LOW": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=150 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=250 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=300 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=350 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=400 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=450 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=1 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=51 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=101 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=151 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=201 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=251 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=301 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=351 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=401 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=451 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=2 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=52 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=102 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=152 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=202 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=252 down=0 arr=499 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     2517408755
+    ],
+    [
+     2,
+     0,
+     411338776
+    ],
+    [
+     3,
+     0,
+     1052215615
+    ],
+    [
+     4,
+     0,
+     958504110
+    ],
+    [
+     5,
+     0,
+     2822196413
+    ],
+    [
+     6,
+     0,
+     291063708
+    ],
+    [
+     7,
+     0,
+     514905091
+    ],
+    [
+     8,
+     0,
+     250898946
+    ],
+    [
+     9,
+     0,
+     3754808465
+    ],
+    [
+     10,
+     0,
+     3872472704
+    ],
+    [
+     11,
+     0,
+     2738608023
+    ],
+    [
+     12,
+     0,
+     2863707670
+    ],
+    [
+     13,
+     0,
+     3789851349
+    ],
+    [
+     14,
+     0,
+     2540892164
+    ],
+    [
+     15,
+     0,
+     3853929691
+    ],
+    [
+     16,
+     0,
+     4166000490
+    ],
+    [
+     17,
+     0,
+     3284667465
+    ],
+    [
+     18,
+     0,
+     1441242664
+    ],
+    [
+     19,
+     0,
+     11875279
+    ],
+    [
+     20,
+     0,
+     2501613694
+    ],
+    [
+     21,
+     0,
+     1345755469
+    ],
+    [
+     22,
+     0,
+     520492268
+    ],
+    [
+     23,
+     0,
+     3444328595
+    ],
+    [
+     24,
+     0,
+     362082194
+    ],
+    [
+     25,
+     0,
+     3192518433
+    ],
+    [
+     26,
+     0,
+     2164494864
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":0}}"
+  },
+  "oc INACTIVE HIGH": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=150 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=250 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=300 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=350 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=400 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=450 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=1 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=51 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=101 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=151 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=201 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=251 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=301 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=351 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=401 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=451 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=2 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=52 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=102 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=152 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=202 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=252 down=0 arr=499 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     2965135491
+    ],
+    [
+     2,
+     0,
+     2173678466
+    ],
+    [
+     3,
+     0,
+     4073766161
+    ],
+    [
+     4,
+     0,
+     973831168
+    ],
+    [
+     5,
+     0,
+     4127013911
+    ],
+    [
+     6,
+     0,
+     3123201942
+    ],
+    [
+     7,
+     0,
+     1877117781
+    ],
+    [
+     8,
+     0,
+     1243821444
+    ],
+    [
+     9,
+     0,
+     2985167195
+    ],
+    [
+     10,
+     0,
+     3140057322
+    ],
+    [
+     11,
+     0,
+     2302518473
+    ],
+    [
+     12,
+     0,
+     1437035432
+    ],
+    [
+     13,
+     0,
+     3132868687
+    ],
+    [
+     14,
+     0,
+     493107710
+    ],
+    [
+     15,
+     0,
+     4235741645
+    ],
+    [
+     16,
+     0,
+     1421273708
+    ],
+    [
+     17,
+     0,
+     3113366803
+    ],
+    [
+     18,
+     0,
+     2455918866
+    ],
+    [
+     19,
+     0,
+     604258209
+    ],
+    [
+     20,
+     0,
+     642707344
+    ],
+    [
+     21,
+     0,
+     1667955879
+    ],
+    [
+     22,
+     0,
+     2554479846
+    ],
+    [
+     23,
+     0,
+     1639554405
+    ],
+    [
+     24,
+     0,
+     2464343380
+    ],
+    [
+     25,
+     0,
+     1823435371
+    ],
+    [
+     26,
+     0,
+     2881843322
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":0}}"
+  },
+  "oc FORCED_ACTIVE HIGH": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=150 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=250 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=300 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=350 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=400 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=450 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=1 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=51 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=101 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=151 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=201 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=251 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=301 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=351 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=401 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=451 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=2 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=52 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=102 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=152 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=202 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=252 down=0 arr=499 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     2517408755
+    ],
+    [
+     2,
+     0,
+     1677036822
+    ],
+    [
+     3,
+     0,
+     279081425
+    ],
+    [
+     4,
+     0,
+     1407421636
+    ],
+    [
+     5,
+     0,
+     2980309175
+    ],
+    [
+     6,
+     0,
+     3588119930
+    ],
+    [
+     7,
+     0,
+     583756405
+    ],
+    [
+     8,
+     0,
+     865686248
+    ],
+    [
+     9,
+     0,
+     3257053579
+    ],
+    [
+     10,
+     0,
+     3931460574
+    ],
+    [
+     11,
+     0,
+     2513994473
+    ],
+    [
+     12,
+     0,
+     4139584620
+    ],
+    [
+     13,
+     0,
+     3458201071
+    ],
+    [
+     14,
+     0,
+     8257442
+    ],
+    [
+     15,
+     0,
+     184652333
+    ],
+    [
+     16,
+     0,
+     2993855504
+    ],
+    [
+     17,
+     0,
+     188567043
+    ],
+    [
+     18,
+     0,
+     2826880614
+    ],
+    [
+     19,
+     0,
+     2689935841
+    ],
+    [
+     20,
+     0,
+     4185372244
+    ],
+    [
+     21,
+     0,
+     2934195783
+    ],
+    [
+     22,
+     0,
+     881597130
+    ],
+    [
+     23,
+     0,
+     4063936965
+    ],
+    [
+     24,
+     0,
+     2284930488
+    ],
+    [
+     25,
+     0,
+     1437987675
+    ],
+    [
+     26,
+     0,
+     2806179374
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":3.3}}"
+  },
+  "oc FORCED_INACTIVE LOW": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=150 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=250 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=300 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=350 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=400 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=450 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=1 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=51 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=101 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=151 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=201 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=251 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=301 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=351 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=401 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=451 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=2 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=52 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=102 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=152 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=202 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=252 down=0 arr=499 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     2517408755
+    ],
+    [
+     2,
+     0,
+     1677036822
+    ],
+    [
+     3,
+     0,
+     279081425
+    ],
+    [
+     4,
+     0,
+     1407421636
+    ],
+    [
+     5,
+     0,
+     2980309175
+    ],
+    [
+     6,
+     0,
+     3588119930
+    ],
+    [
+     7,
+     0,
+     583756405
+    ],
+    [
+     8,
+     0,
+     865686248
+    ],
+    [
+     9,
+     0,
+     3257053579
+    ],
+    [
+     10,
+     0,
+     3931460574
+    ],
+    [
+     11,
+     0,
+     2513994473
+    ],
+    [
+     12,
+     0,
+     4139584620
+    ],
+    [
+     13,
+     0,
+     3458201071
+    ],
+    [
+     14,
+     0,
+     8257442
+    ],
+    [
+     15,
+     0,
+     184652333
+    ],
+    [
+     16,
+     0,
+     2993855504
+    ],
+    [
+     17,
+     0,
+     188567043
+    ],
+    [
+     18,
+     0,
+     2826880614
+    ],
+    [
+     19,
+     0,
+     2689935841
+    ],
+    [
+     20,
+     0,
+     4185372244
+    ],
+    [
+     21,
+     0,
+     2934195783
+    ],
+    [
+     22,
+     0,
+     881597130
+    ],
+    [
+     23,
+     0,
+     4063936965
+    ],
+    [
+     24,
+     0,
+     2284930488
+    ],
+    [
+     25,
+     0,
+     1437987675
+    ],
+    [
+     26,
+     0,
+     2806179374
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":3.3}}"
+  },
+  "oc TIMING HIGH": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=150 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=250 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=300 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=350 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=400 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=450 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=1 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=51 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=101 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=151 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=201 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=251 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=301 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=351 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=401 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=451 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=2 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=52 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=102 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=152 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=202 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=252 down=0 arr=499 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     2965135491
+    ],
+    [
+     2,
+     0,
+     2173678466
+    ],
+    [
+     3,
+     0,
+     4073766161
+    ],
+    [
+     4,
+     0,
+     973831168
+    ],
+    [
+     5,
+     0,
+     4127013911
+    ],
+    [
+     6,
+     0,
+     3123201942
+    ],
+    [
+     7,
+     0,
+     1877117781
+    ],
+    [
+     8,
+     0,
+     1243821444
+    ],
+    [
+     9,
+     0,
+     2985167195
+    ],
+    [
+     10,
+     0,
+     3140057322
+    ],
+    [
+     11,
+     0,
+     2302518473
+    ],
+    [
+     12,
+     0,
+     1437035432
+    ],
+    [
+     13,
+     0,
+     3132868687
+    ],
+    [
+     14,
+     0,
+     493107710
+    ],
+    [
+     15,
+     0,
+     4235741645
+    ],
+    [
+     16,
+     0,
+     1421273708
+    ],
+    [
+     17,
+     0,
+     3113366803
+    ],
+    [
+     18,
+     0,
+     2455918866
+    ],
+    [
+     19,
+     0,
+     604258209
+    ],
+    [
+     20,
+     0,
+     642707344
+    ],
+    [
+     21,
+     0,
+     1667955879
+    ],
+    [
+     22,
+     0,
+     2554479846
+    ],
+    [
+     23,
+     0,
+     1639554405
+    ],
+    [
+     24,
+     0,
+     2464343380
+    ],
+    [
+     25,
+     0,
+     1823435371
+    ],
+    [
+     26,
+     0,
+     2881843322
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":0}}"
+  },
+  "oc it": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=150 down=0 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=200 down=0 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=250 down=0 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=300 down=0 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=350 down=0 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=400 down=0 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=450 down=0 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=1 down=0 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=51 down=0 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=101 down=0 arr=499 ups=0 hits=2 caps=0 ch=1",
+    "cnt=151 down=0 arr=499 ups=0 hits=2 caps=0 ch=1",
+    "cnt=201 down=0 arr=499 ups=0 hits=2 caps=0 ch=1",
+    "cnt=251 down=0 arr=499 ups=0 hits=2 caps=0 ch=1",
+    "cnt=301 down=0 arr=499 ups=0 hits=2 caps=0 ch=1",
+    "cnt=351 down=0 arr=499 ups=0 hits=2 caps=0 ch=1",
+    "cnt=401 down=0 arr=499 ups=0 hits=2 caps=0 ch=1",
+    "cnt=451 down=0 arr=499 ups=0 hits=2 caps=0 ch=1",
+    "cnt=2 down=0 arr=499 ups=0 hits=2 caps=0 ch=1",
+    "cnt=52 down=0 arr=499 ups=0 hits=2 caps=0 ch=1",
+    "cnt=102 down=0 arr=499 ups=0 hits=3 caps=0 ch=1",
+    "cnt=152 down=0 arr=499 ups=0 hits=3 caps=0 ch=1",
+    "cnt=202 down=0 arr=499 ups=0 hits=3 caps=0 ch=1",
+    "cnt=252 down=0 arr=499 ups=0 hits=3 caps=0 ch=1",
+    "cnt=302 down=0 arr=499 ups=0 hits=3 caps=0 ch=1",
+    "cnt=352 down=0 arr=499 ups=0 hits=3 caps=0 ch=1",
+    "cnt=402 down=0 arr=499 ups=0 hits=3 caps=0 ch=1",
+    "cnt=452 down=0 arr=499 ups=0 hits=3 caps=0 ch=1",
+    "cnt=2 down=0 arr=499 ups=0 hits=3 caps=0 ch=1",
+    "cnt=53 down=0 arr=499 ups=0 hits=3 caps=0 ch=1",
+    "cnt=103 down=0 arr=499 ups=0 hits=4 caps=0 ch=1",
+    "cnt=153 down=0 arr=499 ups=0 hits=4 caps=0 ch=1"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     2965135491
+    ],
+    [
+     2,
+     0,
+     2906270015
+    ],
+    [
+     3,
+     0,
+     2307816622
+    ],
+    [
+     4,
+     0,
+     2111106237
+    ],
+    [
+     5,
+     0,
+     560932764
+    ],
+    [
+     6,
+     0,
+     1896969219
+    ],
+    [
+     7,
+     0,
+     2162903554
+    ],
+    [
+     8,
+     0,
+     1666806929
+    ],
+    [
+     9,
+     0,
+     2401312384
+    ],
+    [
+     10,
+     0,
+     1427797911
+    ],
+    [
+     11,
+     0,
+     3725694486
+    ],
+    [
+     12,
+     0,
+     572210806
+    ],
+    [
+     13,
+     0,
+     2720647221
+    ],
+    [
+     14,
+     0,
+     99966564
+    ],
+    [
+     15,
+     0,
+     775343803
+    ],
+    [
+     16,
+     0,
+     1628774986
+    ],
+    [
+     17,
+     0,
+     2088728617
+    ],
+    [
+     18,
+     0,
+     277890696
+    ],
+    [
+     19,
+     0,
+     3738324399
+    ],
+    [
+     20,
+     0,
+     2844469854
+    ],
+    [
+     21,
+     0,
+     1049593133
+    ],
+    [
+     22,
+     0,
+     2645200445
+    ],
+    [
+     23,
+     0,
+     859822108
+    ],
+    [
+     24,
+     0,
+     4284959107
+    ],
+    [
+     25,
+     0,
+     3402118786
+    ],
+    [
+     26,
+     0,
+     1159978513
+    ],
+    [
+     27,
+     0,
+     641361664
+    ],
+    [
+     28,
+     0,
+     3170555159
+    ],
+    [
+     29,
+     0,
+     2693159574
+    ],
+    [
+     30,
+     0,
+     1348131925
+    ],
+    [
+     31,
+     0,
+     1254305924
+    ],
+    [
+     32,
+     0,
+     840726120
+    ],
+    [
+     33,
+     0,
+     1112416911
+    ],
+    [
+     34,
+     0,
+     3100777918
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":0}}"
+  },
+  "oc it toggle two": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=150 down=0 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=200 down=0 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=250 down=0 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=300 down=0 arr=499 ups=0 hits=2 caps=0 ch=2",
+    "cnt=350 down=0 arr=499 ups=0 hits=2 caps=0 ch=2",
+    "cnt=400 down=0 arr=499 ups=0 hits=2 caps=0 ch=2",
+    "cnt=450 down=0 arr=499 ups=0 hits=2 caps=0 ch=2",
+    "cnt=1 down=0 arr=499 ups=0 hits=2 caps=0 ch=2",
+    "cnt=51 down=0 arr=499 ups=0 hits=2 caps=0 ch=2",
+    "cnt=101 down=0 arr=499 ups=0 hits=3 caps=0 ch=1",
+    "cnt=151 down=0 arr=499 ups=0 hits=3 caps=0 ch=1",
+    "cnt=201 down=0 arr=499 ups=0 hits=3 caps=0 ch=1",
+    "cnt=251 down=0 arr=499 ups=0 hits=3 caps=0 ch=1",
+    "cnt=301 down=0 arr=499 ups=0 hits=4 caps=0 ch=2",
+    "cnt=351 down=0 arr=499 ups=0 hits=4 caps=0 ch=2",
+    "cnt=401 down=0 arr=499 ups=0 hits=4 caps=0 ch=2",
+    "cnt=451 down=0 arr=499 ups=0 hits=4 caps=0 ch=2",
+    "cnt=2 down=0 arr=499 ups=0 hits=4 caps=0 ch=2",
+    "cnt=52 down=0 arr=499 ups=0 hits=4 caps=0 ch=2",
+    "cnt=102 down=0 arr=499 ups=0 hits=5 caps=0 ch=1",
+    "cnt=152 down=0 arr=499 ups=0 hits=5 caps=0 ch=1",
+    "cnt=202 down=0 arr=499 ups=0 hits=5 caps=0 ch=1",
+    "cnt=252 down=0 arr=499 ups=0 hits=5 caps=0 ch=1",
+    "cnt=302 down=0 arr=499 ups=0 hits=6 caps=0 ch=2",
+    "cnt=352 down=0 arr=499 ups=0 hits=6 caps=0 ch=2",
+    "cnt=402 down=0 arr=499 ups=0 hits=6 caps=0 ch=2",
+    "cnt=452 down=0 arr=499 ups=0 hits=6 caps=0 ch=2",
+    "cnt=2 down=0 arr=499 ups=0 hits=6 caps=0 ch=2",
+    "cnt=53 down=0 arr=499 ups=0 hits=6 caps=0 ch=2",
+    "cnt=103 down=0 arr=499 ups=0 hits=7 caps=0 ch=1",
+    "cnt=153 down=0 arr=499 ups=0 hits=7 caps=0 ch=1"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     2823869655
+    ],
+    [
+     2,
+     0,
+     1401173883
+    ],
+    [
+     3,
+     0,
+     3352925610
+    ],
+    [
+     4,
+     0,
+     6880841
+    ],
+    [
+     5,
+     0,
+     197356936
+    ],
+    [
+     6,
+     0,
+     3331887946
+    ],
+    [
+     7,
+     0,
+     1049746073
+    ],
+    [
+     8,
+     0,
+     3524084008
+    ],
+    [
+     9,
+     0,
+     63931967
+    ],
+    [
+     10,
+     0,
+     1367550910
+    ],
+    [
+     11,
+     0,
+     2258258989
+    ],
+    [
+     12,
+     0,
+     2173786909
+    ],
+    [
+     13,
+     0,
+     731653212
+    ],
+    [
+     14,
+     0,
+     2078012867
+    ],
+    [
+     15,
+     0,
+     3036479554
+    ],
+    [
+     16,
+     0,
+     324847770
+    ],
+    [
+     17,
+     0,
+     2431453097
+    ],
+    [
+     18,
+     0,
+     162282552
+    ],
+    [
+     19,
+     0,
+     2513438031
+    ],
+    [
+     20,
+     0,
+     2514153230
+    ],
+    [
+     21,
+     0,
+     883887805
+    ],
+    [
+     22,
+     0,
+     4099676973
+    ],
+    [
+     23,
+     0,
+     2430829100
+    ],
+    [
+     24,
+     0,
+     3049305491
+    ],
+    [
+     25,
+     0,
+     3336827410
+    ],
+    [
+     26,
+     0,
+     692029354
+    ],
+    [
+     27,
+     0,
+     1058811257
+    ],
+    [
+     28,
+     0,
+     2831471880
+    ],
+    [
+     29,
+     0,
+     205181343
+    ],
+    [
+     30,
+     0,
+     2517919262
+    ],
+    [
+     31,
+     0,
+     1229538061
+    ],
+    [
+     32,
+     0,
+     527663101
+    ],
+    [
+     33,
+     0,
+     2246086460
+    ],
+    [
+     34,
+     0,
+     3565820323
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":1.65,\"pwm\":{\"duty\":0.5,\"frequency\":1}},\"PB3\":{\"mode\":\"OUTPUT\",\"value\":3.3}}"
+  },
+  "oc center it": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=150 down=0 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=200 down=0 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=250 down=0 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=300 down=0 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=350 down=0 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=400 down=0 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=450 down=0 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=497 down=1 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=447 down=1 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=397 down=1 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=347 down=1 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=297 down=1 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=247 down=1 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=197 down=1 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=147 down=1 arr=499 ups=0 hits=1 caps=0 ch=1",
+    "cnt=97 down=1 arr=499 ups=0 hits=2 caps=0 ch=1",
+    "cnt=47 down=1 arr=499 ups=0 hits=2 caps=0 ch=1",
+    "cnt=4 down=0 arr=499 ups=0 hits=2 caps=0 ch=1",
+    "cnt=54 down=0 arr=499 ups=0 hits=2 caps=0 ch=1",
+    "cnt=104 down=0 arr=499 ups=0 hits=3 caps=0 ch=1",
+    "cnt=154 down=0 arr=499 ups=0 hits=3 caps=0 ch=1",
+    "cnt=204 down=0 arr=499 ups=0 hits=3 caps=0 ch=1",
+    "cnt=254 down=0 arr=499 ups=0 hits=3 caps=0 ch=1",
+    "cnt=304 down=0 arr=499 ups=0 hits=3 caps=0 ch=1",
+    "cnt=354 down=0 arr=499 ups=0 hits=3 caps=0 ch=1",
+    "cnt=404 down=0 arr=499 ups=0 hits=3 caps=0 ch=1",
+    "cnt=454 down=0 arr=499 ups=0 hits=3 caps=0 ch=1",
+    "cnt=494 down=1 arr=499 ups=0 hits=3 caps=0 ch=1",
+    "cnt=443 down=1 arr=499 ups=0 hits=3 caps=0 ch=1",
+    "cnt=393 down=1 arr=499 ups=0 hits=3 caps=0 ch=1",
+    "cnt=343 down=1 arr=499 ups=0 hits=3 caps=0 ch=1"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     1591244933
+    ],
+    [
+     2,
+     0,
+     829548879
+    ],
+    [
+     3,
+     0,
+     2779698180
+    ],
+    [
+     4,
+     0,
+     2463357061
+    ],
+    [
+     5,
+     0,
+     291200338
+    ],
+    [
+     6,
+     0,
+     1010023627
+    ],
+    [
+     7,
+     0,
+     1970231936
+    ],
+    [
+     8,
+     0,
+     3356148433
+    ],
+    [
+     9,
+     0,
+     976402318
+    ],
+    [
+     10,
+     0,
+     1918782343
+    ],
+    [
+     11,
+     0,
+     2186136012
+    ],
+    [
+     12,
+     0,
+     3917324509
+    ],
+    [
+     13,
+     0,
+     2060259610
+    ],
+    [
+     14,
+     0,
+     1000181155
+    ],
+    [
+     15,
+     0,
+     2018533128
+    ],
+    [
+     16,
+     0,
+     4069165833
+    ],
+    [
+     17,
+     0,
+     3926696822
+    ],
+    [
+     18,
+     0,
+     2514296852
+    ],
+    [
+     19,
+     0,
+     3320019221
+    ],
+    [
+     20,
+     0,
+     1498999778
+    ],
+    [
+     21,
+     0,
+     3838448987
+    ],
+    [
+     22,
+     0,
+     3196790569
+    ],
+    [
+     23,
+     0,
+     1060633750
+    ],
+    [
+     24,
+     0,
+     2665724767
+    ],
+    [
+     25,
+     0,
+     3567147860
+    ],
+    [
+     26,
+     0,
+     4096483541
+    ],
+    [
+     27,
+     0,
+     1177712418
+    ],
+    [
+     28,
+     0,
+     2299643163
+    ],
+    [
+     29,
+     0,
+     2419137424
+    ],
+    [
+     30,
+     0,
+     2459335329
+    ],
+    [
+     31,
+     0,
+     2786731294
+    ],
+    [
+     32,
+     0,
+     760370071
+    ],
+    [
+     33,
+     0,
+     983569116
+    ],
+    [
+     34,
+     0,
+     3054400557
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":2.6386773547094187,\"pwm\":{\"duty\":0.7995991983967936,\"frequency\":1.002004008016032}}}"
+  },
+  "oc down": {
+   "error": null,
+   "output": [
+    "cnt=499 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=449 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=399 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=349 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=299 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=249 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=199 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=149 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=99 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=49 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=498 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=448 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=398 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=348 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=298 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=248 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=198 down=1 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=148 down=1 arr=499 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     2965135491
+    ],
+    [
+     2,
+     0,
+     2173678466
+    ],
+    [
+     3,
+     0,
+     4073766161
+    ],
+    [
+     4,
+     0,
+     973831168
+    ],
+    [
+     5,
+     0,
+     4127013911
+    ],
+    [
+     6,
+     0,
+     3123201942
+    ],
+    [
+     7,
+     0,
+     1877117781
+    ],
+    [
+     8,
+     0,
+     3821318922
+    ],
+    [
+     9,
+     0,
+     643539589
+    ],
+    [
+     10,
+     0,
+     1576905976
+    ],
+    [
+     11,
+     0,
+     2209314331
+    ],
+    [
+     12,
+     0,
+     1514623342
+    ],
+    [
+     13,
+     0,
+     1206783929
+    ],
+    [
+     14,
+     0,
+     3823477436
+    ],
+    [
+     15,
+     0,
+     837275199
+    ],
+    [
+     16,
+     0,
+     2474822578
+    ],
+    [
+     17,
+     0,
+     1421715069
+    ],
+    [
+     18,
+     0,
+     3344267744
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":3.3}}"
+  },
+  "oc stop, set compare": {
+   "error": null,
+   "output": [
+    "cnt=400 down=0 arr=499 ups=0 hits=4 caps=0 ch=1",
+    "cnt=400 down=0 arr=499 ups=0 hits=4 caps=0 ch=1",
+    "cnt=400 down=0 arr=499 ups=0 hits=4 caps=0 ch=1",
+    "cnt=400 down=0 arr=499 ups=0 hits=4 caps=0 ch=1",
+    "cnt=400 down=0 arr=499 ups=0 hits=4 caps=0 ch=1",
+    "cnt=400 down=0 arr=499 ups=0 hits=4 caps=0 ch=1",
+    "cnt=400 down=0 arr=499 ups=0 hits=4 caps=0 ch=1",
+    "cnt=400 down=0 arr=499 ups=0 hits=4 caps=0 ch=1",
+    "cnt=400 down=0 arr=499 ups=0 hits=4 caps=0 ch=1",
+    "cnt=400 down=0 arr=499 ups=0 hits=4 caps=0 ch=1"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     0,
+     0,
+     4056522627
+    ],
+    [
+     0,
+     0,
+     2075897770
+    ],
+    [
+     0,
+     0,
+     1658322780
+    ],
+    [
+     0,
+     0,
+     568464270
+    ],
+    [
+     0,
+     0,
+     1427642416
+    ],
+    [
+     0,
+     0,
+     4061437362
+    ],
+    [
+     0,
+     0,
+     1404432676
+    ],
+    [
+     0,
+     0,
+     1493285526
+    ],
+    [
+     0,
+     0,
+     1443574808
+    ],
+    [
+     0,
+     0,
+     319270010
+    ],
+    [
+     0,
+     0,
+     1585313388
+    ],
+    [
+     0,
+     0,
+     71003475
+    ],
+    [
+     0,
+     0,
+     3234129921
+    ],
+    [
+     0,
+     0,
+     2020014532
+    ],
+    [
+     0,
+     0,
+     3622987702
+    ],
+    [
+     0,
+     0,
+     2804101793
+    ],
+    [
+     0,
+     0,
+     2378035807
+    ],
+    [
+     0,
+     0,
+     2013306637
+    ],
+    [
+     0,
+     0,
+     188829419
+    ],
+    [
+     0,
+     0,
+     3183238425
+    ],
+    [
+     0,
+     0,
+     687158711
+    ],
+    [
+     0,
+     0,
+     3973846309
+    ],
+    [
+     0,
+     0,
+     3942684771
+    ],
+    [
+     0,
+     0,
+     2680709969
+    ],
+    [
+     0,
+     0,
+     2305455119
+    ],
+    [
+     0,
+     0,
+     470972654
+    ],
+    [
+     0,
+     0,
+     2333898384
+    ],
+    [
+     1,
+     0,
+     643300669
+    ],
+    [
+     1,
+     0,
+     1244713499
+    ],
+    [
+     2,
+     0,
+     185534250
+    ],
+    [
+     3,
+     0,
+     432494985
+    ],
+    [
+     4,
+     0,
+     1370729192
+    ],
+    [
+     5,
+     0,
+     3885868047
+    ],
+    [
+     6,
+     0,
+     2320461374
+    ],
+    [
+     7,
+     0,
+     1355635341
+    ],
+    [
+     8,
+     0,
+     686233772
+    ],
+    [
+     9,
+     0,
+     2391617491
+    ],
+    [
+     10,
+     0,
+     822747474
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":0}}"
+  },
+  "oc pulse above arr": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=150 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=250 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=300 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=350 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=400 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=450 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=1 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=51 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=101 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=151 down=0 arr=499 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     2965135491
+    ],
+    [
+     2,
+     0,
+     2173678466
+    ],
+    [
+     3,
+     0,
+     4073766161
+    ],
+    [
+     4,
+     0,
+     973831168
+    ],
+    [
+     5,
+     0,
+     4127013911
+    ],
+    [
+     6,
+     0,
+     3123201942
+    ],
+    [
+     7,
+     0,
+     1877117781
+    ],
+    [
+     8,
+     0,
+     1243821444
+    ],
+    [
+     9,
+     0,
+     2985167195
+    ],
+    [
+     10,
+     0,
+     3140057322
+    ],
+    [
+     11,
+     0,
+     2302518473
+    ],
+    [
+     12,
+     0,
+     1437035432
+    ],
+    [
+     13,
+     0,
+     3132868687
+    ],
+    [
+     14,
+     0,
+     493107710
+    ]
+   ],
+   "gpio": "{\"PA5\":{\"mode\":\"OUTPUT\",\"value\":0}}"
+  },
+  "ic idle": {
+   "error": null,
+   "output": [
+    "cap 0",
+    "cnt=0 down=0 arr=65535 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50100 down=0 arr=65535 ups=0 hits=0 caps=0 ch=0",
+    "cnt=34663 down=0 arr=65535 ups=0 hits=0 caps=0 ch=0",
+    "cnt=19227 down=0 arr=65535 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     2,
+     0,
+     1571140381
+    ],
+    [
+     3,
+     0,
+     1879370014
+    ],
+    [
+     4,
+     0,
+     107149867
+    ],
+    [
+     5,
+     0,
+     920282876
+    ]
+   ],
+   "gpio": "{}"
+  },
+  "encoder idle": {
+   "error": null,
+   "output": [
+    "cnt=100 down=0 arr=65535 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=65535 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=65535 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=65535 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     1571140381
+    ],
+    [
+     2,
+     0,
+     1879370014
+    ],
+    [
+     3,
+     0,
+     107149867
+    ],
+    [
+     4,
+     0,
+     920282876
+    ]
+   ],
+   "gpio": "{}"
+  },
+  "advanced pwm + n": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=199 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=299 down=0 arr=999 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     808931333
+    ],
+    [
+     2,
+     0,
+     1184364996
+    ],
+    [
+     3,
+     0,
+     2171011299
+    ]
+   ],
+   "gpio": "{\"PA8\":{\"mode\":\"OUTPUT\",\"value\":0.9899999999999999,\"pwm\":{\"duty\":0.3,\"frequency\":1000}},\"PA7\":{\"mode\":\"OUTPUT\",\"value\":2.3099999999999996,\"pwm\":{\"duty\":0.7,\"frequency\":1000}}}"
+  },
+  "advanced n only": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=199 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=299 down=0 arr=999 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     2317308737
+    ],
+    [
+     2,
+     0,
+     1361244792
+    ],
+    [
+     3,
+     0,
+     1581275523
+    ]
+   ],
+   "gpio": "{\"PA7\":{\"mode\":\"OUTPUT\",\"value\":2.3099999999999996,\"pwm\":{\"duty\":0.7,\"frequency\":1000}}}"
+  },
+  "advanced n stop": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=999 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     0,
+     0,
+     808931333
+    ],
+    [
+     1,
+     0,
+     1036055908
+    ],
+    [
+     2,
+     0,
+     2798410625
+    ],
+    [
+     3,
+     0,
+     3829176838
+    ]
+   ],
+   "gpio": "{\"PA8\":{\"mode\":\"OUTPUT\",\"value\":0.9899999999999999,\"pwm\":{\"duty\":0.3,\"frequency\":1000}},\"PA7\":{\"mode\":\"OUTPUT\",\"value\":0}}"
+  },
+  "advanced dead time": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=199 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=299 down=0 arr=999 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [
+    "[TIM1] Dead Time 40: 내장 해석기는 상보 출력의 데드타임 구간을 그리지 않습니다(ARM GCC 시뮬레이터에서 확인)."
+   ],
+   "marks": [
+    [
+     1,
+     1,
+     808931333
+    ],
+    [
+     2,
+     1,
+     1184364996
+    ],
+    [
+     3,
+     1,
+     2171011299
+    ]
+   ],
+   "gpio": "{\"PA8\":{\"mode\":\"OUTPUT\",\"value\":0.9899999999999999,\"pwm\":{\"duty\":0.3,\"frequency\":1000}},\"PA7\":{\"mode\":\"OUTPUT\",\"value\":2.3099999999999996,\"pwm\":{\"duty\":0.7,\"frequency\":1000}}}"
+  },
+  "advanced repetition": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=99 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=99 ups=0 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=99 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=99 ups=0 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=99 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=99 ups=0 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=99 ups=1 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=99 ups=1 hits=0 caps=0 ch=0",
+    "cnt=0 down=0 arr=99 ups=1 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=99 ups=1 hits=0 caps=0 ch=0",
+    "cnt=1 down=0 arr=99 ups=1 hits=0 caps=0 ch=0",
+    "cnt=51 down=0 arr=99 ups=1 hits=0 caps=0 ch=0",
+    "cnt=1 down=0 arr=99 ups=2 hits=0 caps=0 ch=0",
+    "cnt=51 down=0 arr=99 ups=2 hits=0 caps=0 ch=0",
+    "cnt=1 down=0 arr=99 ups=2 hits=0 caps=0 ch=0",
+    "cnt=51 down=0 arr=99 ups=2 hits=0 caps=0 ch=0",
+    "cnt=1 down=0 arr=99 ups=2 hits=0 caps=0 ch=0",
+    "cnt=51 down=0 arr=99 ups=2 hits=0 caps=0 ch=0",
+    "cnt=1 down=0 arr=99 ups=3 hits=0 caps=0 ch=0",
+    "cnt=51 down=0 arr=99 ups=3 hits=0 caps=0 ch=0",
+    "cnt=2 down=0 arr=99 ups=3 hits=0 caps=0 ch=0",
+    "cnt=52 down=0 arr=99 ups=3 hits=0 caps=0 ch=0",
+    "cnt=2 down=0 arr=99 ups=3 hits=0 caps=0 ch=0",
+    "cnt=52 down=0 arr=99 ups=3 hits=0 caps=0 ch=0",
+    "cnt=2 down=0 arr=99 ups=4 hits=0 caps=0 ch=0",
+    "cnt=52 down=0 arr=99 ups=4 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     1571140381
+    ],
+    [
+     2,
+     0,
+     1879370014
+    ],
+    [
+     3,
+     0,
+     107149867
+    ],
+    [
+     4,
+     0,
+     920282876
+    ],
+    [
+     5,
+     0,
+     3940202569
+    ],
+    [
+     6,
+     0,
+     1544989147
+    ],
+    [
+     7,
+     0,
+     2247283948
+    ],
+    [
+     8,
+     0,
+     2843812217
+    ],
+    [
+     9,
+     0,
+     3137916458
+    ],
+    [
+     10,
+     0,
+     51496471
+    ],
+    [
+     11,
+     0,
+     1003679160
+    ],
+    [
+     12,
+     0,
+     1267074048
+    ],
+    [
+     13,
+     0,
+     1169437181
+    ],
+    [
+     14,
+     0,
+     1128631038
+    ],
+    [
+     15,
+     0,
+     3626331915
+    ],
+    [
+     16,
+     0,
+     2294145372
+    ],
+    [
+     17,
+     0,
+     170282921
+    ],
+    [
+     18,
+     0,
+     978552123
+    ],
+    [
+     19,
+     0,
+     2868574028
+    ],
+    [
+     20,
+     0,
+     1069029593
+    ],
+    [
+     21,
+     0,
+     1377303562
+    ],
+    [
+     22,
+     0,
+     2449672055
+    ],
+    [
+     23,
+     0,
+     1694058008
+    ],
+    [
+     24,
+     0,
+     4020684256
+    ],
+    [
+     25,
+     0,
+     3195110621
+    ],
+    [
+     26,
+     0,
+     3174876254
+    ]
+   ],
+   "gpio": "{}"
+  },
+  "advanced ocn": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=150 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=250 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=300 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=350 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=400 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=450 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=1 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=51 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=101 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=151 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=201 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=251 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=301 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=351 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=401 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=451 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=2 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=52 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=102 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=152 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=202 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=252 down=0 arr=499 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     3080915415
+    ],
+    [
+     2,
+     0,
+     700139094
+    ],
+    [
+     3,
+     0,
+     259333013
+    ],
+    [
+     4,
+     0,
+     1777273700
+    ],
+    [
+     5,
+     0,
+     1461187995
+    ],
+    [
+     6,
+     0,
+     989819850
+    ],
+    [
+     7,
+     0,
+     2400032969
+    ],
+    [
+     8,
+     0,
+     1668828168
+    ],
+    [
+     9,
+     0,
+     2593680719
+    ],
+    [
+     10,
+     0,
+     1703824446
+    ],
+    [
+     11,
+     0,
+     2325830733
+    ],
+    [
+     12,
+     0,
+     2152602252
+    ],
+    [
+     13,
+     0,
+     137144819
+    ],
+    [
+     14,
+     0,
+     131737362
+    ],
+    [
+     15,
+     0,
+     3038456449
+    ],
+    [
+     16,
+     0,
+     3490073136
+    ],
+    [
+     17,
+     0,
+     1378704359
+    ],
+    [
+     18,
+     0,
+     3079079014
+    ],
+    [
+     19,
+     0,
+     2168470117
+    ],
+    [
+     20,
+     0,
+     3058348724
+    ],
+    [
+     21,
+     0,
+     240298091
+    ],
+    [
+     22,
+     0,
+     1885378842
+    ],
+    [
+     23,
+     0,
+     1447792537
+    ],
+    [
+     24,
+     0,
+     2541335640
+    ],
+    [
+     25,
+     0,
+     269971551
+    ],
+    [
+     26,
+     0,
+     3604436110
+    ]
+   ],
+   "gpio": "{\"PA8\":{\"mode\":\"OUTPUT\",\"value\":1.65,\"pwm\":{\"duty\":0.5,\"frequency\":1}},\"PA7\":{\"mode\":\"OUTPUT\",\"value\":1.65,\"pwm\":{\"duty\":0.5,\"frequency\":1}}}"
+  },
+  "f1 pwm": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=199 down=0 arr=999 ups=0 hits=0 caps=0 ch=0",
+    "cnt=299 down=0 arr=999 ups=0 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     2911204221
+    ],
+    [
+     2,
+     0,
+     3990904932
+    ],
+    [
+     3,
+     0,
+     578802563
+    ]
+   ],
+   "gpio": "{\"PA0\":{\"mode\":\"OUTPUT\",\"value\":0.825,\"pwm\":{\"duty\":0.25,\"frequency\":1000}}}"
+  },
+  "f1 base it": {
+   "error": null,
+   "output": [
+    "cnt=0 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=50 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=100 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=150 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=200 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=250 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=300 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=350 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=400 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=450 down=0 arr=499 ups=0 hits=0 caps=0 ch=0",
+    "cnt=1 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=51 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=101 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=151 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=201 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=251 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=301 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=351 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=401 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=451 down=0 arr=499 ups=1 hits=0 caps=0 ch=0",
+    "cnt=2 down=0 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=52 down=0 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=102 down=0 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=152 down=0 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=202 down=0 arr=499 ups=2 hits=0 caps=0 ch=0",
+    "cnt=252 down=0 arr=499 ups=2 hits=0 caps=0 ch=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     1571140381
+    ],
+    [
+     2,
+     0,
+     1879370014
+    ],
+    [
+     3,
+     0,
+     107149867
+    ],
+    [
+     4,
+     0,
+     920282876
+    ],
+    [
+     5,
+     0,
+     3940202569
+    ],
+    [
+     6,
+     0,
+     1628877242
+    ],
+    [
+     7,
+     0,
+     3339677671
+    ],
+    [
+     8,
+     0,
+     3964561480
+    ],
+    [
+     9,
+     0,
+     2518157141
+    ],
+    [
+     10,
+     0,
+     940702495
+    ],
+    [
+     11,
+     0,
+     3211643792
+    ],
+    [
+     12,
+     0,
+     2109172429
+    ],
+    [
+     13,
+     0,
+     84553230
+    ],
+    [
+     14,
+     0,
+     3926330331
+    ],
+    [
+     15,
+     0,
+     3717913324
+    ],
+    [
+     16,
+     0,
+     457167737
+    ],
+    [
+     17,
+     0,
+     3980313642
+    ],
+    [
+     18,
+     0,
+     2469611543
+    ],
+    [
+     19,
+     0,
+     3964425144
+    ],
+    [
+     20,
+     0,
+     3448952320
+    ],
+    [
+     21,
+     0,
+     1170376701
+    ],
+    [
+     22,
+     0,
+     4024052990
+    ],
+    [
+     23,
+     0,
+     2568369419
+    ],
+    [
+     24,
+     0,
+     2661995356
+    ],
+    [
+     25,
+     0,
+     3198354857
+    ],
+    [
+     26,
+     0,
+     1102925594
+    ]
+   ],
+   "gpio": "{}"
+  },
+  "bad counter mode": {
+   "error": "TIM2: 내부 클록, Counter Mode Up/Down/Center Aligned, DIV1을 사용하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad clock division": {
+   "error": "TIM2: 내부 클록, Counter Mode Up/Down/Center Aligned, DIV1을 사용하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad prescaler differs": {
+   "error": "TIM2: 소스와 Pinout의 Prescaler/Period가 다릅니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad period range": {
+   "error": "TIM3 ARR: 0~65535 범위를 확인하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad basic pwm": {
+   "error": "TIM6: 기본 타이머는 채널이 없는 Up 카운터입니다. HAL_TIM_Base_Init과 TIM_COUNTERMODE_UP을 쓰세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad basic channel": {
+   "error": "TIM6: 기본 타이머에는 채널이 없습니다(HAL_TIM_PWM_Start).",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad no init": {
+   "error": "TIM2: HAL 초기화가 필요합니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad reinit running": {
+   "error": "TIM2: 타이머를 정지한 뒤 초기화하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad channel not configured": {
+   "error": "TIM2: 채널을 먼저 초기화하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad channel number": {
+   "error": "TIM 채널: 0~3 범위를 확인하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad pwm2": {
+   "error": "PWM: 내장 해석기는 PWM1 active high만 지원합니다. PWM2·Low 극성은 ARM GCC 시뮬레이터로 실행하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad pwm low": {
+   "error": "PWM: 내장 해석기는 PWM1 active high만 지원합니다. PWM2·Low 극성은 ARM GCC 시뮬레이터로 실행하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad pwm too fast": {
+   "error": "TIM2 PA5: 회로 시뮬레이터의 PWM은 2000 Hz까지입니다 (현재 10000 Hz). Prescaler/Period를 키우거나 펌웨어 에뮬레이터로 실행하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad pwm it": {
+   "error": "PWM 완료 인터럽트는 지원하지 않습니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad mode mismatch": {
+   "error": "타이머 채널 모드가 다릅니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad oc mode": {
+   "error": "출력 비교: OCMode는 TIMING·ACTIVE·INACTIVE·TOGGLE·FORCED_ACTIVE·FORCED_INACTIVE, CH Polarity는 HIGH·LOW를 지원합니다. PWM 모드는 HAL_TIM_PWM_ConfigChannel을 쓰세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad oc toggle too fast": {
+   "error": "TIM2 PA5: 회로 시뮬레이터의 토글 출력은 2000 Hz까지입니다 (현재 5000 Hz). Prescaler/Period를 키우거나 펌웨어 에뮬레이터로 실행하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad oc it too fast": {
+   "error": "TIM2: 출력 비교 인터럽트 주기 범위 0.1~3600000 ms",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad base it too fast": {
+   "error": "TIM2: 인터럽트 주기 범위 0.1~3600000 ms",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad ic selection": {
+   "error": "입력 캡처: direct TI, DIV1/2/4/8, filter 0을 지원합니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad capture polarity on pwm": {
+   "error": "입력 캡처 polarity를 확인하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad clock source": {
+   "error": "TIM2: 내부 클록만 지원합니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad trgo": {
+   "error": "TIM2: TRGO는 TIM_TRGO_RESET·TIM_TRGO_ENABLE·TIM_TRGO_UPDATE, MasterSlaveMode는 DISABLE만 지원합니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad flag other": {
+   "error": "__HAL_TIM_GET_FLAG: 내장 해석기는 Update 플래그(TIM_FLAG_UPDATE / TIM_IT_UPDATE)만 지원합니다. 다른 플래그는 ARM GCC 빌드로 실행하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad set counter range": {
+   "error": "TIM counter: 0~65535 범위를 확인하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad one pulse mode": {
+   "error": "HAL_TIM_OnePulse_Init: TIM_OPMODE_SINGLE 또는 TIM_OPMODE_REPETITIVE입니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad one pulse running": {
+   "error": "TIM2: 타이머를 정지한 뒤 One Pulse Mode를 설정하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad complementary on tim2": {
+   "error": "TIM2: 상보 출력(CHxN)은 고급 타이머 TIM1/TIM8에만 있습니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad dead time on tim2": {
+   "error": "TIM2: Break / Dead Time은 고급 타이머 TIM1/TIM8에만 있습니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad break": {
+   "error": "TIM1: 내장 해석기는 Break 입력을 지원하지 않습니다(TIM_BREAK_DISABLE). ARM GCC 시뮬레이터로 실행하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad encoder base start": {
+   "error": "TIM2: 엔코더 Start/Stop을 사용하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad encoder channel": {
+   "error": "엔코더 초기화 후 TIM_CHANNEL_ALL을 사용하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  },
+  "bad encoder mode": {
+   "error": "TIM2: 엔코더 TI1/TI2/TI12, Prescaler 0을 사용하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "gpio": null
+  }
+ }
+}
