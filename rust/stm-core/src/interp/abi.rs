@@ -1042,6 +1042,56 @@ fn operate(m: &Rc<Machine>, op: u32, a: f64, b: f64, x: &[Item]) -> R<Vec<Item>>
             let t = m.expression_type(None)?;
             one(Value::Str(t.ty))
         }
+        // ---- the C library (stdio.rs) ----
+        60 => {
+            let args: Vec<Value> = x.iter().skip(1).map(|i| value_of(Some(i))).collect();
+            Ok(match m.string_call(&text_of(x.first()), &args)? {
+                Some(value) => vec![Item::V(value)],
+                None => Vec::new(),
+            })
+        }
+        61 => {
+            let args: Vec<Value> = x.iter().map(|i| value_of(Some(i))).collect();
+            one(Value::Str(Rc::from(String::from_utf16_lossy(
+                &m.format_printf(&args)?,
+            ))))
+        }
+        62 => {
+            let bytes = m.value_bytes(&v(0), &text_of(x.get(1)), &text_of(x.get(2)))?;
+            Ok(values(bytes.into_iter().map(Value::Num).collect()))
+        }
+        63 => {
+            // type, owner, name, unsigned char?, then the bytes.
+            let bytes: Vec<f64> = x
+                .iter()
+                .skip(4)
+                .map(|i| value_of(Some(i)).num().unwrap_or(0.0))
+                .collect();
+            one(m.bytes_value(
+                &bytes,
+                &text_of(x.first()),
+                scope_of(x.get(1)).as_ref(),
+                &text_of(x.get(2)),
+                v(3).truthy(),
+            )?)
+        }
+        64 => {
+            let bytes = m.read_bytes(&v(0), a as usize, &text_of(x.get(1)))?;
+            Ok(values(bytes.into_iter().map(Value::Num).collect()))
+        }
+        65 => {
+            let text: Vec<u16> = text_of(x.get(1)).encode_utf16().collect();
+            m.write_c_string(&v(0), &text)?;
+            Ok(Vec::new())
+        }
+        66 => one(Value::Str(Rc::from(if b == 0.0 {
+            super::stdio::c_fixed(v(0).num().unwrap_or(f64::NAN), a as usize)
+        } else {
+            super::stdio::c_exponential(v(0).num().unwrap_or(f64::NAN), a as usize)
+        }))),
+        67 => one(Value::Str(Rc::from(String::from_utf16_lossy(
+            &m.c_text(&v(0))?,
+        )))),
         _ => fail("실행기: 모르는 요청입니다."),
     }
 }

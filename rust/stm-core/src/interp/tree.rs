@@ -102,6 +102,7 @@ pub struct Decl {
     pub external: bool,
     pub storage: bool,
     pub enum_size: Option<f64>,
+    pub enum_signed: bool,
 }
 #[derive(Debug)]
 pub struct Case {
@@ -215,6 +216,7 @@ pub fn decl(d: &Value) -> Rc<Decl> {
         external: truthy(d.get("external")),
         storage: truthy(d.get("storage")),
         enum_size: number(d, "enumSize").filter(|n| *n != 0.0),
+        enum_signed: truthy(d.get("enumSigned")),
     })
 }
 impl Node {

@@ -17,6 +17,7 @@
 
 pub mod abi;
 pub mod exec;
+pub mod stdio;
 pub mod tree;
 
 use crate::cparse::{convert, to_int32};

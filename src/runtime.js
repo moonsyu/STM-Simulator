@@ -267,6 +267,7 @@ export class Runtime {
   // ---- the program's values and scopes: kept on the Rust side ----
   _op(code,a=0,b=0){op(this,code,a,b);}
   _one(code,a,b,...values){send(this,...values);op(this,code,a,b);return read(this,0);}
+  _list(code,a,b,...values){send(this,...values);op(this,code,a,b);return readAll(this);}
   _cell(cell){return cellHandle(this,cell);}
   get globals(){return this._one(21);}
   get scopes(){op(this,22);return readAll(this);}

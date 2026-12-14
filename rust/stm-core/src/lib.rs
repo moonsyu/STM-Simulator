@@ -213,6 +213,17 @@ pub fn dispatch(name: &str, args: &Value) -> Result<Value, String> {
         "hal_source_tables" => Ok(chal::tables()),
         // [source, helpers, prefix] → {text} or {failed} (c-inline.js)
         "c_inline" => Ok(cinline::call(args)),
+        // printf formatting without a running program: [format, values…] of texts and numbers → the text
+        "c_printf" => interp::stdio::printf_plain(args),
+        // [value, precision] → the digits C prints for %f / %e
+        "c_fixed" => Ok(json!(interp::stdio::c_fixed(
+            interp::stdio::plain_number(args.get(0)),
+            interp::stdio::plain_number(args.get(1)) as usize
+        ))),
+        "c_exponential" => Ok(json!(interp::stdio::c_exponential(
+            interp::stdio::plain_number(args.get(0)),
+            interp::stdio::plain_number(args.get(1)) as usize
+        ))),
         // [mcu, [{name, text}]] → the handlers CubeIDE writes too (irq-duplicates.js)
         "irq_duplicates" => Ok(Value::Array(irqdup::duplicates(
             args.get(0).unwrap_or(&Value::Null),
