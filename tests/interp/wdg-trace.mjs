@@ -51,7 +51,7 @@ export function wdgTrace(make,ms){
  catch(e){error=String(e?.message??e);}
  return {error,output:r?.output??null,warnings:r?.warnings??null,resets:r?.s.runtime.resetCount??0,marks,early:r?.s.runtime.vars.early??null};
 }
-if(process.argv[2]){
+if(process.argv[2]&&/wdg-trace.mjs$/.test(process.argv[1]??'')){
  const traces={};for(const [id,make,ms]of wdgPrograms())traces[id]=wdgTrace(make,ms);
  fs.writeFileSync(process.argv[2],JSON.stringify({note:'Recorded with the JavaScript watchdog adapter (src/hal-wdg.js of 1.63.66).',traces},null,1));
  const all=Object.values(traces);console.log(all.length,'programs,',all.filter(t=>t.error).length,'stop with an error,',all.reduce((n,t)=>n+t.resets,0),'restarts,',all.reduce((n,t)=>n+(t.warnings?.length??0),0),'warnings');

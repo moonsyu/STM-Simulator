@@ -1167,6 +1167,32 @@ fn operate(m: &Rc<Machine>, op: u32, a: f64, b: f64, x: &[Item]) -> R<Vec<Item>>
                 .invoke(m, &name, &args)?
                 .map_or_else(Vec::new, |what| vec![Item::V(Value::Str(Rc::from(what)))]))
         }
+        85 => {
+            // f1?, enabled?, the clock in Hz, the name of its source.
+            *m.rtc.borrow_mut() = Some(super::halrtc::Rtc::new(
+                v(0).truthy(),
+                v(1).truthy(),
+                v(2).num().unwrap_or(f64::NAN),
+                &v(3).text(),
+            ));
+            Ok(Vec::new())
+        }
+        86 | 87 => {
+            let rtc = m.rtc.borrow().clone();
+            let Some(rtc) = rtc else {
+                return Ok(Vec::new());
+            };
+            let args: Vec<Value> = x.iter().skip(1).map(|i| value_of(Some(i))).collect();
+            let name = text_of(x.first());
+            if op == 86 {
+                return Ok(rtc
+                    .call(m, &name, &args)?
+                    .map_or_else(Vec::new, |value| vec![Item::V(value)]));
+            }
+            Ok(rtc
+                .invoke(m, &name, &args)?
+                .map_or_else(Vec::new, |irq| vec![Item::V(Value::Str(Rc::from(irq)))]))
+        }
         _ => fail("실행기: 모르는 요청입니다."),
     }
 }
