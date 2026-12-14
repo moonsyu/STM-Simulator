@@ -11,7 +11,21 @@ function common(m, soc, warns) {
   const ielsr = []; for (let n = 0; n < 12; n++) ielsr.push(soc.icu.ielsr(n) >>> 0);
   return { cycles: m.cpu.cycles, us: soc.nowUs(), next: soc.scheduler.next(), size: soc.scheduler.size, pending: Array.from(m.nvic.pending), irq: [...soc.irqSources].map(([k, v]) => [k, [...v]]), ielsr, clock: { ...soc.clock }, warns: warns.splice(0) };
 }
+const fold = (get, size) => { let s = 0; for (let off = 0; off < size; off++) s = (Math.imul(s, 31) + get(off)) >>> 0; return s; };
 export const VIEWS = {
+  // The chip's own blocks: the system block (clocks, reset status), the ICU, the I/O ports with the pins they publish,
+  // and the register files that only keep what is written (`trace.signals`, `trace.events`: what the chip is asked about).
+  chip(m, soc, trace, resets) {
+    const s = soc.system, i = soc.icu, p = soc.ports, ielsr = [], pfs = [];
+    for (let n = 0; n < 96; n++) ielsr.push(i.ielsr(n) >>> 0);
+    for (let n = 0; n < 15 * 16; n++) pfs.push(p.peek(0x800 + n * 4, 4) >>> 0);
+    const files = ['MSTP', 'FCACHE', 'SRAM', 'BUS', 'CPSCU', 'DEBUG', 'PSCU', 'CACHE'].map(name => { const f = soc.peripheral(name); return fold(off => f.peek(off, 1), f.size); });
+    return { system: [fold(off => s.get(off, 1), 0x700), s.oscsf(), s.clocks(), s.peek(0x20, 4), s.peek(0x3fe, 2)], rst: { ...soc.resetStatus }, reason: soc.resetReason ?? null, resets: resets.splice(0),
+      icu: [fold(off => i.get(off, 1), 0x500), i.nmisr, ielsr, i.peek(0x120, 2), (trace.events ?? []).map(e => (i.linked(e) ? 1 : 0) + (soc.listens(e) ? 2 : 0)).join('')],
+      ports: [pfs, p.pwpr, Array.from(p.inputs), [0, 1, 4, 10].map(port => [p.bits(port, 0), p.bits(port, 2), p.peek(port * 0x20, 4)]), p.cfg(1, 9), p.state(4, 0), p.inputBit(1, 5)],
+      pins: [...soc.pins].sort(([a], [b]) => (a < b ? -1 : 1)), files, unknown: [...soc.unknown.values()].map(u => [u.address, u.write, u.count]),
+      asked: [(trace.signals ?? []).map(sig => soc.routedPins(sig)), soc.flashWriteEnabled(), soc.iicStopped(0), soc.iicStopped(1), soc.gptRunning()] };
+  },
   // The event link controller and the AGT timers.
   elcAgt(m, soc, { events }) {
     const e = soc.elc, agts = {};
@@ -89,7 +103,9 @@ export function replay({ Ra6e1, RaBus }, trace) {
   const volts = { ...trace.volts };
   // What the serial models tell the outside, the line an RXD pin listens to (`ext:<pin>`), and the device on the SPI nets.
   const told = [];
-  const soc = new Ra6e1(m, { warn: w => warns.push(w), onReset: r => resets.push(r), analogIn: pin => volts[pin] ?? null,
+  // The levels the circuit holds on input pins (op 'P'); a pin not named is left to the chip (null).
+  const levels = {};
+  const soc = new Ra6e1(m, { warn: w => warns.push(w), onReset: r => resets.push(r), analogIn: pin => volts[pin] ?? null, digitalIn: pin => levels[pin] ?? null,
     uartEvent: e => told.push(['uart', e.instance, e.direction, e.bytes, e.micros]), lineSources: pin => { const l = soc.signals.lines.get('ext:' + pin); return l ? [l] : []; },
     // The device on an I²C bus: it answers its address, acknowledges a number of writes and gives a counter back; a bare
     // one has no stop / restart / nack.
@@ -111,6 +127,12 @@ export function replay({ Ra6e1, RaBus }, trace) {
       else if (op[0] === 'R') { m.reset(); result = 0; }
       // An event raised on the chip; a method of an AGT timer; an event given to the ELC alone.
       else if (op[0] === 'E') { soc.raiseEvent(op[1]); result = 0; }
+      // The circuit's level on an input pin (null: none) and the chip looking at its inputs again; a watchdog's NMI
+      // request (or the core taking the NMI); a reset the chip is asked for; what a pin's function drives.
+      else if (op[0] === 'P') { if (op[2] == null) delete levels[op[1]]; else levels[op[1]] = op[2]; soc.inputsUpdated(); result = 0; }
+      else if (op[0] === 'M') { if (op[1] > 1) m.nvic.clearPendingExc(2); else soc.nmi(op[1]); result = 0; } // 2: the core took the NMI
+      else if (op[0] === 'Z') { soc.systemReset(op[1]); result = 0; }
+      else if (op[0] === 'O') result = [soc.signalOf(op[1], op[2]), soc.peripheralOutput(op[1], op[2])];
       else if (op[0] === 'A') { const t = soc.agts[op[1]]; result = op[2] === 0 ? (t.plan(), 0) : t.count(); }
       // A voltage on a pin; an ELC trigger of the ADC or its start; an activation of the DTC.
       else if (op[0] === 'V') { volts[op[1]] = op[2]; result = 0; }

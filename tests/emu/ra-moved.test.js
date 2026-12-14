@@ -72,6 +72,36 @@ test('the faces of the moved RA6E1 models keep the members other code reads', ()
   assert.deepEqual([dtc.name, dtc.enabled(), dtc.dtccr, dtc.dtcvbr, dtc.dtcadmod, dtc.dtcst, dtc.transfers, dtc.activations, dtc.activate(0)], ['DTC', false, 0x08, 0, 0, 0, 0, 0, { cpu: true, clearDtce: false }]);
 });
 
+// The chip's own blocks (1.63.55): the low power model, the DMAC, the chip and the tests read these.
+test('the faces of the chip\'s own blocks keep the members other code reads', () => {
+  const m = new Machine({ bus: new RaBus() }), soc = new Ra6e1(m, {}, { irqPins: { P105: 0 } });
+  m.reset();
+  const sys = soc.system;
+  assert.deepEqual([sys.name, sys.size, sys.get(0x20, 4), sys.get(0x26, 1), sys.peek(0x1c, 4), sys.oscsf(), sys.hocoHz(), sys.sourceHz(1), sys.clocks()],
+    ['SYSTEM', 0x700, 0x44044444, 1, 0xffbfffff, 0x01, 20e6, 8e6, { iclk: 5e5, pclka: 5e5, pclkb: 5e5, pclkc: 5e5, pclkd: 5e5, fclk: 5e5, bclk: 5e5 }]);
+  sys.put(0x0c, 0x8000, 2); assert.equal(sys.get(0x0c, 2), 0x8000);
+  // The reset status is the chip's: read and changed as an object, kept across a reset of the block.
+  assert.equal(soc.resetStatus, sys.resetStatus); assert.deepEqual({ ...soc.resetStatus }, { rstsr0: 1, rstsr1: 0, rstsr2: 0 });
+  soc.resetStatus.rstsr1 |= 4; sys.reset(); assert.deepEqual([soc.resetStatus.rstsr1, m.bus.read8(0x4001e0c0), sys.get(0x0c, 2)], [4, 4, 0]);
+  const icu = soc.icu;
+  assert.deepEqual([icu.name, icu.size, icu.ielsr(0), icu.linked(0x40), icu.nmisr, icu.get(0x1a0, 4), icu.peek(0x300, 4)], ['ICU', 0x500, 0, false, 0, 0, 0]);
+  icu.put(0x300 + 4 * 5, 0x40, 4); assert.deepEqual([icu.linked(0x40), icu.ielsr(5)], [true, 0x40]);
+  icu.raise(0x40); assert.equal(icu.ielsr(5), 0x10040); assert.deepEqual([...soc.irqSources.get(5)], ['ICU']);
+  icu.nmi(1); assert.equal(icu.nmisr, 2); icu.nmisr = 0; assert.equal(icu.nmisr, 0);
+  for (const name of ['updateLine', 'pinEdge']) assert.equal(typeof icu[name], 'function', name);
+  const ports = soc.ports;
+  assert.deepEqual([ports.name, ports.size, ports.pin(1, 5), ports.pwpr, ports.pfs.length, ports.pfs[1 * 16 + 8], ports.inputs.length, ports.bits(1, 16), ports.cfg(1, 8), ports.state(1, 8), ports.inputBit(1, 8), ports.pidr(3) & 1, ports.peek(0x800 + (16 + 8) * 4, 4)],
+    ['PORT', 0x1000, 'P105', 0x80, 240, 0x10010, 15, 0x100, { podr: 0, pdr: 0, pcr: 1, ncodr: 0, isel: 0, asel: 0, pmr: 1, psel: 0 }, { mode: 'INPUT_PULLUP', value: 0 }, 1, 1, 0x10010]);
+  for (const name of ['publish', 'publishAll', 'refreshInputs', 'setBits']) assert.equal(typeof ports[name], 'function', name);
+  // An output pin is published with the object the circuit reads.
+  m.bus.write8(0x40080d03, 0); m.bus.write8(0x40080d03, 0x40); m.bus.write32(0x40080800 + (4 * 16 + 0) * 4, 0x45);
+  assert.deepEqual(soc.pins.get('P400'), { mode: 'OUTPUT', value: 3.3, openDrain: true, pull: 0 });
+  const mstp = soc.mstp;
+  assert.deepEqual([mstp.name, mstp.size, mstp.peek(0x4, 4), mstp.get(0, 4), soc.iicStopped(0), soc.peripheral('FCACHE').name], ['MSTP', 0x100, 0xffffffff, 0, true, 'FCACHE']);
+  // FCACHEIV reads back 0 (done at once) while the block keeps the write.
+  m.bus.write16(0x4001c104, 1); assert.deepEqual([m.bus.read16(0x4001c104), soc.peripheral('FCACHE').peek(0x104, 2)], [0, 1]);
+});
+
 const dir = new URL('../fixtures/moved-emu/', import.meta.url);
 for (const file of readdirSync(dir).filter(f => /^ra-.*\.json$/.test(f))) {
   const { traces } = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));

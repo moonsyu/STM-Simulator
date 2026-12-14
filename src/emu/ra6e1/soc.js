@@ -23,6 +23,7 @@ import { Dmac } from './dmac.js';
 import { UsbFs } from './usbfs.js';
 import { Can } from './can.js';
 import { EXC_NMI } from '../scs.js';
+import { RaModel, KIND } from './rust.js';
 import { RA_PERIPHERAL_PINS, RA_SCI_CHANNELS, RA_GPT_CHANNELS, RA_AGT_CHANNELS, RA_IIC_CHANNELS, raPsel } from '../../ra-config.js';
 
 export { RaBus };
@@ -38,206 +39,107 @@ export const ELC_EVENT_ICU_IRQ = n => 0x001 + n;
 const RESET_FLAGS = { IWDT: 1, WDT: 2, SYSRESETREQ: 4 };
 const PORT_COUNT = 15;
 
+// The chip's own blocks are on the Rust side (rust/stm-core/src/emu/ra6e1/chip.rs, feature 62 stage 5 ③); the classes
+// below are their faces. What stays here: the texts of pin names, the object a pin's state is published as, and what
+// the blocks ask of the other models (the low power model, the DTC, what a peripheral drives on a pin).
+
 // A byte-addressed register block (little-endian, any access size), for the many registers that only need to keep
-// what software writes. `hooks` gives per-offset read/write behaviour.
-class RegisterFile {
-  constructor(soc, name, size, { reset = {}, onWrite = null, onRead = null } = {}) {
-    this.soc = soc; this.name = name; this.size = size; this.resetValues = reset; this.onWrite = onWrite; this.onRead = onRead;
-    this.bytes = new Uint8Array(size); this.dv = new DataView(this.bytes.buffer); this.reset();
+// what software writes. `variant` 1 answers offset 0x104 as 0 (FCACHE), 2 answers offset 0x4 as 0 (the C-cache).
+class RegisterFile extends RaModel {
+  constructor(soc, name, size, { reset = {}, variant = 0 } = {}) {
+    super(soc, name, KIND.RA_FILE, size);
+    this.call(0, size, variant);
+    for (const [off, [v, n]] of Object.entries(reset)) this.call(1, Number(off), v, n);
+    this.reset();
   }
-  reset() { this.bytes.fill(0); for (const [off, [v, size]] of Object.entries(this.resetValues)) this.put(Number(off), v, size); }
-  get(off, size = 4) { return size === 4 ? this.dv.getUint32(off, true) : size === 2 ? this.dv.getUint16(off, true) : this.dv.getUint8(off); }
-  put(off, v, size = 4) { if (size === 4) this.dv.setUint32(off, v >>> 0, true); else if (size === 2) this.dv.setUint16(off, v & 0xffff, true); else this.dv.setUint8(off, v & 0xff); }
-  read(off, size) { this.soc.sync(); const v = this.onRead?.(off, size); return v ?? this.get(off, size); }
+  get(off, size = 4) { return this.call(2, off, size) >>> 0; }
+  put(off, v, size = 4) { this.call(3, off, v >>> 0, size); }
   peek(off, size) { return this.get(off, size); }
-  write(off, v, size) { this.soc.sync(); const before = this.get(off, size); this.put(off, v, size); this.onWrite?.(off, size, before, v); }
 }
 
 // Clock generation (CGC), power, reset status and the register write protection (PRCR) live in R_SYSTEM.
-class System extends RegisterFile {
+// Reset values: MSTPCRA 0xFFBFFFFF, SCKDIVCR 0x44044444 (every clock /16), SCKSCR MOCO, PLL and main oscillator stopped,
+// HOCO / MOCO / LOCO running, FWEPROR: flash program/erase disabled until software writes 01b.
+// Reads: OSCSF follows the oscillators' stop bits; USBCKCR's USBCKSRDY is ready as soon as the switch is requested;
+// OPCMTSF / SOPCMTSF are done. The Deep Software Standby registers (DPSBYCR, DPSIER, DPSIFR, DPSIEGR) live in soc.lpm:
+// a reset keeps them.
+class System extends RaModel {
   constructor(soc) {
-    super(soc, 'SYSTEM', 0x700, {
-      reset: {
-        0x1c: [0xffbfffff, 4], // MSTPCRA (SRAM, DTC/DMAC running)
-        0x20: [0x44044444, 4], // SCKDIVCR: every clock /16 after reset
-        0x24: [0x44, 1], // SCKDIVCR2
-        0x26: [0x01, 1], // SCKSCR: MOCO
-        0x28: [0x1300, 2], // PLLCCR
-        0x2a: [0x01, 1], // PLLCR: PLL stopped
-        0x32: [0x01, 1], // MOSCCR: main oscillator stopped
-        0x36: [0x00, 1], // HOCOCR (OFS1.HOCOEN = 0 after reset: running)
-        0x38: [0x00, 1], // MOCOCR: running
-        0x480: [0x01, 1], // SOSCCR: stopped
-        0x490: [0x00, 1], // LOCOCR: running
-        0x416: [0x02, 1], // FWEPROR: flash program/erase disabled (FLWE 10b) until software writes 01b
-      },
-      onWrite: (off, size, before, v) => {
-        if ([0x20, 0x26, 0x28, 0x2a, 0x36].includes(off)) this.clocksChanged(); this.resetStatusWrite(off, size, v); this.soc.lpm?.write(off, size, v);
-        // USBCKCR (0x74): USBCKSRDY (b7) is read only (feature 41).
-        if (off === 0x74 && size === 1) this.put(0x74, v & 0x7f, 1);
-      },
-      onRead: (off, size) => {
-        if (off === 0x3c && size === 1) return this.oscsf();
-        // USBCKCR: the USB clock switch is ready (USBCKSRDY) as soon as it is requested (USBCKSREQ, b6), so bsp_clocks.c's
-        // UCLK sequence (request, wait for ready, write USBCKDIVCR / USBCKSEL, release, wait) goes through at once.
-        if (off === 0x74 && size === 1) { const v = this.get(0x74, 1); return (v & 0x7f) | (v & 0x40 ? 0x80 : 0); }
-        if ((off === 0xa0 || off === 0xaa) && size === 1) return this.get(off, 1) & ~0x10; // OPCMTSF / SOPCMTSF: done
-        // The Deep Software Standby registers (DPSBYCR, DPSIER, DPSIFR, DPSIEGR) live in soc.lpm: a reset keeps them.
-        return this.soc.lpm?.read(off, size) ?? this.resetStatusRead(off, size);
-      },
-    });
+    super(soc, 'SYSTEM', KIND.RA_SYSTEM, 0x700);
+    // Reset status (R7FA6E10F.h): RSTSR1 at 0xC0 (IWDTRF b0, WDTRF b1, SWRF b2), RSTSR0 at 0x410 (PORF b0, DPSRSTF b7),
+    // RSTSR2 at 0x411 (CWSF b0). A reset of the register block keeps them: the flags say why the MCU restarted. Flags
+    // clear by writing 0 (1 leaves them); CWSF is set by writing 1. Power-on: RSTSR0.PORF set, no other cause yet.
+    const sys = this;
+    this.resetStatus = {
+      get rstsr0() { return sys.call(5, 0); }, set rstsr0(v) { sys.call(6, 0, v); },
+      get rstsr1() { return sys.call(5, 1); }, set rstsr1(v) { sys.call(6, 1, v); },
+      get rstsr2() { return sys.call(5, 2); }, set rstsr2(v) { sys.call(6, 2, v); },
+    };
+    this.reset();
   }
-  // Reset status (R7FA6E10F.h): RSTSR1 at 0xC0 (IWDTRF b0, WDTRF b1, SWRF b2), RSTSR0 at 0x410 (PORF b0, DPSRSTF b7),
-  // RSTSR2 at 0x411 (CWSF b0). They live in the SoC (soc.resetStatus), so a reset of the register block keeps them:
-  // the flags say why the MCU restarted. Flags clear by writing 0 (1 leaves them); CWSF is set by writing 1.
-  resetStatusRead(off, size) {
-    const s = this.soc.resetStatus; if (!s) return undefined;
-    if (off === 0xc0) return size === 1 ? s.rstsr1 & 0xff : size === 2 ? s.rstsr1 : ((this.get(0xc0, 4) & 0xffff0000) | s.rstsr1) >>> 0;
-    if (off === 0xc1 && size === 1) return s.rstsr1 >> 8;
-    if (off === 0x410) return size === 1 ? s.rstsr0 : size === 2 ? s.rstsr0 | (s.rstsr2 << 8) : undefined;
-    if (off === 0x411 && size === 1) return s.rstsr2;
-    return undefined;
-  }
-  resetStatusWrite(off, size, v) {
-    const s = this.soc.resetStatus; if (!s) return;
-    if (off === 0xc0) s.rstsr1 &= size === 1 ? (v & 0xff) | 0xff00 : v & 0xffff;
-    else if (off === 0xc1 && size === 1) s.rstsr1 &= ((v & 0xff) << 8) | 0xff;
-    else if (off === 0x410) { s.rstsr0 &= v & 0xff; if (size >= 2) s.rstsr2 |= (v >> 8) & 1; }
-    else if (off === 0x411 && size === 1) s.rstsr2 |= v & 1;
-  }
-  // OSCSF: HOCOSF(0), MOSCSF(3), PLLSF(5), PLL2SF(6) follow the oscillators' stop bits (stabilised at once).
-  oscsf() {
-    let v = 0;
-    if (!(this.get(0x36, 1) & 1)) v |= 1;
-    if (!(this.get(0x32, 1) & 1)) v |= 1 << 3;
-    if (!(this.get(0x2a, 1) & 1)) v |= 1 << 5;
-    if (!(this.get(0x4a, 1) & 1) && this.get(0x48, 2) !== 0) v |= 1 << 6;
-    return v;
-  }
+  get(off, size = 4) { return this.call(0, off, size) >>> 0; }
+  put(off, v, size = 4) { this.call(1, off, v >>> 0, size); }
+  peek(off, size) { return this.get(off, size); }
+  // OSCSF: HOCOSF(0), MOSCSF(3), PLLSF(5), PLL2SF(6).
+  oscsf() { return this.call(2); }
   hocoHz() { return this.soc.options.hocoHz ?? 20e6; }
-  sourceHz(sel) {
-    switch (sel) {
-      case 0: return this.hocoHz();
-      case 1: return 8e6; // MOCO
-      case 2: case 4: return 32768; // LOCO / SOSC
-      case 3: return this.soc.options.mainOscHz ?? 24e6;
-      case 5: { // PLL (PLLCCR type 1: PLIDIV[1:0] /1,/2,/3; PLSRCSEL bit 4; PLLMUL[13:8] = mul*2 - 1)
-        const c = this.get(0x28, 2), div = [1, 2, 3, 1][c & 3], src = (c >> 4) & 1 ? this.hocoHz() : (this.soc.options.mainOscHz ?? 24e6);
-        return src / div * ((((c >> 8) & 0x3f) + 1) / 2);
-      }
-      default: return 8e6;
-    }
-  }
-  clocks() {
-    const base = this.sourceHz(this.get(0x26, 1) & 7), d = this.get(0x20, 4), div = shift => base / (1 << ((d >>> shift) & 7));
-    return { iclk: div(24), pclka: div(12), pclkb: div(8), pclkc: div(4), pclkd: div(0), fclk: div(28), bclk: div(16) };
-  }
+  sourceHz(sel) { return this.call(4, sel); }
+  clocks() { const at = shift => this.call(3, shift); return { iclk: at(24), pclka: at(12), pclkb: at(8), pclkc: at(4), pclkd: at(0), fclk: at(28), bclk: at(16) }; }
   clocksChanged() { this.soc.setClock(this.clocks()); }
+  // What the model asks: the clocks changed, the two oscillators' frequencies, the low power model's registers.
+  _face(what, a, b) {
+    if (what === 0) { this.clocksChanged(); return 0; }
+    if (what === 1) return this.hocoHz();
+    if (what === 2) return this.soc.options.mainOscHz ?? 24e6;
+    if (what === 3) { const v = this.soc.lpm?.read(a, b); return v == null ? NaN : v; }
+    this.soc.lpm?.write(a >> 3, a & 7, b);
+    return 0;
+  }
 }
 
 // I/O ports: PORTn (PCNTR1..4), the pin function select registers PmnPFS and PWPR. One pin state per port bit is shared
 // by both views. Renesas places the halves of a 32-bit register in "big-endian lanes": the 16-bit register at +0 is
 // bits 31:16 and the one at +2 bits 15:0 (PODR/PDR, EIDR/PIDR, PORR/POSR; PmnPFS_HA at +2, PmnPFS_BY at +3).
-class Ports {
-  constructor(soc) { this.soc = soc; this.name = 'PORT'; this.reset(); }
-  reset() {
-    this.pfs = new Uint32Array(PORT_COUNT * 16);
-    this.inputs = new Uint16Array(PORT_COUNT);
-    this.pwpr = 0x80;
-    // After reset the SWD pins P108 (SWDIO) and P300 (SWCLK) are peripheral pins (PSEL 0, PMR 1) with pull-ups.
-    for (const [port, bit] of [[1, 8], [3, 0]]) this.pfs[port * 16 + bit] = (1 << 16) | (1 << 4);
-    this.publishAll();
-  }
-  static lane(word, off, size) { const shift = (4 - (off & 3) - size) * 8; return size === 4 ? word >>> 0 : (word >>> shift) & (size === 2 ? 0xffff : 0xff); }
-  static put(word, off, size, v) { if (size === 4) return v >>> 0; const shift = (4 - (off & 3) - size) * 8, mask = ((size === 2 ? 0xffff : 0xff) << shift) >>> 0; return ((word & ~mask) | ((v << shift) & mask)) >>> 0; }
+// After reset the SWD pins P108 (SWDIO) and P300 (SWCLK) are peripheral pins (PSEL 0, PMR 1) with pull-ups. PFSWE in
+// PWPR must be set (B0WI cleared first) to write PmnPFS, as on hardware.
+class Ports extends RaModel {
+  constructor(soc) { super(soc, 'PORT', KIND.RA_PORTS, 0x1000); this._out = null; this.reset(); }
   pin(port, bit) { return `P${port}${String(bit).padStart(2, '0')}`; }
-  bits(port, bitNo) { let v = 0; for (let n = 0; n < 16; n++) v |= ((this.pfs[port * 16 + n] >>> bitNo) & 1) << n; return v; }
-  setBits(port, bitNo, value, mask = 0xffff) {
-    let changed = 0;
-    for (let n = 0; n < 16; n++) if (mask & (1 << n)) { const i = port * 16 + n, old = this.pfs[i], v = ((old & ~(1 << bitNo)) | (((value >>> n) & 1) << bitNo)) >>> 0; if (v !== old) { this.pfs[i] = v; changed |= 1 << n; } }
-    if (changed) this.publish(port, changed);
-  }
-  pidr(port) { this.soc.beforeInputRead?.(); let v = 0; for (let n = 0; n < 16; n++) v |= this.inputBit(port, n) << n; return v; }
-  portWord(port, reg) {
-    if (reg === 0) return ((this.bits(port, 0) << 16) | this.bits(port, 2)) >>> 0; // PCNTR1: PODR | PDR
-    if (reg === 4) return this.pidr(port); // PCNTR2: EIDR (0) | PIDR
-    return 0; // PCNTR3 / PCNTR4 are write-only
-  }
-  writePort(port, reg, word, mask) {
-    if (reg === 0) { if (mask & 0xffff) this.setBits(port, 2, word & 0xffff, mask & 0xffff); if (mask >>> 16) this.setBits(port, 0, word >>> 16, mask >>> 16); return; }
-    if (reg === 8) { // PCNTR3: POSR (15:0) sets, PORR (31:16) clears PODR
-      const set = word & mask & 0xffff, clear = ((word & mask) >>> 16) & 0xffff;
-      if (set) this.setBits(port, 0, 0xffff, set);
-      if (clear) this.setBits(port, 0, 0, clear);
-    }
-  }
-  read(off, size) {
-    this.soc.sync();
-    if (off < 0x200) { const port = off >> 5, reg = off & 0x1c; return Ports.lane(this.portWord(port, reg), off, size); }
-    if (off >= 0x800 && off < 0x800 + PORT_COUNT * 0x40) {
-      const i = (off - 0x800) >> 2, port = i >> 4, n = i & 15;
-      const word = ((this.pfs[i] & ~2) | (this.inputBit(port, n) << 1)) >>> 0; // PIDR (bit 1) is the pin level
-      return Ports.lane(word, off, size);
-    }
-    if (off === 0xd03 && size === 1) return this.pwpr;
-    return 0;
-  }
-  peek(off, size) { return off >= 0x800 && off < 0x800 + PORT_COUNT * 0x40 ? Ports.lane(this.pfs[(off - 0x800) >> 2], off, size) : off < 0x200 && (off & 0x1c) === 0 ? Ports.lane(this.portWord(off >> 5, 0), off, size) : 0; }
-  write(off, v, size) {
-    this.soc.sync();
-    if (off < 0x200) {
-      const port = off >> 5, reg = off & 0x1c, word = Ports.put(0, off, size, v), mask = Ports.put(0, off, size, 0xffffffff);
-      this.writePort(port, reg, word, mask); return;
-    }
-    if (off >= 0x800 && off < 0x800 + PORT_COUNT * 0x40) {
-      // PFSWE in PWPR must be set (B0WI cleared first), as on hardware.
-      if (!(this.pwpr & 0x40)) return;
-      const i = (off - 0x800) >> 2, old = this.pfs[i], word = Ports.put(old, off, size, v) & 0x1f01fcf5;
-      if (word === old) return;
-      this.pfs[i] = word >>> 0;
-      this.publish(i >> 4, 1 << (i & 15));
-      return;
-    }
-    if (off === 0xd03 && size === 1) {
-      // PWPR: B0WI (bit 7) must be 0 to change PFSWE (bit 6).
-      if (!(this.pwpr & 0x80)) this.pwpr = v & 0xc0; else this.pwpr = (v & 0x80) | (this.pwpr & 0x40);
-    }
-  }
-  cfg(port, n) { const w = this.pfs[port * 16 + n]; return { podr: w & 1, pdr: (w >> 2) & 1, pcr: (w >> 4) & 1, ncodr: (w >> 6) & 1, isel: (w >> 14) & 1, asel: (w >> 15) & 1, pmr: (w >> 16) & 1, psel: (w >> 24) & 31 }; }
-  // Electrical description of a pin for the circuit (the interpreter's runtime.gpio entry shape).
+  get pwpr() { return this.call(6); }
+  get pfs() { return Uint32Array.from({ length: PORT_COUNT * 16 }, (_, i) => this.call(0, i >> 4, i & 15)); }
+  get inputs() { return Uint16Array.from({ length: PORT_COUNT }, (_, port) => this.call(7, port)); }
+  bits(port, bitNo) { return this.call(1, port, bitNo); }
+  setBits(port, bitNo, value) { this.call(2, port, bitNo, value); }
+  pidr(port) { return this.call(3, port); }
+  peek(off, size) { return this.call(9, off, size) >>> 0; }
+  cfg(port, n) { const w = this.call(0, port, n); return { podr: w & 1, pdr: (w >> 2) & 1, pcr: (w >> 4) & 1, ncodr: (w >> 6) & 1, isel: (w >> 14) & 1, asel: (w >> 15) & 1, pmr: (w >> 16) & 1, psel: (w >> 24) & 31 }; }
+  // Electrical description of a pin for the circuit (the interpreter's runtime.gpio entry shape). The model works it
+  // out (it asks `_face` what a peripheral drives on the pin); the PWM a timer reports is added here.
   state(port, n) {
-    const c = this.cfg(port, n), input = { mode: c.pcr ? 'INPUT_PULLUP' : 'INPUT', value: 0 };
-    if (c.asel) return { mode: 'ANALOG', value: 0 };
-    if (c.pmr) { const out = this.soc.peripheralOutput?.(this.pin(port, n), c.psel); return out ? { mode: 'OUTPUT', value: out.value ?? (out.level ? 3.3 : 0), openDrain: !!(c.ncodr || out.openDrain), pull: c.pcr, ...(out.pwm ? { pwm: out.pwm } : {}) } : input; }
-    if (c.pdr) return { mode: 'OUTPUT', value: c.podr ? 3.3 : 0, openDrain: !!c.ncodr, pull: c.pcr };
-    return input;
+    this._out = null;
+    const mode = this.call(10, port, n);
+    if (mode === 3) { const flags = this.call(12), out = this._out; return { mode: 'OUTPUT', value: this.call(11), openDrain: !!(flags & 1), pull: (flags >> 1) & 1, ...(out?.pwm ? { pwm: out.pwm } : {}) }; }
+    return { mode: mode === 2 ? 'ANALOG' : mode === 1 ? 'INPUT_PULLUP' : 'INPUT', value: 0 };
   }
   // After a Deep Software Standby cancel with DPSBYCR.IOKEEP the pins keep their state (soc.lpm.hold): the registers take
   // the writes, and the pins follow when the bit is cleared (lpm.js publishes all of them then).
   publish(port, mask) { if (this.soc.lpm?.hold) return; for (let n = 0; n < 16; n++) if (mask & (1 << n)) this.soc.pinState(this.pin(port, n), this.state(port, n)); }
   publishAll() { for (let p = 0; p < PORT_COUNT; p++) this.publish(p, 0xffff); }
-  inputBit(port, n) {
-    const c = this.cfg(port, n);
-    if (c.asel) return 0;
-    const level = this.soc.digitalIn(this.pin(port, n));
-    if (level != null) return level;
-    const s = this.state(port, n);
-    if (s.mode === 'OUTPUT' && !(s.openDrain && s.value > 0)) return s.value > 1.65 ? 1 : 0;
-    return c.pcr ? 1 : 0;
-  }
+  inputBit(port, n) { return this.call(4, port, n); }
   // After the circuit is solved again: input edges of IRQ pins go to the ICU.
-  refreshInputs() {
-    for (let p = 0; p < PORT_COUNT; p++) {
-      let now = 0;
-      for (let n = 0; n < 16; n++) now |= this.inputBit(p, n) << n;
-      const changed = now ^ this.inputs[p]; this.inputs[p] = now;
-      if (!changed) continue;
-      for (let n = 0; n < 16; n++) if (changed & (1 << n)) {
-        const pin = this.pin(p, n), level = (now >> n) & 1;
-        if (this.cfg(p, n).isel) this.soc.icu.pinEdge(pin, level);
-        this.soc.inputEdge?.(pin, level);
-      }
-    }
+  refreshInputs() { this.call(5); }
+  // What the model asks: pins to publish, the circuit's level on a pin, what a peripheral drives on a pin (and whether
+  // open drain), the circuit to be solved before a read of the inputs, an input edge.
+  _face(what, a, b) {
+    if (what === 0) { this.publish(a, b); return 0; }
+    if (what === 1) { const level = this.soc.digitalIn(this.pin(a >> 4, a & 15)); return level == null ? NaN : Number(level); }
+    if (what === 2) { const out = this.soc.peripheralOutput?.(this.pin(a >> 4, a & 15), b) ?? null; this._out = out; return out ? out.value ?? (out.level ? 3.3 : 0) : NaN; }
+    if (what === 3) return this._out?.openDrain ? 1 : 0;
+    if (what === 4) { this.soc.beforeInputRead?.(); return 0; }
+    const pin = this.pin(a >> 4, a & 15), level = b & 1;
+    if (b & 2) this.soc.icu.pinEdge(pin, level);
+    this.soc.inputEdge?.(pin, level);
+    return 0;
   }
 }
 
@@ -245,49 +147,32 @@ class Ports {
 // input n with its status flag IR (bit 16). The IR flag holds the NVIC line until software clears it.
 // The non-maskable sources (R7FA6E10F.h): NMIER 0x120 (IWDTEN b0, WDTEN b1; bits can only be set), NMICLR 0x130 (write 1
 // to clear the status bit), NMISR 0x140 (IWDTST b0, WDTST b1). An enabled source pends the core's NMI exception.
-class Icu extends RegisterFile {
-  constructor(soc) {
-    super(soc, 'ICU', 0x500, {
-      onWrite: (off, size, before, v) => {
-        if (off >= 0x300 && off < 0x480) this.updateLine((off - 0x300) >> 2);
-        // DELSRn (0x280 + 4n): the DMAC channel's activation event (feature 36).
-        if (off >= 0x280 && off < 0x2a0) this.soc.listenersChanged();
-        // NMIER: bits can only be set. A source whose status is already set (an underflow before the driver's Open enabled
-        // it) requests the NMI when it is enabled: the request is the status ANDed with the enable.
-        if (off === 0x120) { const en = (before | v) & 0xffff; this.put(0x120, en, 2); if (this.nmisr & en & ~before) this.soc.machine.nvic?.setPendingExc?.(EXC_NMI); }
-        if (off === 0x130) { this.nmisr &= ~v & 0xffff; this.put(0x130, 0, 2); }
-        void size;
-      },
-      onRead: off => (off === 0x140 ? this.nmisr : undefined),
-    });
-    this.nmisr = 0;
-  }
-  reset() { super.reset(); this.nmisr = 0; }
-  nmi(bit) { this.nmisr |= 1 << bit; if (this.get(0x120, 2) & (1 << bit)) this.soc.machine.nvic?.setPendingExc?.(EXC_NMI); }
-  ielsr(n) { return this.get(0x300 + n * 4, 4); }
-  updateLine(n) { this.soc.irqNumber(n, 'ICU', !!(this.ielsr(n) & 0x10000)); }
+// DELSRn (0x280 + 4n) is the DMAC channel's activation event (feature 36).
+class Icu extends RaModel {
+  constructor(soc) { super(soc, 'ICU', KIND.RA_ICU, 0x500); this.reset(); }
+  get(off, size = 4) { return this.call(0, off, size) >>> 0; }
+  put(off, v, size = 4) { this.call(1, off, v >>> 0, size); }
+  peek(off, size) { return this.get(off, size); }
+  get nmisr() { return this.call(6); }
+  set nmisr(v) { this.call(9, v); }
+  nmi(bit) { this.call(5, bit); }
+  ielsr(n) { return this.call(2, n) >>> 0; }
+  updateLine(n) { this.call(8, n); }
   /** Whether an IELSR slot selects `event` (a peripheral schedules what only an interrupt would observe). */
-  linked(event) { for (let n = 0; n < 96; n++) if ((this.ielsr(n) & 0x1ff) === event) return true; return false; }
+  linked(event) { return this.call(3, event) !== 0; }
   // An ELC event: set IR in every slot linked to it. A slot with DTCE (b24) hands the event to the DTC first (feature 36):
   // the CPU gets it only when the DTC passes it on (the transfer ended, or DISEL), and an end clears DTCE.
-  raise(event) {
-    for (let n = 0; n < 96; n++) {
-      let v = this.ielsr(n);
-      if ((v & 0x1ff) !== event) continue;
-      if ((v & 0x1000000) && this.soc.dtc.enabled()) {
-        const r = this.soc.dtc.activate(n);
-        v = this.ielsr(n);
-        if (r.clearDtce) v &= ~0x1000000;
-        if (!r.cpu) { this.put(0x300 + n * 4, v, 4); continue; }
-      }
-      this.put(0x300 + n * 4, v | 0x10000, 4); this.updateLine(n);
-    }
-  }
-  pinEdge(pin, level) {
-    const channel = this.soc.irqChannel(pin);
-    if (channel == null) return;
-    const mode = this.get(channel, 1) & 3; // IRQMD: 0 falling, 1 rising, 2 both, 3 low level
-    if (mode === 0 && level === 0 || mode === 1 && level === 1 || mode === 2 || mode === 3 && level === 0) this.soc.raiseEvent(ELC_EVENT_ICU_IRQ(channel));
+  raise(event) { this.call(4, event); }
+  // IRQMD: 0 falling, 1 rising, 2 both, 3 low level.
+  pinEdge(pin, level) { const channel = this.soc.irqChannel(pin); if (channel == null) return; this.call(7, channel, level); }
+  // What the model asks: the listeners of events changed, the core's NMI, the DTC (enabled, a transfer), an event.
+  _face(what, a) {
+    if (what === 0) { this.soc.listenersChanged(); return 0; }
+    if (what === 1) { this.soc.machine.nvic?.setPendingExc?.(EXC_NMI); return 0; }
+    if (what === 2) return this.soc.dtc.enabled() ? 1 : 0;
+    if (what === 3) { const r = this.soc.dtc.activate(a); return (r.cpu ? 1 : 0) | (r.clearDtce ? 2 : 0); }
+    this.soc.raiseEvent(a);
+    return 0;
   }
 }
 
@@ -307,8 +192,6 @@ export class Ra6e1 {
     this.irqPins = options.irqPins ?? {};
     if (machine.cpu) machine.cpu.branchPenalty = 1;
     this.unknown = new Map();
-    // Power-on: RSTSR0.PORF set, no other reset cause yet.
-    this.resetStatus = { rstsr0: 0x01, rstsr1: 0, rstsr2: 0 };
     // A reset the core asks for (SYSRESETREQ, a watchdog through systemReset) goes through prepareReset first, as on the
     // STM32 models: the cause is logged ("MCU 리셋") and kept in the reset status registers.
     machine.onResetRequest = reason => this.prepareReset(reason);
@@ -321,6 +204,8 @@ export class Ra6e1 {
   build() {
     const soc = this;
     this.system = new System(this);
+    // The reset status registers (RSTSR0-2): the system block keeps them across its own reset.
+    this.resetStatus = this.system.resetStatus;
     this.ports = new Ports(this);
     this.icu = new Icu(this);
     const plain = (name, size, reset) => new RegisterFile(this, name, size, { reset });
@@ -357,7 +242,7 @@ export class Ra6e1 {
       [RA_BASES.ICU, 0x500, this.icu],
       [RA_BASES.MSTP, 0x100, this.mstp = plain('MSTP', 0x100, { 0x4: [0xffffffff, 4], 0x8: [0xffffffff, 4], 0xc: [0xffffffff, 4], 0x10: [0xffffffff, 4] })],
       // FCACHEIV (0x104): the cache invalidation finishes at once (the bit reads back 0).
-      [RA_BASES.FCACHE, 0x400, new RegisterFile(this, 'FCACHE', 0x400, { onRead: off => (off === 0x104 ? 0 : undefined) })],
+      [RA_BASES.FCACHE, 0x400, new RegisterFile(this, 'FCACHE', 0x400, { variant: 1 })],
       [RA_BASES.SRAM, 0x400, plain('SRAM', 0x400)],
       [RA_BASES.BUS, 0x2000, plain('BUS', 0x2000)],
       [RA_BASES.DTC, 0x400, this.dtc],
@@ -374,7 +259,7 @@ export class Ra6e1 {
       ...RA_IIC_CHANNELS.map(ch => [0x4009f000 + ch * 0x100, 0x100, this.iics[ch]]),
       ...[0, 1].map(ch => [0x4011a000 + ch * 0x100, 0x100, this.rspis[ch]]),
       // C-cache: CCAFCT (0x4), the flush r_flash_hp asks for after data flash P/E, finishes at once (reads back 0).
-      [RA_BASES.CACHE, 0x400, new RegisterFile(this, 'CACHE', 0x400, { onRead: off => (off === 0x4 ? 0 : undefined) })],
+      [RA_BASES.CACHE, 0x400, new RegisterFile(this, 'CACHE', 0x400, { variant: 2 })],
       [RA_BASES.IWDT, 0x100, this.iwdt],
       [RA_BASES.WDT, 0x100, this.wdt],
       // RTC (calendar, periodic, alarm, carry; rtc.js). It keeps its time across an MCU reset.
