@@ -1817,3 +1817,9 @@
 ## 1.63.65 (2026-12-14)
 
 - `616d649` Rust 이전(62번) 6단계 ⑤: 실행 중인 프로그램의 C 라이브러리(printf, 문자열 함수, 바이트 변환) — rust:interp/abi.rs, rust:interp/mod.rs, rust:interp/stdio.rs, rust:interp/tree.rs, rust:lib.rs 외 4
+- `cabe2e9` 1.63.65: 문서·버전 — Rust 이전 6단계 ⑤(C 라이브러리) — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.63.66 (2026-12-14)
+
+- `24ed111` Rust 이전(62번) 6단계 ⑥: 버퍼를 바이트로 다루기(hal-memory) — rust:interp/abi.rs, rust:interp/bytes.rs, rust:interp/mod.rs, hal-memory.js, runtime.js 외 2
+- `61e5e06` Rust 이전(62번) 6단계 ⑦: HAL 인터프리터의 NVIC 모델(hal-nvic) — rust:halnvic.rs, rust:lib.rs, hal-nvic.js, tests/interp, tests/unit

@@ -1,6 +1,18 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.65**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.66**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.66 Rust 이전(62번) 6단계 ⑥·⑦: 버퍼의 바이트 보기, NVIC 모델
+
+- **버퍼의 바이트 보기**(`rust/stm-core/src/interp/bytes.rs`, 실행기 연산 70~76): `hal-memory.js`의 `elementSize`·`byteLength`·`readBytes`·`writeBytes`·`readElement`·`writeElement`·`checkRange`. DMA·DCMI·SD·USART가 쓴다. 전송 바이트처럼 긴 수 목록은 `runtime._numbers`로 보낸다(인자 펼침 한도를 피한다).
+- **NVIC 모델**(`rust/stm-core/src/halnvic.rs`): `hal-nvic.js`의 표와 `Nvic` 클래스.
+  - 만들기·해제·거절될 수 있는 설정은 요청(`hal_nvic_new`·`hal_nvic_free`·`hal_nvic_name`·`hal_nvic_set_grouping`·`hal_nvic_set_priority`), 나머지는 수만 오가는 내보내기(`stm_nvic_get`·`stm_nvic_set`·`stm_nvic_active`·`stm_nvic_encoded`·`stm_nvic_calc`)다. 문장마다 불리는 선점 판단이 여기를 지난다.
+  - 인터럽트 선은 번호(모델을 만들 때 준 이름 목록의 자리)다. JavaScript의 `Nvic`가 이름 ↔ 번호를 맡는다.
+  - `active`는 JavaScript 배열 그대로이고(어댑터들이 배열로 쓴다) 모델에 물을 때 Rust에 맞춘다. `encoded`는 바꾸면 Rust에 전하는 Map, `tick`은 Rust의 값을 읽고 쓰는 객체다.
+- **요청 이름 주의**: NVIC 설정 쪽(`mcu.rs`)에 `nvic_tables`·`nvic_problems`가 이미 있다. 어댑터 모델의 요청은 `hal_nvic_*`다(같은 이름을 쓰면 앞의 것이 가려진다 — `lib.rs`의 분기가 먼저다).
+- **검사 중에 지킬 것**: `tests/unit/rust-core.test.js`가 커밋된 wasm이 지금 트리의 Rust 소스로 만든 것인지 본다. 게시 전 검사의 단위 시험이 도는 동안에는 `rust/stm-core/src`를 고치지 않는다(1.63.65의 검사에서 이 시험이 그래서 한 번 실패했다).
+- **옮기기 전 코드**: `tests/unit/helpers/hal-memory-before-move.js`, `hal-nvic-before-move.js`.
+- **6단계의 다음**: HAL 어댑터의 나머지(`hal-wdg`, `hal-rtc`, `hal-timers`, `hal-dma`, `hal-usart`, `hal-dac`, `hal-dcmi`, `hal-can`, `hal-storage`, `hal.js`)와 FSP 어댑터. 이들은 실행기의 예약 이벤트(`runtime.event`에 넘기는 JavaScript 함수)와 버스·세션 객체를 쓴다.
 
 ## 1.63.65 Rust 이전(62번) 6단계 ⑤: 실행 중인 프로그램의 C 라이브러리
 
