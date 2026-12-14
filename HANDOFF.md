@@ -1,6 +1,15 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.55**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.56**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.56 Rust 이전(62번) 5단계 ③-19: RA6E1의 저전력 모델
+
+- **옮긴 것**(`rust/stm-core/src/emu/ra6e1/lpm.rs`, 모델 종류 50): Deep Software Standby 레지스터(DPSBYCR·DPSIER·DPSIFR·DPSIEGR), WFI에서 들어갈 모드의 결정, 모드마다 멈추는 것과 되살리기, 이벤트·NMI를 막거나 미뤄 두는 규칙, IRQn-DS 핀 가장자리, 깨울 수 있는 소스 찾기(깨울 수 없는 이유 포함), 깨어남, Deep Software Standby 해제(내부 리셋과 I/O 유지).
+- **면에 남긴 것**(`src/emu/ra6e1/lpm.js`의 `LowPower`): 멈춘 모델 객체 — 모델은 번호로 부른다(0 WDT, 1 IWDT, 2 SysTick, 3 RTC, 10+채널 GPT, 20+채널 AGT; `_dev`·`_op`). 실행 로그와 문구(`ra-lpm.js`의 `LpmLog`와 이름 함수 — 인터프리터와 같이 쓴다). 소스는 모델이 "비트 × 8 + 이유 번호"로 주고 면이 이름과 문구로 바꾼다.
+- **면의 멤버**: `mode`·`since`·`hold`·`frozen`·`deferred`·`deferredNmi`·`viaLpm`·`quiet`·`deepcut`·`iokeep`는 읽기, `dpsbycr`·`dpsier`·`dpsifr`·`dpsiegr`은 읽고 쓰기(시험이 값을 넣는다).
+- **시스템 블록**(`chip.rs`): 저전력 모델에 묻는 것을 SBYCR(쓰기)과 0x400~0x40C로 좁혔다. 전에는 레지스터 접근마다 물었다(결과는 같다).
+- **기록**: `tests/fixtures/moved-emu/ra-lpm-1.63.55.json`(18개, 9,403단계). 재생기에 보기 `lpm`, 단계 `S`(WFI 0·WFE 1로 잠듦)·`W`(예외로 깨어남), GPT·AGT의 시작·정지가 생겼다.
+- **남은 것**(5단계 ③의 RA6E1): 버스(`bus.js`와 `ra-data-flash.js`), 칩 본체(`Ra6e1`: 시간축·인터럽트 묶음·핀 경로·리셋). `ra-lpm.js`의 로그 규칙과 문구는 인터프리터와 함께 쓰는 것이라 인터프리터를 옮길 때 같이 옮긴다.
 
 ## 1.63.55 Rust 이전(62번) 5단계 ③-18: RA6E1 칩의 자체 블록
 

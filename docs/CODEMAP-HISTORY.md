@@ -1765,3 +1765,8 @@
 
 - `48d1b5c` E2E: 시작 창 크기 시험을 작은 화면(CI 러너)에서도 맞게 — tests/e2e
 - `bc06d49` Rust 이전(62번) 5단계 ③-18: RA6E1 칩의 자체 블록(시스템·ICU·포트·레지스터 파일) — rust:emu, rust:emu/ra6e1, emu/ra6e1, emu/stm32f446, tests/emu 외 1
+- `caec292` 1.63.55: 문서·버전 — Rust 이전 5단계 ③-18(RA6E1 칩의 자체 블록) — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.63.56 (2026-12-14)
+
+- `c8531c7` Rust 이전(62번) 5단계 ③-19: RA6E1의 저전력 모델 — rust:emu, rust:emu/ra6e1, rust:raconfig.rs, emu/ra6e1, emu/stm32f446 외 2
