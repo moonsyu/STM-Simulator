@@ -280,10 +280,12 @@ impl Model for System {
                 _ => {}
             }
         }
-        // The Deep Software Standby registers live in the low power model: a reset keeps them.
-        let lpm = soc::face(SYS_FACE_LPM_READ, f64::from(off), f64::from(size));
-        if !lpm.is_nan() {
-            return lpm as u32;
+        // The Deep Software Standby registers (0x400-0x40C) live in the low power model: a reset keeps them.
+        if off + size > 0x400 && off <= 0x40c {
+            let lpm = soc::face(SYS_FACE_LPM_READ, f64::from(off), f64::from(size));
+            if !lpm.is_nan() {
+                return lpm as u32;
+            }
         }
         self.reset_status_read(off, size)
             .unwrap_or_else(|| self.get(off, size))
@@ -294,7 +296,10 @@ impl Model for System {
             soc::face(SYS_FACE_CLOCKS, 0.0, 0.0);
         }
         self.reset_status_write(off, size, v);
-        soc::face(SYS_FACE_LPM_WRITE, f64::from(off * 8 + size), f64::from(v));
+        // The low power model hears of SBYCR (0x0C: a mode was set) and of its own registers.
+        if (off <= 0x0d && off + size > 0x0c) || (off + size > 0x400 && off <= 0x40c) {
+            soc::face(SYS_FACE_LPM_WRITE, f64::from(off * 8 + size), f64::from(v));
+        }
         // USBCKCR: USBCKSRDY (b7) is read only.
         if off == 0x74 && size == 1 {
             self.bytes.put(0x74, v & 0x7f, 1);

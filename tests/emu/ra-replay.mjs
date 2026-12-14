@@ -13,6 +13,18 @@ function common(m, soc, warns) {
 }
 const fold = (get, size) => { let s = 0; for (let off = 0; off < size; off++) s = (Math.imul(s, 31) + get(off)) >>> 0; return s; };
 export const VIEWS = {
+  // The low power model: its mode and registers, what it stopped and holds back, its log, and the models it stops
+  // (timers, watchdogs, the RTC, SysTick) with the pins and the reset status.
+  lpm(m, soc, trace, resets, told, lows) {
+    const l = soc.lpm, log = l.log, run = {};
+    for (const [ch, t] of Object.entries(soc.gpts)) run['gpt' + ch] = !!t.running;
+    for (const [ch, t] of Object.entries(soc.agts)) run['agt' + ch] = [!!t.running, t.count()];
+    for (const k of ['wdt', 'iwdt']) run[k] = [!!soc[k].running, !!soc[k].frozen, soc[k].counter()];
+    return { lpm: [l.mode, l.since, l.dpsbycr, l.dpsier, l.dpsifr, l.dpsiegr, !!l.hold, l.frozen.map(([dev, how]) => [dev.name ?? '', how]), [...l.deferred], [...l.deferredNmi], !!l.viaLpm, !!l.quiet, l.deepcut, l.iokeep, l.wupen(), (trace.events ?? []).map(e => (l.listens(e) ? 1 : 0)).join('')],
+      log: [lows.splice(0), !!log.sleepLogged, Number.isFinite(log.lastStandby) ? log.lastStandby : null, !!log.logged, [...log.stuckSaid]],
+      run, rtc: [!!soc.rtc.running, soc.rtc.now()], systick: m.scs.stCtrl, nmisr: soc.icu.nmisr, rst: { ...soc.resetStatus }, resets: resets.splice(0), pins: [...soc.pins].sort(([a], [b]) => (a < b ? -1 : 1)),
+      regs: [0x400, 0x402, 0x404, 0x406, 0x408, 0x40a, 0x40c].map(off => soc.system.read(off, 2)) };
+  },
   // The chip's own blocks: the system block (clocks, reset status), the ICU, the I/O ports with the pins they publish,
   // and the register files that only keep what is written (`trace.signals`, `trace.events`: what the chip is asked about).
   chip(m, soc, trace, resets) {
@@ -104,8 +116,8 @@ export function replay({ Ra6e1, RaBus }, trace) {
   // What the serial models tell the outside, the line an RXD pin listens to (`ext:<pin>`), and the device on the SPI nets.
   const told = [];
   // The levels the circuit holds on input pins (op 'P'); a pin not named is left to the chip (null).
-  const levels = {};
-  const soc = new Ra6e1(m, { warn: w => warns.push(w), onReset: r => resets.push(r), analogIn: pin => volts[pin] ?? null, digitalIn: pin => levels[pin] ?? null,
+  const levels = {}, lows = [];
+  const soc = new Ra6e1(m, { warn: w => warns.push(w), onReset: r => resets.push(r), analogIn: pin => volts[pin] ?? null, digitalIn: pin => levels[pin] ?? null, lowPower: message => lows.push(message),
     uartEvent: e => told.push(['uart', e.instance, e.direction, e.bytes, e.micros]), lineSources: pin => { const l = soc.signals.lines.get('ext:' + pin); return l ? [l] : []; },
     // The device on an I²C bus: it answers its address, acknowledges a number of writes and gives a counter back; a bare
     // one has no stop / restart / nack.
@@ -133,7 +145,11 @@ export function replay({ Ra6e1, RaBus }, trace) {
       else if (op[0] === 'M') { if (op[1] > 1) m.nvic.clearPendingExc(2); else soc.nmi(op[1]); result = 0; } // 2: the core took the NMI
       else if (op[0] === 'Z') { soc.systemReset(op[1]); result = 0; }
       else if (op[0] === 'O') result = [soc.signalOf(op[1], op[2]), soc.peripheralOutput(op[1], op[2])];
-      else if (op[0] === 'A') { const t = soc.agts[op[1]]; result = op[2] === 0 ? (t.plan(), 0) : t.count(); }
+      else if (op[0] === 'A') { const t = soc.agts[op[1]]; result = op[2] === 0 ? (t.plan(), 0) : op[2] === 2 ? (t.start(), 0) : op[2] === 3 ? (t.stop(), 0) : t.count(); }
+      // The core sleeps in WFI (0) or WFE (1) and the machine asks for the next event: the low power mode begins. The
+      // core leaves the wait for exception op[1].
+      else if (op[0] === 'S') { m.cpu.sleeping = true; m.cpu.sleepWfe = !!op[1]; if (!op[1] && !soc.lpm.mode && !m._resetPending) soc.lpm.enter(); result = soc.lpm.mode; }
+      else if (op[0] === 'W') { m.cpu.sleeping = false; soc.lpm.wake(op[1]); result = soc.lpm.mode; }
       // A voltage on a pin; an ELC trigger of the ADC or its start; an activation of the DTC.
       else if (op[0] === 'V') { volts[op[1]] = op[2]; result = 0; }
       else if (op[0] === 'X') { const a = soc.adc0; result = op[1] === 0 ? (a.elcTrigger('A'), 0) : op[1] === 1 ? (a.elcTrigger('B'), 0) : (a.start(), 0); }
@@ -153,12 +169,12 @@ export function replay({ Ra6e1, RaBus }, trace) {
       else if (op[0] === 'C') { const r = soc.rtc; result = op[1] === 0 ? (r.plan(), 0) : op[1] === 1 ? (r.stop(), 0) : (r.start(), 0); }
       else if (op[0] === 'Q') result = op[2] ? (soc.dmac.software(op[1]), 0) : soc.dmac.request(op[1]);
       // A method of a GPT timer, and of a watchdog.
-      else if (op[0] === 'G') { const t = soc.gpts[op[1]]; result = op[2] === 0 ? (t.plan(), 0) : op[2] === 1 ? t.count() : (t.setCount(op[3]), t.outputKey()); }
+      else if (op[0] === 'G') { const t = soc.gpts[op[1]]; result = op[2] === 0 ? (t.plan(), 0) : op[2] === 1 ? t.count() : op[2] === 3 ? (t.start(), 0) : op[2] === 4 ? (t.stop(), 0) : (t.setCount(op[3]), t.outputKey()); }
       else if (op[0] === 'D') { const d = soc[op[1]]; result = op[2] === 0 ? d.freeze() : op[2] === 1 ? (d.thaw(), 0) : (d.clockChanged(), 0); }
       else { soc.elc.event(op[1]); result = soc.elc.links; }
     } catch (e) { result = 'throw:' + (e?.constructor?.name ?? e) + ':' + (e?.address ?? e?.message); }
     // A requested reset is done as the run loop would.
     if (m._resetPending) { m.cpu.stop = 0; m._doReset(); }
-    return JSON.parse(JSON.stringify([result, digest({ ...common(m, soc, warns), ...VIEWS[trace.view](m, soc, trace, resets, told) })]));
+    return JSON.parse(JSON.stringify([result, digest({ ...common(m, soc, warns), ...VIEWS[trace.view](m, soc, trace, resets, told, lows) })]));
   });
 }

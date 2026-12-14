@@ -98,6 +98,7 @@ pub const NAMES: &[&str] = &[
     "RTC_WKUP",
     "rtc",
     "ICU",
+    "DEEP_STANDBY",
 ];
 /// The number of a name of `NAMES`.
 pub fn name(text: &str) -> u32 {
@@ -644,6 +645,7 @@ pub const KIND_RA_FILE: u32 = 46;
 pub const KIND_RA_SYSTEM: u32 = 47;
 pub const KIND_RA_ICU: u32 = 48;
 pub const KIND_RA_PORTS: u32 = 49;
+pub const KIND_RA_LPM: u32 = 50;
 
 pub struct Periph(Box<dyn Model>);
 
@@ -702,6 +704,7 @@ fn make(kind: u32) -> Box<dyn Model> {
         KIND_RA_SYSTEM => Box::new(ra6e1::chip::System::new()),
         KIND_RA_ICU => Box::new(ra6e1::chip::Icu::new()),
         KIND_RA_PORTS => Box::new(ra6e1::chip::Ports::new()),
+        KIND_RA_LPM => Box::new(ra6e1::lpm::Lpm::new()),
         _ => Box::new(ra6e1::can::Can::new()),
     }
 }

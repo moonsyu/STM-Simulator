@@ -12,6 +12,7 @@ pub mod elc;
 pub mod faci;
 pub mod gpt;
 pub mod iic;
+pub mod lpm;
 pub mod rtc;
 pub mod sci;
 pub mod spi;

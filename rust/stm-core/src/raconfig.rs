@@ -425,7 +425,7 @@ const CAN_BITRATES: [f64; 4] = [125.0, 250.0, 500.0, 1000.0];
 const LPM_MODES: [&str; 3] = ["SLEEP", "STANDBY", "DEEP"];
 const LPM_POWER: [(&str, u32); 3] = [("DEEPCUT0", 0), ("DEEPCUT1", 1), ("DEEPCUT3", 3)];
 const CANCEL_IRQS: [u32; 13] = [0, 1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15];
-static LPM_WAKE_BITS: LazyLock<Vec<(String, u32)>> = LazyLock::new(|| {
+pub(crate) static LPM_WAKE_BITS: LazyLock<Vec<(String, u32)>> = LazyLock::new(|| {
     let mut v: Vec<(String, u32)> = (0..16).map(|n| (format!("IRQ{n}"), n)).collect();
     for (k, b) in [
         ("IWDT", 16),
@@ -446,7 +446,7 @@ static LPM_WAKE_BITS: LazyLock<Vec<(String, u32)>> = LazyLock::new(|| {
     }
     v
 });
-static LPM_CANCEL_BITS: LazyLock<Vec<(String, u32)>> = LazyLock::new(|| {
+pub(crate) static LPM_CANCEL_BITS: LazyLock<Vec<(String, u32)>> = LazyLock::new(|| {
     let mut v: Vec<(String, u32)> = CANCEL_IRQS
         .iter()
         .map(|n| (format!("IRQ{n}"), *n))

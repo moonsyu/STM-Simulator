@@ -72,6 +72,26 @@ test('the faces of the moved RA6E1 models keep the members other code reads', ()
   assert.deepEqual([dtc.name, dtc.enabled(), dtc.dtccr, dtc.dtcvbr, dtc.dtcadmod, dtc.dtcst, dtc.transfers, dtc.activations, dtc.activate(0)], ['DTC', false, 0x08, 0, 0, 0, 0, 0, { cpu: true, clearDtce: false }]);
 });
 
+// The low power model (1.63.56): the chip, the ports, the system block and the tests read these.
+test('the face of the low power model keeps the members other code reads', () => {
+  const said = [], m = new Machine({ bus: new RaBus() }), soc = new Ra6e1(m, { lowPower: text => said.push(text) }, { rtcStart: 'SIMULATION' });
+  m.reset();
+  const lpm = soc.lpm;
+  assert.deepEqual([lpm.name, lpm.mode, lpm.since, lpm.dpsbycr, lpm.dpsier, lpm.dpsifr, lpm.dpsiegr, lpm.hold, lpm.frozen, lpm.deferred, lpm.deferredNmi, lpm.viaLpm, lpm.quiet, lpm.deepcut, lpm.iokeep, lpm.wupen(), lpm.listens(0x54), lpm.event(0x54), lpm.nmi(0), lpm.read(0x400, 1), lpm.read(0x20, 4)],
+    ['LPM', null, 0, 1, 0, 0, 0, false, [], [], [], false, false, 1, 0, [0, 0], false, true, true, 1, undefined]);
+  // A register set as it is (a test or a debugger), and read through the system block.
+  lpm.dpsifr = 0x80000; assert.deepEqual([lpm.dpsifr, m.bus.read8(0x4001e408)], [0x80000, 0x08]); lpm.dpsifr = 0;
+  // Software Standby by the registers: the running GPT is stopped for it and named with how; the entry is in the log.
+  const gpt = Object.values(soc.gpts)[0];
+  gpt.start(); m.bus.write16(0x4001e00c, 0x8000); lpm.enter();
+  assert.deepEqual([lpm.mode, lpm.viaLpm, lpm.frozen.map(([dev, how]) => [dev === gpt, how]), lpm.has(gpt), gpt.running, lpm.event(0x180), lpm.deferred], ['STANDBY', true, [[true, 'timer']], true, false, false, [0x180]]);
+  assert.match(said[0], /^Software Standby 진입 · 클록 정지 — 깨우는 소스: 없음$/); assert.match(said[1], /깨울 수 있는 소스가 없습니다 — 설정된 소스가 없습니다/);
+  lpm.wake(15);
+  assert.deepEqual([lpm.mode, lpm.frozen, gpt.running, lpm.deferred], [null, [], true, []]); assert.match(said[2], /^Software Standby에서 깨어남 · SysTick \(/);
+  for (const name of ['powerOn', 'clear', 'reset', 'pinEdge', 'write']) assert.equal(typeof lpm[name], 'function', name);
+  assert.equal(typeof lpm.log.enter, 'function');
+});
+
 // The chip's own blocks (1.63.55): the low power model, the DMAC, the chip and the tests read these.
 test('the faces of the chip\'s own blocks keep the members other code reads', () => {
   const m = new Machine({ bus: new RaBus() }), soc = new Ra6e1(m, {}, { irqPins: { P105: 0 } });
