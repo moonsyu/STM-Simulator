@@ -82,6 +82,14 @@ export class Cpu {
     return hosted(this._host, () => wasm.stm_emu_cpu_run(this._ptr, endCycles, ignoreBpOnce ? 1 : 0));
   }
 
+  /** The slices of `machine.run` on the Rust side: slices of `slice` cycles, each followed by the devices' ticks (the
+   *  core's own timers, the chip's due events), until `target`, until `limit` (the machine's next own event), or
+   *  until a slice ends otherwise. Answers the STOP code of the last slice. */
+  runSlices(target, slice, limit, ignoreBpOnce = false) {
+    this._breakpoints();
+    return hosted(this._host, () => wasm.stm_emu_cpu_run_slices(this._ptr, target, slice, limit, ignoreBpOnce ? 1 : 0));
+  }
+
   /** One instruction (or one pending exception entry). Answers a STOP code, or -1 when all went on. */
   stepOne() { return hosted(this._host, () => wasm.stm_emu_cpu_step_one(this._ptr)); }
 

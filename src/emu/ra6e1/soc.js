@@ -287,7 +287,7 @@ export class Ra6e1 {
       // The machine asks for the next event when the core sleeps (WFI) with nothing pending: the low power mode begins there.
       // Only WFI: r_lpm enters its modes with WFI, and a WFE wait is the core's own sleep here (as __WFE() is on the
       // built-in interpreter). Not again between a cancel request and its reset (machine._resetPending).
-      tick: () => soc.sync(), nextEvent: () => { const cpu = soc.machine.cpu; if (cpu?.sleeping && !cpu.sleepWfe && !soc.lpm.mode && !soc.machine._resetPending) soc.lpm.enter(); return soc.scheduler.next() + soc.cycleOffset; }, reset: () => soc.machineReset(),
+      syncOnly: true, tick: () => soc.sync(), nextEvent: () => { const cpu = soc.machine.cpu; if (cpu?.sleeping && !cpu.sleepWfe && !soc.lpm.mode && !soc.machine._resetPending) soc.lpm.enter(); return soc.scheduler.next() + soc.cycleOffset; }, reset: () => soc.machineReset(),
     };
     this.machine.map(0x40000000, 0x400000, router, 'RA6E1 peripherals');
     // The FACI lies above the other peripherals: its registers at 0x407F_E000 and the command-issuing area at

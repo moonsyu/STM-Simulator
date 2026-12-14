@@ -70,6 +70,9 @@ pub struct Cpu {
     pub breakpoints: RefCell<HashSet<u32>>,
     /// The fault `stm_emu_cpu_step` ended in, until the JavaScript side hands it back.
     pub thrown: Cell<Option<Fault>>,
+    /// Set by the JavaScript side while `run_slices` is under way (an event of the machine was scheduled): the run
+    /// goes back to it after the slice.
+    pub yield_slices: Flag,
 }
 
 impl Cpu {
@@ -117,6 +120,7 @@ impl Cpu {
             scs,
             breakpoints: RefCell::new(HashSet::new()),
             thrown: Cell::new(None),
+            yield_slices: Cell::new(0),
         };
         cpu.clear_state();
         cpu
@@ -312,6 +316,31 @@ impl Cpu {
 
     // ---- the run loop ----
     /// Runs until `end_cycles`; answers a stop code.
+    /// The slices of `machine.run` while nothing but the cycle budget ends them: a slice of the core, then the devices
+    /// are brought to its end (the core's own timers; the chip's timed events that are due). It goes back to the
+    /// JavaScript side when a slice ends otherwise (sleep, a breakpoint, a reset …), at `target`, and at `limit` (the
+    /// next event the machine itself has scheduled there).
+    pub fn run_slices(&self, target: f64, slice: f64, limit: f64, ignore_bp_once: bool) -> i32 {
+        let mut first = ignore_bp_once;
+        self.yield_slices.set(0);
+        loop {
+            let now = self.cycles.get();
+            if now >= target || limit <= now {
+                return stop::CYCLES;
+            }
+            let mut end = (now + slice).min(target);
+            if limit < end {
+                end = limit.max(now + 1.0);
+            }
+            let code = self.run(end, first);
+            first = false;
+            self.scs().sync_to(self.cycles.get());
+            self.bus().tick();
+            if code != stop::CYCLES || self.yield_slices.get() != 0 {
+                return code;
+            }
+        }
+    }
     pub fn run(&self, end_cycles: f64, ignore_bp_once: bool) -> i32 {
         let use_bp = !self.breakpoints.borrow().is_empty();
         let mut skip = ignore_bp_once;
@@ -778,6 +807,6 @@ pub fn layout() -> Value {
         "sleepWfe": at!(sleep_wfe, "bool"), "lockedUp": at!(locked_up, "bool"), "excRet": at!(exc_ret, "i32"),
         "stop": at!(stop, "i32"), "pc": at!(pc, "u32"), "npc": at!(npc, "u32"), "lastPc": at!(last_pc, "u32"),
         "branchPenalty": at!(branch_penalty, "u32"), "_lastFault": at!(last_fault, "u32", 7),
-        "_lockup": at!(lockup, "u32", 5),
+        "_lockup": at!(lockup, "u32", 5), "yieldSlices": at!(yield_slices, "u32"),
     })
 }

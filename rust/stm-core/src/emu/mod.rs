@@ -58,6 +58,7 @@ pub mod host {
             pub fn reset_request();
             pub fn hclk() -> f64;
             pub fn sync();
+            pub fn tick();
         }
     }
     thread_local! {
@@ -76,6 +77,14 @@ pub mod host {
     }
     pub(super) fn taken() -> Option<Fault> {
         PENDING.with(Cell::take)
+    }
+    /// `soc.sync()` as the tick of the chip's device at the end of a slice: an error of an event leaves as it is.
+    pub fn tick() {
+        #[cfg(target_arch = "wasm32")]
+        // SAFETY: as for `read`.
+        unsafe {
+            imp::tick();
+        }
     }
     /// `soc.sync()`: the chip runs the timed events that are due.
     pub fn sync() {
@@ -306,6 +315,17 @@ impl Bus {
         // SAFETY: the time base and the core's cycle count are kept alive by the JavaScript objects that own this bus.
         if unsafe { (*time).due((*cycles).get()) } >= 0.0 {
             host::sync();
+        }
+    }
+    /// The tick of the chip's device after a slice: its timed events that are due.
+    pub(crate) fn tick(&self) {
+        let (time, cycles) = (self.time.get(), self.cycles.get());
+        if time.is_null() || cycles.is_null() {
+            return;
+        }
+        // SAFETY: see `sync`.
+        if unsafe { (*time).due((*cycles).get()) } >= 0.0 {
+            host::tick();
         }
     }
     /// `peripheral.clocked()`: an unclocked block reads as 0 and ignores writes.
@@ -814,6 +834,22 @@ pub extern "C" fn stm_emu_cpu_reset(cpu: *const Cpu) {
 pub extern "C" fn stm_emu_cpu_run(cpu: *const Cpu, end_cycles: f64, ignore_bp_once: u32) -> i32 {
     periph::native_reset();
     at!(cpu).run(end_cycles, ignore_bp_once != 0)
+}
+#[no_mangle]
+pub extern "C" fn stm_emu_cpu_run_slices(
+    cpu: *const Cpu,
+    target: f64,
+    slice: f64,
+    limit: f64,
+    ignore_bp_once: u32,
+) -> i32 {
+    periph::native_reset();
+    at!(cpu).run_slices(target, slice, limit, ignore_bp_once != 0)
+}
+/// `machine._sync` for the SCS: its timers are brought to the core's cycle count `now`.
+#[no_mangle]
+pub extern "C" fn stm_emu_scs_sync(scs: *const Scs, now: f64) {
+    at!(scs).sync_to(now);
 }
 #[no_mangle]
 pub extern "C" fn stm_emu_cpu_step_one(cpu: *const Cpu) -> i32 {

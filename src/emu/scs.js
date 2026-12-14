@@ -83,7 +83,9 @@ export class Scs {
   get sevOnPend() { return (this.scr & 0x10) !== 0; }
 
   // ---- SysTick ----
-  tick(cycles) { wasm.stm_emu_scs_tick(this._ptr, cycles); }
+  // As a device of a machine the timers are brought to the machine's cycle count: the Rust side keeps where they were
+  // (`cpu.runSlices` brings them on too, so the cycles the machine counted since its own last tick are not the measure).
+  tick(cycles, machine) { if (machine) wasm.stm_emu_scs_sync(this._ptr, machine.cycles); else wasm.stm_emu_scs_tick(this._ptr, cycles); }
   /** Core cycles (absolute) until the next SysTick interrupt. */
   nextEvent(machine) { return wasm.stm_emu_scs_next_event(this._ptr, machine.cycles); }
 

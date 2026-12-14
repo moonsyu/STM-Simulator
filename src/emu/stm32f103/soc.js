@@ -45,7 +45,7 @@ export class Stm32f103 extends Stm32f446 {
       read(offset, size) { const hit = lookup((0x40000000 + offset) >>> 0); if (!hit) throw new BusFaultSignal(0x40000000 + offset, false, size); return hit[0].read(hit[1], size); },
       write(offset, value, size) { const hit = lookup((0x40000000 + offset) >>> 0); if (!hit) throw new BusFaultSignal(0x40000000 + offset, true, size); hit[0].write(hit[1], value, size); },
       peek(offset, size) { const hit = lookup((0x40000000 + offset) >>> 0); if (!hit) return null; const d = hit[0], o = hit[1]; if (d.peek) return d.peek(o, size); return d.r ? (size === 4 ? d.r[o >> 2] : (d.r[o >> 2] >>> ((o & 3) * 8)) & (size === 1 ? 0xff : 0xffff)) : null; },
-      tick: () => soc.sync(), nextEvent: () => soc.scheduler.next() + soc.cycleOffset, reset: () => soc.machineReset(),
+      syncOnly: true, tick: () => soc.sync(), nextEvent: () => soc.scheduler.next() + soc.cycleOffset, reset: () => soc.machineReset(),
     }, 'STM32F103 APB/AHB');
     this.rcc = add('RCC', new RccF1(this));
     this.flash = add('FLASH', new FlashF1(this));

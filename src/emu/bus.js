@@ -89,7 +89,7 @@ export class Bus {
   /** `soc.clock` changed: the models on the Rust side read its fields there (a field the chip does not have is NaN). */
   clock(c) { wasm.stm_emu_bus_clock(this._ptr, ...['sysclk', 'hclk', 'pclk1', 'pclk2', 'tim1', 'tim2', 'pll48', 'adc'].map(f => c[f] ?? NaN)); }
   /** The chip's time base and RCC (null: nothing is gated), for the accesses the core makes by itself. */
-  chip(scheduler, rcc = null, dbg = null) { this._chip = [scheduler, rcc, dbg]; wasm.stm_emu_bus_chip(this._ptr, scheduler._ptr, rcc ? rcc._ptr : 0, dbg ? dbg._ptr : 0); }
+  chip(scheduler, rcc = null, dbg = null) { if (!directAccess.on) return; this._chip = [scheduler, rcc, dbg]; wasm.stm_emu_bus_chip(this._ptr, scheduler._ptr, rcc ? rcc._ptr : 0, dbg ? dbg._ptr : 0); }
   /** `soc.halted` changed (the debugger holds the core: timers frozen by DBGMCU stop). */
   halted(on) { wasm.stm_emu_bus_halted(this._ptr, on ? 1 : 0); }
 

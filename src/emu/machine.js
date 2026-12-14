@@ -98,6 +98,8 @@ export class Machine {
     let i = E.length;
     while (i > 0 && E[i - 1].at > at) i--;
     E.splice(i, 0, ev);
+    // Slices running on the Rust side stop after the one under way: the new event may be the next thing due.
+    this.cpu.yieldSlices = 1;
     return ev.id;
   }
 
@@ -188,18 +190,33 @@ export class Machine {
     this._bkptPc = -1;
   }
 
+  // Whether the slices can run on the Rust side (cpu.runSlices): every device that has a tick is one it brings on itself
+  // — the SCS, and a chip's router (`syncOnly`: its tick is the chip's `sync()`) whose chip told the bus of its time base.
+  _slicesOnRustSide() {
+    if (this.rustSlices === false) return false;
+    for (const st of this.bus.deviceStates) { const d = st.device; if (d.tick && d !== this.scs && !(d.syncOnly && this.bus._chip)) return false; }
+    return true;
+  }
+
   // 최대 maxCycles 실행. 반환 {reason, pc, cycles}
   run(maxCycles = Infinity) {
     const cpu = this.cpu;
     let target = cpu.cycles + maxCycles;
     let first = true;
+    const fast = this._slicesOnRustSide();
     this._skipBkpt();
     for (;;) {
       this._fireEvents();
       if (cpu.cycles >= target) return this._result('cycles');
-      let sliceEnd = Math.min(target, cpu.cycles + this.sliceCycles);
-      if (this.events.length && this.events[0].at < sliceEnd) sliceEnd = Math.max(this.events[0].at, cpu.cycles + 1);
-      const code = cpu.run(sliceEnd, first);
+      let code;
+      if (fast) {
+        // Slice after slice there, until one ends otherwise or an event scheduled here is due.
+        code = cpu.runSlices(target, this.sliceCycles, this.events.length ? this.events[0].at : Infinity, first);
+      } else {
+        let sliceEnd = Math.min(target, cpu.cycles + this.sliceCycles);
+        if (this.events.length && this.events[0].at < sliceEnd) sliceEnd = Math.max(this.events[0].at, cpu.cycles + 1);
+        code = cpu.run(sliceEnd, first);
+      }
       first = false;
       this.syncAll();
       this._fireEvents();

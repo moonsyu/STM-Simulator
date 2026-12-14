@@ -54,6 +54,8 @@ test('with direct access off no model is told to the Rust side; a missing periph
     try {
       const m = new Machine(); new Stm32f446(m, {}, {}); m.reset();
       assert.equal((m.bus._attached ?? []).length > 0, direct);
+      // … and the slices of a run are on the Rust side only then (1.63.59): with it off the loop is the JavaScript one.
+      assert.equal(m._slicesOnRustSide(), direct);
       // ldr r1, [r0] at an address the chip has nothing at (SAI1): the core takes a bus fault.
       m.bus.write16(0x20000100, 0x6801); m.bus.write16(0x20000102, 0xe7fe); m.cpu.pc = 0x20000100; m.cpu.r[0] = 0x40015800;
       m.run(64);
@@ -67,4 +69,26 @@ test('with direct access off no model is told to the Rust side; a missing periph
       assert.equal(n.cpu.r[2], 0x55aa, 'clocked, direct ' + direct);
     } finally { directAccess.on = true; }
   }
+});
+
+// 1.63.59: the slices of machine.run on the Rust side (cpu.runSlices) and here give the same run.
+test('the slices of a run on the Rust side stop where the JavaScript loop stops: an event of the machine, the budget, SysTick', async () => {
+  const { Machine } = await import('../../src/emu/machine.js'), { Stm32f446 } = await import('../../src/emu/stm32f446/soc.js');
+  const run = rustSlices => {
+    const m = new Machine(); new Stm32f446(m, {}, {}); m.reset(); m.rustSlices = rustSlices;
+    assert.equal(m._slicesOnRustSide(), rustSlices);
+    // adds r1, #1; b . - 2, with SysTick every 1000 cycles (its handler is not there: the count of pended ticks is read).
+    m.bus.write16(0x20000100, 0x3101); m.bus.write16(0x20000102, 0xe7fd); m.cpu.pc = 0x20000100;
+    m.bus.write32(0xe000e014 | 0, 999); m.bus.write32(0xe000e010 | 0, 5);
+    const seen = [];
+    // An event scheduled before the run, one scheduled from inside it, and one in the same slice as the first.
+    m.schedule(150, () => { seen.push(['a', m.cpu.cycles, m.cpu.r[1]]); m.schedule(37, () => seen.push(['c', m.cpu.cycles, m.cpu.r[1]])); });
+    m.schedule(160, () => seen.push(['b', m.cpu.cycles, m.cpu.r[1]]));
+    const first = m.run(5000), mid = [first.reason, m.cpu.cycles, m.cpu.r[1], m.bus.read32(0xe000e018 | 0) >>> 0, m.scs.cyccnt];
+    const second = m.run(12345);
+    return { seen, mid, end: [second.reason, m.cpu.cycles, m.cpu.instructions, m.cpu.r[1], m.bus.read32(0xe000e018 | 0) >>> 0, (m.bus.read32(0xe000e010 | 0) >>> 16) & 1] };
+  };
+  const here = run(false), there = run(true);
+  assert.equal(here.seen.length, 3); assert.ok(here.seen[0][1] >= 150 && here.seen[0][1] < 150 + 64, 'the event is fired within its slice');
+  assert.deepEqual(there, here);
 });

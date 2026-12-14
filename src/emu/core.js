@@ -64,3 +64,5 @@ emuHost.hclk=()=>{const m=current?.machine;return (m&&m.clock&&m.clock.hclk)||16
 // are due run first, as its `sync()` did at the start of every access.
 // A fault a timed event ends in is left for the core, as the fault of the access itself is.
 emuHost.sync=()=>{try{current?.sync?.();}catch(e){faulted(e);}};
+// The same at the end of a slice of `cpu.runSlices` (the tick of the chip's device): an error leaves as it is.
+emuHost.tick=()=>{current?.sync?.();};

@@ -288,6 +288,8 @@ pub struct Scs {
     pub div0_trp: Flag,
     dwt_regs: RefCell<HashMap<u32, u32>>,
     misc: RefCell<HashMap<u32, u32>>,
+    /// The cycle count the core's own timers (SysTick, the DWT cycle counter) were last brought to by `sync_to`.
+    synced: Cell<f64>,
 }
 fn merge(old: u32, v: u32, mask: u32) -> u32 {
     (old & !mask) | (v & mask)
@@ -334,11 +336,21 @@ impl Scs {
             div0_trp: zero(),
             dwt_regs: RefCell::new(HashMap::new()),
             misc: RefCell::new(HashMap::new()),
+            synced: Cell::new(0.0),
         };
         scs.reset();
         scs
     }
+    /// `machine._sync` for this device: the cycles since the last time pass (none when the count went back).
+    pub fn sync_to(&self, now: f64) {
+        let passed = now - self.synced.get();
+        if passed > 0.0 {
+            self.synced.set(now);
+            self.tick(passed);
+        }
+    }
     pub fn reset(&self) {
+        self.synced.set(0.0);
         self.nvic.reset();
         for field in [
             &self.vtor,

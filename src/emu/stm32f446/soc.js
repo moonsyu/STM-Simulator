@@ -81,10 +81,10 @@ export class Stm32f446 {
       name: 'STM32F446', read(offset, size) { const hit = lookup((base + offset) >>> 0); if (!hit) throw new BusFaultSignal(base + offset, false, size); return hit[0].read(hit[1], size); },
       write(offset, value, size) { const hit = lookup((base + offset) >>> 0); if (!hit) throw new BusFaultSignal(base + offset, true, size); hit[0].write(hit[1], value, size); },
       peek(offset, size) { const hit = lookup((base + offset) >>> 0); if (!hit) return null; const d = hit[0]; return d.peek ? d.peek(hit[1], size) : (d.r ? (size === 4 ? d.r[hit[1] >> 2] : (d.r[hit[1] >> 2] >>> ((hit[1] & 3) * 8)) & (size === 1 ? 0xff : 0xffff)) : null); },
-      tick: () => soc.sync(), nextEvent: () => soc.scheduler.next() + soc.cycleOffset, reset: () => soc.machineReset(),
+      syncOnly: true, tick: () => soc.sync(), nextEvent: () => soc.scheduler.next() + soc.cycleOffset, reset: () => soc.machineReset(),
     });
     this.machine.map(0x40000000, 0x80000, router(0x40000000), 'STM32F446 APB/AHB1');
-    this.machine.map(0x50050000, 0x400, { ...router(0x50050000), tick: undefined, nextEvent: undefined, reset: undefined }, 'STM32F446 DCMI');
+    this.machine.map(0x50050000, 0x400, { ...router(0x50050000), syncOnly: false, tick: undefined, nextEvent: undefined, reset: undefined }, 'STM32F446 DCMI');
     this.rcc = add('RCC', new Rcc(this));
     this.flash = add('FLASH', new FlashInterface(this));
     this.pwr = add('PWR', new Pwr(this));
