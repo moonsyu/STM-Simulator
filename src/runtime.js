@@ -209,7 +209,8 @@ export class Runtime {
     this.program=program;this.api=api;this.gpio={};this.time=0;
     this._hosted=[null];this._hostIds=new Map();this._hostError=null;this._waiting=[];this._running=new Set();
     // What an adapter on the Rust side asks for by name: the runtime's own here, an adapter's shell adds its own.
-    this._hostFns={event:(at,token)=>{this.event(at,()=>{this._list(81,token);});},warn:message=>{this.warn(message);},restart:()=>{this.restart();}};
+    this._hostFns={event:(at,token)=>{this.event(at,()=>{this._list(81,token);});},warn:message=>{this.warn(message);},restart:()=>{this.restart();},
+      read:pin=>Number(!!this.api.read?.(pin)),pwmFrequency:(pin,hz)=>{this.pwmFrequency.set(pin,hz);}};
     {const text=encoder.encode(JSON.stringify(program)),at=W.stm_alloc(text.length);new Uint8Array(W.memory.buffer,at,text.length).set(text);this._m=W.ivm_new(at,text.length);W.stm_free(at,text.length);}
     if(!this._m)throw new Error('프로그램을 읽을 수 없습니다.');
     MACHINES.set(this._m,new WeakRef(this));freed.register(this,this._m);

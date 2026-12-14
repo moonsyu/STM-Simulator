@@ -1193,6 +1193,46 @@ fn operate(m: &Rc<Machine>, op: u32, a: f64, b: f64, x: &[Item]) -> R<Vec<Item>>
                 .invoke(m, &name, &args)?
                 .map_or_else(Vec::new, |irq| vec![Item::V(Value::Str(Rc::from(irq)))]))
         }
+        // ---- the timers (haltim.rs) ----
+        90 => {
+            *m.tim.borrow_mut() = Some(super::haltim::Timers::new(&v(0).text(), v(1).truthy()));
+            Ok(Vec::new())
+        }
+        91..=99 => {
+            let tim = m.tim.borrow().clone();
+            let Some(tim) = tim else {
+                return Ok(Vec::new());
+            };
+            let name = text_of(x.first());
+            match op {
+                // ptr, kind, the encoder's settings
+                91 => {
+                    tim.init(m, &v(0), &v(1).text(), &v(2))?;
+                    Ok(Vec::new())
+                }
+                92 => {
+                    let args: Vec<Value> = x.iter().skip(1).map(|i| value_of(Some(i))).collect();
+                    Ok(tim
+                        .call(m, &name, &args)?
+                        .map_or_else(Vec::new, |value| vec![Item::V(value)]))
+                }
+                93 => {
+                    tim.observe(m, a)?;
+                    Ok(Vec::new())
+                }
+                94 => one(tim.state_value(&name, a as u32)?),
+                95 => one(Value::Str(tim.get(m, &v(0))?.id())),
+                96 => one(tim.channel_value(&name, &Value::Num(a), b as u32)?),
+                97 => {
+                    tim.channel_set(&name, &Value::Num(a), b as u32, &v(1))?;
+                    Ok(Vec::new())
+                }
+                _ => {
+                    tim.state_do(m, &name, a as u32, &Value::Num(b))?;
+                    Ok(Vec::new())
+                }
+            }
+        }
         _ => fail("실행기: 모르는 요청입니다."),
     }
 }

@@ -19,6 +19,7 @@ pub mod abi;
 pub mod bytes;
 pub mod exec;
 pub mod halrtc;
+pub mod haltim;
 pub mod halwdg;
 pub mod stdio;
 pub mod tree;
@@ -362,6 +363,8 @@ pub struct Machine {
     pub wdg: RefCell<Option<Rc<halwdg::Wdg>>>,
     /// The RTC of the HAL adapter.
     pub rtc: RefCell<Option<Rc<halrtc::Rtc>>>,
+    /// The timers of the HAL adapter.
+    pub tim: RefCell<Option<Rc<haltim::Timers>>>,
     /// When the last watchdog resets were: the machine outlives the resets.
     pub wdg_resets: RefCell<Vec<f64>>,
     pub program: Program,
@@ -410,6 +413,7 @@ impl Machine {
             natives: RefCell::new(Natives::default()),
             wdg: RefCell::new(None),
             rtc: RefCell::new(None),
+            tim: RefCell::new(None),
             wdg_resets: RefCell::new(Vec::new()),
             program,
             scopes: RefCell::new(Rc::new(RefCell::new(vec![globals.clone()]))),
