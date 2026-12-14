@@ -62,4 +62,5 @@ emuHost.reset_request=()=>{const m=current?.machine;if(m&&m.requestReset)m.reque
 emuHost.hclk=()=>{const m=current?.machine;return (m&&m.clock&&m.clock.hclk)||16e6;};
 // The core reads or writes a register of a model on the Rust side by itself (bus.attach): the chip's timed events that
 // are due run first, as its `sync()` did at the start of every access.
-emuHost.sync=()=>{current?.sync?.();};
+// A fault a timed event ends in is left for the core, as the fault of the access itself is.
+emuHost.sync=()=>{try{current?.sync?.();}catch(e){faulted(e);}};
