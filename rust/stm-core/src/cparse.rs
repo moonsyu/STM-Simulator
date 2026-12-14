@@ -1947,7 +1947,7 @@ pub fn call(args: &Value) -> Value {
     }
 }
 /// A value as a template literal prints it.
-fn plain(v: &Value) -> String {
+pub fn plain(v: &Value) -> String {
     match v {
         Value::String(s) => s.clone(),
         Value::Null => "null".into(),

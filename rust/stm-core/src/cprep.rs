@@ -810,7 +810,7 @@ fn failed(stop: Stop) -> Value {
         Stop::Plain(message) => json!({"failed": {"message": message, "location": null}}),
     }
 }
-const LIMITS: &str = "HAL 소스 크기 또는 파일 수 한도를 넘었습니다.";
+pub const LIMITS: &str = "HAL 소스 크기 또는 파일 수 한도를 넘었습니다.";
 /// `[source, files, options]`: `{text, sourceMap}` or `{failed}`.
 pub fn call_prepare(args: &Value) -> Value {
     let (source, files) = (

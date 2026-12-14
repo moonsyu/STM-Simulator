@@ -5,7 +5,7 @@
 // random #if conditions and macro uses.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {prepareHalSource,evalCondition,expandMacros,compileHal,prepProbe} from '../../src/hal-source.js';
+import {prepareHalSource,evalCondition,expandMacros,prepProbe} from '../../src/hal-source.js';
 import * as before from './helpers/hal-source-before-move.js';
 import {allHalExamples,halExampleFor} from '../../src/hal-examples.js';
 import {compileFsp} from '../../src/fsp-interp.js';
@@ -28,7 +28,7 @@ function collect(){
  try{
   for(const boardId of ['nucleo-f446re','nucleo-f103rb'])for(const kind of Object.keys(allHalExamples())){
    let p;try{p=halExampleFor(kind,boardId);}catch{continue;}
-   try{compileHal(p.code,halFiles(p),p.mcu?.family);}catch{/* still a project to compare */}
+   try{corpus.push([p.code,halFiles(p),{family:p.mcu?.family}]);}catch{/* an example without files */}
   }
   for(const e of RA_EXAMPLES){try{compileFsp(e.code,e.files?.()??[],e.mcu());}catch{/* compared below all the same */}}
  }finally{prepProbe.seen=null;}

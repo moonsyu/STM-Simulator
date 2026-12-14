@@ -10,6 +10,8 @@ pub mod canconfig;
 pub mod catalog;
 pub mod cedit;
 pub mod cformat;
+pub mod chal;
+pub mod cinline;
 pub mod circuit;
 pub mod clock;
 pub mod couple;
@@ -205,6 +207,11 @@ pub fn dispatch(name: &str, args: &Value) -> Result<Value, String> {
         "c_prepare" => Ok(cprep::call_prepare(args)),
         "c_condition" => Ok(cprep::call_condition(args)),
         "c_expand" => Ok(cprep::call_expand(args)),
+        // [source, files, family] → {program} or {failed} (hal-source.js compileHal)
+        "c_compile_hal" => Ok(chal::call(args)),
+        "hal_source_tables" => Ok(chal::tables()),
+        // [source, helpers, prefix] → {text} or {failed} (c-inline.js)
+        "c_inline" => Ok(cinline::call(args)),
         // [mcu, [{name, text}]] → the handlers CubeIDE writes too (irq-duplicates.js)
         "irq_duplicates" => Ok(Value::Array(irqdup::duplicates(
             args.get(0).unwrap_or(&Value::Null),
