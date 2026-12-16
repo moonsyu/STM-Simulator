@@ -243,3 +243,27 @@ test('the window opens at the start size, 1280×960, and a project gives it the 
   assert.deepEqual(s.errors,[]);
  }finally{await s.close();await rm(profile,{recursive:true,force:true}).catch(()=>{});await rm(path.dirname(projects),{recursive:true,force:true}).catch(()=>{});}
 });
+
+test('a conflict that is settled does not ask again when the check of a failed write ends later',{timeout:120000},async()=>{
+ const profile=await mkdtemp(path.join(tmpdir(),'stm-e2e-')),projects=path.join(await mkdtemp(path.join(tmpdir(),'stm-projects-')),'STMSimulatorProjects'),s=await start(profile,projects),{win}=s;
+ try{
+  await win.waitForSelector('#start-screen:not([hidden])');await win.click('#start-create');await win.waitForSelector('#project-dialog[open]');
+  await win.click('#project-create');await win.waitForSelector('#start-screen',{state:'hidden'});
+  const main=path.join(projects,'project1','main.c');
+  for(let i=0;i<4;i++){
+   await win.waitForFunction(()=>document.getElementById('save-state').textContent==='폴더에 저장됨',null,{timeout:10000});
+   await writeFile(main,(await readFile(main,'utf8'))+`\n/* outside ${i} */\n`,'utf8');
+   // The window is back (a check) and a write fails on the same change, both at once; the side is picked as soon as it is asked.
+   const seen=await win.evaluate(async n=>{
+    const dialog=document.getElementById('folder-conflict-dialog'),c=document.getElementById('code');let asked=0;
+    const watch=new MutationObserver(()=>{if(dialog.open){asked++;document.getElementById('folder-conflict-mine').click();}});watch.observe(dialog,{attributes:true,attributeFilter:['open']});
+    c.value+=`\n/* mine ${n} */\n`;c.dispatchEvent(new Event('input',{bubbles:true}));
+    window.dispatchEvent(new Event('focus'));window.dispatchEvent(new Event('blur'));
+    await new Promise(r=>setTimeout(r,1500));watch.disconnect();return {asked,open:dialog.open,state:document.getElementById('save-state').textContent};
+   },i);
+   assert.deepEqual(seen,{asked:1,open:false,state:'폴더에 저장됨'});
+   const now=await readFile(main,'utf8');assert.ok(now.includes(`/* mine ${i} */`)&&!now.includes(`/* outside ${i} */`));
+  }
+  assert.deepEqual(s.errors,[]);
+ }finally{await s.close();}
+});

@@ -104,23 +104,32 @@ export function setupProjectFolders({state,openProjectData,isRunning,log,saveFol
  $('start-import').onclick=async()=>{error('');try{const files=await desktop.openMany();if(files)await api.adoptFiles(files);}catch(e){error(/^가져오지 못한 파일/.test(e.message)?e.message:'회로 파일을 가져오지 못했습니다: '+e.message);}};
 
  // ---- the folder and the app: what another program changed is read again when the window comes back.
- let checking=false;
+ // Two checks can run at once: the one of the window that is back and the one after a write that failed on the same
+ // change. `settled` counts the picks, so a check that ends after the user has picked does not ask again.
+ let checking=false,settled=0,retried=false;
  const reload=async changed=>{const o=await desktop.reloadWorkspace();if(!o)return;openProjectData(JSON.parse(o.text),{preserveWorkspace:true,keepFolder:true});log(`폴더의 파일이 앱 밖에서 바뀌어 다시 읽었습니다: ${changed.join(', ')}`);};
  const conflict=changed=>{
   state.folderConflict=true;$('folder-conflict-files').textContent=changed.join(', ');
-  const done=()=>{state.folderConflict=false;$('folder-conflict-dialog').close();};
+  const done=()=>{settled++;state.folderConflict=false;$('folder-conflict-dialog').close();};
   $('folder-conflict-disk').onclick=async()=>{try{done();await reload(changed);}catch(e){log('폴더를 다시 읽지 못했습니다: '+e.message,'error');}};
   $('folder-conflict-mine').onclick=async()=>{try{await desktop.overwriteWorkspace(JSON.stringify(state.project,null,2));done();state.dirty=false;log('앱의 내용으로 폴더의 파일을 덮어썼습니다.');await saveFolderNow();}catch(e){done();log('폴더에 쓰지 못했습니다: '+e.message,'error');}};
   if(!$('folder-conflict-dialog').open)$('folder-conflict-dialog').showModal();
  };
  api.check=async()=>{
   if(checking||!state.ide?.hasFolder()||isRunning()||state.folderConflict||!screen.hidden)return;
-  checking=true;
-  try{const changed=await desktop.checkWorkspace();if(!changed.length)return;if(state.dirty||folderPending())conflict(changed);else await reload(changed);}
+  checking=true;const turn=settled;
+  try{const changed=await desktop.checkWorkspace();if(!changed.length||turn!==settled)return;if(state.dirty||folderPending())conflict(changed);else await reload(changed);}
   catch(e){log('폴더를 확인하지 못했습니다: '+e.message,'error');}
   finally{checking=false;}
  };
- state.onFolderConflict=()=>{desktop.checkWorkspace().then(changed=>conflict(changed.length?changed:['프로젝트 파일'])).catch(()=>conflict(['프로젝트 파일']));};
+ state.onFolderConflict=()=>{
+  const turn=settled;
+  desktop.checkWorkspace().then(async changed=>{
+   // Settled meanwhile, or nothing is different any more: the write that failed is done again (once) instead of asking.
+   if(turn!==settled||!changed.length&&!retried){retried=true;if(await saveFolderNow())retried=false;return;}
+   retried=false;conflict(changed.length?changed:['프로젝트 파일']);
+  }).catch(()=>conflict(['프로젝트 파일']));
+ };
  window.addEventListener('focus',()=>api.check());
  // Leaving the window writes what waits, so another program sees the latest files.
  window.addEventListener('blur',()=>{if(folderPending())saveFolderNow();});
