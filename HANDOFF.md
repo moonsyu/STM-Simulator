@@ -1,6 +1,16 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.73**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.74**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.74 Rust 이전(62번) 6단계 ⑲: HAL의 인터럽트 대기열과 초기화(STM32 HAL 어댑터의 끝)
+
+- **halirq**(`rust/stm-core/src/interp/halirq.rs`, 실행기 연산 200~211): 기다리는 작업의 대기열, 다음에 처리할 선 고르기, EXTI, NVIC 함수, HAL_Delay. Rust 어댑터는 `Machine::native_job(irq, key, run)`으로 바로 넣고, 쓸 선은 `Machine::watch`로 알린다. 선점 여부(`Machine::preempts`)도 JavaScript를 거치지 않는다.
+- **실행기와의 경계**: `hal.js`의 `poll`이 203으로 다음 선을 묻고, 204로 만든 실행을 `runtime.enterIsr`에 넣는다. 활성 핸들러 목록은 `Nvic.active`(JavaScript 배열)를 `updateTick`이 Rust로 맞춘다. 실행 문맥과 예약은 7단계에서 `runtime.js`와 함께 옮긴다.
+- **halcore**: 핸들 목록(`handle`·`require`)과 UART·I2C·SPI·ADC·TIM의 Init 검사가 여기로 왔다.
+- **newlib**(`interp/newlib.rs`, 연산 212~214): `_write`·`_read` 훅. FSP 어댑터도 쓴다.
+- **halpwm**(`interp/halpwm.rs`, 연산 208): PWM DMA와 WS2812의 비트. LED에 넣는 것은 `hal.js`의 `leds`.
+- **hal.js에 남은 것**: 버스·핀·부품에 닿는 함수(`bind`가 등록), 실행 순서(`poll`·`dispatch`), 예전 예제용 CAN·I2S(`catalog-peripherals.js`), 상수 표.
+- **6단계의 다음**: FSP 어댑터(`fsp-interp`, `fsp-transfer`, `fsp-can`, `fsp-flash`, `fsp-usb`), `c-types`.
 
 ## 1.63.73 Rust 이전(62번) 6단계 ⑰⑱: HAL 본체(GPIO·클록·ADC, UART·I2C·SPI)
 

@@ -1866,3 +1866,8 @@
 
 - `85d55e7` Rust 이전(62번) 6단계 ⑰: HAL 본체 첫 부분(GPIO, 클록, ADC, 표준 함수) — rust:interp/abi.rs, rust:interp/halcore.rs, rust:interp/mod.rs, hal-dma.js, hal.js 외 2
 - `a01ed98` Rust 이전(62번) 6단계 ⑱: HAL의 UART, I2C, SPI(기다리는·인터럽트·DMA 전송, 슬레이브) — rust:interp/abi.rs, rust:interp/halbus.rs, rust:interp/haldma.rs, rust:interp/mod.rs, hal-dma.js 외 3
+- `c0aa059` 1.63.73: 문서·버전 — Rust 이전 6단계 ⑰⑱(HAL 본체의 GPIO·클록·ADC, UART·I2C·SPI) — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.63.74 (2026-12-16)
+
+- `535100a` Rust 이전(62번) 6단계 ⑲: HAL의 인터럽트 대기열, NVIC 함수, 초기화 검사, 표준 입출력 훅, PWM DMA — rust:halnvic.rs, rust:interp/abi.rs, rust:interp/exec.rs, rust:interp/halbus.rs, rust:interp/halcan.rs 외 27
