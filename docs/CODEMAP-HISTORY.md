@@ -1845,3 +1845,12 @@
 ## 1.63.70 (2026-12-16)
 
 - `4d47578` Rust 이전(62번) 6단계 ⑪: DMA 전송 엔진과 HAL_DMA_* 함수(hal-dma) — rust:interp/abi.rs, rust:interp/exec.rs, rust:interp/haldma.rs, rust:interp/mod.rs, rust:lib.rs 외 3
+- `c41cc84` 1.63.70: 문서·버전 — Rust 이전 6단계 ⑪(DMA 전송 엔진) — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.63.71 (2026-12-16)
+
+- `3d1f4df` Rust 이전(62번) 6단계 ⑫: DAC 어댑터(hal-dac) — rust:interp/abi.rs, rust:interp/haldac.rs, rust:interp/haldma.rs, rust:interp/mod.rs, rust:lib.rs 외 3
+- `ce3b37f` Rust 이전(62번) 6단계 ⑬: 동기 USART 어댑터(hal-usart) — rust:interp/abi.rs, rust:interp/haldma.rs, rust:interp/halusart.rs, rust:interp/mod.rs, hal-usart.js 외 2
+- `ac07b05` 폴더 프로젝트: 이미 고른 충돌을 다시 묻던 결함 수정 — project-folder-ui.js, tests/e2e
+- `419b905` CAN 모델 결함 수정: 송신 메일박스 3개, 송신 순서, 중단, 절전 — rust:emu/stm32, emu/stm32f446, hal-can.js, tests/emu, tests/fixtures 외 1
+- `c7035bf` Rust 이전(62번) 6단계 ⑭: CAN 드라이버(hal-can) — rust:interp/abi.rs, rust:interp/halcan.rs, rust:interp/mod.rs, rust:lib.rs, hal-can.js 외 1

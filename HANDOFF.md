@@ -1,6 +1,17 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.70**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.71**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.71 Rust 이전(62번) 6단계 ⑫~⑭: DAC, 동기 USART, CAN 어댑터 / CAN 모델·폴더 충돌 결함 수정
+
+- **DAC**(`rust/stm-core/src/interp/haldac.rs`, 실행기 연산 120~123): `hal-dac.js` 전부 — 채널 설정, 값 정렬, 소프트웨어·타이머 TRGO 트리거, 잡음·삼각파, DMA 표 재생, 상수 표(`hal_dac_constants`). JavaScript는 핀 찾기(`dac.pinFor`), 핀 전압 쓰기(`dac.output`·`dac.release`), MspInit 콜백(`dac.callback`)만 준다.
+- **동기 USART**(`interp/halusart.rs`, 연산 130~133): 핸들과 초기화 검사, 기다리는 전송, 인터럽트 전송, DMA 전송, 중단. 한 프레임이 선에서 하는 일(CK·TX 파형, 시프트 레지스터 부품, RX)은 버스와 부품 모델을 쓰므로 `src/hal-usart.js`에 남아 `usart.exchange`로 불린다. 7단계에서 버스와 함께 옮긴다.
+- **Rust 어댑터끼리의 DMA**: `haldma.rs`의 `Source`(항목·끝·콜백 이름·인터럽트가 처리될 때 할 일)를 구현하고 `start_native`로 시작한다. JavaScript를 거치지 않는다. JavaScript 쪽 전송(번호로 부르는 `dma.*`)은 UART·ADC·SPI·I2C·PWM이 아직 쓴다.
+- **새 어댑터를 만들 때**: 실행기에 상태를 두면 초기화 버튼(NRST) 뒤 새 어댑터가 묶일 때 상태를 새로 만드는 연산이 있어야 한다(USART는 133).
+- **CAN**(`interp/halcan.rs`, 연산 140~143): HAL_CAN 드라이버 전부. 컨트롤러 모델(`emu/stm32/can.rs`)은 전부터 Rust이고, 모델의 클록·이벤트·인터럽트 선과 회로의 버스는 `src/hal-can.js`에 남아 레지스터를 `can.read`·`can.write`로 내준다.
+- **CAN 모델 수정**(해석기와 STM32 에뮬레이터 공통): TSR의 CODE·LOW, 메일박스 3개를 순서대로 하나씩 송신, 채운 메일박스의 쓰기 막음, 중단(ABRQ), 정상 모드 전 요청 유지, 절전 진입·깨어남 표시(SLAKI·WKUI·AWUM).
+- **폴더 충돌 수정**(`src/project-folder-ui.js`): 확인 두 개가 겹치면 이미 고른 충돌 창이 다시 열려 폴더 저장이 멈췄다. 고른 횟수(`settled`)로 늦은 확인을 버린다.
+- **6단계의 다음**: `hal-dcmi`, `hal-storage`, 그 뒤 `hal.js` 본체와 FSP 어댑터.
 
 ## 1.63.70 Rust 이전(62번) 6단계 ⑪: DMA 전송 엔진
 

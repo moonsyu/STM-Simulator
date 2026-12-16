@@ -1,5 +1,6 @@
 // User-facing update log shown in 도움말 → 업데이트 로그: one entry per released version (date = the release tag's commit date).
 export const UPDATE_LOG=Object.freeze([
+ {version:'1.63.71',date:'2026-12-16',items:['CAN: 프레임을 연달아 보내면 하나만 나가던 문제 수정(메일박스 3개와 우선순위), 송신 중단과 절전·깨어남 콜백 동작','프로젝트 폴더: 이미 고른 충돌 창이 다시 열려 저장이 멈추던 문제 수정','내부: DAC, 동기 USART, CAN 어댑터를 Rust로 옮김(결과는 같음)']},
  {version:'1.63.70',date:'2026-12-16',items:['내부: DMA 전송 엔진을 Rust로 옮김(결과는 같음)']},
  {version:'1.63.69',date:'2026-12-15',items:['내부: 타이머 어댑터를 Rust로 옮김(결과는 같음)']},
  {version:'1.63.68',date:'2026-12-14',items:['내부: RTC 어댑터를 Rust로 옮김(결과는 같음)']},
