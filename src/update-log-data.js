@@ -1,5 +1,6 @@
 // User-facing update log shown in 도움말 → 업데이트 로그: one entry per released version (date = the release tag's commit date).
 export const UPDATE_LOG=Object.freeze([
+ {version:'1.63.75',date:'2026-12-16',items:['내부: FSP 프로젝트를 내장 해석기용으로 준비하는 부분을 Rust로 옮김(결과는 같음)']},
  {version:'1.63.74',date:'2026-12-16',items:['내부: HAL의 인터럽트 처리와 초기화 검사를 Rust로 옮김(결과는 같음). STM32 HAL 어댑터의 이전 완료']},
  {version:'1.63.73',date:'2026-12-16',items:['내부: HAL의 GPIO, 클록, ADC, UART, I2C, SPI를 Rust로 옮김(결과는 같음)']},
  {version:'1.63.72',date:'2026-12-16',items:['내부: 카메라 인터페이스와 SD 카드(FAT32)를 Rust로 옮김(결과는 같음)']},

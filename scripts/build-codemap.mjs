@@ -89,7 +89,7 @@ const AREAS = [
     ['src/ra-config.js', 'src/ra-generator.js', 'src/ra-pinout-ui.js', 'src/ra-examples.js', 'src/ra-lpm.js', 'src/ra-data-flash.js', 'src/ra-usb-descriptor.js', 'rust/stm-core/src/raconfig.rs', 'rust/stm-core/src/ragen.rs', 'rust/stm-core/src/ragen_text.rs'],
     'tests/unit/ra*.test.js, docs/RA6E1-PLAN.md'],
   ['RA 내장 해석기(FSP 함수)', 'RA 프로젝트를 빌드 없이 실행(42번): R_IOPORT·R_SCI_UART·R_GPT·R_ADC·R_IIC·R_SPI·R_RTC·R_WDT·R_LPM·R_FLASH_HP·R_DTC/DMAC/ELC·R_USB·R_CAN. 플래시·RTC·CAN은 에뮬레이터의 모델을 같이 쓴다.',
-    ['src/fsp-*'],
+    ['src/fsp-*', 'rust/stm-core/src/fspc.rs', 'rust/stm-core/src/data/fsp/*'],
     'tests/unit/fsp-*.test.js, tests/interp'],
   ['업데이트와 업데이트 내역', '새 버전 확인·설치 화면, 버전별 업데이트 내역.',
     ['src/update-ui.js', 'src/update-log.js', 'src/update-log-ui.js', 'src/update-log-data.js'],

@@ -1871,3 +1871,8 @@
 ## 1.63.74 (2026-12-16)
 
 - `535100a` Rust 이전(62번) 6단계 ⑲: HAL의 인터럽트 대기열, NVIC 함수, 초기화 검사, 표준 입출력 훅, PWM DMA — rust:halnvic.rs, rust:interp/abi.rs, rust:interp/exec.rs, rust:interp/halbus.rs, rust:interp/halcan.rs 외 27
+- `0d156d9` 1.63.74: 문서·버전 — Rust 이전 6단계 ⑲(HAL의 인터럽트 대기열과 초기화, STM32 HAL 어댑터의 끝) — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.63.75 (2026-12-16)
+
+- `e34827f` Rust 이전 6단계 ⑳: FSP 대리 헤더와 프로젝트 컴파일을 Rust로 이전 — .gitattributes, rust:chal.rs, rust:data/fsp/can.h, rust:data/fsp/flash.h, rust:data/fsp/lpm.h 외 14

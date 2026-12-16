@@ -1,6 +1,13 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.74**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.75**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.75 Rust 이전(62번) 6단계 ⑳: FSP 대리 헤더와 프로젝트 컴파일
+
+- **fspc**(`rust/stm-core/src/fspc.rs`): 내장 해석기가 ra_gen 대신 읽는 헤더 글(`fsp_prelude`)과 `compileFsp`(`fsp_compile`). 설정과 관계없는 형 선언은 `rust/stm-core/src/data/fsp/*.h`에 있고 `include_str!`로 들어간다.
+- **소스 해시**: `scripts/rust-source-hash.mjs`가 `.h`도 센다. `data/fsp`의 파일을 고치면 `npm run build:rust`가 필요하다. 줄바꿈은 `.gitattributes`로 LF에 고정했다.
+- **chal::compile_prepared**: 전처리한 글을 프로그램으로 만들고 오류에 원래 파일과 줄을 붙인다. HAL과 FSP가 함께 쓴다.
+- **6단계의 다음**: `FspAdapter`의 실행 부분(`fsp-interp`, `fsp-transfer`, `fsp-can`, `fsp-flash`, `fsp-usb`), `c-types`.
 
 ## 1.63.74 Rust 이전(62번) 6단계 ⑲: HAL의 인터럽트 대기열과 초기화(STM32 HAL 어댑터의 끝)
 
