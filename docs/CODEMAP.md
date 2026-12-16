@@ -42,11 +42,11 @@
 ### 내장 C 해석기
 
 - 하는 일: 빌드 없이 C 코드를 읽어 실행하는 해석기: 구문 해석, 실행기, 세션(시간·인터럽트·부품과의 연결), C 형식 도구.
-- 파일: `src/parser.js`, `rust/stm-core/src/cparse.rs`, `rust/stm-core/src/cprep.rs`, `rust/stm-core/src/chal.rs`, `rust/stm-core/src/cinline.rs`, `rust/stm-core/src/interp/mod.rs`, `rust/stm-core/src/interp/tree.rs`, `rust/stm-core/src/interp/exec.rs`, `rust/stm-core/src/interp/abi.rs`, `rust/stm-core/src/interp/stdio.rs`, `rust/stm-core/src/interp/bytes.rs`, `rust/stm-core/src/halnvic.rs`, `rust/stm-core/src/interp/halwdg.rs`, `rust/stm-core/src/interp/halrtc.rs`, `rust/stm-core/src/interp/haltim.rs`, `rust/stm-core/src/interp/haldma.rs`, `rust/stm-core/src/interp/haldac.rs`, `rust/stm-core/src/interp/halusart.rs`, `rust/stm-core/src/interp/halcan.rs`, `rust/stm-core/src/interp/haldcmi.rs`, `rust/stm-core/src/interp/halsd.rs`, `rust/stm-core/src/sdcard.rs`, `src/runtime.js`, `src/session.js`, `src/program.js`, `src/c-inline.js`, `src/c-types.js`, `src/c-struct-fields.js`
+- 파일: `src/parser.js`, `rust/stm-core/src/cparse.rs`, `rust/stm-core/src/cprep.rs`, `rust/stm-core/src/chal.rs`, `rust/stm-core/src/cinline.rs`, `rust/stm-core/src/interp/mod.rs`, `rust/stm-core/src/interp/tree.rs`, `rust/stm-core/src/interp/exec.rs`, `rust/stm-core/src/interp/abi.rs`, `rust/stm-core/src/interp/stdio.rs`, `rust/stm-core/src/interp/bytes.rs`, `rust/stm-core/src/halnvic.rs`, `rust/stm-core/src/interp/halwdg.rs`, `rust/stm-core/src/interp/halrtc.rs`, `rust/stm-core/src/interp/haltim.rs`, `rust/stm-core/src/interp/haldma.rs`, `rust/stm-core/src/interp/haldac.rs`, `rust/stm-core/src/interp/halusart.rs`, `rust/stm-core/src/interp/halcan.rs`, `rust/stm-core/src/interp/halcore.rs`, `rust/stm-core/src/interp/halbus.rs`, `rust/stm-core/src/interp/haldcmi.rs`, `rust/stm-core/src/interp/halsd.rs`, `rust/stm-core/src/sdcard.rs`, `src/runtime.js`, `src/session.js`, `src/program.js`, `src/c-inline.js`, `src/c-types.js`, `src/c-struct-fields.js`
 - 시험·문서: tests/interp
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `d6ffe70` 1.63.72 Rust 이전(62번) 6단계 ⑯: SD 카드(sdcard, hal-storage) · `e823eda` 1.63.72 Rust 이전(62번) 6단계 ⑮: 카메라 인터페이스(hal-dcmi) · `c7035bf` 1.63.71 Rust 이전(62번) 6단계 ⑭: CAN 드라이버(hal-can) · `ce3b37f` 1.63.71 Rust 이전(62번) 6단계 ⑬: 동기 USART 어댑터(hal-usart) · `3d1f4df` 1.63.71 Rust 이전(62번) 6단계 ⑫: DAC 어댑터(hal-dac) · `4d47578` 1.63.70 Rust 이전(62번) 6단계 ⑪: DMA 전송 엔진과 HAL_DMA_* 함수(h…
-- 이력: 커밋 86개, 버전 63개(0.3.2 ~ 1.63.72). 전부 보기: `git log --oneline -- src/parser.js rust/stm-core/src/cparse.rs rust/stm-core/src/cprep.rs`
+- 최근 변경(새 것부터): `a01ed98` 1.63.73 Rust 이전(62번) 6단계 ⑱: HAL의 UART, I2C, SPI(기다리는·… · `85d55e7` 1.63.73 Rust 이전(62번) 6단계 ⑰: HAL 본체 첫 부분(GPIO, 클록, ADC… · `d6ffe70` 1.63.72 Rust 이전(62번) 6단계 ⑯: SD 카드(sdcard, hal-storage) · `e823eda` 1.63.72 Rust 이전(62번) 6단계 ⑮: 카메라 인터페이스(hal-dcmi) · `c7035bf` 1.63.71 Rust 이전(62번) 6단계 ⑭: CAN 드라이버(hal-can) · `ce3b37f` 1.63.71 Rust 이전(62번) 6단계 ⑬: 동기 USART 어댑터(hal-usart)
+- 이력: 커밋 88개, 버전 64개(0.3.2 ~ 1.63.73). 전부 보기: `git log --oneline -- src/parser.js rust/stm-core/src/cparse.rs rust/stm-core/src/cprep.rs`
 
 ### 내장 해석기의 HAL(STM32)
 
@@ -54,8 +54,8 @@
 - 파일: `src/hal.js`, `src/hal-*`, `src/uart-text.js`
 - 시험·문서: tests/interp, docs/HAL-API.md
 - 처음: `3fd60d0` (0.5.1, 2026-09-07) feat: add HAL source workflows and fixed UART pin configuration
-- 최근 변경(새 것부터): `d6ffe70` 1.63.72 Rust 이전(62번) 6단계 ⑯: SD 카드(sdcard, hal-storage) · `e823eda` 1.63.72 Rust 이전(62번) 6단계 ⑮: 카메라 인터페이스(hal-dcmi) · `c7035bf` 1.63.71 Rust 이전(62번) 6단계 ⑭: CAN 드라이버(hal-can) · `419b905` 1.63.71 CAN 모델 결함 수정: 송신 메일박스 3개, 송신 순서, 중단, 절전 · `ce3b37f` 1.63.71 Rust 이전(62번) 6단계 ⑬: 동기 USART 어댑터(hal-usart) · `3d1f4df` 1.63.71 Rust 이전(62번) 6단계 ⑫: DAC 어댑터(hal-dac)
-- 이력: 커밋 123개, 버전 81개(0.5.1 ~ 1.63.72). 전부 보기: `git log --oneline -- src/hal.js src/hal- src/uart-text.js`
+- 최근 변경(새 것부터): `a01ed98` 1.63.73 Rust 이전(62번) 6단계 ⑱: HAL의 UART, I2C, SPI(기다리는·… · `85d55e7` 1.63.73 Rust 이전(62번) 6단계 ⑰: HAL 본체 첫 부분(GPIO, 클록, ADC… · `d6ffe70` 1.63.72 Rust 이전(62번) 6단계 ⑯: SD 카드(sdcard, hal-storage) · `e823eda` 1.63.72 Rust 이전(62번) 6단계 ⑮: 카메라 인터페이스(hal-dcmi) · `c7035bf` 1.63.71 Rust 이전(62번) 6단계 ⑭: CAN 드라이버(hal-can) · `419b905` 1.63.71 CAN 모델 결함 수정: 송신 메일박스 3개, 송신 순서, 중단, 절전
+- 이력: 커밋 125개, 버전 82개(0.5.1 ~ 1.63.73). 전부 보기: `git log --oneline -- src/hal.js src/hal- src/uart-text.js`
 
 ### 버스와 부품 모델
 
@@ -234,8 +234,8 @@
 - 파일: `src/update-ui.js`, `src/update-log.js`, `src/update-log-ui.js`, `src/update-log-data.js`
 - 시험·문서: tests/unit, docs/UPDATES.md
 - 처음: `7af1107` (0.16.0, 2026-10-14) feat: add verified portable automatic updates
-- 최근 변경(새 것부터): `4a05d77` 1.63.71 1.63.71: 문서·버전 — Rust 이전 6단계 ⑫~⑭(DAC, 동기 USAR… · `c41cc84` 1.63.70 1.63.70: 문서·버전 — Rust 이전 6단계 ⑪(DMA 전송 엔진) · `b88bf58` 1.63.69 1.63.69: 문서·버전 — Rust 이전 6단계 ⑩(타이머 어댑터) · `01aedd1` 1.63.68 1.63.68: 문서·버전 — Rust 이전 6단계 ⑨(RTC 어댑터) · `3765518` 1.63.67 1.63.67: 문서·버전 — Rust 이전 6단계 ⑧(워치독 어댑터), 저장 상… · `6b7f1e0` 1.63.66 1.63.66: 문서·버전 — Rust 이전 6단계 ⑥·⑦(버퍼의 바이트 보기, …
-- 이력: 커밋 152개, 버전 150개(0.16.0 ~ 1.63.71). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
+- 최근 변경(새 것부터): `98fc511` 1.63.72 1.63.72: 문서·버전 — Rust 이전 6단계 ⑮⑯(카메라 인터페이스, SD… · `4a05d77` 1.63.71 1.63.71: 문서·버전 — Rust 이전 6단계 ⑫~⑭(DAC, 동기 USAR… · `c41cc84` 1.63.70 1.63.70: 문서·버전 — Rust 이전 6단계 ⑪(DMA 전송 엔진) · `b88bf58` 1.63.69 1.63.69: 문서·버전 — Rust 이전 6단계 ⑩(타이머 어댑터) · `01aedd1` 1.63.68 1.63.68: 문서·버전 — Rust 이전 6단계 ⑨(RTC 어댑터) · `3765518` 1.63.67 1.63.67: 문서·버전 — Rust 이전 6단계 ⑧(워치독 어댑터), 저장 상…
+- 이력: 커밋 153개, 버전 151개(0.16.0 ~ 1.63.72). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
 
 ### Rust 코어 연결
 
@@ -252,5 +252,5 @@
 - 파일: `scripts/clean-build.cjs`, `scripts/build-package.cjs`, `scripts/prepare-artifact.cjs`, `scripts/prepare-icon.cjs`, `scripts/verify-release.ps1`, `scripts/e2e-shard.mjs`, `scripts/toolchain-shard.mjs`, `scripts/build-editor.mjs`, `scripts/build-colorschemes.mjs`, `scripts/build-device-catalog.mjs`, `scripts/build-device-reference.mjs`, `scripts/build-model-gallery.mjs`, `scripts/build-codemap.mjs`, `scripts/serve.cjs`, `scripts/emu/*`, `.github/*`, `package.json`, `eslint.config.js`
 - 시험·문서: tests/release, .github/workflows/build-windows.yml
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `4a05d77` 1.63.71 1.63.71: 문서·버전 — Rust 이전 6단계 ⑫~⑭(DAC, 동기 USAR… · `c41cc84` 1.63.70 1.63.70: 문서·버전 — Rust 이전 6단계 ⑪(DMA 전송 엔진) · `b88bf58` 1.63.69 1.63.69: 문서·버전 — Rust 이전 6단계 ⑩(타이머 어댑터) · `01aedd1` 1.63.68 1.63.68: 문서·버전 — Rust 이전 6단계 ⑨(RTC 어댑터) · `3765518` 1.63.67 1.63.67: 문서·버전 — Rust 이전 6단계 ⑧(워치독 어댑터), 저장 상… · `6b7f1e0` 1.63.66 1.63.66: 문서·버전 — Rust 이전 6단계 ⑥·⑦(버퍼의 바이트 보기, …
-- 이력: 커밋 352개, 버전 237개(0.3.2 ~ 1.63.71). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`
+- 최근 변경(새 것부터): `98fc511` 1.63.72 1.63.72: 문서·버전 — Rust 이전 6단계 ⑮⑯(카메라 인터페이스, SD… · `4a05d77` 1.63.71 1.63.71: 문서·버전 — Rust 이전 6단계 ⑫~⑭(DAC, 동기 USAR… · `c41cc84` 1.63.70 1.63.70: 문서·버전 — Rust 이전 6단계 ⑪(DMA 전송 엔진) · `b88bf58` 1.63.69 1.63.69: 문서·버전 — Rust 이전 6단계 ⑩(타이머 어댑터) · `01aedd1` 1.63.68 1.63.68: 문서·버전 — Rust 이전 6단계 ⑨(RTC 어댑터) · `3765518` 1.63.67 1.63.67: 문서·버전 — Rust 이전 6단계 ⑧(워치독 어댑터), 저장 상…
+- 이력: 커밋 353개, 버전 238개(0.3.2 ~ 1.63.72). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`

@@ -1,6 +1,14 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.72**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.73**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.73 Rust 이전(62번) 6단계 ⑰⑱: HAL 본체(GPIO·클록·ADC, UART·I2C·SPI)
+
+- **halcore**(`rust/stm-core/src/interp/halcore.rs`, 실행기 연산 170~174): GPIO 초기화와 Pinout의 비교, F103의 AFIO·리맵·JTAG 확인, 클록 조회, ADC(폴링·인터럽트·타이머 트리거·DMA), 표준 함수(printf·puts·putchar·rand·atoi 등). MCU 설정은 묶일 때 JSON으로 한 번 넘긴다.
+- **halbus**(`interp/halbus.rs`, 연산 180~190): HAL_UART·HAL_I2C·HAL_SPI의 전송과 슬레이브. 선과 부품에는 `bus.*` 함수로만 닿는다. 이 함수들이 7단계에서 버스를 옮길 때 바뀔 경계다.
+- **hal.js에 남은 것**: 주변장치 초기화 검사(UART·I2C·SPI), 인터럽트 대기열과 실행 순서(`queue`·`dispatch`·`poll`), EXTI 대기 비트, NVIC 함수, HAL_Delay, `_write`·`_read` 훅, 예전 예제용 CAN·I2S(`catalog-peripherals.js`).
+- **hal-dma.js에 남은 것**: 타이머 PWM의 DMA(WS2812 부품 해독).
+- **6단계의 다음**: `hal.js`의 나머지, FSP 어댑터, `c-types`.
 
 ## 1.63.72 Rust 이전(62번) 6단계 ⑮⑯: 카메라 인터페이스, SD 카드
 

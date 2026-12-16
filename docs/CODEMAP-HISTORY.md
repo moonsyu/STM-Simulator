@@ -1860,3 +1860,9 @@
 
 - `e823eda` Rust 이전(62번) 6단계 ⑮: 카메라 인터페이스(hal-dcmi) — rust:interp/abi.rs, rust:interp/haldcmi.rs, rust:interp/haldma.rs, rust:interp/mod.rs, hal-dcmi.js 외 2
 - `d6ffe70` Rust 이전(62번) 6단계 ⑯: SD 카드(sdcard, hal-storage) — rust:interp/abi.rs, rust:interp/haldma.rs, rust:interp/halrtc.rs, rust:interp/halsd.rs, rust:interp/mod.rs 외 7
+- `98fc511` 1.63.72: 문서·버전 — Rust 이전 6단계 ⑮⑯(카메라 인터페이스, SD 카드) — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.63.73 (2026-12-16)
+
+- `85d55e7` Rust 이전(62번) 6단계 ⑰: HAL 본체 첫 부분(GPIO, 클록, ADC, 표준 함수) — rust:interp/abi.rs, rust:interp/halcore.rs, rust:interp/mod.rs, hal-dma.js, hal.js 외 2
+- `a01ed98` Rust 이전(62번) 6단계 ⑱: HAL의 UART, I2C, SPI(기다리는·인터럽트·DMA 전송, 슬레이브) — rust:interp/abi.rs, rust:interp/halbus.rs, rust:interp/haldma.rs, rust:interp/mod.rs, hal-dma.js 외 3
