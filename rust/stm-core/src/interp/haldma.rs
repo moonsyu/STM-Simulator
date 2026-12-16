@@ -89,10 +89,19 @@ pub fn requests() -> Json {
     Json::Object(out)
 }
 
+/// A transfer another adapter on this side describes.
+pub trait Source {
+    fn item(&self, m: &Rc<Machine>, i: f64) -> R<()>;
+    /// The last item has gone.
+    fn done(&self, m: &Rc<Machine>) -> R<()>;
+    /// The user's callback of the half or of the end, and what it is given.
+    fn callback(&self, half: bool) -> (String, Vec<Value>);
+}
 /// What a transfer moves, item by item.
 enum Work {
     /// The JavaScript side's, under the number it gave.
     Outside(f64),
+    Native(Rc<dyn Source>),
     /// HAL_DMA_Start: from a buffer to another, in the widths and increments of the handle.
     Memory {
         from: Value,
@@ -197,6 +206,9 @@ fn width(v: &Value, half: f64, word: f64) -> f64 {
     }
 }
 impl Stream {
+    pub fn circular(&self) -> bool {
+        self.circular.get()
+    }
     pub fn name(&self) -> Value {
         Value::Str(self.id.clone())
     }
@@ -477,6 +489,27 @@ impl Dma {
         };
         self.start(m, h, &self.state(h)?, ptr, spec, count)
     }
+    /// A transfer of another adapter on this side, with interrupts.
+    #[allow(clippy::too_many_arguments)]
+    pub fn start_native(
+        self: &Rc<Self>,
+        m: &Rc<Machine>,
+        h: &Value,
+        st: &Rc<Stream>,
+        ptr: &Value,
+        count: f64,
+        item_us: f64,
+        source: Rc<dyn Source>,
+    ) -> R<Value> {
+        let spec = Spec {
+            work: Work::Native(source),
+            item_us,
+            phase_start: false,
+            external: false,
+            it: true,
+        };
+        self.start(m, h, st, ptr, spec, &num(count))
+    }
     fn item_us(st: &Stream) -> f64 {
         st.spec.borrow().as_ref().map_or(f64::NAN, |s| s.item_us)
     }
@@ -525,6 +558,7 @@ impl Dma {
         let i = st.index.get();
         match &spec.work {
             Work::Outside(token) => abi::host_fn(m, "dma.item", &[num(*token), num(i)]).map(|_| ()),
+            Work::Native(source) => source.item(m, i),
             Work::Memory {
                 from,
                 to,
@@ -583,6 +617,24 @@ impl Dma {
                 ];
                 abi::host_fn(m, "dma.interrupt", &args).map(|_| ())
             }
+            Work::Native(ref source) => {
+                let (function, args) = source.callback(half);
+                let function: Rc<str> = Rc::from(function);
+                m.native_job(
+                    "dma.queue",
+                    &st.irq(),
+                    &format!("{}:{name}", st.id),
+                    Rc::new(move |m| {
+                        let (m, function, args) = (m.clone(), function.clone(), args.clone());
+                        Box::pin(async move {
+                            if m.program.functions.contains_key(&function) {
+                                return invoke(&m, function, args).await;
+                            }
+                            Ok(Value::Undefined)
+                        })
+                    }),
+                )
+            }
             Work::Memory { .. } => Self::callback_job(m, st, key, name),
         }
     }
@@ -610,8 +662,12 @@ impl Dma {
                 put(&st.handle.borrow(), "State", num(1.0));
             }
             let spec = st.spec.borrow().clone();
-            if let Some(Work::Outside(token)) = spec.as_ref().map(|s| &s.work) {
-                abi::host_fn(m, "dma.done", &[num(*token)])?;
+            match spec.as_ref().map(|s| &s.work) {
+                Some(Work::Outside(token)) => {
+                    abi::host_fn(m, "dma.done", &[num(*token)])?;
+                }
+                Some(Work::Native(source)) => source.done(m)?,
+                _ => {}
             }
             if st.it_tc.get() {
                 Self::interrupt(m, st, false)?;

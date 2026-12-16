@@ -1298,6 +1298,31 @@ fn operate(m: &Rc<Machine>, op: u32, a: f64, b: f64, x: &[Item]) -> R<Vec<Item>>
                 }
             }
         }
+        // ---- the DAC (haldac.rs) ----
+        120 => {
+            *m.dac.borrow_mut() = Some(super::haldac::Dac::new(v(0).truthy()));
+            Ok(Vec::new())
+        }
+        121..=123 => {
+            let dac = m.dac.borrow().clone();
+            let Some(dac) = dac else {
+                return Ok(Vec::new());
+            };
+            match op {
+                121 => {
+                    let args: Vec<Value> = x.iter().skip(1).map(|i| value_of(Some(i))).collect();
+                    one(dac.call(m, &text_of(x.first()), &args)?)
+                }
+                122 => {
+                    dac.poll(m)?;
+                    Ok(Vec::new())
+                }
+                _ => {
+                    dac.handle(m, &v(0))?;
+                    Ok(Vec::new())
+                }
+            }
+        }
         _ => fail("실행기: 모르는 요청입니다."),
     }
 }

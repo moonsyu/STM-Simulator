@@ -18,6 +18,7 @@
 pub mod abi;
 pub mod bytes;
 pub mod exec;
+pub mod haldac;
 pub mod haldma;
 pub mod halrtc;
 pub mod haltim;
@@ -366,6 +367,8 @@ pub struct Machine {
     pub rtc: RefCell<Option<Rc<halrtc::Rtc>>>,
     /// The timers of the HAL adapter.
     pub tim: RefCell<Option<Rc<haltim::Timers>>>,
+    /// The DAC of the HAL adapter.
+    pub dac: RefCell<Option<Rc<haldac::Dac>>>,
     /// The DMA streams of the HAL adapter.
     pub dma: RefCell<Option<Rc<haldma::Dma>>>,
     /// When the last watchdog resets were: the machine outlives the resets.
@@ -418,6 +421,7 @@ impl Machine {
             rtc: RefCell::new(None),
             tim: RefCell::new(None),
             dma: RefCell::new(None),
+            dac: RefCell::new(None),
             wdg_resets: RefCell::new(Vec::new()),
             program,
             scopes: RefCell::new(Rc::new(RefCell::new(vec![globals.clone()]))),
