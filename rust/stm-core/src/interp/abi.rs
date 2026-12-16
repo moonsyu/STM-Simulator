@@ -1323,6 +1323,27 @@ fn operate(m: &Rc<Machine>, op: u32, a: f64, b: f64, x: &[Item]) -> R<Vec<Item>>
                 }
             }
         }
+        // ---- the synchronous USARTs (halusart.rs) ----
+        130 => {
+            let args: Vec<Value> = x.iter().skip(1).map(|i| value_of(Some(i))).collect();
+            one(m
+                .usart
+                .borrow()
+                .clone()
+                .call(m, &text_of(x.first()), &args)?)
+        }
+        131 => {
+            let args: Vec<Value> = x.iter().skip(1).map(|i| value_of(Some(i))).collect();
+            let run = m.usart.borrow().blocking(m, &text_of(x.first()), args);
+            one(Value::Num(f64::from(spawn(m, run))))
+        }
+        // A new adapter: no port is initialized.
+        133 => {
+            *m.usart.borrow_mut() = Rc::default();
+            Ok(Vec::new())
+        }
+        // The peripheral of a handle, by its name.
+        132 => one(Value::Str(Rc::from(m.usart.borrow().handle(m, &v(0))?.1))),
         _ => fail("실행기: 모르는 요청입니다."),
     }
 }

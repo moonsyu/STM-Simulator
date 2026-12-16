@@ -22,6 +22,7 @@ pub mod haldac;
 pub mod haldma;
 pub mod halrtc;
 pub mod haltim;
+pub mod halusart;
 pub mod halwdg;
 pub mod stdio;
 pub mod tree;
@@ -369,6 +370,8 @@ pub struct Machine {
     pub tim: RefCell<Option<Rc<haltim::Timers>>>,
     /// The DAC of the HAL adapter.
     pub dac: RefCell<Option<Rc<haldac::Dac>>>,
+    /// The synchronous USARTs of the HAL adapter.
+    pub usart: RefCell<Rc<halusart::Usart>>,
     /// The DMA streams of the HAL adapter.
     pub dma: RefCell<Option<Rc<haldma::Dma>>>,
     /// When the last watchdog resets were: the machine outlives the resets.
@@ -421,6 +424,7 @@ impl Machine {
             rtc: RefCell::new(None),
             tim: RefCell::new(None),
             dma: RefCell::new(None),
+            usart: RefCell::default(),
             dac: RefCell::new(None),
             wdg_resets: RefCell::new(Vec::new()),
             program,

@@ -96,6 +96,8 @@ pub trait Source {
     fn done(&self, m: &Rc<Machine>) -> R<()>;
     /// The user's callback of the half or of the end, and what it is given.
     fn callback(&self, half: bool) -> (String, Vec<Value>);
+    /// The interrupt of the half or of the end is served: called before the user's callback.
+    fn served(&self, _half: bool) {}
 }
 /// What a transfer moves, item by item.
 enum Work {
@@ -620,13 +622,16 @@ impl Dma {
             Work::Native(ref source) => {
                 let (function, args) = source.callback(half);
                 let function: Rc<str> = Rc::from(function);
+                let source = source.clone();
                 m.native_job(
                     "dma.queue",
                     &st.irq(),
                     &format!("{}:{name}", st.id),
                     Rc::new(move |m| {
                         let (m, function, args) = (m.clone(), function.clone(), args.clone());
+                        let source = source.clone();
                         Box::pin(async move {
+                            source.served(half);
                             if m.program.functions.contains_key(&function) {
                                 return invoke(&m, function, args).await;
                             }
