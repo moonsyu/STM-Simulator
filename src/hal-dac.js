@@ -9,7 +9,7 @@ export class HalDac{
  // The DAC of this adapter on the Rust side of the runtime, made when a program first asks.
  bind(r){
   if(this.bound===r)return;this.bound=r;const hal=this.hal,pin=(name,state)=>{r.api.beforeChange?.(r.microTime);r.gpio[name]=state;r.api.changed?.(r.microTime);};
-  Object.assign(r._hostFns,{'dac.callback':(name,ptr)=>{hal.callback(r,name,[ptr]);},'dac.pinFor':fn=>hal.pinFor(fn),'dac.dma':()=>{hal.dma.bind(r);},
+  Object.assign(r._hostFns,{'dac.pinFor':fn=>hal.pinFor(fn),
    'dac.output':(name,value)=>{const p=r.gpio[name];if(p?.mode==='OUTPUT'&&p.value===value)return;pin(name,{mode:'OUTPUT',value});},
    'dac.release':name=>{pin(name,{mode:'ANALOG',value:0});}});
   r._list(120,0,0,!!hal.config.peripherals.DAC?.enabled);

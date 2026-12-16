@@ -21,8 +21,8 @@ export class HalWdg{
  // adapter, and so new watchdogs).
  bind(r){
   if(this.bound===r)return;this.bound=r;const hal=this.hal,config=hal.config;
-  Object.assign(r._hostFns,{'wdg.resetCause':bit=>{hal.resetCause=bit;},'wdg.notice':irq=>{hal.noticeIrq.add(irq);},'wdg.callback':(name,...args)=>{hal.callback(r,name,args);},
-   'wdg.queue':(irq,key,token)=>{hal.queue(irq,()=>r._job(token),key);},'wdg.flag':bit=>Number(hal.resetFlags.has(bit)),'wdg.clearFlags':()=>{hal.resetFlags.clear();}});
+  Object.assign(r._hostFns,{'wdg.resetCause':bit=>{hal.resetCause=bit;},
+   'wdg.flag':bit=>Number(hal.resetFlags.has(bit)),'wdg.clearFlags':()=>{hal.resetFlags.clear();}});
   r._list(80,0,0,lsiHz(config.family),pclk1Hz(config),!!config.peripherals.IWDG?.enabled,!!config.peripherals.WWDG?.enabled);
  }
  invoke(name,args,r){

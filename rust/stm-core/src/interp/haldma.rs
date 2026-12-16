@@ -2,13 +2,12 @@
 //! `src/hal-dma.js` (feature 62 stage 6).
 //!
 //! Transfers take peripheral time and move data into / out of the program's arrays item by item. A memory-to-memory
-//! transfer (HAL_DMA_Start) runs here by itself. A peripheral's transfer is still described by the JavaScript side
-//! (UART, SPI, I2C, ADC, DAC … reach the buses and the part models there): the engine asks it for each item and tells
-//! it of the half, the end and the interrupt through the number it gave the transfer.
+//! transfer (HAL_DMA_Start) runs here by itself; a peripheral's is described by its adapter (`Source`): the engine asks it
+//! for each item and tells it of the half, the end and the interrupt.
 
 use super::exec::{invoke, stop, Run};
 use super::halwdg::field;
-use super::{abi, fail, CellRef, Machine, Request, Value, R};
+use super::{fail, CellRef, Machine, Request, Value, R};
 use crate::cparse::to_int32;
 use crate::mcu::js_number;
 use serde_json::{json, Map, Value as Json};
@@ -102,11 +101,11 @@ pub trait Source {
     fn ended(&self, _m: &Rc<Machine>, _half: bool) -> R<()> {
         Ok(())
     }
+    /// The callback is over.
+    fn after(&self) {}
 }
 /// What a transfer moves, item by item.
 enum Work {
-    /// The JavaScript side's, under the number it gave.
-    Outside(f64),
     Native(Rc<dyn Source>),
     /// HAL_DMA_Start: from a buffer to another, in the widths and increments of the handle.
     Memory {
@@ -162,9 +161,6 @@ pub struct Dma {
 }
 fn num(n: f64) -> Value {
     Value::Num(n)
-}
-fn text(s: &str) -> Value {
-    Value::Str(Rc::from(s))
 }
 fn raw(v: &Value) -> f64 {
     v.num().unwrap_or(f64::NAN)
@@ -400,16 +396,28 @@ impl Dma {
                 "{label}: __HAL_LINKDMA(…, {key}, hdma_…)로 DMA 핸들을 연결하세요."
             ));
         }
-        let h = pointed(m, &ptr)?;
+        let wrong = format!("{label}: {key}에 DMA 핸들이 연결되지 않았습니다.");
+        let (h, st) = self.attached(m, &ptr, label, &wrong)?;
+        Ok((h, st, ptr))
+    }
+    /// The DMA handle a pointer is for and its stream, initialized; `wrong`: what is told when it is not one.
+    pub fn attached(
+        &self,
+        m: &Machine,
+        ptr: &Value,
+        label: &str,
+        wrong: &str,
+    ) -> R<(Value, Rc<Stream>)> {
+        let h = pointed(m, ptr)?;
         if !is_dma(&h) {
-            return fail(format!("{label}: {key}에 DMA 핸들이 연결되지 않았습니다."));
+            return fail(wrong);
         }
         let st = self.state(&h)?;
         if !st.inited.get() || !same_struct(&st.handle.borrow(), &h) {
             return fail(format!("{label}: HAL_DMA_Init({})이 필요합니다.", st.id));
         }
         *st.ptr.borrow_mut() = ptr.clone();
-        Ok((h, st, ptr))
+        Ok((h, st))
     }
     /// Whether the stream of a handle serves a request, in the direction it needs (NaN: any).
     pub fn check(
@@ -461,7 +469,7 @@ impl Dma {
             };
             return fail(format!("{request}: DMA Direction이 {name}이어야 합니다."));
         }
-        abi::host_fn(m, "dma.notice", &[text(&st.irq())]).map(|_| ())
+        m.watch(&st.irq())
     }
     pub fn widths(&self, h: &Value) -> R<Widths> {
         let init = field(h, "Init")?;
@@ -512,25 +520,6 @@ impl Dma {
             self.schedule(m, st)?;
         }
         Ok(num(0.0))
-    }
-    /// A transfer the JavaScript side describes: its number, the time of an item, and how its items come.
-    pub fn start_outside(
-        self: &Rc<Self>,
-        m: &Rc<Machine>,
-        h: &Value,
-        ptr: &Value,
-        count: &Value,
-        [token, item_us, how]: [f64; 3],
-    ) -> R<Value> {
-        let how = how as u32;
-        let spec = Spec {
-            work: Work::Outside(token),
-            item_us,
-            phase_start: how & 1 != 0,
-            external: how & 2 != 0,
-            it: how & 4 != 0,
-        };
-        self.start(m, h, &self.state(h)?, ptr, spec, count)
     }
     /// A transfer of another adapter on this side, with interrupts.
     #[allow(clippy::too_many_arguments)]
@@ -612,7 +601,6 @@ impl Dma {
         };
         let i = st.index.get();
         match &spec.work {
-            Work::Outside(token) => abi::host_fn(m, "dma.item", &[num(*token), num(i)]).map(|_| ()),
             Work::Native(source) => source.item(m, i),
             Work::Memory {
                 from,
@@ -634,7 +622,6 @@ impl Dma {
     fn callback_job(m: &Rc<Machine>, st: &Rc<Stream>, key: &'static str, name: &str) -> R<()> {
         let stream = st.clone();
         m.native_job(
-            "dma.queue",
             &st.irq(),
             &format!("{}:{name}", st.id),
             Rc::new(move |m| {
@@ -663,15 +650,6 @@ impl Dma {
             ("XferCpltCallback", "tc")
         };
         match spec.work {
-            Work::Outside(token) => {
-                let args = [
-                    num(token),
-                    Value::Bool(half),
-                    text(&st.irq()),
-                    text(&format!("{}:{name}", st.id)),
-                ];
-                abi::host_fn(m, "dma.interrupt", &args).map(|_| ())
-            }
             Work::Native(ref source) => {
                 let (function, args) = source.callback(half);
                 // Nothing is asked for at the half.
@@ -681,7 +659,6 @@ impl Dma {
                 let function: Rc<str> = Rc::from(function);
                 let source = source.clone();
                 m.native_job(
-                    "dma.queue",
                     &st.irq(),
                     &format!("{}:{name}", st.id),
                     Rc::new(move |m| {
@@ -690,10 +667,12 @@ impl Dma {
                         Box::pin(async move {
                             source.served(half);
                             source.ended(&m, half)?;
+                            let mut done = Ok(Value::Undefined);
                             if m.program.functions.contains_key(&function) {
-                                return invoke(&m, function, args).await;
+                                done = invoke(&m, function, args).await;
                             }
-                            Ok(Value::Undefined)
+                            source.after();
+                            done
                         })
                     }),
                 )
@@ -725,12 +704,8 @@ impl Dma {
                 put(&st.handle.borrow(), "State", num(1.0));
             }
             let spec = st.spec.borrow().clone();
-            match spec.as_ref().map(|s| &s.work) {
-                Some(Work::Outside(token)) => {
-                    abi::host_fn(m, "dma.done", &[num(*token)])?;
-                }
-                Some(Work::Native(source)) => source.done(m)?,
-                _ => {}
+            if let Some(Work::Native(source)) = spec.as_ref().map(|s| &s.work) {
+                source.done(m)?;
             }
             if st.it_tc.get() {
                 Self::interrupt(m, st, false)?;
@@ -763,38 +738,6 @@ impl Dma {
             _ => self.advance(m, &st)?,
         }
         Ok(())
-    }
-    /// What the JavaScript side reads of a stream: 0 busy, 1 paused, 2 circular, 3 base, 4 index, 5 count,
-    /// 6 remaining, 7 gen, 8 inited, 9 the handle.
-    pub fn value(&self, id: &str, which: u32) -> Value {
-        let Some(st) = self.stream(id) else {
-            return Value::Undefined;
-        };
-        match which {
-            0 => Value::Bool(st.busy.get()),
-            1 => Value::Bool(st.paused.get()),
-            2 => Value::Bool(st.circular.get()),
-            3 => num(st.base.get()),
-            4 => num(st.index.get()),
-            5 => num(st.count.get()),
-            6 => num(st.remaining.get()),
-            7 => num(st.gen.get()),
-            8 => Value::Bool(st.inited.get()),
-            _ => st.handle.borrow().clone(),
-        }
-    }
-    pub fn set_value(&self, id: &str, which: u32, v: &Value) {
-        let Some(st) = self.stream(id) else {
-            return;
-        };
-        match which {
-            0 => st.busy.set(v.truthy()),
-            4 => st.index.set(raw(v)),
-            5 => st.count.set(raw(v)),
-            6 => st.remaining.set(raw(v)),
-            7 => st.gen.set(raw(v)),
-            _ => {}
-        }
     }
     /// HAL_DMA_PollForTransfer: waits in the program's time until the half or the end, or the timeout.
     pub fn poll(self: &Rc<Self>, m: &Rc<Machine>, args: Vec<Value>) -> Run<Value> {

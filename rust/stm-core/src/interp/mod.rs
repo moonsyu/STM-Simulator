@@ -24,11 +24,14 @@ pub mod halcore;
 pub mod haldac;
 pub mod haldcmi;
 pub mod haldma;
+pub mod halirq;
+pub mod halpwm;
 pub mod halrtc;
 pub mod halsd;
 pub mod haltim;
 pub mod halusart;
 pub mod halwdg;
+pub mod newlib;
 pub mod stdio;
 pub mod tree;
 
@@ -387,6 +390,11 @@ pub struct Machine {
     pub core: RefCell<Option<Rc<halcore::Core>>>,
     /// The UART, I2C and SPI of the HAL adapter.
     pub buses: RefCell<Rc<halbus::Buses>>,
+    /// The interrupt queue of the HAL adapter, and what its PWM DMA plays.
+    pub irq: RefCell<Option<Rc<halirq::Irq>>>,
+    pub playing: RefCell<Rc<halpwm::Playing>>,
+    /// The project's own stdin and stdout hooks.
+    pub newlib: RefCell<Rc<newlib::Newlib>>,
     /// The DMA streams of the HAL adapter.
     pub dma: RefCell<Option<Rc<haldma::Dma>>>,
     /// When the last watchdog resets were: the machine outlives the resets.
@@ -439,6 +447,9 @@ impl Machine {
             rtc: RefCell::new(None),
             tim: RefCell::new(None),
             dma: RefCell::new(None),
+            irq: RefCell::new(None),
+            playing: RefCell::default(),
+            newlib: RefCell::default(),
             buses: RefCell::default(),
             core: RefCell::new(None),
             storage: RefCell::default(),
@@ -497,6 +508,8 @@ impl Machine {
         self.loop_depth.set(0.0);
         self.layouts.borrow_mut().clear();
         self.static_cells.borrow_mut().clear();
+        // What waited for an interrupt is gone with the program.
+        self.irq.borrow_mut().take();
         self.interrupts_enabled.set(true);
         self.atomic.set(0.0);
         self.pin_pending.set(false);
@@ -518,23 +531,28 @@ impl Machine {
         )
         .map(|_| ())
     }
-    /// Puts an interrupt job of an adapter on this side into the adapter's queue (`queue`: the JavaScript function
-    /// that does it): `run` is the program the job runs when the interrupt `irq` is served.
-    pub fn native_job(self: &Rc<Self>, queue: &str, irq: &str, key: &str, run: NativeJob) -> R<()> {
-        let token = {
-            let mut natives = self.natives.borrow_mut();
-            natives.next += 1;
-            let token = natives.next;
-            natives.jobs.insert(token, run);
-            token
-        };
-        let text = |s: &str| Value::Str(Rc::from(s));
-        abi::host_fn(
-            self,
-            queue,
-            &[text(irq), text(key), Value::Num(f64::from(token))],
-        )
-        .map(|_| ())
+    /// Puts an interrupt job of an adapter on this side into the queue: `run` is the program the job runs when the
+    /// interrupt `irq` is served. A job with a `key` that waits already is not put twice.
+    pub fn native_job(self: &Rc<Self>, irq: &str, key: &str, run: NativeJob) -> R<()> {
+        let queue = self.irq.borrow().clone();
+        match queue {
+            Some(queue) => queue.queue(self, irq, key, run),
+            None => Ok(()),
+        }
+    }
+    /// An adapter will interrupt on a line: told of when the line is off and something waits for it.
+    pub fn watch(&self, irq: &str) -> R<()> {
+        if let Some(queue) = self.irq.borrow().as_ref() {
+            queue.watch(irq);
+        }
+        Ok(())
+    }
+    /// The core of the HAL adapter, which keeps the handles.
+    pub fn hal_core(&self) -> R<Rc<halcore::Core>> {
+        self.core
+            .borrow()
+            .clone()
+            .map_or_else(|| fail("HAL이 준비되지 않았습니다."), Ok)
     }
     pub fn hal(&self) -> bool {
         self.program.hal

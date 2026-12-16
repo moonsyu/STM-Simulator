@@ -1185,7 +1185,7 @@ async fn checkpoint(m: &Rc<Machine>, loc: Option<&Loc>) -> R<()> {
     }
     if m.hal() {
         let pending = m.pin_pending.get() && m.interrupts_enabled.get();
-        if pending || (m.has_preempt.get() && abi::host_preempt(m)?) {
+        if pending || (m.has_preempt.get() && m.preempts()?) {
             stop(m, Request::Preempt).await;
         }
     }

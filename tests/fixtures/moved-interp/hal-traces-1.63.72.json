@@ -33,6 +33,7 @@
      4275584661
     ]
    ],
+   "waves": {},
    "events": [],
    "sent": ""
   },
@@ -66,6 +67,7 @@
      73837120
     ]
    ],
+   "waves": {},
    "events": [],
    "sent": ""
   },
@@ -98,6 +100,7 @@
      1967264678
     ]
    ],
+   "waves": {},
    "events": [],
    "sent": ""
   },
@@ -131,6 +134,7 @@
      728960920
     ]
    ],
+   "waves": {},
    "events": [],
    "sent": ""
   },
@@ -162,6 +166,7 @@
      728960920
     ]
    ],
+   "waves": {},
    "events": [],
    "sent": ""
   },
@@ -200,6 +205,7 @@
      1291467987
     ]
    ],
+   "waves": {},
    "events": [],
    "sent": ""
   },
@@ -208,6 +214,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -216,6 +223,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -224,6 +232,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -232,6 +241,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -240,6 +250,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -248,6 +259,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -256,6 +268,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -264,6 +277,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -272,6 +286,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -314,6 +329,7 @@
      2960219282
     ]
    ],
+   "waves": {},
    "events": [],
    "sent": ""
   },
@@ -356,6 +372,7 @@
      2960219282
     ]
    ],
+   "waves": {},
    "events": [],
    "sent": ""
   },
@@ -398,6 +415,7 @@
      2960219282
     ]
    ],
+   "waves": {},
    "events": [],
    "sent": ""
   },
@@ -438,6 +456,7 @@
      2960219282
     ]
    ],
+   "waves": {},
    "events": [],
    "sent": ""
   },
@@ -477,6 +496,7 @@
      728960920
     ]
    ],
+   "waves": {},
    "events": [],
    "sent": ""
   },
@@ -511,6 +531,7 @@
      2031349033
     ]
    ],
+   "waves": {},
    "events": [],
    "sent": ""
   },
@@ -519,6 +540,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -527,6 +549,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -535,6 +558,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -543,6 +567,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -551,6 +576,419 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
+   "events": [],
+   "sent": null
+  },
+  "masked timers": {
+   "error": null,
+   "output": [
+    "0 0",
+    "four 1",
+    "three 1",
+    "three ends",
+    "1 1",
+    "four 2",
+    "three 2",
+    "three ends",
+    "three 3",
+    "three ends",
+    "four 3",
+    "three 4",
+    "three ends",
+    "four 5",
+    "three 5",
+    "three ends",
+    "three 6",
+    "three ends",
+    "four 6",
+    "three 7",
+    "three ends",
+    "four 8",
+    "three 8",
+    "three ends",
+    "three 9",
+    "three ends",
+    "four 9",
+    "three 10",
+    "three ends",
+    "four 11",
+    "three 11",
+    "three ends",
+    "three 12",
+    "three ends",
+    "four 12",
+    "three 13",
+    "three ends",
+    "four 14",
+    "three 14",
+    "three ends",
+    "three 15",
+    "three ends",
+    "four 15",
+    "three 16",
+    "three ends",
+    "four 17",
+    "three 17",
+    "three ends",
+    "three 18",
+    "three ends",
+    "four 18",
+    "three 19",
+    "three ends",
+    "four 20",
+    "three 20",
+    "three ends",
+    "three 21",
+    "three ends",
+    "four 21",
+    "three 22",
+    "three ends",
+    "four 23",
+    "three 23",
+    "three ends",
+    "three 24",
+    "three ends",
+    "four 24",
+    "three 25",
+    "three ends",
+    "four 26",
+    "three 26",
+    "three ends",
+    "three 27",
+    "three ends",
+    "four 27",
+    "three 28",
+    "three ends",
+    "four 29",
+    "three 29",
+    "three ends",
+    "three 30",
+    "three ends",
+    "four 30",
+    "three 31",
+    "three ends",
+    "four 32",
+    "three 32",
+    "three ends",
+    "three 33",
+    "three ends",
+    "four 33",
+    "three 34",
+    "three ends",
+    "four 35",
+    "three 35",
+    "three ends",
+    "three 36",
+    "three ends",
+    "four 36",
+    "three 37",
+    "three ends",
+    "four 38",
+    "three 38",
+    "three ends",
+    "three 39",
+    "three ends",
+    "four 39",
+    "three 40",
+    "three ends",
+    "four 41",
+    "three 41",
+    "three ends",
+    "three 42",
+    "three ends",
+    "four 42",
+    "three 43",
+    "three ends",
+    "four 44",
+    "three 44",
+    "three ends",
+    "three 45",
+    "three ends",
+    "four 45",
+    "three 46",
+    "three ends",
+    "four 47",
+    "three 47",
+    "three ends",
+    "three 48",
+    "three ends",
+    "four 48",
+    "three 49",
+    "three ends",
+    "four 50",
+    "three 50",
+    "three ends",
+    "three 51",
+    "three ends",
+    "four 51",
+    "three 52",
+    "three ends",
+    "four 53",
+    "three 53",
+    "three ends",
+    "three 54",
+    "three ends",
+    "four 54",
+    "three 55",
+    "three ends",
+    "four 56",
+    "three 56",
+    "three ends"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     0,
+     0,
+     1374847406
+    ],
+    [
+     8,
+     0,
+     1550347282
+    ],
+    [
+     16,
+     0,
+     3171040923
+    ],
+    [
+     24,
+     0,
+     4209607723
+    ],
+    [
+     32,
+     0,
+     4005750266
+    ],
+    [
+     40,
+     0,
+     2343470137
+    ],
+    [
+     48,
+     0,
+     3617096120
+    ],
+    [
+     56,
+     0,
+     1626654809
+    ],
+    [
+     64,
+     0,
+     1081542061
+    ],
+    [
+     72,
+     0,
+     3044800952
+    ],
+    [
+     80,
+     0,
+     4139915247
+    ],
+    [
+     88,
+     0,
+     2623615339
+    ],
+    [
+     96,
+     0,
+     1826151615
+    ],
+    [
+     104,
+     0,
+     2521225882
+    ],
+    [
+     112,
+     0,
+     1768246816
+    ],
+    [
+     120,
+     0,
+     1049842949
+    ],
+    [
+     128,
+     0,
+     746443554
+    ],
+    [
+     136,
+     0,
+     1193115364
+    ],
+    [
+     144,
+     0,
+     3390606537
+    ],
+    [
+     152,
+     0,
+     4170155382
+    ]
+   ],
+   "waves": {},
+   "events": [],
+   "sent": ""
+  },
+  "masked edges": {
+   "error": null,
+   "output": [
+    "exti 1",
+    "end"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     0,
+     0,
+     51040142
+    ],
+    [
+     0,
+     0,
+     1069576690
+    ],
+    [
+     2,
+     0,
+     999072990
+    ],
+    [
+     2,
+     0,
+     3905697511
+    ],
+    [
+     2,
+     0,
+     1354783513
+    ]
+   ],
+   "waves": {},
+   "events": [],
+   "sent": ""
+  },
+  "pwm dma normal": {
+   "error": null,
+   "output": [
+    "start 0",
+    "again 2",
+    "half 1",
+    "full 1 4",
+    "stop 0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     3379538991
+    ],
+    [
+     4,
+     0,
+     4256086899
+    ],
+    [
+     5,
+     0,
+     1282149762
+    ],
+    [
+     5,
+     0,
+     1590679852
+    ]
+   ],
+   "waves": {
+    "TIM3.CH1": [
+     4,
+     322203715
+    ]
+   },
+   "events": [],
+   "sent": ""
+  },
+  "pwm dma circular": {
+   "error": null,
+   "output": [
+    "start 0",
+    "again 2",
+    "half 1",
+    "full 1 4",
+    "half 1",
+    "full 1 8",
+    "stop 0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     3379538991
+    ],
+    [
+     5,
+     0,
+     3294849187
+    ],
+    [
+     7,
+     0,
+     673775643
+    ],
+    [
+     7,
+     0,
+     2314373011
+    ]
+   ],
+   "waves": {
+    "TIM3.CH1": [
+     10,
+     3970546465
+    ]
+   },
+   "events": [],
+   "sent": ""
+  },
+  "bad pwm dma length": {
+   "error": "PWM DMA 길이: 1~65535 범위의 정수가 필요합니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "waves": {},
+   "events": [],
+   "sent": null
+  },
+  "bad pwm dma buffer": {
+   "error": "PWM DMA 버퍼: 버퍼가 전송 길이(18바이트)보다 작습니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "waves": {},
+   "events": [],
+   "sent": null
+  },
+  "bad pwm dma without link": {
+   "error": "TIM3: __HAL_LINKDMA(htim, hdma[TIM_DMA_ID_CC1], hdma_…)가 필요합니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -586,6 +1024,12 @@
      2357339569
     ]
    ],
+   "waves": {
+    "USART2.TX": [
+     76,
+     747287485
+    ]
+   },
    "events": [
     "0 UART USART2 · TX 8 B · 115200 baud · ST-LINK VCP",
     "694 UART USART2 · TX 4 B · 115200 baud · ST-LINK VCP"
@@ -628,6 +1072,16 @@
      2232631740
     ]
    ],
+   "waves": {
+    "USART1.TX": [
+     68,
+     256551784
+    ],
+    "USART1.RX": [
+     68,
+     1884297
+    ]
+   },
    "events": [
     "0 UART USART1 · TX 8 B · 115200 baud · loopback",
     "2694 UART USART1 · TX 3 B · 115200 baud · loopback"
@@ -694,6 +1148,12 @@
      1911709824
     ]
    ],
+   "waves": {
+    "USART2.RX": [
+     20,
+     773465795
+    ]
+   },
    "events": [],
    "sent": ""
   },
@@ -757,6 +1217,12 @@
      3832865820
     ]
    ],
+   "waves": {
+    "USART2.RX": [
+     40,
+     2546881281
+    ]
+   },
    "events": [],
    "sent": ""
   },
@@ -786,6 +1252,12 @@
      2010072818
     ]
    ],
+   "waves": {
+    "USART2.TX": [
+     12,
+     2504663956
+    ]
+   },
    "events": [
     "0 UART USART2 · TX 2 B · 115200 baud · ST-LINK VCP"
    ],
@@ -817,6 +1289,12 @@
      2970355635
     ]
    ],
+   "waves": {
+    "USART2.TX": [
+     24,
+     2560155160
+    ]
+   },
    "events": [
     "0 UART USART2 · TX 4 B · 115200 baud · ST-LINK VCP"
    ],
@@ -827,6 +1305,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -835,6 +1314,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -843,6 +1323,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -851,6 +1332,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -859,6 +1341,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -867,6 +1350,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -875,6 +1359,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -906,6 +1391,7 @@
      4033839200
     ]
    ],
+   "waves": {},
    "events": [],
    "sent": ""
   },
@@ -948,6 +1434,12 @@
      2612134062
     ]
    ],
+   "waves": {
+    "USART2.TX": [
+     112,
+     1150778086
+    ]
+   },
    "events": [
     "0 UART USART2 · TX 4 B · 115200 baud · ST-LINK VCP",
     "347 UART USART2 · TX 10 B · 115200 baud · ST-LINK VCP",
@@ -994,6 +1486,12 @@
      1186640868
     ]
    ],
+   "waves": {
+    "USART2.TX": [
+     30,
+     1486565216
+    ]
+   },
    "events": [
     "0 UART USART2 · TX 1 B · 115200 baud · ST-LINK VCP",
     "87 UART USART2 · TX 1 B · 115200 baud · ST-LINK VCP",
@@ -1076,6 +1574,16 @@
      2687268495
     ]
    ],
+   "waves": {
+    "USART2.RX": [
+     44,
+     327845014
+    ],
+    "USART2.TX": [
+     84,
+     1376580973
+    ]
+   },
    "events": [
     "20000 UART USART2 · TX 15 B · 115200 baud · ST-LINK VCP"
    ],
@@ -1086,6 +1594,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -1121,6 +1630,16 @@
      3917516828
     ]
    ],
+   "waves": {
+    "I2C1.SCL": [
+     81,
+     4027741616
+    ],
+    "I2C1.SDA": [
+     32,
+     3470475427
+    ]
+   },
    "events": [
     "270 I²C 0x50 WRITE 2 B · NACK",
     "540 I²C 0x50 READ 0 B · NACK",
@@ -1134,6 +1653,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -1142,6 +1662,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -1150,6 +1671,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -1158,6 +1680,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -1166,6 +1689,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -1174,6 +1698,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -1210,6 +1735,20 @@
      3336155414
     ]
    ],
+   "waves": {
+    "SPI1.SCK": [
+     289,
+     3234304706
+    ],
+    "SPI1.MOSI": [
+     38,
+     2482344563
+    ],
+    "SPI1.MISO": [
+     38,
+     2482344563
+    ]
+   },
    "events": [
     "8 SPI TX 01 · RX 01",
     "16 SPI TX 02 · RX 02",
@@ -1237,6 +1776,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -1245,6 +1785,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -1253,6 +1794,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -1261,6 +1803,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -1292,6 +1835,7 @@
      1559180732
     ]
    ],
+   "waves": {},
    "events": [],
    "sent": ""
   },
@@ -1424,6 +1968,16 @@
      3464355511
     ]
    ],
+   "waves": {
+    "I2C1.SCL": [
+     3718,
+     1808188893
+    ],
+    "I2C1.SDA": [
+     836,
+     1970793571
+    ]
+   },
    "events": [
     "30000 I²C 0x50 MemTx 100 B · IT",
     "45000 I²C 0x50 MemRx 100 B · IT",
@@ -1560,6 +2114,16 @@
      1556699345
     ]
    ],
+   "waves": {
+    "I2C1.SCL": [
+     3718,
+     1808188893
+    ],
+    "I2C1.SDA": [
+     836,
+     1970793571
+    ]
+   },
    "events": [
     "30000 I²C 0x50 MemTx 100 B · DMA",
     "45000 I²C 0x50 MemRx 100 B · DMA",
@@ -1659,6 +2223,16 @@
      489216534
     ]
    ],
+   "waves": {
+    "I2C1.SCL": [
+     3698,
+     830283672
+    ],
+    "I2C1.SDA": [
+     828,
+     4012972708
+    ]
+   },
    "events": [
     "19180 I²C 0x50 WRITE 101 B · ACK",
     "19360 I²C 0x50 WRITE 1 B · ACK",
@@ -1696,6 +2270,20 @@
      3388986425
     ]
    ],
+   "waves": {
+    "SPI1.SCK": [
+     4002,
+     3026144689
+    ],
+    "SPI1.MOSI": [
+     2,
+     2925521487
+    ],
+    "SPI1.MISO": [
+     2,
+     2147774944
+    ]
+   },
    "events": [
     "1008 SPI TX 00 · RX ff",
     "1016 SPI TX 00 · RX ff",
@@ -1990,6 +2578,16 @@
      4087700969
     ]
    ],
+   "waves": {
+    "USART2.TX": [
+     50,
+     3564636267
+    ],
+    "USART2.RX": [
+     52,
+     3477111426
+    ]
+   },
    "events": [
     "0 UART USART2 · TX 1 B · 115200 baud · ST-LINK VCP",
     "87 UART USART2 · TX 1 B · 115200 baud · ST-LINK VCP",
@@ -2067,6 +2665,7 @@
      1588553763
     ]
    ],
+   "waves": {},
    "events": [
     "i2c write false",
     "i2c write true",
@@ -2119,6 +2718,7 @@
      2228332486
     ]
    ],
+   "waves": {},
    "events": [
     "spi 1,2,3",
     "spi 255",
@@ -2167,6 +2767,7 @@
      2551376656
     ]
    ],
+   "waves": {},
    "events": [],
    "sent": ""
   },
@@ -2201,6 +2802,7 @@
      2551376656
     ]
    ],
+   "waves": {},
    "events": [],
    "sent": ""
   },
@@ -2234,6 +2836,7 @@
      1098112656
     ]
    ],
+   "waves": {},
    "events": [],
    "sent": ""
   },
@@ -2266,6 +2869,7 @@
      1295988929
     ]
    ],
+   "waves": {},
    "events": [],
    "sent": ""
   },
@@ -2297,6 +2901,7 @@
      2539052690
     ]
    ],
+   "waves": {},
    "events": [],
    "sent": ""
   },
@@ -2328,6 +2933,7 @@
      1344186323
     ]
    ],
+   "waves": {},
    "events": [],
    "sent": ""
   },
@@ -2370,6 +2976,7 @@
      1478992412
     ]
    ],
+   "waves": {},
    "events": [],
    "sent": ""
   },
@@ -2403,6 +3010,7 @@
      1858428317
     ]
    ],
+   "waves": {},
    "events": [],
    "sent": ""
   },
@@ -2436,6 +3044,7 @@
      2333106783
     ]
    ],
+   "waves": {},
    "events": [],
    "sent": ""
   },
@@ -2444,6 +3053,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -2452,6 +3062,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -2460,6 +3071,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -2468,6 +3080,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -2501,6 +3114,7 @@
      3627247628
     ]
    ],
+   "waves": {},
    "events": [],
    "sent": ""
   },
@@ -2530,6 +3144,7 @@
      3474039254
     ]
    ],
+   "waves": {},
    "events": [],
    "sent": ""
   },
@@ -2561,6 +3176,12 @@
      3949441748
     ]
    ],
+   "waves": {
+    "USART2.TX": [
+     50,
+     3564636267
+    ]
+   },
    "events": [
     "0 UART USART2 · TX 8 B · 115200 baud · ST-LINK VCP"
    ],
@@ -2594,6 +3215,12 @@
      4082050338
     ]
    ],
+   "waves": {
+    "USART1.TX": [
+     50,
+     3564636267
+    ]
+   },
    "events": [
     "0 UART USART1 · TX 8 B · 115200 baud"
    ],
@@ -2604,6 +3231,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -2612,6 +3240,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -2620,6 +3249,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -2628,6 +3258,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -2636,6 +3267,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -2644,6 +3276,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -2652,6 +3285,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   },
@@ -2660,6 +3294,7 @@
    "output": null,
    "warnings": null,
    "marks": [],
+   "waves": {},
    "events": [],
    "sent": null
   }

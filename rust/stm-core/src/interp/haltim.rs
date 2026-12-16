@@ -316,7 +316,6 @@ fn channel_job(
     live: Rc<dyn Fn() -> bool>,
 ) -> R<()> {
     m.native_job(
-        "tim.queue",
         irq,
         &key_text,
         Rc::new(move |m| {
@@ -325,7 +324,7 @@ fn channel_job(
                 if !live() {
                     return Ok(Value::Undefined);
                 }
-                abi::host_fn(&m, "tim.require", std::slice::from_ref(&s.ptr))?;
+                m.hal_core()?.require(&m, &s.ptr, "TIM")?;
                 let h = m.get(&m.pointer_cell(s.ptr.clone(), &num(0.0))?)?;
                 let cell = match &h {
                     Value::Struct(hs) => hs.field("Channel"),
@@ -371,10 +370,7 @@ impl Timers {
         f64::from(crate::mcu::family_timer_max(&self.family, id))
     }
     pub fn init(&self, m: &Rc<Machine>, ptr: &Value, kind: &str, encoder: &Value) -> R<()> {
-        let id = match abi::host_fn(m, "tim.handle", std::slice::from_ref(ptr))? {
-            Value::Str(id) => id,
-            _ => Rc::from(""),
-        };
+        let id = Rc::<str>::from(m.hal_core()?.handle(m, ptr, "TIM")?.1);
         let h = m.get(&m.pointer_cell(ptr.clone(), &num(0.0))?)?;
         let init = field(&h, "Init")?;
         let get = |key: &str| field(&init, key);
@@ -488,10 +484,7 @@ impl Timers {
     }
     /// The state of the timer a handle is for (`get` of the JavaScript adapter).
     pub fn get(&self, m: &Machine, ptr: &Value) -> R<Rc<St>> {
-        let id = match abi::host_fn(m, "tim.require", std::slice::from_ref(ptr))? {
-            Value::Str(id) => id,
-            _ => Rc::from(""),
-        };
+        let id = Rc::<str>::from(m.hal_core()?.require(m, ptr, "TIM")?);
         match self.state(&id) {
             Some(s) => Ok(s),
             None => fail(format!("{id}: 타이머 초기화가 필요합니다.")),
@@ -1246,7 +1239,6 @@ impl Timers {
 fn update_job(m: &Rc<Machine>, s: &Rc<St>, f1: bool, check: bool) -> R<()> {
     let state = s.clone();
     m.native_job(
-        "tim.queue",
         &timer_irq(&s.id, f1),
         &format!("{}:update", s.id),
         Rc::new(move |m| {

@@ -130,7 +130,6 @@ fn job(
 ) -> R<()> {
     let name: Rc<str> = Rc::from(name);
     m.native_job(
-        "hal.queue",
         irq,
         key,
         Rc::new(move |m| {
@@ -185,7 +184,6 @@ fn address(v: &Value) -> R<f64> {
     Ok(given / 2.0)
 }
 fn dma_of(m: &Rc<Machine>) -> R<Rc<Dma>> {
-    host(m, "hal.dma", &[])?;
     let dma = m.dma.borrow().clone();
     dma.map_or_else(|| fail("DMA를 쓸 수 없습니다."), Ok)
 }
@@ -252,7 +250,6 @@ impl Uart {
         let name: Rc<str> = Rc::from("HAL_UART_ErrorCallback");
         let handle = handle.clone();
         m.native_job(
-            "hal.queue",
             &self.irq(),
             &format!("{}:error", self.id),
             Rc::new(move |m| {
@@ -287,7 +284,7 @@ impl Buses {
         self.uart(id).baud.set(baud);
     }
     fn uart_of(&self, m: &Machine, ptr: &Value) -> R<Rc<Uart>> {
-        let id = host(m, "hal.require", &[ptr.clone(), text("UART")])?.text();
+        let id = m.hal_core()?.require(m, ptr, "UART")?;
         Ok(self.uart(&id))
     }
     /// The reception and the transmission of an instance an adapter asks about: 1 receives, 2 sends in the background.
@@ -394,7 +391,7 @@ impl Buses {
         dma.check(m, &dh, &st, &format!("{}_TX", u.id), 64.0)?;
         let w = dma.widths(&dh)?;
         m.buffer_check_range(&buffer, count * w.mem, "UART DMA 송신")?;
-        host(m, "hal.notice", &[text(&u.irq())])?;
+        m.watch(&u.irq())?;
         put(h, "gState", 33.0);
         *u.tx_dma.borrow_mut() = Some(st.clone());
         let half = ("HAL_UART_TxHalfCpltCallback".to_string(), vec![ptr.clone()]);
@@ -435,7 +432,7 @@ impl Buses {
         dma.check(m, &dh, &st, &format!("{}_RX", u.id), 0.0)?;
         let (w, to_idle) = (dma.widths(&dh)?, name.contains("ToIdle"));
         m.buffer_check_range(&buffer, count * w.mem, "UART DMA 수신")?;
-        host(m, "hal.notice", &[text(&u.irq())])?;
+        m.watch(&u.irq())?;
         put(h, "RxState", 34.0);
         put(h, "ReceptionType", f64::from(u8::from(to_idle)));
         let job = Rc::new(ReceiveDma {
@@ -706,12 +703,9 @@ impl Buses {
             name.contains("I2C"),
             name.starts_with("HAL_SPI_TransmitReceive"),
         );
-        let id = host(
-            m,
-            "hal.require",
-            &[arg(0), text(if i2c { "I2C" } else { "SPI" })],
-        )?
-        .text();
+        let id = m
+            .hal_core()?
+            .require(m, &arg(0), if i2c { "I2C" } else { "SPI" })?;
         if i2c && id != "I2C1" {
             return fail(format!("{id}: 내장 해석기의 I2C 슬레이브는 I2C1만 지원합니다. ARM GCC 시뮬레이터로 실행하세요."));
         }
@@ -768,7 +762,7 @@ impl Buses {
         }
         self.slave.jobs.borrow_mut().push(job.clone());
         if interrupt {
-            host(m, "hal.notice", &[text(&job.irq)])?;
+            m.watch(&job.irq)?;
         }
         if i2c {
             self.slave.listening.set(true);
@@ -878,7 +872,7 @@ impl Buses {
     // ---- I2C and SPI as the master
     fn i2c_call(&self, m: &Rc<Machine>, name: &str, args: &[Value]) -> R<f64> {
         let arg = |i: usize| args.get(i).cloned().unwrap_or(Value::Undefined);
-        let id = host(m, "hal.require", &[arg(0), text("I2C")])?.text();
+        let id = m.hal_core()?.require(m, &arg(0), "I2C")?;
         let to = address(&arg(1))?;
         if name == "HAL_I2C_IsDeviceReady" {
             return host(m, "bus.i2cReady", &[num(to)]).map(|v| if v.truthy() { 0.0 } else { 1.0 });
@@ -981,7 +975,7 @@ impl Buses {
             _ => "MasterTx",
         };
         let error_irq = format!("{id}_ER_IRQn");
-        host(m, "hal.notice", &[text(&error_irq)])?;
+        m.watch(&error_irq)?;
         self.next.set(self.next.get() + 1);
         let mark = self.next.get();
         self.i2c.borrow_mut().push((id.into(), mark));
@@ -1077,7 +1071,7 @@ impl Buses {
     fn spi_call(&self, m: &Rc<Machine>, name: &str, args: &[Value]) -> R<f64> {
         let arg = |i: usize| args.get(i).cloned().unwrap_or(Value::Undefined);
         let ptr = arg(0);
-        let id = host(m, "hal.require", &[ptr.clone(), text("SPI")])?.text();
+        let id = m.hal_core()?.require(m, &ptr, "SPI")?;
         let h = at(m, &ptr)?;
         if let Some(what) = name.strip_prefix("HAL_SPI_DMA") {
             let mine = self

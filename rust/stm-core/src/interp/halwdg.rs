@@ -252,7 +252,6 @@ impl Wdg {
                     }
                     let handle = handle.clone();
                     m.native_job(
-                        "wdg.queue",
                         "WWDG_IRQn",
                         "wwdg:ewi",
                         Rc::new(move |m| {
@@ -310,11 +309,11 @@ impl Wdg {
         };
         abi::host_fn(
             m,
-            "wdg.callback",
+            "hal.callback",
             &[Value::Str(Rc::from("HAL_WWDG_MspInit")), a.clone()],
         )?;
         if ewi != 0.0 {
-            abi::host_fn(m, "wdg.notice", &[Value::Str(Rc::from("WWDG_IRQn"))])?;
+            m.watch("WWDG_IRQn")?;
         }
         let gen = self.wwdg.borrow().as_ref().map_or(0.0, |w| w.gen);
         *self.wwdg.borrow_mut() = Some(Wwdg {

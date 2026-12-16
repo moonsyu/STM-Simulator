@@ -14,14 +14,14 @@
 // This side keeps the controllers' models with their clock, events and interrupt lines, and the bus of the circuit.
 import {Can} from './emu/stm32f446/can.js';
 import {CanBus} from './can-bus.js';
-import {CAN_IDS,canIrqs,canTiming} from './can-config.js';
+import {CAN_IDS,canTiming} from './can-config.js';
 import {rustTable} from './rust-core.js';
 
 export const CAN_HAL_CONSTANTS=rustTable('hal_can_constants');
 const MSR=0x04;
 
 export class HalCan{
- constructor(hal){this.hal=hal;this.bound=null;this.devs=new Map();this.lines=new Map();this.warned=new Set();this.wires=new CanBus(hal.buses,(id,role)=>Object.keys(hal.config.pins).find(p=>hal.config.pins[p].function===`${id}_${role}`));}
+ constructor(hal){this.hal=hal;this.bound=null;this.devs=new Map();this.lines=new Map();this.wires=new CanBus(hal.buses,(id,role)=>Object.keys(hal.config.pins).find(p=>hal.config.pins[p].function===`${id}_${role}`));}
  /** What the virtual node heard, one line a frame. */
  get output(){return this.wires.output;}
  enabled(){return CAN_IDS.some(id=>this.hal.config.peripherals[id]?.enabled);}
@@ -45,7 +45,7 @@ export class HalCan{
  bind(r){
   if(this.bound===r)return;this.bound=r;const hal=this.hal,can=id=>this.dev(id,r).can;
   Object.assign(r._hostFns,{'can.read':(id,off)=>can(id).read(off,4)>>>0,'can.write':(id,off,v)=>{can(id).write(off,v>>>0,4);},'can.update':id=>{can(id).update();},
-   'can.own':(id,on)=>{this.dev(id,r).handle=!!on;},'can.reset':id=>{can(id).reset();for(let a=0;a<4;a++)this.lines.delete(`${id}:${a}`);},'can.notice':irq=>{hal.noticeIrq.add(irq);}});
+   'can.own':(id,on)=>{this.dev(id,r).handle=!!on;},'can.reset':id=>{can(id).reset();for(let a=0;a<4;a++)this.lines.delete(`${id}:${a}`);}});
   r._list(140,0,0,String(hal.config.family),CAN_IDS.filter(id=>hal.family.extra[id]).join(),CAN_IDS.filter(id=>hal.config.peripherals[id]?.enabled).join());
  }
  // ---- the bus
@@ -82,11 +82,9 @@ export class HalCan{
  poll(r){
   const hal=this.hal;
   for(const [id,d]of this.devs){
-   if(!d.handle)continue;const irqs=canIrqs(hal.config.family,id);
+   if(!d.handle)continue;
    for(let a=0;a<4;a++){
-    if(!this.lines.get(`${id}:${a}`))continue;const irq=irqs[a];
-    if(hal.nvic.has(irq)){if(!hal.nvicModel.active.includes(irq))hal.queue(irq,()=>r._drive(()=>r._spawn(143,id)),`${id}:line${a}`);}
-    else if(!this.warned.has(irq)){this.warned.add(irq);r.warn(`[NVIC] ${irq}가 활성화되지 않아 ${id}의 인터럽트 콜백이 실행되지 않습니다. NVIC에서 ${irq}를 켜세요.`);}
+    if(this.lines.get(`${id}:${a}`))r._list(211,a,0,id);
    }
   }
  }

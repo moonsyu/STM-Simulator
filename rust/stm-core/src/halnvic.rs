@@ -145,6 +145,60 @@ impl Nvic {
         }
         self.lines.get(id as usize)
     }
+    /// The number of a line by its name (one that was not among the names gets a number of its own).
+    pub fn line_id(&mut self, name: &str) -> f64 {
+        let at = self.lines.iter().position(|l| l.name == name);
+        at.unwrap_or_else(|| {
+            self.lines.push(line_of(name, None, None));
+            self.lines.len() - 1
+        }) as f64
+    }
+    /// Whether the family has the line.
+    pub fn is_irq(&self, name: &str) -> bool {
+        self.lines
+            .iter()
+            .any(|l| l.name == name && l.number.is_some())
+    }
+    pub fn is_active(&self, id: f64) -> bool {
+        self.active.iter().any(|a| *a as f64 == id)
+    }
+    /// The handler that runs.
+    pub fn last_active(&self) -> Option<String> {
+        self.active
+            .last()
+            .and_then(|id| self.lines.get(*id))
+            .map(|l| l.name.clone())
+    }
+    pub fn bits(&self) -> f64 {
+        self.preempt_bits
+    }
+    pub fn basepri(&self) -> f64 {
+        self.basepri
+    }
+    pub fn set_basepri(&mut self, v: f64) {
+        self.basepri = v;
+    }
+    pub fn tick_priority(&self) -> f64 {
+        self.tick_encoded
+    }
+    pub fn set_encoded(&mut self, id: f64, value: f64) {
+        if id as usize == self.systick {
+            self.tick_encoded = value;
+        } else {
+            self.encoded.insert(id as usize, value);
+        }
+    }
+    /// IPSR: the exception that runs (NaN: a line without a number).
+    pub fn ipsr(&self) -> f64 {
+        match self.active.last() {
+            None => 0.0,
+            Some(id) => self
+                .lines
+                .get(*id)
+                .and_then(|l| l.f4_number)
+                .map_or(f64::NAN, |v| v + 16.0),
+        }
+    }
     /// `((pre & mask) << sub bits) | (sub & mask)`.
     fn encode(&self, pre: f64, sub: f64) -> f64 {
         let pb = int32(self.preempt_bits) as u32 & 31;
@@ -152,10 +206,10 @@ impl Nvic {
         let high = (int32(pre) & (1i32.wrapping_shl(pb).wrapping_sub(1))).wrapping_shl(sb);
         f64::from(high | (int32(sub) & (1i32.wrapping_shl(sb).wrapping_sub(1))))
     }
-    fn group_of_value(&self, p: f64) -> f64 {
+    pub fn group_of_value(&self, p: f64) -> f64 {
         f64::from(int32(p) >> (int32(4.0 - self.preempt_bits) as u32 & 31))
     }
-    fn encoded_of(&self, id: f64) -> f64 {
+    pub fn encoded_of(&self, id: f64) -> f64 {
         if id >= 0.0 && id as usize == self.systick {
             return self.tick_encoded;
         }
@@ -166,11 +220,11 @@ impl Nvic {
         }
         self.encode(self.line(id).map_or(0.0, |l| l.configured), 0.0)
     }
-    fn group(&self, id: f64) -> f64 {
+    pub fn group(&self, id: f64) -> f64 {
         self.group_of_value(self.encoded_of(id))
     }
     /// The current execution priority as a group value; infinite: thread mode without masking.
-    fn exec(&self, interrupts_enabled: bool) -> f64 {
+    pub fn exec(&self, interrupts_enabled: bool) -> f64 {
         let mut g = f64::INFINITY;
         for irq in &self.active {
             g = g.min(self.group(*irq as f64));
@@ -183,10 +237,10 @@ impl Nvic {
         }
         g
     }
-    fn can_preempt(&self, id: f64, interrupts_enabled: bool) -> bool {
+    pub fn can_preempt(&self, id: f64, interrupts_enabled: bool) -> bool {
         self.group(id) < self.exec(interrupts_enabled)
     }
-    fn order(&self, a: f64, b: f64) -> f64 {
+    pub fn order(&self, a: f64, b: f64) -> f64 {
         let by_priority = self.encoded_of(a) - self.encoded_of(b);
         if by_priority != 0.0 {
             return by_priority;
@@ -194,7 +248,7 @@ impl Nvic {
         let number = |id: f64| self.line(id).and_then(|l| l.number).unwrap_or(99.0);
         number(a) - number(b)
     }
-    fn update_tick(&mut self, interrupts_enabled: bool, micro_time: f64) {
+    pub fn update_tick(&mut self, interrupts_enabled: bool, micro_time: f64) {
         let blocked = !self.can_preempt(self.systick as f64, interrupts_enabled);
         let ms = (micro_time / 1000.0).floor();
         if blocked && self.blocked_at.is_nan() {
@@ -208,7 +262,7 @@ impl Nvic {
             self.blocked_at = f64::NAN;
         }
     }
-    fn now(&mut self, interrupts_enabled: bool, micro_time: f64) -> f64 {
+    pub fn now(&mut self, interrupts_enabled: bool, micro_time: f64) -> f64 {
         self.update_tick(interrupts_enabled, micro_time);
         let ms = if self.blocked_at.is_nan() {
             (micro_time / 1000.0).floor() - self.lost
@@ -221,7 +275,7 @@ impl Nvic {
 thread_local! {
     static MODELS: RefCell<Vec<Option<Nvic>>> = const { RefCell::new(Vec::new()) };
 }
-fn with<T>(handle: u32, f: impl FnOnce(&mut Nvic) -> T) -> Option<T> {
+pub fn with<T>(handle: u32, f: impl FnOnce(&mut Nvic) -> T) -> Option<T> {
     MODELS.with(|m| {
         m.borrow_mut()
             .get_mut(handle as usize)
@@ -309,6 +363,15 @@ pub fn name(args: &Value) -> Value {
             }
         }
     }))
+}
+/// NVIC_SetPriorityGrouping with a HAL value.
+pub fn group_bits(handle: u32, value: f64) -> Result<(), String> {
+    set_grouping(&json!([handle, value])).map(|_| ())
+}
+/// HAL_NVIC_SetPriority of a line by its name.
+pub fn give_priority(handle: u32, irq: &str, pre: f64, sub: f64) -> Result<(), String> {
+    let line = with(handle, |n| n.line_id(irq)).unwrap_or(-1.0);
+    set_priority(&json!([handle, line, irq, pre, sub])).map(|_| ())
 }
 /// `[handle, value]`: NVIC_SetPriorityGrouping.
 pub fn set_grouping(args: &Value) -> Result<Value, String> {
@@ -474,14 +537,7 @@ pub extern "C" fn stm_nvic_calc(
             0.0
         }
         9 => n.now(enabled, micro_time),
-        _ => match n.active.last() {
-            None => 0.0,
-            Some(id) => n
-                .lines
-                .get(*id)
-                .and_then(|l| l.f4_number)
-                .map_or(f64::NAN, |v| v + 16.0),
-        },
+        _ => n.ipsr(),
     })
     .unwrap_or(0.0)
 }

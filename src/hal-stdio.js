@@ -31,6 +31,9 @@ export function cFixed(v,precision){return Number.isFinite(v)?rustFn('c_fixed',v
 /** Like toExponential: "1.5e+4" (the caller pads the exponent to two digits). */
 export function cExponential(v,precision){return Number.isFinite(v)?rustFn('c_exponential',v,precision):v.toExponential(precision);}
 /** The text of a printf call: `args` are the format and its values. */
+/** How a program's printf leaves it: 1 through its own _write, 2 through its own __io_putchar, 0 straight to the console
+ *  (the generated __io_putchar that only calls ITM_SendChar: the same text, without a call per character). */
+export function stdoutHook(program){const f=program.functions;return f._write?1:f.__io_putchar&&!JSON.stringify(f.__io_putchar).includes('ITM_SendChar')?2:0;}
 export function formatPrintf(args,r){
  // Without a running program (a format and plain values): the same formatting, asked for by itself.
  if(typeof r?._one!=='function')return rustExact('c_printf',...args.map(value=>typeof value==='string'||typeof value==='number'||value===undefined||value===null||typeof value==='boolean'?value:r.format([value])));

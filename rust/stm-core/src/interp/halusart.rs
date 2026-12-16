@@ -128,7 +128,6 @@ impl Transfer {
                 );
                 let t = t.clone();
                 m.native_job(
-                    "usart.queue",
                     &irq,
                     &key,
                     Rc::new(move |m| {
@@ -248,11 +247,7 @@ impl Usart {
         if !baud.same(&config(2)) {
             return fail(format!("{id}: 소스와 Pinout의 baud rate가 다릅니다."));
         }
-        abi::host_fn(
-            m,
-            "usart.callback",
-            &[text("HAL_USART_MspInit"), ptr.clone()],
-        )?;
+        abi::host_fn(m, "hal.callback", &[text("HAL_USART_MspInit"), ptr.clone()])?;
         let bit = |key: &str| get(key).map(|v| num(f64::from(u8::from(v.truthy()))));
         let clock = [bit("CLKPolarity")?, bit("CLKPhase")?, bit("CLKLastBit")?];
         let [cpol, cpha, last] = clock.clone();
@@ -383,7 +378,7 @@ impl Usart {
         });
         *p.busy.borrow_mut() = Some(busy.clone());
         put(&p.handle, "State", busy_state(both, tx.is_some()));
-        abi::host_fn(m, "usart.notice", &[text(&format!("{}_IRQn", p.id))])?;
+        m.watch(&format!("{}_IRQn", p.id))?;
         let receives = rx.is_some();
         let transfer = Rc::new(Transfer {
             port: p.clone(),
@@ -397,7 +392,6 @@ impl Usart {
         if how == "IT" {
             return transfer.step(m, 0.0).map(|()| num(0.0));
         }
-        abi::host_fn(m, "usart.dma", &[])?;
         let dma = m.dma.borrow().clone();
         let Some(dma) = dma else {
             return fail(format!("{}: DMA를 쓸 수 없습니다.", p.id));

@@ -15,12 +15,11 @@ export class HalTimers {
   // The timers of this adapter on the Rust side of the runtime, made when a program first asks.
   bind(r){
     if(this.bound===r)return;this.bound=r;const hal=this.hal;
-    Object.assign(r._hostFns,{'tim.handle':ptr=>hal.handle(ptr,r,'TIM').id,'tim.require':ptr=>hal.requireHandle(ptr,r,'TIM').id,
-      'tim.config':id=>{const p=hal.config.peripherals[id];return {kind:'initializer',values:[p?.prescaler,p?.period]};},
+    Object.assign(r._hostFns,{'tim.config':id=>{const p=hal.config.peripherals[id];return {kind:'initializer',values:[p?.prescaler,p?.period]};},
       'tim.pinFor':fn=>hal.pinFor(fn),'tim.hasPin':fn=>Number(Object.values(hal.config.pins).some(p=>p.function===fn)),
       // With a Clock Configuration, TIM1/8/9/10/11 count on the APB2 timer clock and the others on APB1's.
       'tim.clock':id=>{const c=hal.clocks;return c?(/^TIM(1|8|9|10|11)$/.test(id)?c.tim2:c.tim1):hal.config.timerClockHz;},
-      'tim.trgoNames':()=>Object.keys(TIM_TRGO).map(k=>'TIM_TRGO_'+k).join('·'),'tim.queue':(irq,key,token)=>{hal.queue(irq,()=>r._job(token),key);}});
+      'tim.trgoNames':()=>Object.keys(TIM_TRGO).map(k=>'TIM_TRGO_'+k).join('·')});
     r._list(90,0,0,String(hal.config.family??''),!!hal.f1);
   }
   stateFace(id){
@@ -33,7 +32,6 @@ export class HalTimers {
     for(const [name,which]of Object.entries(CHANNEL))Object.defineProperty(face,name,{enumerable:true,get(){return timers.bound._one(96,key,which,id);},set(value){timers.bound._list(97,key,which,id,value);}});
     return face;
   }
-  init(ptr,r,kind,encoder){this.bind(r);r._list(91,0,0,ptr,String(kind),encoder);}
   get(ptr,r){this.bind(r);return this.stateFace(r._one(95,0,0,ptr));}
   channel(s,key){this.bound._one(96,key,0,s.id);return this.channelFace(s.id,key);}
   period(s){return this.bound._one(94,4,0,s.id);}

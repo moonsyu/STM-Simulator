@@ -326,7 +326,7 @@ impl Dac {
         let h = self.handle(m, &a)?;
         let zero = Ok(num(0.0));
         if name == "HAL_DAC_Init" {
-            abi::host_fn(m, "dac.callback", &[text("HAL_DAC_MspInit"), a])?;
+            abi::host_fn(m, "hal.callback", &[text("HAL_DAC_MspInit"), a])?;
             self.inited.set(true);
             if let Some(state) = slot(&h, "State") {
                 *state.value.borrow_mut() = num(1.0);
@@ -443,7 +443,6 @@ impl Dac {
                 ch.name()
             ));
         }
-        abi::host_fn(m, "dac.dma", &[])?;
         let dma = m.dma.borrow().clone();
         let Some(dma) = dma else {
             return fail("DAC: DMA를 쓸 수 없습니다.");

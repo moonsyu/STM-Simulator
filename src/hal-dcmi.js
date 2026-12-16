@@ -35,8 +35,8 @@ export class HalDcmi{
  }
  bind(r){
   if(this.bound===r)return;this.bound=r;const hal=this.hal;
-  Object.assign(r._hostFns,{'dcmi.callback':(name,ptr)=>{hal.callback(r,name,[ptr]);},'dcmi.notice':irq=>{hal.noticeIrq.add(irq);},'dcmi.dma':()=>{hal.dma.bind(r);},
-   'dcmi.queue':(irq,key,token)=>{hal.queue(irq,()=>r._job(token),key);},'dcmi.frame':at=>this.take(at),
+  Object.assign(r._hostFns,{
+   'dcmi.frame':at=>this.take(at),
    'dcmi.copy':(buffer,at,count)=>{writeBytes(r,buffer,at,[...this.shot.bytes.subarray(at,at+count)]);},
    'dcmi.captured':(label,bytes,overrun)=>{const {p,f}=this.shot;this.lastCaptured={part:p.id,index:f.index,bytes,width:f.width,height:f.height,format:f.format};
     hal.buses.report(r,'DCMI',`frame ${f.index} · ${f.width}×${f.height} ${f.format} · ${label} B${overrun?' · buffer overrun':''}`);}});

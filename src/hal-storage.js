@@ -41,7 +41,7 @@ export class HalStorage{
    'sd.wired':id=>{const p=this.parts().find(q=>q.id===id);return Number(!!this.card()&&!!p&&!!this.wiring(p));},
    'sd.dirty':id=>{const p=this.parts().find(q=>q.id===id);if(p)sdCardFor(p).dirty=true;},'sd.flush':()=>{this.flush(true);},'sd.spiClock':()=>hal.buses.spi.clock,
    'sd.wide':()=>Number(['SDIO_D1','SDIO_D2','SDIO_D3'].every(f=>Object.values(pins).some(p=>p.function===f))),'sd.print':text=>{r.api.print?.(text);},'sd.report':text=>{hal.buses.report(r,'SDIO',text);},
-   'sd.callback':(name,ptr)=>{hal.callback(r,name,[ptr]);},'sd.notice':irq=>{hal.noticeIrq.add(irq);},'sd.dma':()=>{hal.dma.bind(r);},'sd.queue':(irq,key,token)=>{hal.queue(irq,()=>r._job(token),key);}});
+   });
   r._list(160,0,0,!!hal.config.peripherals.SDIO?.enabled);
  }
  invoke(name,args,r){

@@ -865,7 +865,7 @@ impl Storage {
                 {
                     return fail("SDIO: Pinout & Configuration에서 SDIO를 활성화하세요.");
                 }
-                abi::host_fn(m, "sd.callback", &[text("HAL_SD_MspInit"), a])?;
+                abi::host_fn(m, "hal.callback", &[text("HAL_SD_MspInit"), a])?;
                 *self.handle.borrow_mut() = Some(h.clone());
                 self.wide.set(false);
                 let Some(found) = find(m, "sdio")? else {
@@ -991,7 +991,6 @@ impl Storage {
         let us = count * self.sector_us(m, false)?;
         let mut irq = String::from("SDIO_IRQn");
         if how == "DMA" {
-            abi::host_fn(m, "sd.dma", &[])?;
             let dma = m.dma.borrow().clone();
             let Some(dma) = dma else {
                 return fail("SDIO: DMA를 쓸 수 없습니다.");
@@ -1005,7 +1004,7 @@ impl Storage {
             dma.check(m, &handle, &stream, request, direction)?;
             irq = Stream::irq(&stream);
         }
-        abi::host_fn(m, "sd.notice", &[text(&irq)])?;
+        m.watch(&irq)?;
         let callback: Rc<str> = Rc::from(if write {
             "HAL_SD_TxCpltCallback"
         } else {
@@ -1029,7 +1028,6 @@ impl Storage {
                 let (callback, ptr) = (callback.clone(), ptr.clone());
                 let key = format!("SDIO:{callback}");
                 m.native_job(
-                    "sd.queue",
                     &irq,
                     &key,
                     Rc::new(move |m| {

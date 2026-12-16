@@ -4,8 +4,9 @@ import {HalTimers} from './hal-timers.js';
 import {validateMcu,configProblems,irqForPin,IRQ_NAMES} from './mcu-config.js';
 import {BusDevices} from './buses.js';
 import {SERIAL_IDS,isSerial,serialAf,serialFunction} from './serial-config.js';
-import {formatPrintf,stringCall} from './hal-stdio.js';
+import {stringCall,stdoutHook} from './hal-stdio.js';
 import {Nvic,NVIC_CONSTANTS,IRQ_NUMBERS,SYSTICK} from './hal-nvic.js';
+import {receiveWs2812} from './rgb-color.js';
 import {HalDma,DMA_CONSTANTS} from './hal-dma.js';
 import {HalUsart,USART_CONSTANTS} from './hal-usart.js';
 import {HalDcmi,DCMI_CONSTANTS} from './hal-dcmi.js';
@@ -66,11 +67,8 @@ export function halConstantsFor(family){
 }
 
 const int=(value,min,max,label)=>{if(!Number.isInteger(value)||value<min||value>max)throw new Error(`${label}: ${min}~${max} 범위의 정수가 필요합니다.`);return value;};
-// IRQs that existed before the Pinout NVIC table grew; they still require the Pinout NVIC switch.
-const PINOUT_IRQS=new Set(['EXTI0_IRQn','EXTI1_IRQn','EXTI2_IRQn','EXTI3_IRQn','EXTI4_IRQn','EXTI9_5_IRQn','EXTI15_10_IRQn',...SERIAL_IDS.map(id=>id+'_IRQn'),...TIMER_IDS.flatMap(id=>[timerIrq(id),timerIrq(id,true),timerCcIrq(id)])]);
-const isIterator=v=>v&&typeof v.next==='function'&&typeof v[Symbol.iterator]==='function';
 export class HalAdapter {
-  constructor(config,buses,{session}={}){this.config=validateMcu(config);/* Clock Configuration: bus clocks from the tree (null: the single APB1 timer clock). */this.clocks=this.config.clock?clockFrequencies(this.config.family,this.config.clock):null;this.family=familyProfile(this.config.family);this.f1=this.family.pinMux==='remap';this.remaps=new Set();this.bound=null;const errors=configProblems(this.config);if(errors.length)throw new Error(errors.join('\n'));this.buses=buses;this.nvic=new Map();this.pending=[];this.extiPending=0;this.serials=new Map();this.handles=new Map();this.timerModel=new HalTimers(this);this.priorities=new Map();this.catalog=new CatalogPeripherals(this);this.nvicModel=new Nvic(this);this.subPriorities=new Map();this.noticeIrq=new Set();this.session=session;this.dma=new HalDma(this);this.usart=new HalUsart(this);this.camera=new HalDcmi(this);this.storage=new HalStorage(this);this.rtc=new HalRtc(this);this.dac=new HalDac(this);this.wdg=new HalWdg(this);this.can=new HalCan(this);this.extensions=[this.dma,this.usart,this.camera,this.storage,this.rtc,this.dac,this.wdg,this.can];/* RCC_CSR reset flags (power-on until a reset passes them on: inheritReset). */this.resetFlags=powerOnFlags(this.f1);this.resetCause=null;this.busState=new Map();this.activeBus={I2C:null,SPI:null};}
+  constructor(config,buses,{session}={}){this.config=validateMcu(config);/* Clock Configuration: bus clocks from the tree (null: the single APB1 timer clock). */this.clocks=this.config.clock?clockFrequencies(this.config.family,this.config.clock):null;this.family=familyProfile(this.config.family);this.f1=this.family.pinMux==='remap';this.remaps=new Set();this.bound=null;const errors=configProblems(this.config);if(errors.length)throw new Error(errors.join('\n'));this.buses=buses;this.serials=new Map();this.timerModel=new HalTimers(this);this.catalog=new CatalogPeripherals(this);this.nvicModel=new Nvic(this);this.session=session;this.dma=new HalDma(this);this.usart=new HalUsart(this);this.camera=new HalDcmi(this);this.storage=new HalStorage(this);this.rtc=new HalRtc(this);this.dac=new HalDac(this);this.wdg=new HalWdg(this);this.can=new HalCan(this);this.extensions=[this.dma,this.usart,this.camera,this.storage,this.rtc,this.dac,this.wdg,this.can];/* RCC_CSR reset flags (power-on until a reset passes them on: inheritReset). */this.resetFlags=powerOnFlags(this.f1);this.resetCause=null;this.listening=false;}
   // After a reset the new HAL keeps the flags not cleared yet, plus PIN and the reset's own cause (software unless a watchdog).
   inheritReset(old){this.resetFlags=new Set([...old.resetFlags,26,old.resetCause??28]);}
   get active(){return this.nvicModel.active;}
@@ -90,56 +88,34 @@ export class HalAdapter {
     r.api.uart?.({instance:u.instance,direction:'RX',bytes:[value],micros:r.microTime,...(channel.rxError?{error:channel.rxError}:{})});return value;
   }
   field(object,key){if(object?.kind!=='struct'||!Object.hasOwn(object.fields,key))throw new Error(`HAL 구조체 필드 오류: ${key}`);return object.fields[key].value;}
-  handle(ptr,r,type){const h=r.get(r.pointerCell(ptr));if(h?.type!==type+'_HandleTypeDef')throw new Error(`${type} 핸들 포인터가 필요합니다.`);const id=this.field(h,'Instance');if(!this.config.peripherals[id]?.enabled)throw new Error(`${id}: Pinout & Configuration에서 주변장치를 활성화하세요.`);return {h,id,init:this.field(h,'Init')};}
-  requireHandle(ptr,r,type){const x=this.handle(ptr,r,type);if(this.handles.get(x.id)!==x.h)throw new Error(`${x.id}: HAL 초기화가 필요합니다.`);if(type==='I2C'||type==='SPI')this.selectBus(type,x.id,r);return x;}
-  // The circuit has one I2C and one SPI engine: a transfer on another instance (hi2c2 after hi2c1) moves it to that
-  // instance's pins and speed first. Transfers are sequential, so each instance sees only its own devices.
-  selectBus(type,id,r){
-    const s=this.busState.get(id);if(!s||this.activeBus[type]===id)return;this.activeBus[type]=id;
-    if(type==='I2C'){this.buses.i2cId=id;this.buses.call('Wire.begin',[this.pinFor(id+'_SDA'),this.pinFor(id+'_SCL')],r);this.buses.call('Wire.setClock',[s.clock],r);return;}
-    this.buses.spiId=id;this.buses.call('SPI.setPins',[this.pinFor(id+'_MOSI'),this.config.peripherals[id]?.direction==='TX_ONLY'?null:this.pinFor(id+'_MISO'),this.pinFor(id+'_SCK')],r);this.spiSlaveMode=s.slave;r._list(186,-1,Number(!!s.slave));
+  // The circuit has one I2C and one SPI engine: which instance it plays is chosen in Rust (halcore.rs) and set here.
+  useI2c(id,clock,r){if(id==='I2C1')this.listening=true;this.buses.i2cId=id;this.buses.call('Wire.begin',[this.pinFor(id+'_SDA'),this.pinFor(id+'_SCL')],r);this.buses.call('Wire.setClock',[clock],r);}
+  useSpi(id,clock,slave,r){
+    this.buses.spiId=id;this.buses.call('SPI.setPins',[this.pinFor(id+'_MOSI'),this.config.peripherals[id]?.direction==='TX_ONLY'?null:this.pinFor(id+'_MISO'),this.pinFor(id+'_SCK')],r);this.spiSlaveMode=slave;
     // A slave leaves SCK and MOSI to the master; it drives only MISO.
-    if(s.slave)this.buses.beginPins(r,[this.buses.spi.miso],[this.buses.spi.mosi,this.buses.spi.sck]);
-    else{this.buses.call('SPI.begin',[],r);this.buses.call('SPI.setClock',[s.clock],r);}
+    if(slave)this.buses.beginPins(r,[this.buses.spi.miso],[this.buses.spi.mosi,this.buses.spi.sck]);
+    else{this.buses.call('SPI.begin',[],r);this.buses.call('SPI.setClock',[clock],r);}
   }
   pinFor(fn){const pin=Object.keys(this.config.pins).find(p=>this.config.pins[p].function===fn);if(!pin)throw new Error(`${fn}: 핀을 지정하세요.`);return pin;}
-  pins(port,mask){if(!this.family.ports.some(p=>'GPIO'+p===port))throw new Error(`GPIO 포트를 확인하세요 (${this.family.ports.map(p=>'GPIO'+p).join(', ')}).`);int(mask,1,65535,'GPIO 핀 마스크');return Array.from({length:16},(_,i)=>i).filter(i=>mask&(1<<i)).map(i=>'P'+port.at(-1)+i);}
-  configured(pin){const p=this.config.pins[pin];if(!p||['Reset','Reserved'].includes(p.function))throw new Error(`${pin}: Pinout에서 핀을 활성화하세요.`);return p;}
   callback(r,name,args=[]){if(r.program.functions[name])r.runCallback({name,args});}
-  // User callback as a nested call of the current (ISR) context, so it may loop, delay or be preempted.
-  *userCall(r,name,args=[]){if(r.program.functions[name])return yield* r.invoke(name,args);return 0;}
-  queue(irq,callback,key=irq){
-    if(this.pending.some(j=>j.key===key))return;this.pending.push({irq,callback,key});if(this.pending.length>256)throw new Error('HAL 인터럽트 대기열 한도를 넘었습니다.');
-    if(!this.nvic.has(irq)&&!this.warnedIrq?.has(irq)&&this.noticeIrq?.has(irq)){(this.warnedIrq??=new Set()).add(irq);this.runtime?.warn(`[NVIC] ${irq}가 활성화되지 않아 ${key} 완료 콜백이 대기 중입니다. NVIC에서 ${irq}를 켜세요.`);}
-  }
-  *runJob(r,job){const it=job.callback?.();if(isIterator(it))yield* it;}
-  // Called from HAL_xxx_IRQHandler inside a user IRQ handler: run that IRQ's pending jobs.
-  *drain(r,irq,match=()=>true){for(let n=0;n<64;n++){const job=this.pending.find(j=>j.irq===irq&&match(j));if(!job)return 0;this.pending.splice(this.pending.indexOf(job),1);yield* this.runJob(r,job);}return 0;}
+  // What runs when an interrupt is served is made in Rust (halirq.rs): it is a context of the runtime like the program.
   dispatch(r,irq,jobs){
-    const hal=this,handler=irq.replace(/_IRQn$/,'_IRQHandler'),nvic=this.nvicModel;nvic.active.push(irq);nvic.updateTick(r);
-    const body=(function*(){
-      if(r.program.functions[handler]){yield* r.invoke(handler,[]);for(const j of jobs){const i=hal.pending.indexOf(j);if(i>=0)hal.pending.splice(i,1);}}
-      else for(const j of jobs){const i=hal.pending.indexOf(j);if(i<0)continue;hal.pending.splice(i,1);yield* hal.runJob(r,j);}
-    })();
-    return r.enterIsr(body,{irq,name:handler,exit:()=>{const k=nvic.active.lastIndexOf(irq);if(k>=0)nvic.active.splice(k,1);nvic.updateTick(r);}});
+    const nvic=this.nvicModel;nvic.active.push(irq);nvic.updateTick(r);
+    return r.enterIsr(r._drive(()=>r._spawn(204,irq,...jobs)),{irq,name:irq.replace(/_IRQn$/,'_IRQHandler'),exit:()=>{const k=nvic.active.lastIndexOf(irq);if(k>=0)nvic.active.splice(k,1);nvic.updateTick(r);}});
   }
-  preempt(r){if(!this.pending.length||r.atomic)return false;const nvic=this.nvicModel,exec=nvic.exec(r);return this.pending.some(j=>this.nvic.has(j.irq)&&!nvic.active.includes(j.irq)&&nvic.group(j.irq)<exec);}
+  // HAL_xxx_IRQHandler inside a user IRQ handler: that IRQ's pending jobs run now.
+  drain(r,irq){return r._drive(()=>r._spawn(207,irq));}
+  preempt(r){return this.bound===r&&!!r._one(205,0,0);}
   poll(r){
+    if(this.bound!==r)return;
     this.timerModel.observe(r);
-    if(this.serials.size&&this.bound===r)r._list(183,Number(!!this.buses.noise?.cfg.enabled),0);
+    if(this.serials.size)r._list(183,Number(!!this.buses.noise?.cfg.enabled),0);
     for(const ext of this.extensions)ext.poll?.(r);
     this.nvicModel.updateTick(r);
     if(r.atomic)return;
-    // Highest priority first (encoded priority, then IRQ number). Only jobs pending at entry form
-    // this batch; a job queued by a callback waits for the next poll. Each dispatch may nest.
-    const batch=new Set(this.pending),nvic=this.nvicModel;
-    while(true){
-      const exec=nvic.exec(r);let next;
-      for(const job of this.pending)if(batch.has(job)&&this.nvic.has(job.irq)&&!nvic.active.includes(job.irq)&&nvic.group(job.irq)<exec&&(!next||nvic.order(job.irq,next.irq)<0))next=job;
-      if(!next)break;
-      const jobs=this.pending.filter(j=>j.irq===next.irq&&batch.has(j));jobs.forEach(j=>batch.delete(j));
-      if(this.dispatch(r,next.irq,jobs)==='paused')break;
-    }
+    // Highest priority first. Only the jobs pending now form this batch; a job queued by a callback waits for the next
+    // poll. Each dispatch may nest.
+    for(let last=-1;;){const [upTo,irq,...jobs]=r._list(203,last,0);if(irq===undefined)break;last=upTo;if(this.dispatch(r,irq,jobs)==='paused')break;}
   }
   adcConversionUs(sampling){const r=this.runtime;this.bind(r);return r._one(174,sampling??0,0);}
   // The GPIO, the clocks, the ADC and the C library calls that print or count are in Rust
@@ -147,12 +123,16 @@ export class HalAdapter {
   // pins of the runtime, the handles, the interrupt queue.
   bind(r){
     if(this.bound===r)return;this.bound=r;const c=this.clocks;
-    Object.assign(r._hostFns,{'hal.require':(ptr,type)=>this.requireHandle(ptr,r,type).id,'hal.notice':irq=>{this.noticeIrq.add(irq);},'hal.queue':(irq,key,token)=>{this.queue(irq,()=>r._job(token),key);},
-      'hal.print':text=>{r.api.print(text);},'hal.dma':()=>{this.dma.bind(r);},'gpio.catalog':(pin,mode,af)=>Number(!!this.catalog.configurePin(pin,mode,af,r)),'gpio.analog':pin=>{r.setPinMode(pin,'ANALOG');},'gpio.release':pin=>{r.interrupts.delete(pin);},
+    Object.assign(r._hostFns,{'hal.callback':(name,...args)=>{this.callback(r,name,args);},'hal.print':text=>{r.api.print(text);},'hal.hung':irq=>{this.hung={irq,at:r.microTime};},
+      'gpio.catalog':(pin,mode,af)=>Number(!!this.catalog.configurePin(pin,mode,af,r)),'gpio.analog':pin=>{r.setPinMode(pin,'ANALOG');},'gpio.release':pin=>{r.interrupts.delete(pin);},
       'gpio.output':(pin,openDrain,pull,level)=>{r.call('pinMode',[pin,'OUTPUT']);r.gpio[pin].openDrain=!!openDrain;r.gpio[pin].pull=pull;r.call('digitalWrite',[pin,level]);},
       'gpio.write':(pin,level)=>{const value=level??Number(!(r.gpio[pin]?.value));if(r.gpio[pin]?.mode==='OUTPUT')r.call('digitalWrite',[pin,value]);return value;},
-      'gpio.exti':(pin,edge)=>{r.interrupts.set(pin,{mode:edge,previous:Number(!!r.api.read(pin)),pending:false,callback:{host:()=>{const mask=1<<Number(pin.slice(2));this.extiPending|=mask;this.queue(irqForPin(pin),()=>this.extiHandler(r,mask),pin);this.pending.at(-1).key===pin&&(this.pending.at(-1).exti=mask);}}});}});
+      'gpio.exti':(pin,edge)=>{r.interrupts.set(pin,{mode:edge,previous:Number(!!r.api.read(pin)),pending:false,callback:{host:()=>{r._list(206,0,0,pin);}}});}});
     const of=list=>list?.values??[],bus=this.buses;
+    Object.assign(r._hostFns,{'bus.openUart':(id,baud)=>{const {bus}=this.uart(id);bus.call('Serial1.setPins',[this.pinFor(id+'_RX'),this.pinFor(id+'_TX')],r);bus.call('Serial1.begin',[baud],r);},
+      'bus.useI2c':(id,clock)=>{this.useI2c(id,clock,r);},'bus.useSpi':(id,clock,slave)=>{this.useSpi(id,clock,!!slave,r);},'bus.ownAddress':own=>{this.i2cOwn=own;},
+      // The PWM DMA: its line of the logic analyzer, and the LEDs a fast sequence is for.
+      'pwm.line':(id,n,pin)=>{bus.signals?.define(`${id}.CH${n}`,{label:`${id} CH${n} PWM`,pins:[pin],protocol:'gpio'});},'pwm.edge':(line,at,level)=>{bus.signals?.edge(line,at,level);},'pwm.leds':(pin,bits)=>{this.leds(pin,of(bits));}});
     Object.assign(r._hostFns,{'bus.uartAvailable':id=>this.uart(id).bus.call('Serial1.available',[],r),'bus.uartWrite':(id,bytes)=>{this.uartWrite(this.uart(id),of(bytes),r);},
       'bus.uartRead':id=>{const ch=this.uart(id),at=ch.bus.uart.queue.find(x=>x.at<=r.microTime+1e-6)?.at,value=this.uartRead(ch,r);return {kind:'initializer',values:[value,ch.rxError??0,at??0]};},
       // Nobody reads while two bytes have come: the first stays in RDR, the others are lost.
@@ -163,106 +143,38 @@ export class HalAdapter {
       'bus.i2cWrite':(addr,bytes,at)=>{const x=bus.i2cWrite(addr,of(bytes),r,at);return x.ok?0:x.busError?2:1;},'bus.i2cRead':(addr,count,at)=>{const x=bus.i2cRead(addr,count,r,at);return {kind:'initializer',values:x.ok?[0,...x.data]:[x.busError?2:1]};},
       'bus.spiClock':()=>bus.spi.clock,'bus.spiTransfer':value=>bus.call('SPI.transfer',[value],r),'bus.spiExchange':(value,at)=>bus.spiExchange(value,r,at),
       'bus.report':(protocol,text)=>{bus.report(r,protocol,text);},'bus.changed':()=>{r.api.changed?.(r.microTime);}});
-    r._list(180,0,0);
-    r._list(170,0,0,JSON.stringify(this.config),...(c?[c.hclk,c.sysclk,c.pclk1,c.pclk2]:[]));
+    r._list(180,0,0);const config=JSON.stringify(this.config);
+    this.hook=stdoutHook(r.program);r._list(212,this.hook,0);
+    r._list(200,this.nvicModel._h,0,config);this.timerModel.bind(r);this.dma.bind(r);
+    r._list(170,0,0,config,...(c?[c.hclk,c.sysclk,c.pclk1,c.pclk2]:[]));
   }
   declareGlobals(r){for(const ext of this.extensions)ext.declareGlobals?.(r);}
   update(result,micros){for(const ext of this.extensions)ext.update?.(result,micros);}
   *pollCounter(name,args,r){yield .002;r.steps=0;return this.call(name,args,r);}
   invoke(name,args,r){
     this.runtime=r;
-    // <stdio.h> through the project's own newlib hooks, as on the board (feature 44).
-    if((name==='printf'||name==='puts'||name==='putchar')&&!this.inStdio&&this.stdoutHook(r))return this.stdout(name,args,r);
-    if(name==='fflush')return this.stdout(name,args,r);
-    if(name==='setvbuf'){this.unbuffered=args[2]===2;return (function*(){return 0;})();}
-    if(name==='scanf'||name==='getchar')return this.stdin(name,args,r);
+    this.bind(r);
+    // <stdio.h> through the project's own newlib hooks, as on the board (feature 44), the waiting functions and the
+    // handlers of the HAL: halirq.rs.
+    if(/^(HAL_Delay|fflush|setvbuf|scanf|getchar|__WF[IE]|HAL_PWR_EnterSLEEPMode|HAL_GPIO_EXTI_IRQHandler|HAL_UART_IRQHandler|HAL_TIM_IRQHandler)$/.test(name)||this.hook&&/^(printf|puts|putchar)$/.test(name))return r._drive(()=>r._spawn(202,name,...args));
     if(name==='HAL_I2S_Transmit')return this.catalog.transmit(args,r);
-    if(name==='HAL_GPIO_EXTI_IRQHandler')return this.extiHandler(r,args[0]);
-    if(name==='HAL_UART_IRQHandler'){const {id}=this.requireHandle(args[0],r,'UART');return this.drain(r,id+'_IRQn');}
-    // An advanced timer serves its update and capture/compare vectors with the same call: the running handler's own line.
-    if(name==='HAL_TIM_IRQHandler'){const {id}=this.requireHandle(args[0],r,'TIM'),now=this.nvicModel.active.at(-1);return this.drain(r,timerOfIrq(now)===id?now:timerIrq(id,this.f1));}
     if(name==='NVIC_SystemReset'||name==='HAL_NVIC_SystemReset')return (function*(){r.warn('[NVIC] 시스템 리셋: 프로그램을 처음부터 다시 실행합니다.');yield {kind:'reset'};})();
     for(const ext of this.extensions){const it=ext.invoke?.(name,args,r);if(it)return it;}
     if(name==='__HAL_TIM_GET_COUNTER'&&this.buses.project.components.some(p=>p.type==='catalog_singlewire'))return this.pollCounter(name,args,r);
-    // __WFI / Sleep mode: the core stops until an interrupt; SysTick wakes it within a millisecond.
-    if(name==='__WFI'||name==='__WFE'||name==='HAL_PWR_EnterSLEEPMode')return this.blocking('HAL_Delay',[1],r);
-    if(name==='HAL_Delay')return this.blocking(name,args,r);
-    if(['HAL_UART_Transmit','HAL_UART_Receive','HAL_I2C_Slave_Receive','HAL_I2C_Slave_Transmit'].includes(name)||this.spiSlaveMode&&['HAL_SPI_Transmit','HAL_SPI_Receive','HAL_SPI_TransmitReceive'].includes(name)){this.bind(r);return r._drive(()=>r._spawn(182,name,...args));}
+    if(['HAL_UART_Transmit','HAL_UART_Receive','HAL_I2C_Slave_Receive','HAL_I2C_Slave_Transmit'].includes(name)||this.spiSlaveMode&&['HAL_SPI_Transmit','HAL_SPI_Receive','HAL_SPI_TransmitReceive'].includes(name)){return r._drive(()=>r._spawn(182,name,...args));}
     return null;
   }
   // ---- this board as the I2C / SPI slave of another STM32 board (stm32-boards.js connects the buses).
-  i2cSlaveInfo(){return this.i2cOwn&&this.handles.has('I2C1')?{address:this.i2cOwn,sda:this.pinFor('I2C1_SDA'),scl:this.pinFor('I2C1_SCL')}:null;}
+  i2cSlaveInfo(){return this.i2cOwn&&this.listening?{address:this.i2cOwn,sda:this.pinFor('I2C1_SDA'),scl:this.pinFor('I2C1_SCL')}:null;}
   // false is a NACK: the program has not listened yet, or the master sent more than was asked for.
   i2cSlaveReceive(bytes,r){return r._one(187,0,0,...bytes);}
   i2cSlaveRequest(count,r){return r._list(188,count,0);}
   spiSlaveInfo(){const s=this.buses.spi;return this.spiSlaveMode?{mosi:s.mosi,miso:s.miso,sck:s.sck}:null;}
   spiSlaveExchange(value,r){return r._one(189,value,0);}
-  // printf / puts / putchar go to the project's _write (or __io_putchar) when it has one: newlib calls it with the
-  // text, and the lecture's _write sends it with HAL_UART_Transmit. The generated __io_putchar that only calls
-  // ITM_SendChar keeps the direct path to the console (the same text, without a call per character).
-  stdoutHook(r){
-    const f=r.program.functions;if(f._write)return true;if(!f.__io_putchar)return false;
-    this.itmPutchar??=JSON.stringify(f.__io_putchar).includes('ITM_SendChar');return !this.itmPutchar;
-  }
-  // stdout is line buffered, as newlib's is: the text goes out at a line end, when 1024 characters have gathered, on
-  // fflush(stdout), with setvbuf(stdout, NULL, _IONBF, 0) at once, and before input is read.
-  *stdout(name,args,r){
-    const a=args[0];let text='',result=0;
-    if(name==='printf'){text=formatPrintf(args,r);result=text.length;}
-    else if(name==='puts'){if(args.length!==1)throw new Error('puts는 문자열 하나가 필요합니다.');text=r.format([a])+'\n';result=text.length;}
-    else if(name==='putchar'){if(typeof a!=='number')throw new Error('putchar: 문자 값이 필요합니다.');text=String.fromCharCode(a&255);result=a&255;}
-    this.stdoutText=(this.stdoutText||'')+text;
-    const all=this.stdoutText.length,cut=name==='fflush'||this.unbuffered||all>=1024?all:this.stdoutText.lastIndexOf('\n')+1;
-    yield* this.flushStdout(r,cut);
-    return result;
-  }
-  *flushStdout(r,cut=(this.stdoutText||'').length){
-    const text=(this.stdoutText||'').slice(0,cut);this.stdoutText=(this.stdoutText||'').slice(cut);
-    if(!text||!this.stdoutHook(r))return;
-    const bytes=[...new TextEncoder().encode(text)];this.inStdio=true;
-    try{
-      if(r.program.functions._write)for(let i=0;i<bytes.length;i+=128){const part=bytes.slice(i,i+128);yield* r.invoke('_write',[1,r.pointer(r.array(part)),part.length]);}
-      else for(const byte of bytes)yield* r.invoke('__io_putchar',[byte]);
-    }finally{this.inStdio=false;}
-  }
-  // One character of input from the project's _read (newlib asks for a buffer; the lecture's _read fills one
-  // character with HAL_UART_Receive and echoes it) or __io_getchar. -1 when it gives nothing.
-  *stdinChar(r){
-    const f=r.program.functions;
-    if(f._read){const buffer=r.pointer(r.array([0])),n=yield* r.invoke('_read',[0,buffer,1]);return typeof n==='number'&&n>0?r.get(r.pointerCell(buffer,0))&255:-1;}
-    const c=yield* r.invoke('__io_getchar',[]);return typeof c==='number'&&c>=0?c&255:-1;
-  }
-  // scanf reads one line (up to Enter) and takes the values from it as sscanf does; getchar gives the next character.
-  *stdin(name,args,r){
-    const f=r.program.functions;
-    if(!f._read&&!f.__io_getchar)throw new Error(`${name}: 입력을 받는 _read(또는 __io_getchar)가 프로젝트에 없습니다. USER CODE 0에 _read를 넣어 HAL_UART_Receive로 한 글자를 받게 하세요.`);
-    if(r.atomic)throw new Error(`${name}: 인터럽트 콜백에서는 입력을 기다릴 수 없습니다.`);
-    yield* this.flushStdout(r);
-    if(name==='getchar'){if(this.stdinText){const c=this.stdinText.charCodeAt(0);this.stdinText=this.stdinText.slice(1);return c;}return yield* this.stdinChar(r);}
-    let line=this.stdinText||'';this.stdinText='';
-    while(!/[\r\n]/.test(line.replace(/^[\r\n ]+/,''))&&line.length<256){const c=yield* this.stdinChar(r);if(c<0)break;line+=String.fromCharCode(c);}
-    line=line.replace(/^[\r\n ]+/,'');if(!line)return -1;
-    return stringCall('sscanf',[line,...args],r);
-  }
-  *blocking(name,args,r){
-    if(r.atomic)throw new Error(`${name}: 인터럽트 콜백에서 대기할 수 없습니다.`);
-    if(args.length!==1)throw new Error('HAL_Delay(ms) 형식을 확인하세요.');int(args[0],0,3600000,'HAL_Delay');yield* this.delay(r,args[0]);return 0;
-  }
-  // HAL_Delay polls HAL_GetTick(); when SysTick cannot preempt the current priority the tick never
-  // advances and the real MCU hangs here. Emulate the hang (higher priority IRQs still run) and warn.
-  *delay(r,ms){
-    const nvic=this.nvicModel;nvic.updateTick(r);
-    if(nvic.tickBlocked(r)){
-      const irq=nvic.activeName(),tick=nvic.groupOfValue(nvic.tickEncoded);
-      r.warn(irq?`[경고] ${irq}(선점 우선순위 ${nvic.group(irq)}) 안에서 HAL_Delay()를 호출했습니다. SysTick(우선순위 ${tick})이 이 인터럽트를 선점할 수 없어 HAL_GetTick()이 멈추고 실제 보드에서는 여기서 영원히 대기합니다. SysTick 우선순위를 더 높이거나(숫자를 작게) 콜백에서 지연을 제거하세요.`:`[경고] 인터럽트가 차단된 상태(__disable_irq/BASEPRI)에서 HAL_Delay()를 호출해 SysTick이 멈췄습니다. 실제 보드에서는 여기서 영원히 대기합니다.`);
-      this.hung={irq:irq??null,at:r.microTime};while(true)yield Infinity;
-    }
-    yield Math.max(.001,ms);
-  }
-  *extiHandler(r,mask){
-    int(mask,1,65535,'EXTI 마스크');
-    for(const j of [...this.pending])if(j.exti&&(j.exti&mask))this.pending.splice(this.pending.indexOf(j),1);
-    if(this.extiPending&mask){this.extiPending&=~mask;yield* this.userCall(r,'HAL_GPIO_EXTI_Callback',[mask]);}return 0;
+  // WS2812-style decoding of a fast PWM duty sequence (>50 % = 1): 24 bits GRB per LED.
+  leds(pin,bits){
+    const bus=this.buses,parts=bus.project.components.filter(p=>p.catalogVariant?.startsWith('rgb-')&&bus.powered(p)&&bus.same(bus.terminal(p,5),bus.pin(pin)));
+    parts.forEach((p,k)=>{const b=bits.slice(k*24,k*24+24);if(b.length<24)return;const grb=b.reduce((v,x)=>v*2+x,0),s=bus.devices.state(p);receiveWs2812(s,grb);bus.devices.touch(s);});
   }
   bytes(buffer,count,r){int(count,1,256,'전송 길이');if(typeof buffer==='string'){if(count>buffer.length+1)throw new Error('문자열 범위를 벗어난 전송');return Array.from({length:count},(_,i)=>buffer.charCodeAt(i)||0);}return Array.from({length:count},(_,i)=>int(r.get(r.pointerCell(buffer,i)),0,255,'전송 바이트'));}
   // What only the F1 has: the AFIO clock and remaps, the ADC clock prescaler and calibration. The older CAN example asks
@@ -271,59 +183,12 @@ export class HalAdapter {
   call(name,args,r){
     // UNUSED(x) (stm32*xx_hal_def.h) only silences a compiler warning.
     if(name==='UNUSED')return 0;
-    const [a,b,c,d,e,f,g]=args;this.runtime=r;this.bind(r);if(this.f1){const out=this.callF1(name,args,r);if(out!==undefined)return out;}const catalogResult=this.catalog.call(name,args,r);if(catalogResult!==undefined)return catalogResult;
+    this.runtime=r;this.bind(r);if(this.f1){const out=this.callF1(name,args,r);if(out!==undefined)return out;}const catalogResult=this.catalog.call(name,args,r);if(catalogResult!==undefined)return catalogResult;
     for(const ext of this.extensions){const out=ext.call?.(name,args,r);if(out!==undefined)return out;}
-    if(name==='HAL_Init'){this.nvicModel.setGrouping(3);this.nvicModel.setPriority(SYSTICK,15,0);this.callback(r,'HAL_MspInit');return 0;}
-    if(name==='HAL_GetTick')return this.nvicModel.now(r);
-    if(name==='HAL_IncTick'||name==='HAL_SYSTICK_IRQHandler'||name==='HAL_SuspendTick'||name==='HAL_ResumeTick'||name==='__NOP'||name==='__DSB'||name==='__ISB'||name==='__DMB')return 0;
-    if(name==='HAL_InitTick'){int(a,0,15,'TICK_INT_PRIORITY');this.nvicModel.setPriority(SYSTICK,a,0);this.nvicModel.updateTick(r);return 0;}
-    if(name==='__disable_irq'){r.interruptsEnabled=false;this.nvicModel.updateTick(r);return 0;}if(name==='__enable_irq'){r.interruptsEnabled=true;this.nvicModel.updateTick(r);return 0;}
-    if(name==='__set_PRIMASK'){r.interruptsEnabled=!(a&1);this.nvicModel.updateTick(r);return 0;}if(name==='__get_PRIMASK')return r.interruptsEnabled?0:1;
-    if(name==='__set_BASEPRI'||name==='__set_BASEPRI_MAX'){int(a,0,255,'BASEPRI');const v=a&0xf0;if(name==='__set_BASEPRI'||v&&(!this.nvicModel.basepri||v<this.nvicModel.basepri))this.nvicModel.basepri=v;this.nvicModel.updateTick(r);return 0;}
-    if(name==='__get_BASEPRI')return this.nvicModel.basepri;if(name==='__get_IPSR')return this.nvicModel.ipsr();
-    if(name==='HAL_NVIC_SetPriorityGrouping'||name==='NVIC_SetPriorityGrouping'){this.nvicModel.setGrouping(a);return 0;}
-    if(name==='HAL_NVIC_GetPriorityGrouping'||name==='NVIC_GetPriorityGrouping')return Object.entries({7:0,6:1,5:2,4:3,3:4}).find(([,b])=>b===this.nvicModel.preemptBits)[0]*1;
-    if(name==='HAL_NVIC_GetPriority'){const v=this.nvicModel.encodedOf(a),bits=this.nvicModel.preemptBits;r.set(r.pointerCell(c),v>>(4-bits));r.set(r.pointerCell(d),v&((1<<(4-bits))-1));return 0;}
-    if(name==='NVIC_EncodePriority'){const bits={7:0,6:1,5:2,4:3,3:4}[a];if(bits===undefined)throw new Error('NVIC 그룹 값을 확인하세요.');return ((b&((1<<bits)-1))<<(4-bits))|(c&((1<<(4-bits))-1));}
-    if(name==='NVIC_SetPriority'){int(b,0,15,'NVIC priority');if(a===SYSTICK)this.nvicModel.tickEncoded=b;else{if(!this.nvicModel.isIrq(a))throw new Error(`미지원 IRQ: ${a}`);this.nvicModel.encoded.set(a,b);}this.nvicModel.updateTick(r);return 0;}
-    if(name==='NVIC_GetPriority')return this.nvicModel.encodedOf(a);
-    if(name==='HAL_NVIC_SetPendingIRQ'||name==='NVIC_SetPendingIRQ'){if(!this.nvicModel.isIrq(a))throw new Error(`미지원 IRQ: ${a}`);this.queue(a,null,a+':sw');return 0;}
-    if(name==='HAL_NVIC_GetPendingIRQ'||name==='NVIC_GetPendingIRQ')return Number(this.pending.some(j=>j.irq===a));
-    if(name==='HAL_NVIC_ClearPendingIRQ'||name==='NVIC_ClearPendingIRQ'){this.pending=this.pending.filter(j=>!(j.irq===a&&j.key===a+':sw'));return 0;}
-    if(name==='HAL_NVIC_GetActive'||name==='NVIC_GetActive')return Number(this.nvicModel.active.includes(a));
-    if(name==='NVIC_EnableIRQ')return this.call('HAL_NVIC_EnableIRQ',[a],r);if(name==='NVIC_DisableIRQ')return this.call('HAL_NVIC_DisableIRQ',[a],r);
-    if(name==='Error_Handler')throw new Error('Error_Handler(): HAL 초기화 또는 사용자 코드 오류');
-    if(name==='HAL_NVIC_SetPriority'){if(a!==SYSTICK&&!this.nvicModel.isIrq(a))throw new Error(`미지원 IRQ: ${a}`);int(b,0,15,'IRQ priority');this.nvicModel.setPriority(a,b,c??0);if(a===SYSTICK){this.nvicModel.updateTick(r);return 0;}this.priorities.set(a,b);this.subPriorities.set(a,c??0);if(this.nvic.has(a))this.nvic.set(a,b);return 0;}
-    if(name==='HAL_NVIC_EnableIRQ'){if(!this.nvicModel.isIrq(a)||PINOUT_IRQS.has(a)&&!this.config.nvic[a]?.enabled)throw new Error(`${a}: NVIC 설정에서 인터럽트를 활성화하세요.`);this.nvic.set(a,this.priorities.get(a)??this.config.nvic[a]?.priority??0);return 0;}
-    if(name==='HAL_NVIC_DisableIRQ'){this.nvic.delete(a);return 0;}
+    const asked=r._list(201,0,0,name,...args);if(asked.length)return asked[0];
     const core=r._list(171,0,0,name,...args);if(core.length)return core[0];
-    if(name==='HAL_GPIO_EXTI_IRQHandler'){int(a,1,65535,'EXTI 마스크');if(this.extiPending&a){this.extiPending&=~a;this.callback(r,'HAL_GPIO_EXTI_Callback',[a]);}return 0;}
-    // The pending bits a hand-written EXTI handler reads and clears itself instead of calling HAL_GPIO_EXTI_IRQHandler.
-    if(name==='__HAL_GPIO_EXTI_GET_IT'||name==='__HAL_GPIO_EXTI_GET_FLAG'){int(a,1,65535,'EXTI 마스크');return this.extiPending&a;}
-    if(name==='__HAL_GPIO_EXTI_CLEAR_IT'||name==='__HAL_GPIO_EXTI_CLEAR_FLAG'){int(a,1,65535,'EXTI 마스크');this.extiPending&=~a;return 0;}
-    if(name==='HAL_GPIO_EXTI_GenerateSWIT'){int(a,1,65535,'EXTI 마스크');for(let i=0;i<16;i++)if(a&(1<<i)){const pin=Object.keys(this.config.pins).find(p=>Number(p.slice(2))===i&&this.config.pins[p].function==='GPIO_EXTI');if(pin){this.extiPending|=1<<i;this.queue(irqForPin(pin),()=>this.extiHandler(r,1<<i),pin);this.pending.at(-1).exti=1<<i;}}return 0;}
-    if(['HAL_UART_Init','HAL_I2C_Init','HAL_SPI_Init','HAL_ADC_Init','HAL_TIM_Base_Init','HAL_TIM_PWM_Init','HAL_TIM_OC_Init','HAL_TIM_IC_Init','HAL_TIM_Encoder_Init'].includes(name)){
-      const type=name.split('_')[1],{h,id,init}=this.handle(a,r,type),get=k=>this.field(init,k);this.callback(r,`HAL_${type}${type==='TIM'?'_'+name.split('_')[2]:''}_MspInit`,[a]);
-      if(type==='UART'){
-        if(this.config.peripherals[id]?.mode==='synchronous')throw new Error(`${id}: Pinout에서 동기(Synchronous) 모드입니다. HAL_USART_Init을 사용하세요.`);
-        if(!isSerial(id)||get('WordLength')!==0||get('StopBits')!==0||get('Parity')!==0||get('HwFlowCtl')!==0||get('Mode')!==12||get('OverSampling')!==0)throw new Error(`${id}: 내장 해석기는 비동기 8N1, TX/RX, 흐름제어 없음, oversampling 16만 지원합니다. 다른 설정(9비트·패리티·정지 비트 2·한 방향·oversampling 8)은 ARM GCC 시뮬레이터로 실행하세요.`);
-        if(get('BaudRate')!==this.config.peripherals[id].baud)throw new Error(`${id}: 소스와 Pinout의 baud rate가 다릅니다.`);
-        const {bus}=this.uart(id);bus.call('Serial1.setPins',[this.pinFor(id+'_RX'),this.pinFor(id+'_TX')],r);bus.call('Serial1.begin',[get('BaudRate')],r);r._list(185,get('BaudRate'),0,id);
-      }
-      if(type==='I2C'){
-        if(!isI2c(id)||get('AddressingMode')!==16384||get('ClockSpeed')!==this.config.peripherals[id].clock||get('DualAddressMode')||get('GeneralCallMode'))throw new Error(`${id}: 7비트 주소와 Pinout의 속도를 사용하세요.`);
-        if(id==='I2C1'){this.i2cOwn=(get('OwnAddress1')||0)>>1;r._list(186,this.i2cOwn,-1);}
-        this.busState.set(id,{clock:get('ClockSpeed')});this.activeBus.I2C=null;this.selectBus('I2C',id,r);
-      }
-      if(type==='SPI'){
-        if(![260,0].includes(get('Mode'))||get('Direction')!==0||get('DataSize')!==0||get('CLKPolarity')||get('CLKPhase')||get('FirstBit')||get('NSS')!==512||get('CRCCalculation')||get('TIMode'))throw new Error(id+': 내장 해석기는 master 또는 slave, 8비트, mode 0, MSB first, software NSS만 지원합니다. 다른 설정(CPOL·CPHA·16비트·LSB first)은 ARM GCC 시뮬레이터로 실행하세요.');
-        if(!isSpi(id))throw new Error(`${id}: SPI 인스턴스가 아닙니다.`);
-        this.busState.set(id,{clock:this.config.peripherals[id].clock,slave:get('Mode')===0});this.activeBus.SPI=null;this.selectBus('SPI',id,r);
-      }
-      if(type==='ADC')r._list(173,0,0,id,init);
-      if(type==='TIM')this.timerModel.init(a,r,name.split('_')[2],b);
-      this.handles.set(id,h);return 0;
-    }
+    if(/^HAL_(UART|I2C|SPI|ADC|TIM_(Base|PWM|OC|IC|Encoder))_Init$/.test(name)){r._list(209,0,0,name,...args);return 0;}
+    if(name==='HAL_TIM_PWM_Start_DMA'||name==='HAL_TIM_PWM_Stop_DMA')return r._one(208,0,0,name,...args);
     const moved=r._list(181,0,0,name,...args);if(moved.length)return moved[0];
     const timerResult=this.timerModel.call(name,args,r);if(timerResult!==undefined)return timerResult;
     const text=stringCall(name,args,r);if(text!==undefined)return text;

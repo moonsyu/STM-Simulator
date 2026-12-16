@@ -73,6 +73,11 @@ pub struct Core {
     ready: RefCell<HashSet<String>>,
     latches: RefCell<HashMap<String, f64>>,
     adcs: RefCell<Vec<Rc<Adc>>>,
+    /// The handles that were initialized, by peripheral.
+    handles: RefCell<Vec<(String, Value)>>,
+    /// The I2C and SPI instances: clock and whether it is a slave; and the one of each the circuit's engine is set to.
+    buses: RefCell<Vec<(String, f64, bool)>>,
+    using: RefCell<[String; 2]>,
     random: Cell<i32>,
     /// What ITM_SendChar and putchar have gathered of a line.
     itm: RefCell<String>,
@@ -170,11 +175,174 @@ impl Core {
             ready: RefCell::default(),
             latches: RefCell::default(),
             adcs: RefCell::default(),
+            handles: RefCell::default(),
+            buses: RefCell::default(),
+            using: RefCell::default(),
             random: Cell::new(1),
             itm: RefCell::default(),
             line: RefCell::default(),
             family,
         }))
+    }
+    /// The handle a pointer is for, of a peripheral the Pinout has on.
+    pub fn handle(&self, m: &Machine, ptr: &Value, kind: &str) -> R<(Value, String)> {
+        let h = at(m, ptr)?;
+        if !matches!(&h, Value::Struct(s) if s.ty.strip_suffix("_HandleTypeDef") == Some(kind)) {
+            return fail(format!("{kind} 핸들 포인터가 필요합니다."));
+        }
+        let id = field(&h, "Instance")?.text();
+        if self
+            .peripherals
+            .get(&id)
+            .is_none_or(|p| p["enabled"].as_bool() != Some(true))
+        {
+            return fail(format!(
+                "{id}: Pinout & Configuration에서 주변장치를 활성화하세요."
+            ));
+        }
+        Ok((h, id))
+    }
+    /// The peripheral of a handle that was initialized.
+    pub fn require(&self, m: &Machine, ptr: &Value, kind: &str) -> R<String> {
+        let (h, id) = self.handle(m, ptr, kind)?;
+        let there = self.handles.borrow().iter().any(|(k, x)| {
+            *k == id && matches!((x, &h), (Value::Struct(a), Value::Struct(b)) if Rc::ptr_eq(a, b))
+        });
+        if !there {
+            return fail(format!("{id}: HAL 초기화가 필요합니다."));
+        }
+        if kind == "I2C" || kind == "SPI" {
+            self.select(m, &id)?;
+        }
+        Ok(id)
+    }
+    /// The circuit has one I2C and one SPI engine: a transfer on another instance (hi2c2 after hi2c1) moves it to that
+    /// instance's pins and speed first. Transfers are sequential, so each instance sees only its own devices.
+    fn select(&self, m: &Machine, id: &str) -> R<()> {
+        let slot = usize::from(id.starts_with("SPI"));
+        if self.using.borrow()[slot] == id {
+            return Ok(());
+        }
+        let Some((_, clock, slave)) = self.buses.borrow().iter().find(|(k, ..)| k == id).cloned()
+        else {
+            return Ok(());
+        };
+        self.using.borrow_mut()[slot] = id.into();
+        if slot == 0 {
+            abi::host_fn(m, "bus.useI2c", &[text(id), num(clock)])?;
+            return Ok(());
+        }
+        m.buses.borrow().slave_is(None, Some(slave));
+        abi::host_fn(m, "bus.useSpi", &[text(id), num(clock), Value::Bool(slave)]).map(|_| ())
+    }
+    fn open(&self, m: &Machine, id: &str, clock: f64, slave: bool) -> R<()> {
+        let mut buses = self.buses.borrow_mut();
+        buses.retain(|(k, ..)| k != id);
+        buses.push((id.into(), clock, slave));
+        drop(buses);
+        self.using.borrow_mut()[usize::from(id.starts_with("SPI"))].clear();
+        self.select(m, id)
+    }
+    /// HAL_xxx_Init of a UART, I2C, SPI, ADC or timer: its settings are checked against the Pinout and what the built-in
+    /// interpreter supports.
+    pub fn init_peripheral(&self, m: &Rc<Machine>, name: &str, args: &[Value]) -> R<()> {
+        let arg = |i: usize| args.get(i).cloned().unwrap_or(Value::Undefined);
+        let ptr = arg(0);
+        let short = name.trim_start_matches("HAL_").trim_end_matches("_Init");
+        let (kind, mode) = short.split_once('_').unwrap_or((short, ""));
+        let (h, id) = self.handle(m, &ptr, kind)?;
+        let init = field(&h, "Init")?;
+        abi::host_fn(
+            m,
+            "hal.callback",
+            &[text(&format!("HAL_{short}_MspInit")), ptr.clone()],
+        )?;
+        let get = |key: &str| field(&init, key);
+        let is = |key: &str, value: f64| get(key).map(|v| v.num() == Some(value));
+        let any = |keys: &[&str]| -> R<bool> {
+            for key in keys {
+                if get(key)?.truthy() {
+                    return Ok(true);
+                }
+            }
+            Ok(false)
+        };
+        let config = &self.peripherals[&id];
+        match kind {
+            "UART" => {
+                if config["mode"] == "synchronous" {
+                    return fail(format!("{id}: Pinout에서 동기(Synchronous) 모드입니다. HAL_USART_Init을 사용하세요."));
+                }
+                let mut plain = periph::is_serial(&id) && is("Mode", 12.0)?;
+                for key in [
+                    "WordLength",
+                    "StopBits",
+                    "Parity",
+                    "HwFlowCtl",
+                    "OverSampling",
+                ] {
+                    plain &= is(key, 0.0)?;
+                }
+                if !plain {
+                    return fail(format!("{id}: 내장 해석기는 비동기 8N1, TX/RX, 흐름제어 없음, oversampling 16만 지원합니다. 다른 설정(9비트·패리티·정지 비트 2·한 방향·oversampling 8)은 ARM GCC 시뮬레이터로 실행하세요."));
+                }
+                let baud = raw(&get("BaudRate")?);
+                if config["baud"].as_f64() != Some(baud) {
+                    return fail(format!("{id}: 소스와 Pinout의 baud rate가 다릅니다."));
+                }
+                abi::host_fn(m, "bus.openUart", &[text(&id), num(baud)])?;
+                m.buses.borrow().uart_ready(&id, baud);
+            }
+            "I2C" => {
+                let clock = raw(&get("ClockSpeed")?);
+                let known =
+                    ["I2C1", "I2C2", "I2C3"].contains(&&*id) && is("AddressingMode", 16384.0)?;
+                if !known
+                    || config["clock"].as_f64() != Some(clock)
+                    || any(&["DualAddressMode", "GeneralCallMode"])?
+                {
+                    return fail(format!("{id}: 7비트 주소와 Pinout의 속도를 사용하세요."));
+                }
+                if id == "I2C1" {
+                    let own = f64::from(to_int32(get("OwnAddress1")?.num().unwrap_or(0.0)) >> 1);
+                    m.buses.borrow().slave_is(Some(own), None);
+                    abi::host_fn(m, "bus.ownAddress", &[num(own)])?;
+                }
+                self.open(m, &id, clock, false)?;
+            }
+            "SPI" => {
+                let slave = is("Mode", 0.0)?;
+                let odd = [
+                    "CLKPolarity",
+                    "CLKPhase",
+                    "FirstBit",
+                    "CRCCalculation",
+                    "TIMode",
+                ];
+                let plain = (slave || is("Mode", 260.0)?)
+                    && is("Direction", 0.0)?
+                    && is("DataSize", 0.0)?
+                    && is("NSS", 512.0)?;
+                if !plain || any(&odd)? {
+                    return fail(format!("{id}: 내장 해석기는 master 또는 slave, 8비트, mode 0, MSB first, software NSS만 지원합니다. 다른 설정(CPOL·CPHA·16비트·LSB first)은 ARM GCC 시뮬레이터로 실행하세요."));
+                }
+                if !["SPI1", "SPI2", "SPI3"].contains(&&*id) {
+                    return fail(format!("{id}: SPI 인스턴스가 아닙니다."));
+                }
+                self.open(m, &id, config["clock"].as_f64().unwrap_or(f64::NAN), slave)?;
+            }
+            "ADC" => self.adc_init(&id, &init)?,
+            _ => {
+                let tim = m.tim.borrow().clone();
+                if let Some(tim) = tim {
+                    tim.init(m, &ptr, mode, &arg(1))?;
+                }
+            }
+        }
+        let mut handles = self.handles.borrow_mut();
+        handles.retain(|(k, _)| *k != id);
+        handles.push((id, h));
+        Ok(())
     }
     fn pin_for(&self, function: &str) -> R<String> {
         match self.pins.iter().find(|(_, p)| p.function == function) {
@@ -535,7 +703,7 @@ impl Core {
     }
     /// The state of an ADC handle that was initialized.
     fn adc(&self, m: &Machine, ptr: &Value) -> R<Rc<Adc>> {
-        let id = abi::host_fn(m, "hal.require", &[ptr.clone(), text("ADC")])?.text();
+        let id = self.require(m, ptr, "ADC")?;
         match self.adcs.borrow().iter().find(|a| a.id == id) {
             Some(a) => Ok(a.clone()),
             None => fail(format!("{id}: HAL 초기화가 필요합니다.")),
@@ -549,7 +717,7 @@ impl Core {
         Ok(adc)
     }
     /// The checks of HAL_ADC_Init and the state it makes.
-    pub fn adc_init(&self, id: &str, init: &Value) -> R<()> {
+    fn adc_init(&self, id: &str, init: &Value) -> R<()> {
         let get = |key: &str| field(init, key);
         let conversions = get("NbrOfConversion")?;
         let count = if conversions.truthy() {
@@ -663,7 +831,6 @@ impl Core {
     fn converted(&self, m: &Rc<Machine>, adc: &Adc, ptr: &Value) -> R<()> {
         let ptr = ptr.clone();
         m.native_job(
-            "hal.queue",
             self.irq(),
             &format!("{}:eoc", adc.id),
             Rc::new(move |m| {
@@ -822,7 +989,7 @@ impl Core {
                 if !adc.active.get() {
                     return Ok(0.0);
                 }
-                abi::host_fn(m, "hal.notice", &[text(self.irq())])?;
+                m.watch(self.irq())?;
                 if adc.trigger.is_some() {
                     return self.triggered(m, adc, ptr).map(|()| 0.0);
                 }
@@ -915,7 +1082,6 @@ impl Core {
                 adc.id, adc.count
             ));
         };
-        abi::host_fn(m, "hal.dma", &[])?;
         let dma = m.dma.borrow().clone();
         let Some(dma) = dma else {
             return fail(format!("{}: DMA를 쓸 수 없습니다.", adc.id));

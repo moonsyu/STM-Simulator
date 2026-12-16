@@ -275,7 +275,17 @@ pub fn host_memory(m: &Machine, address: f64, t: &str) -> R<Option<Value>> {
     }
     Ok(Some(first_value()))
 }
-pub fn host_preempt(m: &Machine) -> R<bool> {
+impl Machine {
+    /// Whether an interrupt that waits can come in now.
+    pub fn preempts(&self) -> R<bool> {
+        let queue = self.irq.borrow().clone();
+        match queue {
+            Some(queue) => Ok(queue.preempts(self)),
+            None => host_preempt(self),
+        }
+    }
+}
+fn host_preempt(m: &Machine) -> R<bool> {
     Ok(host(m, H_PREEMPT, 0.0, 0.0)? != 0.0)
 }
 pub fn host_declare_globals(m: &Machine) -> R<()> {
@@ -1243,7 +1253,7 @@ fn operate(m: &Rc<Machine>, op: u32, a: f64, b: f64, x: &[Item]) -> R<Vec<Item>>
             *m.dma.borrow_mut() = Some(made);
             Ok(Vec::new())
         }
-        101..=110 => {
+        101..=103 => {
             let dma = m.dma.borrow().clone();
             let Some(dma) = dma else {
                 return Ok(Vec::new());
@@ -1260,41 +1270,10 @@ fn operate(m: &Rc<Machine>, op: u32, a: f64, b: f64, x: &[Item]) -> R<Vec<Item>>
                     let args: Vec<Value> = x.iter().map(|i| value_of(Some(i))).collect();
                     one(Value::Num(f64::from(spawn(m, dma.poll(m, args)))))
                 }
-                // The stream of a DMA handle (the structure), by its name.
-                103 => one(dma.state(&v(0))?.name()),
-                // A peripheral's handle, its field, the label of the messages → the DMA handle, the stream, the pointer.
-                104 => {
-                    let (h, st, ptr) = dma.linked(m, &v(0), &v(1).text(), &v(2).text())?;
-                    Ok(values(vec![h, st.name(), ptr]))
-                }
-                105 => {
-                    let st = dma.state(&v(0))?;
-                    dma.check(m, &v(0), &st, &v(1).text(), v(2).num().unwrap_or(f64::NAN))?;
-                    Ok(Vec::new())
-                }
-                106 => {
-                    let w = dma.widths(&v(0))?;
-                    Ok(values(vec![
-                        Value::Num(w.mem),
-                        Value::Num(w.periph),
-                        Value::Bool(w.minc),
-                        Value::Bool(w.pinc),
-                        Value::Bool(w.circular),
-                    ]))
-                }
-                // The DMA handle, its pointer, the count, then the transfer's number, item time and kind.
-                107 => {
-                    let n = |i: usize| v(i).num().unwrap_or(f64::NAN);
-                    one(dma.start_outside(m, &v(0), &v(1), &v(2), [n(3), n(4), n(5)])?)
-                }
-                108 => one(dma.value(&name, a as u32)),
-                109 => {
-                    dma.set_value(&name, a as u32, &v(1));
-                    Ok(Vec::new())
-                }
+                // The interrupt of the stream of a DMA handle.
                 _ => {
-                    dma.act(m, &name, a as u32)?;
-                    Ok(Vec::new())
+                    let h = dma.handle(m, &v(0))?;
+                    one(Value::Str(Rc::from(dma.state(&h)?.irq())))
                 }
             }
         }
@@ -1440,11 +1419,6 @@ fn operate(m: &Rc<Machine>, op: u32, a: f64, b: f64, x: &[Item]) -> R<Vec<Item>>
                     some(core.call(m, &text_of(x.first()), &args)?)
                 }
                 172 => some(core.call_f1(m, &text_of(x.first()), &v(1))?),
-                // An ADC by its name and the Init of its handle.
-                173 => {
-                    core.adc_init(&text_of(x.first()), &v(1))?;
-                    Ok(Vec::new())
-                }
                 _ => one(Value::Num(core.conversion_us(a as usize))),
             }
         }
@@ -1501,6 +1475,80 @@ fn operate(m: &Rc<Machine>, op: u32, a: f64, b: f64, x: &[Item]) -> R<Vec<Item>>
                 )),
                 189 => one(Value::Num(bus.spi_exchange(m, a)?)),
                 _ => one(Value::Num(bus.uart_busy(&name))),
+            }
+        }
+        // ---- the project's own stdin and stdout hooks (newlib.rs) ----
+        212 => {
+            *m.newlib.borrow_mut() = super::newlib::Newlib::new(a as u32);
+            Ok(Vec::new())
+        }
+        213 => {
+            let args: Vec<Value> = x.iter().skip(1).map(|i| value_of(Some(i))).collect();
+            let run = m.newlib.borrow().start(m, &text_of(x.first()), args);
+            one(Value::Num(f64::from(spawn(m, run))))
+        }
+        214 => one(Value::Bool(m.newlib.borrow().in_hook())),
+        // ---- the interrupts (halirq.rs) and the PWM DMA (halpwm.rs) ----
+        200 => {
+            // The MCU settings as JSON; the NVIC model (a).
+            let config = serde_json::from_str(&v(0).text()).unwrap_or_default();
+            *m.irq.borrow_mut() = Some(super::halirq::Irq::new(a as u32, &config));
+            *m.playing.borrow_mut() = Rc::default();
+            Ok(Vec::new())
+        }
+        201..=211 => {
+            let irq = m.irq.borrow().clone();
+            let Some(irq) = irq else {
+                return Ok(Vec::new());
+            };
+            let name = text_of(x.first());
+            let args = || {
+                x.iter()
+                    .skip(1)
+                    .map(|i| value_of(Some(i)))
+                    .collect::<Vec<Value>>()
+            };
+            let some = |v: Option<Value>| Ok(v.map_or_else(Vec::new, |v| vec![Item::V(v)]));
+            let running = |run: super::exec::Run<Value>| one(Value::Num(f64::from(spawn(m, run))));
+            match op {
+                201 => some(irq.call(m, &name, &args())?),
+                202 => running(irq.start(m, &name, args())),
+                // The next line to serve among the jobs up to number a (negative: those that are there now): that
+                // number, the line, and the numbers of its jobs.
+                203 => {
+                    let last = if a < 0.0 { irq.last() } else { a as u32 };
+                    Ok(irq.next(m, last).map_or_else(Vec::new, |(line, ids)| {
+                        let mut out = vec![Value::Num(f64::from(last)), Value::Str(line)];
+                        out.extend(ids.into_iter().map(|id| Value::Num(f64::from(id))));
+                        values(out)
+                    }))
+                }
+                204 => {
+                    let ids = args()
+                        .iter()
+                        .map(|v| v.num().unwrap_or(0.0) as u32)
+                        .collect();
+                    running(irq.serve(m, &name, ids))
+                }
+                205 => one(Value::Bool(irq.preempts(m))),
+                206 => {
+                    irq.edge(m, &name)?;
+                    Ok(Vec::new())
+                }
+                207 => running(irq.drain(m, &name)),
+                208 => one(Value::Num(super::halpwm::call(m, &name, &args())?)),
+                209 => {
+                    m.hal_core()?.init_peripheral(m, &name, &args())?;
+                    Ok(Vec::new())
+                }
+                // A line of a CAN controller (by its name) is raised.
+                _ => {
+                    let can = m.can.borrow().clone();
+                    if let Some(can) = can {
+                        can.raise(m, &irq, &name, a as usize)?;
+                    }
+                    Ok(Vec::new())
+                }
             }
         }
         _ => fail("실행기: 모르는 요청입니다."),

@@ -15,9 +15,9 @@ export class HalUsart{
  bind(r){
   if(this.bound===r)return;this.bound=r;const hal=this.hal;
   Object.assign(r._hostFns,{'usart.config':id=>{const c=hal.config.peripherals[id];return {kind:'initializer',values:[Number(isSerial(id)&&!!c?.enabled),Number(c?.mode==='synchronous'),c?.baud,c?.cpol??0,c?.cpha??0,c?.lastBit??0]};},
-   'usart.callback':(name,ptr)=>{hal.callback(r,name,[ptr]);},'usart.open':(...a)=>this.open(r,...a),'usart.exchange':(n,value,at)=>this.exchange(r,this.ports[n],value,at),
-   'usart.report':text=>{hal.buses.report(r,'USART',text);r.api.changed?.(r.microTime);},'usart.notice':irq=>{hal.noticeIrq.add(irq);},'usart.dma':()=>{hal.dma.bind(r);},
-   'usart.queue':(irq,key,token)=>{hal.queue(irq,()=>r._job(token),key);}});
+   'usart.open':(...a)=>this.open(r,...a),'usart.exchange':(n,value,at)=>this.exchange(r,this.ports[n],value,at),
+   'usart.report':text=>{hal.buses.report(r,'USART',text);r.api.changed?.(r.microTime);},
+   });
   r._list(133,0,0);
  }
  // The wires of a port: its pins at rest and the lines of the logic analyzer. Answers the number it is kept under.

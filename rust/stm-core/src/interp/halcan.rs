@@ -142,6 +142,8 @@ pub struct Can {
     enabled: Vec<String>,
     /// The handle an instance was initialized with.
     handles: RefCell<Vec<(String, Value)>>,
+    /// The lines that were told to be off.
+    warned: RefCell<std::collections::HashSet<String>>,
 }
 /// A handle the program gave: the structure, its instance and the pointer.
 struct Dev {
@@ -233,6 +235,7 @@ impl Can {
             has: list(has),
             enabled: list(enabled),
             handles: RefCell::new(Vec::new()),
+            warned: RefCell::default(),
         })
     }
     fn dev(&self, m: &Machine, ptr: &Value) -> R<Dev> {
@@ -304,6 +307,37 @@ impl Can {
                 _ => can.serve(&m, &d.id).await,
             }
         })
+    }
+    /// A line of an instance (0 TX, 1 RX0, 2 RX1, 3 SCE) is active: it is served while its NVIC line is on (level
+    /// triggered, as the hardware's).
+    pub fn raise(
+        self: &Rc<Self>,
+        m: &Rc<Machine>,
+        queue: &super::halirq::Irq,
+        id: &str,
+        line: usize,
+    ) -> R<()> {
+        let irqs = crate::canconfig::can_irqs(&self.family, id);
+        let Some(irq) = irqs.get(line) else {
+            return Ok(());
+        };
+        if queue.is_on(irq) {
+            if queue.is_active(irq) {
+                return Ok(());
+            }
+            let (can, id) = (self.clone(), id.to_string());
+            return queue.queue(
+                m,
+                irq,
+                &format!("{id}:line{line}"),
+                Rc::new(move |m| can.line(m, &id)),
+            );
+        }
+        if self.warned.borrow_mut().insert(irq.clone()) {
+            let message = format!("[NVIC] {irq}가 활성화되지 않아 {id}의 인터럽트 콜백이 실행되지 않습니다. NVIC에서 {irq}를 켜세요.");
+            abi::host_fn(m, "warn", &[text(&message)])?;
+        }
+        Ok(())
     }
     /// An interrupt line of an instance is served.
     pub fn line(self: &Rc<Self>, m: &Rc<Machine>, id: &str) -> Run<Value> {
@@ -531,7 +565,7 @@ impl Can {
                             let irqs = crate::canconfig::can_irqs(&self.family, id);
                             for (mask, line) in [(0x1, 0), (0xe, 1), (0x70, 2), (0x38f00, 3)] {
                                 if let Some(irq) = irqs.get(line).filter(|_| bits & mask != 0) {
-                                    abi::host_fn(m, "can.notice", &[text(irq)])?;
+                                    m.watch(irq)?;
                                 }
                             }
                         } else {

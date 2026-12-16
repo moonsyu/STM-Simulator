@@ -112,7 +112,6 @@ impl Dcmi {
             cap.ptr.clone(),
         );
         m.native_job(
-            "dcmi.queue",
             "DCMI_IRQn",
             &format!("DCMI:{key}"),
             Rc::new(move |m| {
@@ -145,7 +144,7 @@ impl Dcmi {
                 }
             }
             self.jpeg.set(field(&init, "JPEGMode")?.truthy());
-            abi::host_fn(m, "dcmi.callback", &[text("HAL_DCMI_MspInit"), a])?;
+            abi::host_fn(m, "hal.callback", &[text("HAL_DCMI_MspInit"), a])?;
             put(&h, "State", 1.0)?;
             put(&h, "ErrorCode", 0.0)?;
             *self.inited.borrow_mut() = h;
@@ -209,7 +208,6 @@ impl Dcmi {
         if count.fract() != 0.0 || !(1.0..=262_140.0).contains(&count) {
             return fail("DCMI DMA 길이(32비트 워드 수)를 확인하세요.");
         }
-        abi::host_fn(m, "dcmi.dma", &[])?;
         let dma = m.dma.borrow().clone();
         let Some(dma) = dma else {
             return fail("DCMI: DMA를 쓸 수 없습니다.");
@@ -217,7 +215,7 @@ impl Dcmi {
         let (handle, stream, _) = dma.linked(m, h, "DMA_Handle", "DCMI")?;
         dma.check(m, &handle, &stream, "DCMI", 0.0)?;
         let capacity = (count * 4.0).min(m.buffer_byte_length(&buffer)?);
-        abi::host_fn(m, "dcmi.notice", &[text("DCMI_IRQn")])?;
+        m.watch("DCMI_IRQn")?;
         self.it.set(self.it.get() | FRAME | OVERRUN | ERROR);
         let cap = Rc::new(Capture {
             active: Cell::new(true),

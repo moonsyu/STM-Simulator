@@ -20,7 +20,7 @@ export class HalRtc{
  // The RTC of this adapter on the Rust side of the runtime, made when a program first asks.
  bind(r){
   if(this.bound===r)return;this.bound=r;const hal=this.hal,cfg=hal.config.peripherals.RTC;
-  Object.assign(r._hostFns,{'rtc.notice':irq=>{hal.noticeIrq.add(irq);},'rtc.callback':(name,...args)=>{hal.callback(r,name,args);},'rtc.queue':(irq,key,token)=>{hal.queue(irq,()=>r._job(token),key);}});
+  Object.assign(r._hostFns,{});
   r._list(85,0,0,!!hal.f1,!!cfg?.enabled,cfg?rtcClockHz(hal.config.family,cfg.clockSource):NaN,String(cfg?.clockSource??''));
  }
  invoke(name,args,r){

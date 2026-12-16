@@ -8,9 +8,8 @@
 import {compile} from './parser.js';
 import {prepareHalSource} from './hal-source.js';
 import {baseName} from './source-files.js';
-import {HalAdapter} from './hal.js';
 import {BusDevices} from './buses.js';
-import {formatPrintf,stringCall} from './hal-stdio.js';
+import {formatPrintf,stringCall,stdoutHook} from './hal-stdio.js';
 import {validateRaMcu,raClockHz,raPinName,RA6E1_PORTS,RA_ADC_CHANNELS,RA_IRQ_PINS,WDT_DIVISION_CODE,RA_WDT,RA_IWDT_HZ,RA_WDT_WINDOW_START,RA_WDT_WINDOW_END,RA_LPM_WAKE_BITS,RA_LPM_CANCEL_BITS,RA_LPM_WUPEN_MASK,RA_LPM_DPSIER_MASK,RA_LPM_DPSIEGR_MASK,RA_LPM_POWER,raLpmMask,raDsPin} from './ra-config.js';
 import {LPM_PROTOCOL,LpmLog,lpmWakeNames,lpmCancelNames,lpmWakeLabel,lpmCancelLabel,lpmIrqLabel,lpmWakeOfIrq,lpmCancelOfIrq,lpmReason,lpmDeepDetail} from './ra-lpm.js';
 import {raInstances,raIoName,raVectors,pinCfgWord} from './ra-generator.js';
@@ -470,10 +469,9 @@ export class FspAdapter {
   // R_CAN_*: generators (the driver waits for the mode changes); InfoGet is polling (fsp-can.js).
   if(name.startsWith('R_CAN_')){const can=this.canCall(name,args,r);if(can){if(name==='R_CAN_InfoGet')r.polls++;return can;}}
   if(name==='NVIC_SystemReset'){const self=this;return (function*(){self.resetCause='SYSRESETREQ';r.warn('[NVIC] 시스템 리셋: 프로그램을 처음부터 다시 실행합니다.');yield {kind:'reset'};})();}
-  if((name==='printf'||name==='puts'||name==='putchar')&&!this.inStdio&&this.stdoutHook(r))return this.stdout(name,args,r);
-  if(name==='fflush')return this.stdout(name,args,r);
-  if(name==='setvbuf'){this.unbuffered=args[2]===2;return (function*(){return 0;})();}
-  if(name==='scanf'||name==='getchar')return this.stdin(name,args,r);
+  // <stdio.h> through the project's own newlib hooks (rust/stm-core/src/interp/newlib.rs).
+  if(this.hooked!==r){this.hooked=r;this.hook=stdoutHook(r.program);r._list(212,this.hook,0);}
+  if(/^(fflush|setvbuf|scanf|getchar)$/.test(name)||this.hook&&/^(printf|puts|putchar)$/.test(name)&&!r._one(214,0,0))return r._drive(()=>r._spawn(213,name,...args));
   return null;
  }
  // R_BSP_SoftwareDelay counts CPU cycles: the program waits there (interrupts still run).
@@ -1044,7 +1042,6 @@ export class FspAdapter {
   yield {kind:'reset'};
  }
 }
-for(const k of ['stdoutHook','stdout','flushStdout','stdinChar','stdin'])FspAdapter.prototype[k]=HalAdapter.prototype[k];
 // Data flash: R_FLASH_HP_* and the data flash read through a pointer (fsp-flash.js).
 Object.defineProperties(FspAdapter.prototype,Object.getOwnPropertyDescriptors(FLASH_METHODS));
 // ELC, DTC and DMAC, and the event hub of the peripherals (fsp-transfer.js).

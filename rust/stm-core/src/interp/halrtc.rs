@@ -287,7 +287,7 @@ impl Rtc {
         let init = field(&h, "Init")?;
         let get = |key: &str| field(&init, key);
         let clock = self.clock_hz;
-        abi::host_fn(m, "rtc.callback", &[text("HAL_RTC_MspInit"), a.clone()])?;
+        abi::host_fn(m, "hal.callback", &[text("HAL_RTC_MspInit"), a.clone()])?;
         let rate;
         let mut hour_format = Value::Undefined;
         if self.f1 {
@@ -525,7 +525,7 @@ impl Rtc {
             };
         }
         if it {
-            abi::host_fn(m, "rtc.notice", &[text("RTC_Alarm_IRQn")])?;
+            m.watch("RTC_Alarm_IRQn")?;
         }
         {
             let mut alarms = s.alarms.borrow_mut();
@@ -575,7 +575,6 @@ impl Rtc {
     ) -> R<()> {
         let handle = handle.clone();
         m.native_job(
-            "rtc.queue",
             irq,
             key,
             Rc::new(move |m| {
@@ -747,7 +746,7 @@ impl Rtc {
                 }
                 let it = name.ends_with("_IT");
                 if it {
-                    abi::host_fn(m, "rtc.notice", &[text("RTC_WKUP_IRQn")])?;
+                    m.watch("RTC_WKUP_IRQn")?;
                 }
                 *s.wakeup.borrow_mut() = Some(Rc::new(Wake {
                     ms,
@@ -771,7 +770,7 @@ impl Rtc {
                 let s = self.state()?;
                 s.second.set(name == "HAL_RTCEx_SetSecond_IT");
                 if s.second.get() {
-                    abi::host_fn(m, "rtc.notice", &[text("RTC_IRQn")])?;
+                    m.watch("RTC_IRQn")?;
                 }
                 self.schedule(m)?;
                 zero
