@@ -68,7 +68,7 @@ const bcd=n=>((Math.floor(n/10)<<4)|(n%10));
 const RSTSR_READ_ONLY=name=>`R_SYSTEM->${name}: 내장 해석기는 리셋 원인 레지스터를 읽기만 합니다(쓰기로 플래그 지우기는 ARM GCC 실행에서). 다른 R_SYSTEM 레지스터는 ARM GCC 실행에서만 됩니다.`;
 const int=(value,min,max,label)=>{if(!Number.isInteger(value)||value<min||value>max)throw new Error(`${label}: ${min}~${max} 범위의 정수가 필요합니다.`);return value;};
 // The drivers on the Rust side.
-const RUST_DRIVER=/^R_(FLASH_HP|CAN)_/;
+const RUST_DRIVER=/^R_(FLASH_HP|CAN|USB)_/;
 const isIterator=v=>v&&typeof v.next==='function';
 
 export class FspAdapter {
@@ -200,7 +200,7 @@ export class FspAdapter {
    'fsp.drop':prefix=>{this.dropJobs(prefix);},'fsp.waiting':prefix=>({kind:'initializer',values:this.pending.filter(j=>String(j.key).startsWith(prefix)).map(j=>j.key)}),
    // The jobs of these keys are taken in this order (among the places they have).
    'fsp.order':(...keys)=>{const jobs=keys.map(k=>this.pending.find(j=>j.key===k)),orders=jobs.map(j=>j.order).sort((a,b)=>a-b);jobs.forEach((j,i)=>{j.order=orders[i];});},
-   ...this.flashHost(r),...this.canHost(r)});
+   ...this.flashHost(r),...this.canHost(r),...this.usbHost(r)});
   r._list(215,0,0,JSON.stringify(this.config),JSON.stringify({callback:this.inst.flash?.callback||'',fclk:raClockHz(this.config,'fclk'),pclkb:this.pclkb,vectors:Object.fromEntries(this.vectors.map(v=>[v.vector,v.index]))}));
  }
  rustCall(r,name,args){this.bindRust(r);const [co]=r._list(216,0,0,name,...args);return co===undefined?null:r._drive(()=>{r._running.add(co);return co;});}
@@ -220,10 +220,8 @@ export class FspAdapter {
    return (function*(){yield* self.lowPower(r,name);return FSP.SUCCESS;})();
   }
   if(name==='R_WDT_Refresh'||name==='R_IWDT_Refresh'){const reset=this.wdtBadRefresh(name,args,r);if(reset)return reset;}
-  // The drivers on the Rust side (rust/stm-core/src/interp/fsp): a call may wait. StatusGet and InfoGet are polling.
-  if(RUST_DRIVER.test(name)){const run=this.rustCall(r,name,args);if(run){if(name==='R_FLASH_HP_StatusGet'||name==='R_CAN_InfoGet')r.polls++;return run;}}
-  // R_USB_*: generators (the driver waits, and calls the callback from R_USB_EventGet); EventGet is polling (fsp-usb.js).
-  if(name.startsWith('R_USB_')){const usb=this.usbCall(name,args,r);if(usb){if(name==='R_USB_EventGet')r.polls++;return usb;}}
+  // The drivers on the Rust side (rust/stm-core/src/interp/fsp): a call may wait. The status calls are polling.
+  if(RUST_DRIVER.test(name)){const run=this.rustCall(r,name,args);if(run){if(name==='R_FLASH_HP_StatusGet'||name==='R_CAN_InfoGet'||name==='R_USB_EventGet')r.polls++;return run;}}
   if(name==='NVIC_SystemReset'){const self=this;return (function*(){self.resetCause='SYSRESETREQ';r.warn('[NVIC] 시스템 리셋: 프로그램을 처음부터 다시 실행합니다.');yield {kind:'reset'};})();}
   // <stdio.h> through the project's own newlib hooks (rust/stm-core/src/interp/newlib.rs).
   if(this.hooked!==r){this.hooked=r;this.hook=stdoutHook(r.program);r._list(212,this.hook,0);}

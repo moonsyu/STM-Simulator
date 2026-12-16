@@ -3,10 +3,11 @@
 //!
 //! This file: the project's settings, the instances behind the control structures, reading and writing the program's
 //! structures, the interrupt jobs and the callbacks. The interrupt queue itself (with the low power modes) and the
-//! models of the hardware are still on the JavaScript side (`fsp.*`, `faci.*`, `can0.*` of the host functions).
+//! models of the hardware are still on the JavaScript side (`fsp.*`, `faci.*`, `can0.*`, `usbfs.*` of the host functions).
 
 pub mod can;
 pub mod flash;
+pub mod usb;
 
 use super::exec::{invoke, Run};
 use super::{abi, fail, new_cell, Fault, Machine, NativeJob, Pointer, StructObj, Value, R};
@@ -35,6 +36,7 @@ pub struct Fsp {
     names: RefCell<HashMap<*const super::CellData, Rc<str>>>,
     pub flash: Rc<flash::Flash>,
     pub can: Rc<can::Can>,
+    pub usb: Rc<usb::Usb>,
 }
 pub fn num(n: f64) -> Value {
     Value::Num(n)
@@ -201,6 +203,7 @@ impl Fsp {
             names: RefCell::default(),
             flash: flash::Flash::new(stacks["callback"].as_str().unwrap_or(""), hz("fclk")),
             can: can::Can::new(hz("pclkb")),
+            usb: Rc::default(),
             config,
         })
     }
@@ -242,12 +245,16 @@ impl Fsp {
         if name.starts_with("R_CAN_") && self.enabled("CAN0") {
             return can::start(self, m, name, args);
         }
+        if name.starts_with("R_USB_") && self.enabled("USB") {
+            return usb::start(self, m, name, args);
+        }
         None
     }
     /// An event of a model the JavaScript side keeps.
     pub fn event(&self, m: &Rc<Machine>, event: u32) -> R<()> {
         match event {
             flash::FIFERR | flash::FRDYI => self.flash.event(m, event),
+            usb::INTERRUPT => self.usb.raise(m),
             _ => self.can.raise(self, m, event),
         }
     }
