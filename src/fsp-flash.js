@@ -66,7 +66,7 @@ export const FLASH_METHODS={
  // ---- r_flash_hp.c private functions
  *flashReady(r){
   const dev=this.flashDev(r);
-  for(let us=dev.busyUs();us>0;us=dev.busyUs()){if(r.atomic){dev.op.until=r.microTime;continue;}yield Math.max(.001,us/1000);}
+  for(let us=dev.busyUs();us>0;us=dev.busyUs()){if(r.atomic){dev.finish();continue;}yield Math.max(.001,us/1000);}
  },
  // flash_hp_init: FWEPROR, the FCLK check, FPCKAR.
  flashInit(r,st){

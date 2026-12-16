@@ -529,7 +529,8 @@ impl Model for Faci {
     /// of one unit (`a`), an erase (`b`) and a write (`c`); 2 `command(a, b)`; 3 `busyUs()`; 4 `settle()`;
     /// 5 `peek(a, b)`; 6 a field (`a`: 0 fastat, 1 faeint, 2 frdyie, 3 fsaddr, 4 feaddr, 5 errors, 6 fentryr,
     /// 7 fbccnt, 8 fbcstat, 9 fbcaddr, 10 fcpsr, 11 fpckar, 12 fmeprot, 13 fsuinitr, 14 fcmdr, 15 whether a command
-    /// runs, 16 whether one is being written, 17 the error line, 18 when the running command ends).
+    /// runs, 16 whether one is being written, 17 the error line, 18 when the running command ends); 7 the running command
+    /// ends now (the interpreter, where a call cannot wait).
     fn call(&self, method: u32, a: f64, b: f64, c: f64) -> f64 {
         match method {
             0 => {
@@ -546,6 +547,11 @@ impl Model for Faci {
             3 => return self.busy_us(),
             4 => self.settle(),
             5 => return f64::from(self.peek(a as u32, b as u32)),
+            7 => {
+                if self.op.get().is_some() {
+                    self.complete();
+                }
+            }
             _ => {
                 return match a as u32 {
                     0 => f64::from(self.fastat.get()),

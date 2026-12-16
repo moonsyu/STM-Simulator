@@ -48,6 +48,8 @@ export class Faci extends RaModel {
   /** µs until FRDY returns to 1 (0 when the sequencer is ready). */
   busyUs() { return this.call(3); }
   settle() { this.call(4); }
+  /** The running command ends now: for a call of the interpreter that cannot wait for it. */
+  finish() { this.call(7); }
   // ------------------------------------------------------------ the command-issuing area
   command(value, size) { this.soc.sync?.(); this.call(2, value, size); }
   peek(off, size) { return this.call(5, off, size); }

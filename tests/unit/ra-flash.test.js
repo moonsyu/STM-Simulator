@@ -627,3 +627,28 @@ test('Developer Assistance and the example: g_flash0 calls (the callback only wi
  const t=interp(`void hal_entry(void)\n{\n${plain.items.slice(0,4).map(i=>i.code).join('\n').replace('uint32_t stored','uint32_t stored_value').replace('(void) stored;','printf("%08lX\\n", (unsigned long) stored_value);')}\n    while (1) { R_BSP_SoftwareDelay(10, BSP_DELAY_UNITS_MILLISECONDS); }\n}`);
  t.run(20);assert.deepEqual(t.log.print,['12345678']);assert.deepEqual(t.log.warn,[]);
 });
+
+test('a flash call in an I²C slave callback, where the program cannot wait, ends instead of hanging',()=>{
+ const mcu=raDefaultMcu();for(const [pin,signal]of [['P400','IIC0_SCL'],['P401','IIC0_SDA']])mcu.pins[pin]={function:'Peripheral',signal};
+ mcu.peripherals={IIC0:{enabled:true,mode:'SLAVE',rate:'STANDARD',slave:0x30,callback:'slave_cb',priority:9},FLASH:{enabled:true,bgo:false,callback:'',readyPriority:12,errorPriority:12}};
+ const s=new SimulationSession({...projectForBoard('fpb-ra6e1'),mcu,code:`#include "hal_data.h"
+uint8_t got[4] = {9, 9, 9, 9};
+volatile int err[2] = {-1, -1};
+void slave_cb(i2c_slave_callback_args_t * p_args)
+{
+    if (p_args->event == I2C_SLAVE_EVENT_RX_REQUEST) { R_IIC_SLAVE_Read(&g_i2c_slave0_ctrl, got, 4); }
+    if (p_args->event == I2C_SLAVE_EVENT_RX_COMPLETE) { err[0] = R_FLASH_HP_Erase(&g_flash0_ctrl, 0x08000000, 1); err[1] = R_FLASH_HP_Write(&g_flash0_ctrl, (uint32_t) got, 0x08000000, 4); }
+}
+void external_irq1_callback(external_irq_callback_args_t * p_args) { (void) p_args; }
+void hal_entry(void)
+{
+    R_IOPORT_Open(&g_ioport_ctrl, &g_bsp_pin_cfg);
+    R_FLASH_HP_Open(&g_flash0_ctrl, &g_flash0_cfg);
+    R_IIC_SLAVE_Open(&g_i2c_slave0_ctrl, &g_i2c_slave0_cfg);
+    while (1) { __WFI(); }
+}`});
+ for(let t=1;t<4;t++)s.tick(t);
+ assert.equal(s.hal.i2cSlaveReceive([1,2,3,4],s.runtime),true);
+ assert.deepEqual([s.readVariable('err[0]'),s.readVariable('err[1]')],[0,0]);
+ assert.deepEqual([...s.dataFlash.bytes.subarray(0,4)],[1,2,3,4],'the bytes are in the data flash');
+});
