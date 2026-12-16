@@ -1366,6 +1366,29 @@ fn operate(m: &Rc<Machine>, op: u32, a: f64, b: f64, x: &[Item]) -> R<Vec<Item>>
             };
             one(Value::Num(f64::from(spawn(m, run))))
         }
+        // ---- the DCMI (haldcmi.rs) ----
+        150 => {
+            let period = v(1).num().unwrap_or(f64::NAN);
+            *m.dcmi.borrow_mut() = Some(super::haldcmi::Dcmi::new(v(0).truthy(), period));
+            Ok(Vec::new())
+        }
+        151..=153 => {
+            let dcmi = m.dcmi.borrow().clone();
+            let Some(dcmi) = dcmi else {
+                return Ok(Vec::new());
+            };
+            match op {
+                151 => {
+                    let args: Vec<Value> = x.iter().skip(1).map(|i| value_of(Some(i))).collect();
+                    one(dcmi.call(m, &text_of(x.first()), &args)?)
+                }
+                152 => {
+                    dcmi.handle(m, &v(0))?;
+                    Ok(Vec::new())
+                }
+                _ => one(Value::Bool(dcmi.capturing())),
+            }
+        }
         _ => fail("실행기: 모르는 요청입니다."),
     }
 }

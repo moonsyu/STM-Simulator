@@ -208,6 +208,23 @@ fn width(v: &Value, half: f64, word: f64) -> f64 {
     }
 }
 impl Stream {
+    /// The stream is another peripheral's for `count` items, which that peripheral moves by itself (the DCMI).
+    pub fn hold(&self, count: f64) {
+        self.busy.set(true);
+        self.count.set(count);
+        self.index.set(0.0);
+        self.remaining.set(count);
+        self.gen.set(self.gen.get() + 1.0);
+    }
+    /// The items such a transfer has left.
+    pub fn left(&self, items: f64) {
+        self.remaining.set(items);
+    }
+    /// Such a transfer is over.
+    pub fn release(&self) {
+        self.busy.set(false);
+        put(&self.handle.borrow(), "State", num(1.0));
+    }
     pub fn circular(&self) -> bool {
         self.circular.get()
     }
