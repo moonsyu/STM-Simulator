@@ -1,0 +1,1982 @@
+{
+ "note": "Recorded with the JavaScript DMA adapter (src/hal-dma.js of 1.63.69).",
+ "traces": {
+  "start, poll full": {
+   "error": null,
+   "output": [
+    "init 0",
+    "start 0",
+    "poll 0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     4,
+     0,
+     2493602311
+    ],
+    [
+     5,
+     0,
+     1173080700
+    ],
+    [
+     6,
+     0,
+     1879922251
+    ],
+    [
+     7,
+     0,
+     624091768
+    ],
+    [
+     8,
+     0,
+     1571546369
+    ],
+    [
+     9,
+     0,
+     1108018292
+    ],
+    [
+     10,
+     0,
+     3683612917
+    ],
+    [
+     11,
+     0,
+     3196803632
+    ]
+   ],
+   "sent": ""
+  },
+  "start, poll half": {
+   "error": null,
+   "output": [
+    "init 0",
+    "start 0",
+    "poll 0",
+    "cnt 0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     5,
+     0,
+     3015417851
+    ],
+    [
+     6,
+     0,
+     759228328
+    ],
+    [
+     7,
+     0,
+     2253922815
+    ],
+    [
+     8,
+     0,
+     2948438228
+    ],
+    [
+     9,
+     0,
+     4173894997
+    ],
+    [
+     10,
+     0,
+     4083131152
+    ],
+    [
+     11,
+     0,
+     448509561
+    ],
+    [
+     12,
+     0,
+     2250905260
+    ]
+   ],
+   "sent": ""
+  },
+  "start, no poll": {
+   "error": null,
+   "output": [
+    "init 0",
+    "start 0",
+    "st=2 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     1068428493
+    ],
+    [
+     4,
+     0,
+     522963342
+    ],
+    [
+     5,
+     0,
+     2616540729
+    ],
+    [
+     6,
+     0,
+     2578119938
+    ],
+    [
+     7,
+     0,
+     378657861
+    ],
+    [
+     8,
+     0,
+     3453148672
+    ],
+    [
+     9,
+     0,
+     1736042857
+    ],
+    [
+     10,
+     0,
+     3309322140
+    ]
+   ],
+   "sent": ""
+  },
+  "poll without transfer": {
+   "error": null,
+   "output": [
+    "init 0",
+    "poll 1",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     3397236798
+    ],
+    [
+     4,
+     0,
+     586748265
+    ],
+    [
+     5,
+     0,
+     1445576114
+    ],
+    [
+     6,
+     0,
+     689024501
+    ],
+    [
+     7,
+     0,
+     3525299382
+    ],
+    [
+     8,
+     0,
+     3429623595
+    ],
+    [
+     9,
+     0,
+     2958631354
+    ],
+    [
+     10,
+     0,
+     3107980791
+    ]
+   ],
+   "sent": ""
+  },
+  "poll forever": {
+   "error": null,
+   "output": [
+    "init 0",
+    "start 0",
+    "poll 0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     4,
+     0,
+     2493602311
+    ],
+    [
+     5,
+     0,
+     1173080700
+    ],
+    [
+     6,
+     0,
+     1879922251
+    ],
+    [
+     7,
+     0,
+     624091768
+    ],
+    [
+     8,
+     0,
+     1571546369
+    ],
+    [
+     9,
+     0,
+     1108018292
+    ],
+    [
+     10,
+     0,
+     3683612917
+    ],
+    [
+     11,
+     0,
+     3196803632
+    ]
+   ],
+   "sent": ""
+  },
+  "start it, callbacks": {
+   "error": null,
+   "output": [
+    "init 0",
+    "start 0",
+    "st=2 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     2414790774
+    ],
+    [
+     4,
+     0,
+     4087860065
+    ],
+    [
+     5,
+     0,
+     1027506314
+    ],
+    [
+     6,
+     0,
+     702789741
+    ],
+    [
+     7,
+     0,
+     1136208302
+    ],
+    [
+     8,
+     0,
+     1797682563
+    ],
+    [
+     9,
+     0,
+     4068651410
+    ],
+    [
+     10,
+     0,
+     1673904783
+    ]
+   ],
+   "sent": ""
+  },
+  "start it, handler": {
+   "error": null,
+   "output": [
+    "init 0",
+    "start 0",
+    "st=2 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     3648229594
+    ],
+    [
+     4,
+     0,
+     1118371773
+    ],
+    [
+     5,
+     0,
+     2068422654
+    ],
+    [
+     6,
+     0,
+     2310977321
+    ],
+    [
+     7,
+     0,
+     1910261874
+    ],
+    [
+     8,
+     0,
+     1245564655
+    ],
+    [
+     9,
+     0,
+     3744830390
+    ],
+    [
+     10,
+     0,
+     1436755499
+    ]
+   ],
+   "sent": ""
+  },
+  "start it, nvic off": {
+   "error": null,
+   "output": [
+    "init 0",
+    "start 0",
+    "st=2 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0"
+   ],
+   "warnings": [
+    "[NVIC] DMA2_Stream0_IRQn가 활성화되지 않아 DMA2_Stream0:ht 완료 콜백이 대기 중입니다. NVIC에서 DMA2_Stream0_IRQn를 켜세요."
+   ],
+   "marks": [
+    [
+     3,
+     1,
+     2601696361
+    ],
+    [
+     4,
+     1,
+     3740729522
+    ],
+    [
+     5,
+     1,
+     479283445
+    ],
+    [
+     6,
+     1,
+     3939925942
+    ],
+    [
+     7,
+     1,
+     1978383009
+    ],
+    [
+     8,
+     1,
+     3670612244
+    ],
+    [
+     9,
+     1,
+     921982613
+    ],
+    [
+     10,
+     1,
+     3140159568
+    ]
+   ],
+   "sent": ""
+  },
+  "start it, no callbacks": {
+   "error": null,
+   "output": [
+    "init 0",
+    "start 0",
+    "st=2 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     1068428493
+    ],
+    [
+     4,
+     0,
+     522963342
+    ],
+    [
+     5,
+     0,
+     2616540729
+    ],
+    [
+     6,
+     0,
+     2578119938
+    ],
+    [
+     7,
+     0,
+     378657861
+    ],
+    [
+     8,
+     0,
+     3453148672
+    ],
+    [
+     9,
+     0,
+     1736042857
+    ],
+    [
+     10,
+     0,
+     3309322140
+    ]
+   ],
+   "sent": ""
+  },
+  "start it, half off": {
+   "error": null,
+   "output": [
+    "init 0",
+    "start 0",
+    "st=2 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     3648229594
+    ],
+    [
+     4,
+     0,
+     1118371773
+    ],
+    [
+     5,
+     0,
+     2068422654
+    ],
+    [
+     6,
+     0,
+     2310977321
+    ],
+    [
+     7,
+     0,
+     1910261874
+    ],
+    [
+     8,
+     0,
+     1245564655
+    ],
+    [
+     9,
+     0,
+     3744830390
+    ],
+    [
+     10,
+     0,
+     1436755499
+    ]
+   ],
+   "sent": ""
+  },
+  "start it, tc off then on": {
+   "error": null,
+   "output": [
+    "init 0",
+    "start 0",
+    "st=2 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     589571563
+    ],
+    [
+     4,
+     0,
+     3836610968
+    ],
+    [
+     5,
+     0,
+     3050153327
+    ],
+    [
+     6,
+     0,
+     1944168260
+    ],
+    [
+     7,
+     0,
+     1939555603
+    ],
+    [
+     8,
+     0,
+     1309162274
+    ],
+    [
+     9,
+     0,
+     3462877855
+    ],
+    [
+     10,
+     0,
+     840103142
+    ]
+   ],
+   "sent": ""
+  },
+  "unregister one": {
+   "error": null,
+   "output": [
+    "init 0",
+    "start 0",
+    "st=2 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=0 ab=0 dst=1,8,16 wide=0 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     584937360
+    ],
+    [
+     4,
+     0,
+     1986744967
+    ],
+    [
+     5,
+     0,
+     401139452
+    ],
+    [
+     6,
+     0,
+     1043969739
+    ],
+    [
+     7,
+     0,
+     247703288
+    ],
+    [
+     8,
+     0,
+     2073505153
+    ],
+    [
+     9,
+     0,
+     936374516
+    ],
+    [
+     10,
+     0,
+     2487101813
+    ]
+   ],
+   "sent": ""
+  },
+  "unregister all": {
+   "error": null,
+   "output": [
+    "init 0",
+    "start 0",
+    "st=2 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     3702182250
+    ],
+    [
+     4,
+     0,
+     3322120141
+    ],
+    [
+     5,
+     0,
+     3676273806
+    ],
+    [
+     6,
+     0,
+     3733113145
+    ],
+    [
+     7,
+     0,
+     1093869570
+    ],
+    [
+     8,
+     0,
+     4060881151
+    ],
+    [
+     9,
+     0,
+     2938419782
+    ],
+    [
+     10,
+     0,
+     2670841147
+    ]
+   ],
+   "sent": ""
+  },
+  "start twice": {
+   "error": null,
+   "output": [
+    "init 0",
+    "start 0",
+    "start 2",
+    "st=2 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     4,
+     0,
+     951680392
+    ],
+    [
+     5,
+     0,
+     2137183583
+    ],
+    [
+     6,
+     0,
+     2804255668
+    ],
+    [
+     7,
+     0,
+     2364146563
+    ],
+    [
+     8,
+     0,
+     1867305360
+    ],
+    [
+     9,
+     0,
+     3446290681
+    ],
+    [
+     10,
+     0,
+     336301356
+    ],
+    [
+     11,
+     0,
+     178581741
+    ]
+   ],
+   "sent": ""
+  },
+  "abort": {
+   "error": null,
+   "output": [
+    "init 0",
+    "start 0",
+    "abort 0 0",
+    "st=1 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     4,
+     0,
+     277255577
+    ],
+    [
+     5,
+     0,
+     4015016802
+    ],
+    [
+     6,
+     0,
+     83502885
+    ],
+    [
+     7,
+     0,
+     2151941350
+    ],
+    [
+     8,
+     0,
+     1202506577
+    ],
+    [
+     9,
+     0,
+     3351244484
+    ],
+    [
+     10,
+     0,
+     3300565701
+    ],
+    [
+     11,
+     0,
+     3472603264
+    ]
+   ],
+   "sent": ""
+  },
+  "abort it": {
+   "error": null,
+   "output": [
+    "init 0",
+    "start 0",
+    "abort 0 1",
+    "st=1 err=0 cnt=16 done=0 half=0 ab=1 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=16 done=0 half=0 ab=1 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=16 done=0 half=0 ab=1 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=16 done=0 half=0 ab=1 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=16 done=0 half=0 ab=1 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=16 done=0 half=0 ab=1 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=16 done=0 half=0 ab=1 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=16 done=0 half=0 ab=1 dst=0,0,0 wide=0 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     4,
+     0,
+     1517680517
+    ],
+    [
+     5,
+     0,
+     499293382
+    ],
+    [
+     6,
+     0,
+     2337366449
+    ],
+    [
+     7,
+     0,
+     1420026970
+    ],
+    [
+     8,
+     0,
+     3507064637
+    ],
+    [
+     9,
+     0,
+     3165029592
+    ],
+    [
+     10,
+     0,
+     4227257185
+    ],
+    [
+     11,
+     0,
+     1843934932
+    ]
+   ],
+   "sent": ""
+  },
+  "disable": {
+   "error": null,
+   "output": [
+    "init 0",
+    "start 0",
+    "st=1 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     550600364
+    ],
+    [
+     4,
+     0,
+     3472236923
+    ],
+    [
+     5,
+     0,
+     1025217832
+    ],
+    [
+     6,
+     0,
+     1972198271
+    ],
+    [
+     7,
+     0,
+     425901652
+    ],
+    [
+     8,
+     0,
+     4117104341
+    ],
+    [
+     9,
+     0,
+     3502817424
+    ],
+    [
+     10,
+     0,
+     3836141561
+    ]
+   ],
+   "sent": ""
+  },
+  "deinit, start": {
+   "error": null,
+   "output": [
+    "init 0",
+    "state 0",
+    "init 0",
+    "start 0",
+    "st=2 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     5,
+     0,
+     2488588609
+    ],
+    [
+     6,
+     0,
+     3091869162
+    ],
+    [
+     7,
+     0,
+     1158948941
+    ],
+    [
+     8,
+     0,
+     744915214
+    ],
+    [
+     9,
+     0,
+     1929793977
+    ],
+    [
+     10,
+     0,
+     375122412
+    ],
+    [
+     11,
+     0,
+     2426964909
+    ],
+    [
+     12,
+     0,
+     4054583368
+    ]
+   ],
+   "sent": ""
+  },
+  "second transfer": {
+   "error": null,
+   "output": [
+    "init 0",
+    "start 0",
+    "start 0",
+    "st=2 err=0 cnt=16 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     4,
+     0,
+     2196955136
+    ],
+    [
+     5,
+     0,
+     3432859131
+    ],
+    [
+     6,
+     0,
+     2897528188
+    ],
+    [
+     7,
+     0,
+     3910856751
+    ],
+    [
+     8,
+     0,
+     2857220874
+    ],
+    [
+     9,
+     0,
+     1030715691
+    ],
+    [
+     10,
+     0,
+     1691509822
+    ],
+    [
+     11,
+     0,
+     1347808087
+    ]
+   ],
+   "sent": ""
+  },
+  "reinit while busy": {
+   "error": null,
+   "output": [
+    "init 0",
+    "start 0",
+    "init 2",
+    "st=2 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,8,16 wide=0 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     4,
+     0,
+     1613192141
+    ],
+    [
+     5,
+     0,
+     1537798286
+    ],
+    [
+     6,
+     0,
+     907468089
+    ],
+    [
+     7,
+     0,
+     1532941314
+    ],
+    [
+     8,
+     0,
+     2332273477
+    ],
+    [
+     9,
+     0,
+     3587990784
+    ],
+    [
+     10,
+     0,
+     2777868393
+    ],
+    [
+     11,
+     0,
+     1022260892
+    ]
+   ],
+   "sent": ""
+  },
+  "bytes to words": {
+   "error": null,
+   "output": [
+    "init 0",
+    "start 0",
+    "st=2 err=0 cnt=4 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=1 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=1 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=1 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=1 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=1 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=1 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=1 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     1068428493
+    ],
+    [
+     4,
+     0,
+     522963342
+    ],
+    [
+     5,
+     0,
+     2616540729
+    ],
+    [
+     6,
+     0,
+     2578119938
+    ],
+    [
+     7,
+     0,
+     378657861
+    ],
+    [
+     8,
+     0,
+     3453148672
+    ],
+    [
+     9,
+     0,
+     1736042857
+    ],
+    [
+     10,
+     0,
+     3309322140
+    ]
+   ],
+   "sent": ""
+  },
+  "words to bytes": {
+   "error": null,
+   "output": [
+    "init 0",
+    "start 0",
+    "st=2 err=0 cnt=2 done=0 half=0 ab=0 dst=0,0,0 wide=11223344 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=68,0,0 wide=11223344 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=68,0,0 wide=11223344 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=68,0,0 wide=11223344 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=68,0,0 wide=11223344 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=68,0,0 wide=11223344 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=68,0,0 wide=11223344 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=68,0,0 wide=11223344 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     951680392
+    ],
+    [
+     4,
+     0,
+     2137183583
+    ],
+    [
+     5,
+     0,
+     2804255668
+    ],
+    [
+     6,
+     0,
+     2364146563
+    ],
+    [
+     7,
+     0,
+     1867305360
+    ],
+    [
+     8,
+     0,
+     3446290681
+    ],
+    [
+     9,
+     0,
+     336301356
+    ],
+    [
+     10,
+     0,
+     178581741
+    ]
+   ],
+   "sent": ""
+  },
+  "halfwords": {
+   "error": null,
+   "output": [
+    "init 0",
+    "start 0",
+    "st=2 err=0 cnt=2 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=abcd",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=1234 mid=abcd",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=1234 mid=abcd",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=1234 mid=abcd",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=1234 mid=abcd",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=1234 mid=abcd",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=1234 mid=abcd",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=1234 mid=abcd"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     951680392
+    ],
+    [
+     4,
+     0,
+     2137183583
+    ],
+    [
+     5,
+     0,
+     2804255668
+    ],
+    [
+     6,
+     0,
+     2364146563
+    ],
+    [
+     7,
+     0,
+     1867305360
+    ],
+    [
+     8,
+     0,
+     3446290681
+    ],
+    [
+     9,
+     0,
+     336301356
+    ],
+    [
+     10,
+     0,
+     178581741
+    ]
+   ],
+   "sent": ""
+  },
+  "no increment": {
+   "error": null,
+   "output": [
+    "init 0",
+    "start 0",
+    "st=2 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,1,1 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,1,1 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,1,1 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,1,1 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,1,1 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,1,1 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=1,1,1 wide=0 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     1068428493
+    ],
+    [
+     4,
+     0,
+     522963342
+    ],
+    [
+     5,
+     0,
+     2616540729
+    ],
+    [
+     6,
+     0,
+     2578119938
+    ],
+    [
+     7,
+     0,
+     378657861
+    ],
+    [
+     8,
+     0,
+     3453148672
+    ],
+    [
+     9,
+     0,
+     1736042857
+    ],
+    [
+     10,
+     0,
+     3309322140
+    ]
+   ],
+   "sent": ""
+  },
+  "no memory increment": {
+   "error": null,
+   "output": [
+    "init 0",
+    "start 0",
+    "st=2 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=16,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=16,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=16,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=16,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=16,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=16,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=16,0,0 wide=0 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     1068428493
+    ],
+    [
+     4,
+     0,
+     522963342
+    ],
+    [
+     5,
+     0,
+     2616540729
+    ],
+    [
+     6,
+     0,
+     2578119938
+    ],
+    [
+     7,
+     0,
+     378657861
+    ],
+    [
+     8,
+     0,
+     3453148672
+    ],
+    [
+     9,
+     0,
+     1736042857
+    ],
+    [
+     10,
+     0,
+     3309322140
+    ]
+   ],
+   "sent": ""
+  },
+  "other stream": {
+   "error": null,
+   "output": [
+    "init 0",
+    "start 0",
+    "st=2 err=0 cnt=16 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=1 half=1 ab=0 dst=1,8,16 wide=0 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     2414790774
+    ],
+    [
+     4,
+     0,
+     4087860065
+    ],
+    [
+     5,
+     0,
+     1027506314
+    ],
+    [
+     6,
+     0,
+     702789741
+    ],
+    [
+     7,
+     0,
+     1136208302
+    ],
+    [
+     8,
+     0,
+     1797682563
+    ],
+    [
+     9,
+     0,
+     4068651410
+    ],
+    [
+     10,
+     0,
+     1673904783
+    ]
+   ],
+   "sent": ""
+  },
+  "uart tx normal": {
+   "error": null,
+   "output": [
+    "tx 0 0 cnt=8",
+    "tx 1 1 cnt=0",
+    "tx 1 1 cnt=0",
+    "tx 1 1 cnt=0",
+    "tx 1 1 cnt=0",
+    "tx 1 1 cnt=0",
+    "tx 1 1 cnt=0",
+    "tx 1 1 cnt=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     5,
+     0,
+     1776862321
+    ]
+   ],
+   "sent": "abcdefgh"
+  },
+  "uart tx twice": {
+   "error": null,
+   "output": [
+    "0 2",
+    "tx 0 0 cnt=8",
+    "tx 1 1 cnt=0",
+    "tx 1 1 cnt=0",
+    "tx 1 1 cnt=0",
+    "tx 1 1 cnt=0",
+    "tx 1 1 cnt=0",
+    "tx 1 1 cnt=0",
+    "tx 1 1 cnt=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     6,
+     0,
+     1776862321
+    ]
+   ],
+   "sent": "abcdefgh"
+  },
+  "uart tx, stop": {
+   "error": null,
+   "output": [
+    "tx 0 0 cnt=8",
+    "tx 0 0 cnt=8",
+    "tx 0 0 cnt=8",
+    "tx 0 0 cnt=8",
+    "tx 0 0 cnt=8",
+    "tx 0 0 cnt=8",
+    "tx 0 0 cnt=8",
+    "tx 0 0 cnt=8"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     5,
+     0,
+     509134137
+    ]
+   ],
+   "sent": ""
+  },
+  "uart tx, pause, resume": {
+   "error": null,
+   "output": [
+    "tx 0 0 cnt=8",
+    "tx 1 1 cnt=0",
+    "tx 1 1 cnt=0",
+    "tx 1 1 cnt=0",
+    "tx 1 1 cnt=0",
+    "tx 1 1 cnt=0",
+    "tx 1 1 cnt=0",
+    "tx 1 1 cnt=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     1640414958
+    ],
+    [
+     8,
+     0,
+     3670540778
+    ]
+   ],
+   "sent": "abcdefgh"
+  },
+  "uart rx armed": {
+   "error": null,
+   "output": [
+    "cnt 8",
+    "tx 0 0 cnt=0",
+    "tx 0 0 cnt=0",
+    "tx 0 0 cnt=0",
+    "tx 0 0 cnt=0",
+    "tx 0 0 cnt=0",
+    "tx 0 0 cnt=0",
+    "tx 0 0 cnt=0",
+    "tx 0 0 cnt=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     6,
+     0,
+     509134137
+    ]
+   ],
+   "sent": ""
+  },
+  "long transfer": {
+   "error": null,
+   "output": [
+    "init 0",
+    "start 0",
+    "cnt 56000",
+    "poll 0",
+    "ms 15",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=0 cnt=0 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     1039161531
+    ],
+    [
+     3,
+     0,
+     2581045461
+    ],
+    [
+     3,
+     0,
+     1839419199
+    ],
+    [
+     6,
+     0,
+     2268453321
+    ],
+    [
+     7,
+     0,
+     1123409042
+    ],
+    [
+     8,
+     0,
+     3388142805
+    ],
+    [
+     9,
+     0,
+     354661142
+    ],
+    [
+     10,
+     0,
+     4092457611
+    ]
+   ],
+   "sent": ""
+  },
+  "long transfer, poll timeout": {
+   "error": null,
+   "output": [
+    "init 0",
+    "poll 3",
+    "err 32 cnt 56000",
+    "st=1 err=32 cnt=56000 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=32 cnt=56000 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=32 cnt=56000 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=32 cnt=56000 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=32 cnt=56000 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=32 cnt=56000 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=32 cnt=56000 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0",
+    "st=1 err=32 cnt=56000 done=0 half=0 ab=0 dst=0,0,0 wide=0 mid=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     4,
+     0,
+     3202411946
+    ],
+    [
+     5,
+     0,
+     3227668711
+    ],
+    [
+     6,
+     0,
+     2711115630
+    ],
+    [
+     7,
+     0,
+     2814280003
+    ],
+    [
+     8,
+     0,
+     1033652562
+    ],
+    [
+     9,
+     0,
+     1840320169
+    ],
+    [
+     10,
+     0,
+     440534342
+    ],
+    [
+     11,
+     0,
+     431128405
+    ]
+   ],
+   "sent": ""
+  },
+  "uart tx, pause in the middle": {
+   "error": null,
+   "output": [
+    "cnt 45",
+    "cnt 45",
+    "tx 0 0 cnt=45",
+    "tx 0 1 cnt=32",
+    "tx 0 1 cnt=19",
+    "tx 0 1 cnt=6",
+    "tx 1 1 cnt=0",
+    "tx 1 1 cnt=0",
+    "tx 1 1 cnt=0",
+    "tx 1 1 cnt=0",
+    "tx 1 1 cnt=0",
+    "tx 1 1 cnt=0",
+    "tx 1 1 cnt=0",
+    "tx 1 1 cnt=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     2379008001
+    ],
+    [
+     5,
+     0,
+     456500352
+    ],
+    [
+     10,
+     0,
+     2591036143
+    ],
+    [
+     14,
+     0,
+     4061160472
+    ]
+   ],
+   "sent": "pqr\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+  },
+  "bad stream name": {
+   "error": "DMA 스트림 이름을 확인하세요: TIM2",
+   "output": [],
+   "warnings": [],
+   "marks": [],
+   "sent": ""
+  },
+  "bad channel": {
+   "error": "DMA2_Stream0: DMA_CHANNEL_0~7을 사용하세요.",
+   "output": [],
+   "warnings": [],
+   "marks": [],
+   "sent": ""
+  },
+  "bad direction": {
+   "error": "DMA2_Stream0: DMA 방향을 확인하세요.",
+   "output": [],
+   "warnings": [],
+   "marks": [],
+   "sent": ""
+  },
+  "bad memory to memory on DMA1": {
+   "error": "메모리→메모리 전송은 DMA2 스트림만 지원합니다.",
+   "output": [],
+   "warnings": [],
+   "marks": [],
+   "sent": ""
+  },
+  "bad circular memory to memory": {
+   "error": "메모리→메모리 전송은 순환 모드를 지원하지 않습니다.",
+   "output": [],
+   "warnings": [],
+   "marks": [],
+   "sent": ""
+  },
+  "bad alignment": {
+   "error": "DMA2_Stream0: DMA 데이터 정렬을 확인하세요.",
+   "output": [],
+   "warnings": [],
+   "marks": [],
+   "sent": ""
+  },
+  "bad mode": {
+   "error": "DMA2_Stream0: DMA_NORMAL 또는 DMA_CIRCULAR를 사용하세요.",
+   "output": [],
+   "warnings": [],
+   "marks": [],
+   "sent": ""
+  },
+  "bad wrong handle": {
+   "error": "DMA_HandleTypeDef 포인터가 필요합니다.",
+   "output": [
+    "init 0"
+   ],
+   "warnings": [],
+   "marks": [],
+   "sent": ""
+  },
+  "bad not initialized": {
+   "error": "DMA2_Stream0: HAL_DMA_Init이 필요합니다.",
+   "output": [
+    "init 0"
+   ],
+   "warnings": [],
+   "marks": [],
+   "sent": ""
+  },
+  "bad length 0": {
+   "error": "DMA 길이: 1~65535 범위의 정수가 필요합니다.",
+   "output": [
+    "init 0"
+   ],
+   "warnings": [],
+   "marks": [],
+   "sent": ""
+  },
+  "bad source too small": {
+   "error": "DMA 원본: 버퍼가 전송 길이(17바이트)보다 작습니다.",
+   "output": [
+    "init 0"
+   ],
+   "warnings": [],
+   "marks": [],
+   "sent": ""
+  },
+  "bad target too small": {
+   "error": "DMA 대상: 버퍼가 전송 길이(64바이트)보다 작습니다.",
+   "output": [
+    "init 0"
+   ],
+   "warnings": [],
+   "marks": [],
+   "sent": ""
+  },
+  "bad wrong direction": {
+   "error": "MEMTOMEM: DMA Direction이 DMA_MEMORY_TO_MEMORY이어야 합니다.",
+   "output": [
+    "init 0"
+   ],
+   "warnings": [],
+   "marks": [],
+   "sent": ""
+  },
+  "bad register a number": {
+   "error": "HAL_DMA_RegisterCallback: 사용자 함수를 지정하세요.",
+   "output": [
+    "init 0"
+   ],
+   "warnings": [],
+   "marks": [],
+   "sent": ""
+  },
+  "bad callback id": {
+   "error": "DMA 콜백 ID: 0~5 범위의 정수가 필요합니다.",
+   "output": [
+    "init 0"
+   ],
+   "warnings": [],
+   "marks": [],
+   "sent": ""
+  },
+  "bad unregister id": {
+   "error": "DMA 콜백 ID: 0~5 범위의 정수가 필요합니다.",
+   "output": [
+    "init 0"
+   ],
+   "warnings": [],
+   "marks": [],
+   "sent": ""
+  },
+  "bad poll circular": {
+   "error": "순환 모드 DMA에는 HAL_DMA_PollForTransfer를 사용할 수 없습니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "sent": null
+  },
+  "bad uart length": {
+   "error": "UART DMA 길이: 1~65535 범위의 정수가 필요합니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "sent": null
+  },
+  "bad uart buffer": {
+   "error": "UART DMA 송신: 버퍼가 전송 길이(9바이트)보다 작습니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "sent": null
+  }
+ }
+}

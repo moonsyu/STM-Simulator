@@ -40,7 +40,7 @@ impl Future for Once {
         }
     }
 }
-async fn stop(m: &Machine, request: Request) {
+pub async fn stop(m: &Machine, request: Request) {
     *m.request.borrow_mut() = Some(request);
     Once(false).await;
 }

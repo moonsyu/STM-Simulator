@@ -1233,6 +1233,71 @@ fn operate(m: &Rc<Machine>, op: u32, a: f64, b: f64, x: &[Item]) -> R<Vec<Item>>
                 }
             }
         }
+        // ---- the DMA streams (haldma.rs) ----
+        100 => {
+            let made = super::haldma::Dma::new(
+                &v(0).text(),
+                v(1).truthy(),
+                v(2).num().unwrap_or(f64::NAN),
+            )?;
+            *m.dma.borrow_mut() = Some(made);
+            Ok(Vec::new())
+        }
+        101..=110 => {
+            let dma = m.dma.borrow().clone();
+            let Some(dma) = dma else {
+                return Ok(Vec::new());
+            };
+            let name = text_of(x.first());
+            match op {
+                101 => {
+                    let args: Vec<Value> = x.iter().skip(1).map(|i| value_of(Some(i))).collect();
+                    Ok(dma
+                        .call(m, &name, &args)?
+                        .map_or_else(Vec::new, |value| vec![Item::V(value)]))
+                }
+                102 => {
+                    let args: Vec<Value> = x.iter().map(|i| value_of(Some(i))).collect();
+                    one(Value::Num(f64::from(spawn(m, dma.poll(m, args)))))
+                }
+                // The stream of a DMA handle (the structure), by its name.
+                103 => one(dma.state(&v(0))?.name()),
+                // A peripheral's handle, its field, the label of the messages → the DMA handle, the stream, the pointer.
+                104 => {
+                    let (h, st, ptr) = dma.linked(m, &v(0), &v(1).text(), &v(2).text())?;
+                    Ok(values(vec![h, st.name(), ptr]))
+                }
+                105 => {
+                    let st = dma.state(&v(0))?;
+                    dma.check(m, &v(0), &st, &v(1).text(), v(2).num().unwrap_or(f64::NAN))?;
+                    Ok(Vec::new())
+                }
+                106 => {
+                    let w = dma.widths(&v(0))?;
+                    Ok(values(vec![
+                        Value::Num(w.mem),
+                        Value::Num(w.periph),
+                        Value::Bool(w.minc),
+                        Value::Bool(w.pinc),
+                        Value::Bool(w.circular),
+                    ]))
+                }
+                // The DMA handle, its pointer, the count, then the transfer's number, item time and kind.
+                107 => {
+                    let n = |i: usize| v(i).num().unwrap_or(f64::NAN);
+                    one(dma.start_outside(m, &v(0), &v(1), &v(2), [n(3), n(4), n(5)])?)
+                }
+                108 => one(dma.value(&name, a as u32)),
+                109 => {
+                    dma.set_value(&name, a as u32, &v(1));
+                    Ok(Vec::new())
+                }
+                _ => {
+                    dma.act(m, &name, a as u32)?;
+                    Ok(Vec::new())
+                }
+            }
+        }
         _ => fail("실행기: 모르는 요청입니다."),
     }
 }

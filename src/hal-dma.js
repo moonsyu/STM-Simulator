@@ -1,23 +1,16 @@
 import {readElement,writeElement,readBytes,checkRange} from './hal-memory.js';
 import {receiveWs2812} from './rgb-color.js';
+import {rustTable} from './rust-core.js';
 // STM32F446 DMA1/DMA2 streams and the peripheral DMA paths of the HAL interpreter.
+// The streams, the checks of a handle and the transfer engine are in Rust (rust/stm-core/src/interp/haldma.rs; feature
+// 62): HAL_DMA_xxx runs there beside the program. The peripheral paths below (UART, ADC, SPI, I2C, timer PWM) reach the
+// buses and the part models, so they describe a transfer here — what an item does, what the half, the end and the
+// interrupts call — and the engine asks for each by the transfer's number.
 // Transfers take peripheral time (UART byte frames, ADC conversions, SPI/I2C clocks, timer periods)
 // and move data into / out of the user's C arrays item by item.
 export const DMA_STREAMS=['DMA1','DMA2'].flatMap(d=>Array.from({length:8},(_,i)=>`${d}_Stream${i}`));
 // RM0390 tables 28/29: request -> [stream, channel] options.
-export const DMA_REQUESTS={
- USART1_RX:[['DMA2_Stream2',4],['DMA2_Stream5',4]],USART1_TX:[['DMA2_Stream7',4]],USART2_RX:[['DMA1_Stream5',4]],USART2_TX:[['DMA1_Stream6',4]],
- USART3_RX:[['DMA1_Stream1',4]],USART3_TX:[['DMA1_Stream3',4],['DMA1_Stream4',7]],UART4_RX:[['DMA1_Stream2',4]],UART4_TX:[['DMA1_Stream4',4]],
- UART5_RX:[['DMA1_Stream0',4]],UART5_TX:[['DMA1_Stream7',4]],USART6_RX:[['DMA2_Stream1',5],['DMA2_Stream2',5]],USART6_TX:[['DMA2_Stream6',5],['DMA2_Stream7',5]],
- ADC1:[['DMA2_Stream0',0],['DMA2_Stream4',0]],SPI1_RX:[['DMA2_Stream0',3],['DMA2_Stream2',3]],SPI1_TX:[['DMA2_Stream3',3],['DMA2_Stream5',3]],
- I2C1_RX:[['DMA1_Stream0',1],['DMA1_Stream5',1]],I2C1_TX:[['DMA1_Stream6',1],['DMA1_Stream7',1]],
- TIM2_CH1:[['DMA1_Stream5',3]],TIM2_CH2:[['DMA1_Stream6',3]],TIM2_CH3:[['DMA1_Stream1',3]],TIM2_CH4:[['DMA1_Stream6',3],['DMA1_Stream7',3]],
- TIM3_CH1:[['DMA1_Stream4',5]],TIM3_CH2:[['DMA1_Stream5',5]],TIM3_CH3:[['DMA1_Stream7',5]],TIM3_CH4:[['DMA1_Stream2',5]],
- TIM4_CH1:[['DMA1_Stream0',2]],TIM4_CH2:[['DMA1_Stream3',2]],TIM4_CH3:[['DMA1_Stream7',2]],
- TIM5_CH1:[['DMA1_Stream2',6]],TIM5_CH2:[['DMA1_Stream4',6]],TIM5_CH3:[['DMA1_Stream0',6]],TIM5_CH4:[['DMA1_Stream1',6],['DMA1_Stream3',6]],
- DCMI:[['DMA2_Stream1',1],['DMA2_Stream7',1]],SDIO_RX:[['DMA2_Stream3',4],['DMA2_Stream6',4]],SDIO_TX:[['DMA2_Stream3',4],['DMA2_Stream6',4]],DAC1:[['DMA1_Stream5',7]],DAC2:[['DMA1_Stream6',7]],
- MEMTOMEM:Array.from({length:8},(_,i)=>[`DMA2_Stream${i}`,null])
-};
+export const DMA_REQUESTS=rustTable('hal_dma_requests');
 export const DMA_CONSTANTS={...Object.fromEntries(DMA_STREAMS.map(s=>[s,s])),...Object.fromEntries(Array.from({length:8},(_,i)=>['DMA_CHANNEL_'+i,i*0x2000000])),
  DMA_PERIPH_TO_MEMORY:0,DMA_MEMORY_TO_PERIPH:0x40,DMA_MEMORY_TO_MEMORY:0x80,DMA_PINC_ENABLE:0x200,DMA_PINC_DISABLE:0,DMA_MINC_ENABLE:0x400,DMA_MINC_DISABLE:0,
  DMA_PDATAALIGN_BYTE:0,DMA_PDATAALIGN_HALFWORD:0x800,DMA_PDATAALIGN_WORD:0x1000,DMA_MDATAALIGN_BYTE:0,DMA_MDATAALIGN_HALFWORD:0x2000,DMA_MDATAALIGN_WORD:0x4000,
@@ -33,99 +26,49 @@ export const DMA_CONSTANTS={...Object.fromEntries(DMA_STREAMS.map(s=>[s,s])),...
  ADC_CHANNEL_16:16,ADC_CHANNEL_17:17,ADC_CHANNEL_18:18,ADC_CHANNEL_TEMPSENSOR:16,ADC_CHANNEL_VREFINT:17,ADC_CHANNEL_VBAT:18,HAL_ADC_STATE_READY:1,HAL_I2C_ERROR_NONE:0,HAL_I2C_ERROR_BERR:1,HAL_I2C_ERROR_ARLO:2,HAL_I2C_ERROR_AF:4,HAL_I2C_ERROR_OVR:8,HAL_I2C_ERROR_DMA:16,HAL_I2C_ERROR_TIMEOUT:32,
  HAL_SPI_ERROR_NONE:0,HAL_SPI_ERROR_MODF:1,HAL_SPI_ERROR_CRC:2,HAL_SPI_ERROR_OVR:4,HAL_SPI_ERROR_DMA:16};
 const int=(v,min,max,label)=>{if(!Number.isInteger(v)||v<min||v>max)throw new Error(`${label}: ${min}~${max} 범위의 정수가 필요합니다.`);return v;};
-const WIDTH={0:1,0x800:2,0x1000:4},MWIDTH={0:1,0x2000:2,0x4000:4},BATCH_US=50;
-const isFn=v=>v?.kind==='function';
+const STREAM={busy:0,paused:1,circular:2,base:3,index:4,count:5,remaining:6,gen:7,inited:8,handle:9};
 export class HalDma{
- constructor(hal){this.hal=hal;this.streams=new Map();this.adcRuns=new Map();}
+ constructor(hal){this.hal=hal;this.bound=null;this.faces=new Map();this.specs=new Map();this.current=new Map();this.next=0;this.adcRuns=new Map();}
+ // The streams of this adapter on the Rust side of the runtime, made when a program first asks.
+ bind(r){
+  if(this.bound===r)return;this.bound=r;const hal=this.hal,spec=token=>this.specs.get(token);
+  Object.assign(r._hostFns,{'dma.notice':irq=>{hal.noticeIrq.add(irq);},'dma.queue':(irq,key,token)=>{hal.queue(irq,()=>r._job(token),key);},
+   'dma.item':(token,i)=>{spec(token).item(i,r);},'dma.done':token=>{spec(token).onDone?.(r);},
+   'dma.interrupt':(token,half,irq,key)=>{const s=spec(token),job=half?s.onHalf:s.onComplete;if(job)hal.queue(irq,job,key);}});
+  r._list(100,0,0,String(hal.config.family),!!hal.f1,hal.clocks?.hclk??hal.config.timerClockHz);
+ }
+ // A stream as the peripheral paths read it: the same object each time for a stream.
+ face(id){
+  if(this.faces.has(id))return this.faces.get(id);
+  const dma=this,face={id,irq:id+'_IRQn'};
+  for(const [name,which]of Object.entries(STREAM))Object.defineProperty(face,name,{enumerable:true,get(){return dma.bound._one(108,which,0,id);},set(value){dma.bound._list(109,which,0,id,value);}});
+  this.faces.set(id,face);return face;
+ }
  // ---- DMA handles ----
- handle(ptr,r){const h=r.get(r.pointerCell(ptr));if(h?.type!=='DMA_HandleTypeDef')throw new Error('DMA_HandleTypeDef 포인터가 필요합니다.');return h;}
- field(h,k){return this.hal.field(h,k);}
- state(h){const id=this.field(h,'Instance'),f1=this.hal.f1;if(!(this.hal.family?.dmaUnits??DMA_STREAMS).includes(id))throw new Error(`DMA ${f1?'채널':'스트림'} 이름을 확인하세요: ${id}`);if(!this.streams.has(id))this.streams.set(id,{id,irq:id+'_IRQn',busy:false,gen:0,flags:0,it:{tc:true,ht:true,te:true},index:0,count:0,remaining:0});const st=this.streams.get(id);return st;}
- init(ptr,r){
-  const h=this.handle(ptr,r),st=this.state(h),init=this.field(h,'Init'),get=k=>this.field(init,k),ch=this.hal.f1?null:get('Channel'),dir=get('Direction');
-  // F1 DMA1 channels have no request selector (each request is wired to one channel) and all support memory-to-memory.
-  if(!this.hal.f1&&(!Number.isInteger(ch)||ch%0x2000000||ch/0x2000000>7))throw new Error(`${st.id}: DMA_CHANNEL_0~7을 사용하세요.`);
-  if(![0,0x40,0x80].includes(dir))throw new Error(`${st.id}: DMA 방향을 확인하세요.`);if(dir===0x80&&!this.hal.f1&&!st.id.startsWith('DMA2'))throw new Error('메모리→메모리 전송은 DMA2 스트림만 지원합니다.');
-  if(!(get('PeriphDataAlignment') in WIDTH)||!(get('MemDataAlignment') in MWIDTH))throw new Error(`${st.id}: DMA 데이터 정렬을 확인하세요.`);
-  if(![0,0x100].includes(get('Mode')))throw new Error(`${st.id}: DMA_NORMAL 또는 DMA_CIRCULAR를 사용하세요.`);if(dir===0x80&&get('Mode'))throw new Error('메모리→메모리 전송은 순환 모드를 지원하지 않습니다.');
-  if(st.busy)return 2;st.handle=h;st.ptr=ptr;st.inited=true;h.fields.State.value=1;h.fields.ErrorCode.value=0;return 0;
- }
+ state(h,r=this.bound){this.bind(r);return this.face(r._one(103,0,0,h));}
  // Handle linked with __HAL_LINKDMA(handle, field, hdma).
- linked(r,handle,field,label){
-  const ptr=this.hal.field(handle,field);if(!ptr||ptr?.kind!=='pointer')throw new Error(`${label}: __HAL_LINKDMA(…, ${field}, hdma_…)로 DMA 핸들을 연결하세요.`);
-  const h=r.get(r.pointerCell(ptr));if(h?.type!=='DMA_HandleTypeDef')throw new Error(`${label}: ${field}에 DMA 핸들이 연결되지 않았습니다.`);
-  const st=this.state(h);if(!st.inited||st.handle!==h)throw new Error(`${label}: HAL_DMA_Init(${st.id})이 필요합니다.`);st.ptr=ptr;return {h,st,ptr};
- }
- check(link,request,direction){
-  const {h,st}=link,init=this.field(h,'Init'),channel=this.hal.f1?null:this.field(init,'Channel')/0x2000000,options=(this.hal.family?.dmaRequests??DMA_REQUESTS)[request];
-  if(!options?.some(([s,c])=>s===st.id&&(c===null||c===channel)))throw new Error(`${request}: ${st.id}${channel===null?'':' 채널 '+channel}은(는) 이 요청을 처리하지 않습니다. 가능한 조합: ${options.map(([s,c])=>s+(c===null?'':' CH'+c)).join(', ')}`);
-  const dir=this.field(init,'Direction');if(direction!==undefined&&dir!==direction)throw new Error(`${request}: DMA Direction이 ${direction===0?'DMA_PERIPH_TO_MEMORY':direction===0x40?'DMA_MEMORY_TO_PERIPH':'DMA_MEMORY_TO_MEMORY'}이어야 합니다.`);
-  this.hal.noticeIrq.add(st.irq);return link;
- }
- widths(h){const init=this.field(h,'Init');return {mem:MWIDTH[this.field(init,'MemDataAlignment')],periph:WIDTH[this.field(init,'PeriphDataAlignment')],minc:!!(this.field(init,'MemInc')&0x400),pinc:!!(this.field(init,'PeriphInc')&0x200),circular:this.field(init,'Mode')===0x100};}
- // ---- transfer engine ----
+ linked(r,handle,field,label){this.bind(r);const [h,id,ptr]=r._list(104,0,0,handle,field,label);return {h,st:this.face(id),ptr};}
+ check(link,request,direction){this.bound._list(105,0,0,link.h,request,direction);return link;}
+ widths(h){const [mem,periph,minc,pinc,circular]=this.bound._list(106,0,0,h);return {mem,periph,minc,pinc,circular};}
+ // ---- transfer engine: `spec` is {count, itemUs, item(i), onHalf, onComplete, onDone, phase:'start', external, it} ----
  start(r,link,spec){
-  const st=link.st,w=this.widths(link.h);if(st.busy)return 2;int(spec.count,1,65535,'DMA 전송 길이');
-  Object.assign(st,{busy:true,paused:false,count:spec.count,index:0,remaining:spec.count,half:Math.floor(spec.count/2),spec,circular:spec.circular??w.circular,gen:st.gen+1,base:r.microTime,flags:0,handle:link.h,ptr:link.ptr});
-  st.it={tc:spec.it!==false,ht:spec.it!==false,te:spec.it!==false};link.h.fields.State.value=2;link.h.fields.ErrorCode.value=0;
-  if(!spec.external)this.schedule(r,st);return 0;
+  if(link.st.busy)return 2;
+  const token=++this.next,how=(spec.phase==='start'?1:0)|(spec.external?2:0)|(spec.it!==false?4:0);
+  this.specs.delete(this.current.get(link.st.id));this.current.set(link.st.id,token);this.specs.set(token,spec);
+  return r._one(107,0,0,link.h,link.ptr,spec.count,token,spec.itemUs,how);
  }
- schedule(r,st){
-  if(!st.busy||st.paused)return;const gen=st.gen,start=st.spec.phase==='start',k=start?1:Math.max(1,Math.min(st.count-st.index,Math.floor(BATCH_US/st.spec.itemUs)));
-  const at=st.base+(st.index+(start?0:k))*st.spec.itemUs;
-  r.event(at/1000,()=>{if(gen!==st.gen||!st.busy||st.paused)return;for(let n=0;n<k&&st.busy&&gen===st.gen;n++){st.spec.item(st.index,r);this.advance(r,st);}if(gen===st.gen)this.schedule(r,st);});
- }
- advance(r,st){
-  if(!st.busy)return;st.index++;st.remaining=st.count-st.index;
-  if(st.half&&st.index===st.half){st.flags|=1;if(st.it.ht&&st.spec.onHalf)this.hal.queue(st.irq,st.spec.onHalf,st.id+':ht');}
-  if(st.index>=st.count){
-   st.flags|=2;const done=st.spec.onComplete;
-   if(st.circular){st.index=0;st.remaining=st.count;st.base+=st.count*st.spec.itemUs;}else{st.busy=false;st.handle.fields.State.value=1;}
-   st.spec.onDone?.(r);if(st.it.tc&&done)this.hal.queue(st.irq,done,st.id+':tc');
-  }
- }
- stop(st){if(!st)return;st.busy=false;st.gen++;if(st.handle)st.handle.fields.State.value=1;}
- pause(st,r){if(st?.busy){st.paused=true;}}
- resume(st,r){if(st?.busy&&st.paused){st.paused=false;st.base=r.microTime-st.index*st.spec.itemUs;if(!st.spec.external)this.schedule(r,st);}}
- hclk(){return this.hal.clocks?.hclk??this.hal.config.timerClockHz;}
- callbackJob(r,st,field,fallback){const hal=this.hal;return function*(){const cb=st.handle.fields[field]?.value;if(isFn(cb)&&r.program.functions[cb.name])yield* r.invoke(cb.name,[st.ptr]);else if(fallback)yield* fallback();};}
+ advance(r,st){r._list(110,3,0,st.id);}
+ stop(st){if(st)this.bound._list(110,0,0,st.id);}
+ pause(st){if(st)this.bound._list(110,1,0,st.id);}
+ resume(st){if(st)this.bound._list(110,2,0,st.id);}
  // ---- user-level API ----
  invoke(name,args,r){
-  const hal=this.hal;
-  if(name==='HAL_DMA_IRQHandler'){const st=this.state(this.handle(args[0],r));return hal.drain(r,st.irq);}
-  if(name==='HAL_DMA_PollForTransfer')return this.pollTransfer(args,r);
-  if(name==='HAL_ADC_PollForConversion'&&this.adcRuns.size)return null;
+  if(name==='HAL_DMA_IRQHandler'){this.bind(r);const h=r.get(r.pointerCell(args[0]));if(h?.type!=='DMA_HandleTypeDef')throw new Error('DMA_HandleTypeDef 포인터가 필요합니다.');return this.hal.drain(r,this.state(h,r).irq);}
+  if(name==='HAL_DMA_PollForTransfer'){this.bind(r);return r._drive(()=>r._spawn(102,...args));}
   return null;
  }
- *pollTransfer([ptr,level,timeout],r){
-  const h=this.handle(ptr,r),st=this.state(h),want=level===1?1:2,start=r.microTime;
-  if(!st.busy&&!(st.flags&want))return 1;if(st.circular)throw new Error('순환 모드 DMA에는 HAL_DMA_PollForTransfer를 사용할 수 없습니다.');
-  while(!(st.flags&want)){const left=timeout-(r.microTime-start)/1000;if(timeout!==0xffffffff&&left<=0){h.fields.ErrorCode.value|=0x20;h.fields.State.value=1;this.stop(st);return 3;}const eta=st.busy?Math.max(.001,(st.base+(want===1?st.half:st.count)*st.spec.itemUs-r.microTime)/1000):left;yield Math.min(eta,timeout===0xffffffff?eta:left);}
-  st.flags&=want===2?0:~1;return 0;
- }
  call(name,args,r){
-  const hal=this.hal,[a,b,c,d]=args;
-  if(name==='__HAL_RCC_DMA1_CLK_ENABLE'||name==='__HAL_RCC_DMA2_CLK_ENABLE')return 0;
-  if(name==='HAL_DMA_Init')return this.init(a,r);
-  if(name==='HAL_DMA_DeInit'){const h=this.handle(a,r),st=this.state(h);this.stop(st);st.inited=false;h.fields.State.value=0;return 0;}
-  if(name==='HAL_DMA_GetState')return this.handle(a,r).fields.State.value;
-  if(name==='HAL_DMA_GetError')return this.handle(a,r).fields.ErrorCode.value;
-  if(name==='__HAL_DMA_GET_COUNTER'){const st=this.state(this.handle(a,r));return st.busy?st.remaining:st.flags&2&&!st.circular?0:st.remaining;}
-  if(name==='__HAL_DMA_ENABLE_IT'||name==='__HAL_DMA_DISABLE_IT'){const st=this.state(this.handle(a,r)),on=name.includes('ENABLE');if(b&0x10)st.it.tc=on;if(b&8)st.it.ht=on;if(b&4)st.it.te=on;return 0;}
-  if(name==='__HAL_DMA_DISABLE'){this.stop(this.state(this.handle(a,r)));return 0;}
-  if(name==='__HAL_DMA_ENABLE')return 0;
-  if(name==='HAL_DMA_RegisterCallback'||name==='HAL_DMA_UnRegisterCallback'){
-   const h=this.handle(a,r),fields=['XferCpltCallback','XferHalfCpltCallback','XferM1CpltCallback','XferM1HalfCpltCallback','XferErrorCallback','XferAbortCallback'],set=(k,v)=>h.fields[k].value=v;
-   if(name==='HAL_DMA_UnRegisterCallback'){if(b===6)fields.forEach(k=>set(k,0));else set(fields[int(b,0,5,'DMA 콜백 ID')],0);return 0;}
-   if(!isFn(c)||!r.program.functions[c.name])throw new Error('HAL_DMA_RegisterCallback: 사용자 함수를 지정하세요.');set(fields[int(b,0,5,'DMA 콜백 ID')],c);return 0;
-  }
-  if(name==='HAL_DMA_Start'||name==='HAL_DMA_Start_IT'){
-   const h=this.handle(a,r),st=this.state(h);if(!st.inited)throw new Error(`${st.id}: HAL_DMA_Init이 필요합니다.`);const link=this.check({h,st,ptr:a},'MEMTOMEM',0x80),w=this.widths(h);int(d,1,65535,'DMA 길이');
-   checkRange(r,b,w.pinc?d*w.periph:w.periph,'DMA 원본');checkRange(r,c,w.minc?d*w.mem:w.mem,'DMA 대상');const it=name.endsWith('_IT');
-   return this.start(r,link,{count:d,it,itemUs:4e6/this.hclk(),item:i=>writeElement(r,c,w.minc?i:0,w.mem,readElement(r,b,w.pinc?i:0,w.periph)&(2**(8*w.mem)-1)),
-    onHalf:this.callbackJob(r,st,'XferHalfCpltCallback'),onComplete:this.callbackJob(r,st,'XferCpltCallback')});
-  }
-  if(name==='HAL_DMA_Abort'||name==='HAL_DMA_Abort_IT'){const h=this.handle(a,r),st=this.state(h);if(!st.busy)return name.endsWith('_IT')?1:0;this.stop(st);if(name.endsWith('_IT'))hal.queue(st.irq,this.callbackJob(r,st,'XferAbortCallback'),st.id+':abort');return 0;}
+  if(/^(__)?HAL_DMA_|^__HAL_RCC_DMA[12]_CLK_ENABLE$/.test(name)){this.bind(r);const answer=r._list(101,0,0,name,...args);if(answer.length)return answer[0];}
   return this.peripheral(name,args,r);
  }
  // ---- peripherals ----
@@ -238,7 +181,7 @@ export class HalDma{
   return this._timStart(r,s,ch,n,a,c,d,key);
  }
  _timStart(r,s,ch,n,a,buffer,count,key){
-  const hal=this.hal,tm=hal.timerModel,{h}=hal.requireHandle(a,r,'TIM'),ptr=h.fields.hdma.value.cells[n].value,dh=r.get(r.pointerCell(ptr));if(dh?.type!=='DMA_HandleTypeDef')throw new Error(`${s.id}: hdma[CC${n}]에 DMA 핸들이 필요합니다.`);const st=this.state(dh);if(!st.inited||st.handle!==dh)throw new Error(`${s.id}: HAL_DMA_Init(${st.id})이 필요합니다.`);const link=this.check({h:dh,st,ptr},`${s.id}_CH${n}`,0x40),w=this.widths(dh);
+  const hal=this.hal,tm=hal.timerModel,{h}=hal.requireHandle(a,r,'TIM'),ptr=h.fields.hdma.value.cells[n].value,dh=r.get(r.pointerCell(ptr));if(dh?.type!=='DMA_HandleTypeDef')throw new Error(`${s.id}: hdma[CC${n}]에 DMA 핸들이 필요합니다.`);const st=this.state(dh,r);if(!st.inited||st.handle!==dh)throw new Error(`${s.id}: HAL_DMA_Init(${st.id})이 필요합니다.`);const link=this.check({h:dh,st,ptr},`${s.id}_CH${n}`,0x40),w=this.widths(dh);
   checkRange(r,buffer,count*w.mem,'PWM DMA 버퍼');const period=tm.period(s),hz=tm.hz(s)/period,itemUs=1e6/hz,fast=hz>2000,line=`${s.id}.CH${n}`,pin=ch.pin,bits=[];
   if(hal.buses.signals)hal.buses.signals.define(line,{label:`${s.id} CH${n} PWM`,pins:[pin],protocol:'gpio'});
   tm.freeze(s,r.microTime);ch.active=true;ch.it=false;tm.syncActive(s,r);if(fast){r.call('pinMode',[pin,'OUTPUT']);r.call('digitalWrite',[pin,0]);}const job={st};this.timJobs.set(key,job);
