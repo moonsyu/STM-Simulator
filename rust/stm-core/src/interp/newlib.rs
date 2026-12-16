@@ -48,6 +48,10 @@ impl Newlib {
             ..Newlib::default()
         })
     }
+    /// The program has a hook for what it prints.
+    pub fn hooked(&self) -> bool {
+        self.out != Out::Console
+    }
     /// The program's hook runs now: what it prints itself goes to the console.
     pub fn in_hook(&self) -> bool {
         self.in_stdio.get()

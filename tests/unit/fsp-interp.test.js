@@ -332,8 +332,8 @@ function spiLoopMcu(){
  return mcu;
 }
 const LOOP_WIRES=[{id:'w_sci',from:'board:J5:1',to:'board:J5:2',color:'#30a46c'},{id:'w_spi',from:'board:J1:4',to:'board:J1:5',color:'#0090ff'}];
-// The SPI callbacks the adapter calls, with the time (µs) of each.
-function spyCallbacks(session){const at=[],own=session.hal.callback.bind(session.hal);session.hal.callback=function*(r,fn,type,fields){if(type==='spi_callback_args_t')at.push({fn,us:r.microTime,event:fields.event});yield* own(r,fn,type,fields);};return at;}
+// The SPI transfer-end interrupts whose routine calls the callback, with the time (µs) of each.
+function spyCallbacks(session){const at=[],r=session.runtime,own=r.enterIsr.bind(r);r.enterIsr=(iterator,info)=>{if(/spi_tei_isr$/.test(info.name))at.push({isr:info.name,irq:info.irq,us:r.microTime});return own(iterator,info);};return at;}
 
 test('SPI: ra_spi_memory runs on the interpreter — SPI1 writes 0x2A at 0x10 of the SPI memory and reads it back with SSL0 low; SCI9 prints it, LED2 lights',()=>{
  const {session,log}=open(example('ra_spi_memory')),calls=spyCallbacks(session),ssl=[];
@@ -344,7 +344,7 @@ test('SPI: ra_spi_memory runs on the interpreter — SPI1 writes 0x2A at 0x10 of
  assert.deepEqual(log.trace.filter(t=>t.protocol==='SPI').map(t=>t.message),['SPI1 · 3 × 8비트 · TX 02 10 2A · RX 00 00 00','SPI1 · 3 × 8비트 · TX 03 10 00 · RX 00 00 2A']);
  assert.deepEqual(ssl,[true,true,true,true,true,true],'SSL0 (P103, D10) low while each byte is exchanged');
  assert.equal(high(session,'P103'),1,'SSL0 high again after the transfer');assert.equal(session.runtime.gpio.P102.mode,'OUTPUT');assert.equal(session.runtime.gpio.P100.mode,'INPUT');
- assert.deepEqual(calls.map(c=>[c.fn,c.event]),[['spi1_callback',1],['spi1_callback',1]]);
+ assert.deepEqual(calls.map(c=>[c.isr,c.irq]),[['spi_tei_isr','SPI1_TEI'],['spi_tei_isr','SPI1_TEI']]);
  // LED1 toggles every 500 ms from the end of the SPI and UART calls (a fraction of a millisecond after reset).
  assert.deepEqual(edges(session,'P408',2200).slice(1),[[1501,0],[2001,1]],'LED1 blinks');
 });

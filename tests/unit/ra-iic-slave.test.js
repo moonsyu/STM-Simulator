@@ -148,7 +148,7 @@ void hal_entry(void)
  s.hal.i2cSlaveProbe(s.runtime);
  assert.deepEqual([s.readVariable('n'),s.readVariable('ev[0]'),s.readVariable('nb[0]')],[1,3,0]);
  // CallbackSet: the new function gets the events, with the context given.
- assert.equal(s.runtime.call('R_IIC_SLAVE_CallbackSet',[s.runtime.pointer?{kind:'pointer',cell:s.runtime.globals.cells.g_i2c_slave0_ctrl}:null,{kind:'function',name:'other_callback'},{kind:'pointer',cell:s.runtime.globals.cells.marker}]),0);
+ assert.equal(s.hal.invoke('R_IIC_SLAVE_CallbackSet',[s.runtime.pointer?{kind:'pointer',cell:s.runtime.globals.cells.g_i2c_slave0_ctrl}:null,{kind:'function',name:'other_callback'},{kind:'pointer',cell:s.runtime.globals.cells.marker}],s.runtime).next().value,0);
  // It closes the slave in RX_REQUEST: nothing of the transfer is taken after that and no RX_COMPLETE comes.
  assert.equal(s.hal.i2cSlaveReceive([0x11,0x22,0x33],s.runtime),false);
  assert.deepEqual([s.readVariable('r[1]'),s.readVariable('r[2]'),s.readVariable('r[3]')],[1,7,4],'called once, with &marker, for RX_REQUEST');

@@ -14,7 +14,6 @@
 use super::*;
 use crate::interp::exec::stop;
 use crate::interp::{new_array, Request};
-use std::cell::Cell;
 
 const INVALID_BLOCKS: f64 = 21.0;
 const INVALID_ADDRESS: f64 = 22.0;
@@ -98,13 +97,13 @@ pub struct Flash {
 fn u(v: u32) -> Value {
     num(f64::from(v))
 }
-fn read(m: &Machine, off: u32, size: u32) -> R<u32> {
+fn read(m: &Rc<Machine>, off: u32, size: u32) -> R<u32> {
     abi::host_fn(m, "faci.read", &[u(off), u(size)]).map(|v| u32_of(&v))
 }
-fn write(m: &Machine, off: u32, value: u32, size: u32) -> R<()> {
+fn write(m: &Rc<Machine>, off: u32, value: u32, size: u32) -> R<()> {
     abi::host_fn(m, "faci.write", &[u(off), u(value), u(size)]).map(|_| ())
 }
-fn command(m: &Machine, value: u32, size: u32) -> R<()> {
+fn command(m: &Rc<Machine>, value: u32, size: u32) -> R<()> {
     abi::host_fn(m, "faci.command", &[u(value), u(size)]).map(|_| ())
 }
 /// The wait for FRDY. Where a call cannot wait (a callback inside a transfer) the command ends at once.
@@ -122,16 +121,16 @@ async fn ready(m: &Rc<Machine>) -> R<()> {
     }
 }
 /// A pointer into the data flash given where an address is taken is its address; a (uint32_t) cast of one already is.
-fn address_of(m: &Machine, v: &Value) -> Option<u32> {
+fn address_of(m: &Rc<Machine>, v: &Value) -> Option<u32> {
     m.memory_address(v).map(|a| to_int32(a) as u32)
 }
-fn address_or_number(m: &Machine, v: &Value) -> Option<u32> {
+fn address_or_number(m: &Rc<Machine>, v: &Value) -> Option<u32> {
     address_of(m, v).or(match v {
         Value::Num(n) => Some(to_int32(*n) as u32),
         _ => None,
     })
 }
-fn unsigned(m: &Machine, v: &Value, function: &str, what: &str) -> R<u32> {
+fn unsigned(m: &Rc<Machine>, v: &Value, function: &str, what: &str) -> R<u32> {
     if let Some(address) = address_of(m, v) {
         return Ok(address);
     }
@@ -212,7 +211,7 @@ impl Flash {
         })
     }
     /// Whether the control structure is there (false: NULL); another pointer is refused.
-    fn control(&self, fsp: &Fsp, m: &Machine, ptr: &Value, function: &str) -> R<bool> {
+    fn control(&self, fsp: &Fsp, m: &Rc<Machine>, ptr: &Value, function: &str) -> R<bool> {
         if is_zero(ptr) {
             return Ok(false);
         }
@@ -237,11 +236,11 @@ impl Flash {
             (&self.error, "FCU:err")
         }
     }
-    pub fn event(self: &Rc<Self>, m: &Machine, event: u32) -> R<()> {
+    pub fn event(self: &Rc<Self>, m: &Rc<Machine>, event: u32) -> R<()> {
         self.line(event == FRDYI).0.pending.set(true);
         self.deliver(m, event == FRDYI)
     }
-    fn deliver(self: &Rc<Self>, m: &Machine, of_ready: bool) -> R<()> {
+    fn deliver(self: &Rc<Self>, m: &Rc<Machine>, of_ready: bool) -> R<()> {
         let (line, key) = self.line(of_ready);
         if !line.on.get() || !line.pending.get() {
             return Ok(());
@@ -265,7 +264,7 @@ impl Flash {
         };
         queue(m, irq, line.ipl.get(), isr, key, run)
     }
-    fn irq_enable(self: &Rc<Self>, m: &Machine, of_ready: bool, clear: bool) -> R<()> {
+    fn irq_enable(self: &Rc<Self>, m: &Rc<Machine>, of_ready: bool, clear: bool) -> R<()> {
         let (line, key) = self.line(of_ready);
         if clear {
             line.pending.set(false);
@@ -274,14 +273,14 @@ impl Flash {
         line.on.set(true);
         self.deliver(m, of_ready)
     }
-    fn irq_disable(&self, m: &Machine, of_ready: bool) -> R<()> {
+    fn irq_disable(&self, m: &Rc<Machine>, of_ready: bool) -> R<()> {
         let (line, key) = self.line(of_ready);
         line.on.set(false);
         drop_jobs(m, key)
     }
     // ---- r_flash_hp.c private functions
     /// flash_hp_init: FWEPROR, the FCLK check, FPCKAR.
-    fn init(&self, m: &Machine) -> R<f64> {
+    fn init(&self, m: &Rc<Machine>) -> R<f64> {
         self.op.set(Operation::NonBgo);
         abi::host_fn(m, "faci.enable", &[])?;
         if self.fclk < 4e6 {
@@ -291,7 +290,7 @@ impl Flash {
         Ok(SUCCESS)
     }
     /// FENTRYR to a mode: whether it took it.
-    fn mode(&self, m: &Machine, value: u32) -> R<f64> {
+    fn mode(&self, m: &Rc<Machine>, value: u32) -> R<f64> {
         write(m, FENTRYR, 0xaa00 | value, 2)?;
         Ok(if read(m, FENTRYR, 2)? == value {
             SUCCESS
@@ -300,7 +299,7 @@ impl Flash {
         })
     }
     /// flash_hp_enter_pe_df_mode
-    fn enter_pe(self: &Rc<Self>, m: &Machine) -> R<f64> {
+    fn enter_pe(self: &Rc<Self>, m: &Rc<Machine>) -> R<f64> {
         if self.bgo.get() {
             self.irq_enable(m, true, true)?;
             self.irq_enable(m, false, true)?;
@@ -308,7 +307,7 @@ impl Flash {
         self.mode(m, 0x80)
     }
     /// flash_hp_pe_mode_exit
-    fn exit_pe(&self, m: &Machine) -> R<f64> {
+    fn exit_pe(&self, m: &Rc<Machine>) -> R<f64> {
         self.mode(m, 0)
     }
     /// flash_hp_stop / flash_hp_status_clear
@@ -394,7 +393,7 @@ impl Flash {
         Ok(err)
     }
     /// r_flash_hp_common_parameter_checking
-    fn common(&self, m: &Machine, there: bool) -> R<f64> {
+    fn common(&self, m: &Rc<Machine>, there: bool) -> R<f64> {
         if !there {
             return Ok(ASSERTION);
         }
@@ -408,7 +407,7 @@ impl Flash {
         })
     }
     /// An address that is not in the data flash: one of the code flash is said once.
-    fn outside(&self, m: &Machine, start: u32, address: u32, function: &str) -> R<f64> {
+    fn outside(&self, m: &Rc<Machine>, start: u32, address: u32, function: &str) -> R<f64> {
         if start < 0x10_0000 {
             let text = format!("{function}: 0x{address:08X}은(는) {CODE_FLASH}");
             warn_once(m, "flash-cf", &text)?;
@@ -418,7 +417,7 @@ impl Flash {
     /// r_flash_hp_write_bc_parameter_checking
     fn check(
         &self,
-        m: &Machine,
+        m: &Rc<Machine>,
         there: bool,
         (address, bytes): (u32, u32),
         writes: bool,
@@ -449,7 +448,7 @@ impl Flash {
         Ok(if bytes == 0 { INVALID_SIZE } else { SUCCESS })
     }
     /// The bytes R_FLASH_HP_Write programs: the variable, array or structure `source` points at.
-    fn source(&self, m: &Machine, source: &Value, bytes: u32, function: &str) -> R<Vec<u32>> {
+    fn source(&self, m: &Rc<Machine>, source: &Value, bytes: u32, function: &str) -> R<Vec<u32>> {
         let bytes_of = |list: Vec<f64>| list.into_iter().map(|b| b as u32).collect();
         if let Some(address) = address_or_number(m, source) {
             if address >= BASE && u64::from(address) + u64::from(bytes) <= u64::from(END) {
@@ -580,7 +579,7 @@ impl Flash {
         }
         Ok(SUCCESS)
     }
-    fn open(self: &Rc<Self>, m: &Machine, cfg: &Value, function: &str) -> R<f64> {
+    fn open(self: &Rc<Self>, m: &Rc<Machine>, cfg: &Value, function: &str) -> R<f64> {
         if self.open.get() {
             return Ok(ALREADY_OPEN);
         }
@@ -754,7 +753,7 @@ impl Flash {
 /// R_FLASH_HP_InfoGet: g_code_flash_macro_info / g_data_flash_macro_info of r_flash_hp.c with the RA6E1's bsp_feature.h
 /// values (1 MB code flash: 8 KB blocks below 0x10000, 32 KB above, 128-byte writes; 8 KB data flash: 64-byte blocks,
 /// 4-byte writes).
-fn info(m: &Machine, ptr: &Value, function: &str) -> R<()> {
+fn info(m: &Rc<Machine>, ptr: &Value, function: &str) -> R<()> {
     let code = [[0, 0xffff, 0x2000, 128], [0x1_0000, 0xf_ffff, 0x8000, 128]];
     let data = [[BASE, END - 1, BLOCK, UNIT]];
     let keys = [

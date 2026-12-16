@@ -343,6 +343,8 @@ pub enum Request {
     /// A wait of so many milliseconds (infinite: the program idles until something wakes it).
     Wait(f64),
     Preempt,
+    /// The program starts over (a system reset).
+    Reset,
     DebugLocation(Loc, f64),
     /// A call the JavaScript side is in the middle of (its iterator waits there): go on when it has a result.
     HostPending,

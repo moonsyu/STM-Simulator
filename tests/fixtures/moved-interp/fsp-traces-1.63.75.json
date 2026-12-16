@@ -1,5 +1,5 @@
 {
- "note": "Recorded with the JavaScript FSP adapter (src/fsp-*.js of 1.63.75).",
+ "note": "Recorded with the JavaScript FSP adapter (src/fsp-*.js of 1.63.75). \"spi odd type\" (a structure as an SPI buffer) is of 1.63.77: the log said \"TX NAN\" before.",
  "traces": {
   "fsp-interp 1": {
    "error": null,
@@ -128924,7 +128924,7 @@
     ]
    ],
    "events": [
-    "0 SPI SPI1 · 1 × 8비트 · TX NAN · RX FF"
+    "0 SPI SPI1 · 1 × 8비트 · TX 00 · RX FF"
    ],
    "vars": {
     "HIGH": 1,

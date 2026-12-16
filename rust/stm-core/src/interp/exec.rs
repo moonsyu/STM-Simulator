@@ -691,7 +691,13 @@ async fn call(m: &Rc<Machine>, n: &Rc<Node>) -> R<Value> {
     }
     if callee.kind == Kind::Name {
         let name = &callee.name;
-        if m.has_invoke.get() {
+        let fsp = m.fsp.borrow().clone();
+        if let Some(fsp) = fsp {
+            // An FSP project: its drivers are on this side.
+            if let Some(run) = fsp.start(m, name, &args)? {
+                return run.await;
+            }
+        } else if m.has_invoke.get() {
             match abi::host_invoke(m, name, &args)? {
                 abi::Invoked::No => {}
                 abi::Invoked::Done(value) => return Ok(value),

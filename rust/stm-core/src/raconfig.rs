@@ -387,7 +387,7 @@ const CLOCK_DEFAULT: [(&str, f64); 10] = [
 ];
 const PIN_FUNCTIONS: [&str; 5] = ["GPIO_Output", "GPIO_Input", "IRQ", "Analog", "Peripheral"];
 /// Watchdog timeouts, dividers and defaults (timeout, clock divider): WDT, IWDT.
-pub(crate) fn wdt_info(id: &str) -> Option<([f64; 4], [f64; 6], f64, f64)> {
+pub fn wdt_info(id: &str) -> Option<([f64; 4], [f64; 6], f64, f64)> {
     match id {
         "WDT" => Some((
             [1024.0, 4096.0, 8192.0, 16384.0],
@@ -407,7 +407,7 @@ pub(crate) fn wdt_info(id: &str) -> Option<([f64; 4], [f64; 6], f64, f64)> {
 const WDT_WINDOW_START: [f64; 4] = [100.0, 75.0, 50.0, 25.0];
 const WDT_WINDOW_END: [f64; 4] = [0.0, 25.0, 50.0, 75.0];
 pub const IWDT_HZ: f64 = 15000.0;
-const WDT_DIVISION_CODE: [(&str, i32); 10] = [
+pub const WDT_DIVISION_CODE: [(&str, i32); 10] = [
     ("1", 0),
     ("4", 1),
     ("16", 2),
@@ -514,8 +514,20 @@ static ELC_EVENTS: LazyLock<Vec<(String, u32)>> = LazyLock::new(|| {
     }
     v
 });
-fn elc_event(name: &str) -> Option<u32> {
+pub fn elc_event(name: &str) -> Option<u32> {
     ELC_EVENTS.iter().find(|(k, _)| k == name).map(|(_, v)| *v)
+}
+/// The ELC event name of an event number (the ones the settings offer).
+pub fn elc_event_name(number: f64) -> Option<String> {
+    let mut events = ELC_EVENTS.iter();
+    events
+        .find(|(_, e)| f64::from(*e) == number)
+        .map(|(k, _)| k.clone())
+}
+/// The pin of IRQn-DS, which can end Deep Software Standby.
+pub fn ds_pin(channel: u32) -> Option<&'static str> {
+    let mut pins = IRQ_DS.iter();
+    pins.find(|pin| irq_of(pin) == Some(channel)).copied()
 }
 /// ELSRn of the RA6E1 (bsp_elc.h elc_peripheral_t). The simulator links ADC0; the others are kept as written.
 pub const ELC_PERIPHERALS: [(&str, u32); 15] = [
@@ -2635,16 +2647,12 @@ pub fn call(name: &str, args: &[Value]) -> Option<Result<Value, String>> {
         "ra_can_timing" => Ok(can_timing(to_num(a(0)), to_num(a(1)))),
         "ra_ds_pin" => Ok(a(0)
             .and_then(Value::as_f64)
-            .and_then(|ch| {
-                IRQ_DS
-                    .iter()
-                    .find(|pin| irq_of(pin).is_some_and(|n| f64::from(n) == ch))
-            })
+            .and_then(|ch| ds_pin(ch as u32).filter(|_| ch.fract() == 0.0 && ch >= 0.0))
             .map_or(Value::Null, |pin| json!(pin))),
         "ra_elc_event_name" => Ok(a(0)
             .and_then(Value::as_f64)
-            .and_then(|n| ELC_EVENTS.iter().find(|(_, e)| f64::from(*e) == n))
-            .map_or(Value::Null, |(k, _)| json!(k))),
+            .and_then(elc_event_name)
+            .map_or(Value::Null, Value::from)),
         "ra_transfer_events" => Ok(json!(transfer_events(a(0).and_then(Value::as_str)))),
         "ra_event_has_vector" => event_has_vector(v(0), &text(1)).map(|b| json!(b)),
         "ra_lpm_mask" => Ok(lpm_mask(a(0), v(1))),

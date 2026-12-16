@@ -67,10 +67,10 @@ pub struct Can {
 fn u(v: u32) -> Value {
     num(f64::from(v))
 }
-fn read(m: &Machine, off: u32, size: u32) -> R<u32> {
+fn read(m: &Rc<Machine>, off: u32, size: u32) -> R<u32> {
     abi::host_fn(m, "can0.read", &[u(off), u(size)]).map(|v| u32_of(&v))
 }
-fn write(m: &Machine, off: u32, value: u32, size: u32) -> R<()> {
+fn write(m: &Rc<Machine>, off: u32, value: u32, size: u32) -> R<()> {
     abi::host_fn(m, "can0.write", &[u(off), u(value), u(size)]).map(|_| ())
 }
 fn get(s: &StructObj, key: &str) -> u32 {
@@ -112,7 +112,7 @@ async fn transition(m: &Rc<Machine>, ctrl: &StructObj, mode: u32, test: u32) -> 
     Ok(())
 }
 /// r_can_mailbox_id_set: the id, its mode and the frame type from the members `keys` of a structure.
-fn set_id(m: &Machine, ext: &StructObj, off: u32, from: &StructObj, keys: [&str; 3]) -> R<()> {
+fn set_id(m: &Rc<Machine>, ext: &StructObj, off: u32, from: &StructObj, keys: [&str; 3]) -> R<()> {
     let global = get(ext, "global_id_mode");
     let [id, id_mode, frame] = keys.map(|key| get(from, key));
     let value = if global == 0 || global == 2 && id_mode == 0 {
@@ -125,7 +125,7 @@ fn set_id(m: &Machine, ext: &StructObj, off: u32, from: &StructObj, keys: [&str;
     write(m, off, frame << 30 | value, 4)
 }
 /// A can_frame_t value with the frame the driver reads from a mailbox (r_can_mailbox_read).
-fn read_frame(m: &Machine, ext: &StructObj, mailbox: u32) -> R<Value> {
+fn read_frame(m: &Rc<Machine>, ext: &StructObj, mailbox: u32) -> R<Value> {
     let at = MB + 16 * mailbox;
     let id = read(m, at, 4)?;
     let value = m.default_value("can_frame_t", Some(&m.global_scope()), 0)?;
@@ -190,7 +190,7 @@ async fn call_back(m: &Rc<Machine>, ctrl: &StructObj, fields: Vec<(&str, Value)>
     Ok(())
 }
 /// The mailbox the search of a mode finds (MSMR, MSSR).
-fn search(m: &Machine, mode: u32) -> R<u32> {
+fn search(m: &Rc<Machine>, mode: u32) -> R<u32> {
     let saved = read(m, MSMR, 1)?;
     write(m, MSMR, mode, 1)?;
     let mailbox = read(m, MSSR, 1)? & 0x1f;
@@ -251,7 +251,7 @@ impl Can {
         self.lines.borrow()[kind as usize].clone()
     }
     /// An event the ICU passes on (its place in LINES).
-    pub fn raise(self: &Rc<Self>, fsp: &Fsp, m: &Machine, event: u32) -> R<()> {
+    pub fn raise(self: &Rc<Self>, fsp: &Fsp, m: &Rc<Machine>, event: u32) -> R<()> {
         let Some((kind, vector, ..)) = LINES.get(event as usize) else {
             return Ok(());
         };
@@ -261,12 +261,12 @@ impl Can {
         }
     }
     /// The CAN jobs that wait: the number of the interrupt and the key.
-    fn waiting(&self, m: &Machine) -> R<Vec<(f64, &'static str)>> {
-        let Value::Init(keys) = abi::host_fn(m, "fsp.waiting", &[text("CAN0:")])? else {
-            return Ok(Vec::new());
+    fn waiting(&self, m: &Rc<Machine>) -> R<Vec<(f64, &'static str)>> {
+        let keys = match &*m.fsp.borrow() {
+            Some(fsp) => fsp.irq.waiting("CAN0:"),
+            None => Vec::new(),
         };
-        let keys: Vec<String> = keys.iter().map(Value::text).collect();
-        let there = LINES.iter().filter(|l| keys.iter().any(|k| k == l.3));
+        let there = LINES.iter().filter(|l| keys.iter().any(|k| **k == *l.3));
         Ok(there
             .map(|l| (self.line(l.0).map_or(0.0, |on| on.irq), l.3))
             .collect())
@@ -274,7 +274,7 @@ impl Can {
     /// NVIC_SetPendingIRQ (and an event the ICU passes on): the ISR as an interrupt job at the configuration's ipl. The
     /// three share the ipl: pending together, the NVIC takes the lowest IRQ number first (error, receive, transmit), so
     /// the CAN jobs waiting are taken in that order.
-    fn pend(self: &Rc<Self>, m: &Machine, kind: Kind) -> R<()> {
+    fn pend(self: &Rc<Self>, m: &Rc<Machine>, kind: Kind) -> R<()> {
         let Some(on) = self.line(kind) else {
             return Ok(());
         };
@@ -290,8 +290,11 @@ impl Can {
             return Ok(());
         }
         mine.sort_by(|a, b| a.0.total_cmp(&b.0));
-        let keys: Vec<Value> = mine.iter().map(|(_, key)| text(key)).collect();
-        abi::host_fn(m, "fsp.order", &keys).map(|_| ())
+        let keys: Vec<&str> = mine.iter().map(|(_, key)| *key).collect();
+        if let Some(fsp) = &*m.fsp.borrow() {
+            fsp.irq.arrange(&keys);
+        }
+        Ok(())
     }
     /// The ISR, entered again while its interrupt is pending at its end (its own NVIC_SetPendingIRQ, or a new event
     /// during it) — in the same job, as the NVIC takes the pending CAN interrupt with the lowest number next; when a
@@ -319,7 +322,7 @@ impl Can {
             }
         }
     }
-    fn close(&self, m: &Machine, ctrl: &StructObj) -> R<f64> {
+    fn close(&self, m: &Rc<Machine>, ctrl: &StructObj) -> R<f64> {
         // R_BSP_IrqDisable: the CAN interrupts waiting are not taken any more (a later Open's R_BSP_IrqCfgEnable
         // clears them).
         set_field(m, ctrl, "open", 0.0)?;
@@ -444,7 +447,7 @@ impl Can {
         set_field(m, &ctrl, "open", f64::from(CAN_OPEN))?;
         Ok(SUCCESS)
     }
-    fn write(&self, m: &Machine, ctrl: &StructObj, args: &[Value], function: &str) -> R<f64> {
+    fn write(&self, m: &Rc<Machine>, ctrl: &StructObj, args: &[Value], function: &str) -> R<f64> {
         let cfg = element(m, &member(ctrl, "p_cfg"), 0.0)?;
         let ext = element(m, &member(&cfg, "p_extend"), 0.0)?;
         let mailbox = u32_of(&arg(args, 1));

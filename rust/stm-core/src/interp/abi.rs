@@ -281,7 +281,10 @@ impl Machine {
         let queue = self.irq.borrow().clone();
         match queue {
             Some(queue) => Ok(queue.preempts(self)),
-            None => host_preempt(self),
+            None => match self.fsp.borrow().clone() {
+                Some(fsp) => Ok(fsp.irq.preempts(self)),
+                None => host_preempt(self),
+            },
         }
     }
 }
@@ -645,6 +648,8 @@ pub extern "C" fn ivm_set(id: u32, which: u32, value: f64) {
 const S_DONE: u32 = 0;
 const S_WAIT: u32 = 1;
 const S_PREEMPT: u32 = 2;
+/// The program is reset.
+const S_RESET: u32 = 7;
 const S_DEBUG: u32 = 3;
 const S_HOST: u32 = 4;
 const S_ERROR: u32 = 5;
@@ -733,6 +738,7 @@ pub extern "C" fn ivm_resume(co: u32) -> u32 {
                     S_WAIT
                 }
                 Some(Request::Preempt) => S_PREEMPT,
+                Some(Request::Reset) => S_RESET,
                 Some(Request::DebugLocation(loc, depth)) => {
                     put_values(&[
                         Value::Str(loc.file.clone()),
@@ -1490,26 +1496,109 @@ fn operate(m: &Rc<Machine>, op: u32, a: f64, b: f64, x: &[Item]) -> R<Vec<Item>>
         214 => one(Value::Bool(m.newlib.borrow().in_hook())),
         // ---- the FSP adapter (fsp/) ----
         215 => {
-            // The settings and what the stacks need of them, as JSON.
-            let json = |i: usize| serde_json::from_str(&v(i).text()).unwrap_or_default();
-            *m.fsp.borrow_mut() = Some(super::fsp::Fsp::new(json(0), &json(1)));
+            // The settings as JSON; after a reset (a): its cause.
+            let old = m.fsp.borrow().clone().filter(|_| a != 0.0);
+            let config = serde_json::from_str(&v(0).text()).unwrap_or_default();
+            let made = super::fsp::Fsp::new(config, old.as_deref(), &v(1).text());
+            *m.fsp.borrow_mut() = Some(made);
             Ok(Vec::new())
         }
-        216 | 217 => {
+        216..=231 => {
             let fsp = m.fsp.borrow().clone();
             let Some(fsp) = fsp else {
                 return Ok(Vec::new());
             };
-            if op == 217 {
+            let args = |skip: usize| -> Vec<Value> {
+                x.iter().skip(skip).map(|i| value_of(Some(i))).collect()
+            };
+            let running = |run: super::exec::Run<Value>| one(Value::Num(f64::from(spawn(m, run))));
+            match op {
+                // A call by its name: what it answers, or nothing for a name that is not here.
+                216 => Ok(fsp
+                    .call(m, &text_of(x.first()), &args(1))?
+                    .map_or_else(Vec::new, |v| vec![Item::V(v)])),
                 // An event (a) of a model.
-                fsp.event(m, a as u32)?;
-                return Ok(Vec::new());
-            }
-            // A driver's call by its name: nothing for a name that is not on this side.
-            let args: Vec<Value> = x.iter().skip(1).map(|i| value_of(Some(i))).collect();
-            match fsp.start(m, &text_of(x.first()), args) {
-                Some(run) => one(Value::Num(f64::from(spawn(m, run)))),
-                None => Ok(Vec::new()),
+                217 => {
+                    fsp.model_event(m, a as u32)?;
+                    Ok(Vec::new())
+                }
+                // The program starts.
+                218 => {
+                    fsp.power_on(m)?;
+                    Ok(Vec::new())
+                }
+                // The bytes that have come on the UART lines.
+                219 => {
+                    fsp.poll_uarts(m)?;
+                    Ok(Vec::new())
+                }
+                // The next interrupt among the jobs up to number a (negative: those that are there now): that number,
+                // the number of the job, its interrupt and its routine.
+                220 => {
+                    let last = if a < 0.0 { fsp.irq.last() } else { a as u32 };
+                    if m.atomic.get() != 0.0 {
+                        return Ok(Vec::new());
+                    }
+                    Ok(fsp
+                        .irq
+                        .next(m, last)
+                        .map_or_else(Vec::new, |(id, irq, isr)| {
+                            values(vec![
+                                Value::Num(f64::from(last)),
+                                Value::Num(f64::from(id)),
+                                Value::Str(irq),
+                                Value::Str(isr),
+                            ])
+                        }))
+                }
+                // What that interrupt runs, and its end.
+                221 => match fsp.irq.serve(m, v(0).num().unwrap_or(0.0) as u32) {
+                    Some(run) => running(run),
+                    None => fail("실행기: 없는 인터럽트 작업입니다."),
+                },
+                222 => {
+                    fsp.irq.leave(a as u32);
+                    Ok(Vec::new())
+                }
+                223 => {
+                    fsp.pin_edge(m, &text_of(x.first()))?;
+                    Ok(Vec::new())
+                }
+                // A reset status register (a: 0 RSTSR1, 1 RSTSR0, 2 DPSIFR) and writing one (b).
+                224 => one(Value::Num(fsp.status(a as u32))),
+                225 => {
+                    fsp.set_status(a as u32, b);
+                    Ok(Vec::new())
+                }
+                226 => one(Value::Num(fsp.adc.register(a as usize))),
+                // The I2C slave: its address and pins; what a master writes and reads.
+                227 => Ok(fsp
+                    .slaves
+                    .info()
+                    .map_or_else(Vec::new, |(address, sda, scl)| {
+                        values(vec![
+                            Value::Num(address),
+                            Value::Str(Rc::from(sda)),
+                            Value::Str(Rc::from(scl)),
+                        ])
+                    })),
+                228 => {
+                    let bytes: Vec<f64> = args(0).iter().map(|v| v.num().unwrap_or(0.0)).collect();
+                    one(Value::Bool(fsp.slaves.receive(m, &bytes)?))
+                }
+                229 => Ok(values(
+                    fsp.slaves
+                        .request(m, a as usize)?
+                        .into_iter()
+                        .map(Value::Num)
+                        .collect(),
+                )),
+                230 => one(Value::Bool(fsp.irq.preempts(m))),
+                // A driver's call by its name from the JavaScript side: what runs, or nothing for another name.
+                _ => match fsp.start(m, &text_of(x.first()), &args(1))? {
+                    Some(run) => running(run),
+                    None => Ok(Vec::new()),
+                },
             }
         }
         // ---- the interrupts (halirq.rs) and the PWM DMA (halpwm.rs) ----

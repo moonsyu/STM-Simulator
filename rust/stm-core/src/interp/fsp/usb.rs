@@ -256,55 +256,55 @@ async fn wait(m: &Rc<Machine>, ms: f64) {
     stop(m, Request::Wait(ms)).await;
 }
 // ---- the registers
-fn read_as(m: &Machine, off: u32, size: u32) -> R<u32> {
+fn read_as(m: &Rc<Machine>, off: u32, size: u32) -> R<u32> {
     abi::host_fn(m, "usbfs.read", &[u(off), u(size)]).map(|v| u32_of(&v))
 }
-fn write_as(m: &Machine, off: u32, value: u32, size: u32) -> R<()> {
+fn write_as(m: &Rc<Machine>, off: u32, value: u32, size: u32) -> R<()> {
     abi::host_fn(m, "usbfs.write", &[u(off), u(value), u(size)]).map(|_| ())
 }
-fn read(m: &Machine, off: u32) -> R<u32> {
+fn read(m: &Rc<Machine>, off: u32) -> R<u32> {
     read_as(m, off, 2)
 }
-fn write(m: &Machine, off: u32, value: u32) -> R<()> {
+fn write(m: &Rc<Machine>, off: u32, value: u32) -> R<()> {
     write_as(m, off, value & 0xffff, 2)
 }
-fn clear(m: &Machine, off: u32, bits: u32) -> R<()> {
+fn clear(m: &Rc<Machine>, off: u32, bits: u32) -> R<()> {
     write(m, off, read(m, off)? & !bits)
 }
-fn set(m: &Machine, off: u32, bits: u32) -> R<()> {
+fn set(m: &Rc<Machine>, off: u32, bits: u32) -> R<()> {
     write(m, off, read(m, off)? | bits)
 }
 // ---- register helpers (r_usb_creg_access.c, r_usb_creg_abs.c, r_usb_preg_access.c)
-fn set_pid(m: &Machine, p: u32, pid: u32) -> R<()> {
+fn set_pid(m: &Rc<Machine>, p: u32, pid: u32) -> R<()> {
     clear(m, ctr(p), 3)?;
     set(m, ctr(p), pid)
 }
-fn set_nak(m: &Machine, p: u32) -> R<()> {
+fn set_nak(m: &Rc<Machine>, p: u32) -> R<()> {
     clear(m, ctr(p), 1)?;
     read(m, ctr(p)).map(|_| ()) // PBUSY reads 0 at once
 }
-fn set_buf(m: &Machine, p: u32) -> R<()> {
+fn set_buf(m: &Rc<Machine>, p: u32) -> R<()> {
     set_pid(m, p, 1)
 }
-fn clear_stall(m: &Machine, p: u32) -> R<()> {
+fn clear_stall(m: &Rc<Machine>, p: u32) -> R<()> {
     set_nak(m, p)?;
     clear(m, ctr(p), 2)
 }
 /// Clears a bit of a status register (a 1 leaves the others).
-fn clear_status(m: &Machine, off: u32, bits: u32) -> R<()> {
+fn clear_status(m: &Rc<Machine>, off: u32, bits: u32) -> R<()> {
     write(m, off, !bits & 0x3ff)
 }
-fn pid(m: &Machine, p: u32) -> R<u32> {
+fn pid(m: &Rc<Machine>, p: u32) -> R<u32> {
     read(m, ctr(p)).map(|v| v & 3)
 }
-fn max_packet(m: &Machine, p: u32) -> R<u32> {
+fn max_packet(m: &Rc<Machine>, p: u32) -> R<u32> {
     if p == 0 {
         return read(m, DCPMAXP).map(|v| v & 0x7ff);
     }
     write(m, PIPESEL, p)?;
     read(m, PIPEMAXP).map(|v| v & 0x7ff)
 }
-fn buffer_size(m: &Machine, p: u32) -> R<u32> {
+fn buffer_size(m: &Rc<Machine>, p: u32) -> R<u32> {
     if p == 0 {
         return Ok(if read(m, DCPCFG)? & 0x100 != 0 {
             256
@@ -314,11 +314,11 @@ fn buffer_size(m: &Machine, p: u32) -> R<u32> {
     }
     max_packet(m, p)
 }
-fn pipe_cfg(m: &Machine, p: u32) -> R<u32> {
+fn pipe_cfg(m: &Rc<Machine>, p: u32) -> R<u32> {
     write(m, PIPESEL, p)?;
     read(m, PIPECFG)
 }
-fn current_pipe(m: &Machine, p: u32, isel: u32) -> R<()> {
+fn current_pipe(m: &Rc<Machine>, p: u32, isel: u32) -> R<()> {
     loop {
         let others = read(m, CFIFOSEL)? & !(0x8000 | 0x20 | 0xf);
         write(m, CFIFOSEL, others | 0x8000 | isel | p)?;
@@ -341,31 +341,31 @@ async fn fifo_ready(m: &Rc<Machine>, p: u32, isel: u32) -> R<Option<u32>> {
     }
     Ok(None)
 }
-fn set_width(m: &Machine, bits: u32) -> R<()> {
+fn set_width(m: &Rc<Machine>, bits: u32) -> R<()> {
     clear(m, CFIFOSEL, 0x0c00)?;
     if bits != 0 {
         set(m, CFIFOSEL, bits)?;
     }
     Ok(())
 }
-fn clear_buffer(m: &Machine, p: u32) -> R<()> {
+fn clear_buffer(m: &Rc<Machine>, p: u32) -> R<()> {
     set(m, ctr(p), 0x200)?;
     clear(m, ctr(p), 0x200)
 }
-fn set_counter(m: &Machine, p: u32, n: u32) -> R<()> {
+fn set_counter(m: &Rc<Machine>, p: u32, n: u32) -> R<()> {
     set(m, tre(p), 0x100)?;
     write(m, tre(p) + 2, n)?;
     set(m, tre(p), 0x200)
 }
-fn clear_counter(m: &Machine, p: u32) -> R<()> {
+fn clear_counter(m: &Rc<Machine>, p: u32) -> R<()> {
     clear(m, tre(p), 0x200)?;
     set(m, tre(p), 0x100)
 }
-fn configured_now(m: &Machine) -> R<bool> {
+fn configured_now(m: &Rc<Machine>) -> R<bool> {
     read(m, INTSTS0).map(|v| v & 0x70 == 0x30)
 }
 /// usb_speed_t from DVSTCTR0.RHST: 2 high, 1 full, else 0.
-fn speed_now(m: &Machine) -> R<u32> {
+fn speed_now(m: &Rc<Machine>) -> R<u32> {
     Ok(match read(m, DVSTCTR0)? & 7 {
         3 => 2,
         2 => 1,
@@ -387,7 +387,7 @@ async fn vbus(m: &Rc<Machine>) -> R<bool> {
     }
 }
 /// The bytes the driver writes at a place of the program's buffer (any element type or a structure).
-fn store(m: &Machine, ptr: &Value, at: usize, bytes: &[u8], function: &str) -> R<()> {
+fn store(m: &Rc<Machine>, ptr: &Value, at: usize, bytes: &[u8], function: &str) -> R<()> {
     if bytes.is_empty() {
         return Ok(());
     }
@@ -438,7 +438,7 @@ fn store(m: &Machine, ptr: &Value, at: usize, bytes: &[u8], function: &str) -> R
     Ok(())
 }
 /// A usb_event_info_t's members from the driver's record (setup as its own structure).
-fn members(m: &Machine, info: &Info, event: u32) -> R<Vec<(&'static str, Value)>> {
+fn members(m: &Rc<Machine>, info: &Info, event: u32) -> R<Vec<(&'static str, Value)>> {
     let setup = m.default_value("usb_setup_t", Some(&m.global_scope()), 0)?;
     if let Value::Struct(s) = &setup {
         put(s, "request_type", u(info.setup.kind));
@@ -458,7 +458,7 @@ fn members(m: &Machine, info: &Info, event: u32) -> R<Vec<(&'static str, Value)>
     ])
 }
 /// A structure of the program behind the control pointer, whatever its type (usb_ctrl_t is void).
-fn control(m: &Machine, ptr: &Value, function: &str) -> R<Rc<StructObj>> {
+fn control(m: &Rc<Machine>, ptr: &Value, function: &str) -> R<Rc<StructObj>> {
     let found = m
         .pointer_cell(ptr.clone(), &num(0.0))
         .and_then(|c| m.get(&c));
@@ -472,7 +472,7 @@ fn module_known(ctrl: &StructObj) -> bool {
 }
 impl Usb {
     /// usbfs_interrupt_handler: an interrupt job at the USBI priority while the request stands (a level).
-    pub fn raise(self: &Rc<Self>, m: &Machine) -> R<()> {
+    pub fn raise(self: &Rc<Self>, m: &Rc<Machine>) -> R<()> {
         let ipl = {
             let d = self.state.borrow();
             if !d.irq_on {
@@ -495,7 +495,7 @@ impl Usb {
         )
     }
     /// usb_pstd_usb_handler → usb_pstd_interrupt_handler: one cause a call, recorded for the task.
-    fn isr(&self, m: &Machine) -> R<()> {
+    fn isr(&self, m: &Rc<Machine>) -> R<()> {
         let intsts0 = read(m, INTSTS0)?;
         let [brdy, nrdy, bemp] = [read(m, BRDYSTS)?, read(m, NRDYSTS)?, read(m, BEMPSTS)?];
         let on = intsts0 & read(m, INTENB0)?;
@@ -552,7 +552,7 @@ impl Usb {
         d.record_at.0 = (at + 1) % 8;
         Ok(())
     }
-    fn enable(&self, m: &Machine, off: u32, p: u32, on: bool) -> R<()> {
+    fn enable(&self, m: &Rc<Machine>, off: u32, p: u32, on: bool) -> R<()> {
         if !on {
             return clear(m, off, 1 << p);
         }
@@ -561,13 +561,13 @@ impl Usb {
         }
         set(m, off, 1 << p)
     }
-    fn disable_all(&self, m: &Machine, p: u32) -> R<()> {
+    fn disable_all(&self, m: &Rc<Machine>, p: u32) -> R<()> {
         ENABLES
             .iter()
             .try_for_each(|off| self.enable(m, *off, p, false))
     }
     // ---- FIFO data (usb_pstd_write_fifo / usb_pstd_read_fifo)
-    fn fifo_write(&self, m: &Machine, p: u32, count: u32) -> R<()> {
+    fn fifo_write(&self, m: &Rc<Machine>, p: u32, count: u32) -> R<()> {
         let bytes: Vec<u8> = {
             let mut d = self.state.borrow_mut();
             let (place, at) = &mut d.data[p as usize];
@@ -593,7 +593,7 @@ impl Usb {
         }
         Ok(())
     }
-    fn fifo_read(&self, m: &Machine, p: u32, count: u32) -> R<()> {
+    fn fifo_read(&self, m: &Rc<Machine>, p: u32, count: u32) -> R<()> {
         let mut bytes: Vec<u8> = Vec::new();
         for _ in 0..count / 2 {
             let v = read(m, CFIFO)?;
@@ -742,7 +742,7 @@ impl Usb {
         self.buffer_to_fifo(m, p).await?;
         set_buf(m, p)
     }
-    fn receive_start(&self, m: &Machine, p: u32) -> R<()> {
+    fn receive_start(&self, m: &Rc<Machine>, p: u32) -> R<()> {
         set_nak(m, p)?;
         let length = self.take(p);
         current_pipe(m, p, 0)?;
@@ -954,7 +954,7 @@ impl Usb {
     fn used(&self, p: u32) -> bool {
         self.state.borrow().pipes[p as usize].used
     }
-    fn setup_pipe(&self, m: &Machine, p: u32, pipe: Pipe) -> R<()> {
+    fn setup_pipe(&self, m: &Rc<Machine>, p: u32, pipe: Pipe) -> R<()> {
         write(m, PIPESEL, p)?;
         write(m, PIPECFG, pipe.cfg)?;
         write(m, PIPEMAXP, pipe.maxp)?;
@@ -964,7 +964,7 @@ impl Usb {
         clear_buffer(m, p)?;
         set(m, ctr(p), 0x2000)
     }
-    fn init_pipe(&self, m: &Machine, p: u32) -> R<()> {
+    fn init_pipe(&self, m: &Rc<Machine>, p: u32) -> R<()> {
         self.state.borrow_mut().busy[p as usize] = false;
         self.disable_all(m, p)?;
         clear_stall(m, p)?;
@@ -974,7 +974,7 @@ impl Usb {
             .iter()
             .try_for_each(|off| clear_status(m, *off, 1 << p))
     }
-    fn clear_pipe(&self, m: &Machine, p: u32) -> R<()> {
+    fn clear_pipe(&self, m: &Rc<Machine>, p: u32) -> R<()> {
         self.state.borrow_mut().busy[p as usize] = false;
         clear_stall(m, p)?;
         self.disable_all(m, p)?;
@@ -986,7 +986,7 @@ impl Usb {
             .try_for_each(|off| clear_status(m, *off, 1 << p))
     }
     // ---- control transfers (r_usb_pcontrolrw.c)
-    fn control_start(&self, m: &Machine, size: u32, place: Place, isel: u32) -> R<()> {
+    fn control_start(&self, m: &Rc<Machine>, size: u32, place: Place, isel: u32) -> R<()> {
         {
             let mut d = self.state.borrow_mut();
             d.pipe0_request = true;
@@ -1009,13 +1009,13 @@ impl Usb {
         self.enable(m, NRDYENB, 0, true)?;
         set_buf(m, 0)
     }
-    fn control_write(&self, m: &Machine, size: u32, place: Place) -> R<()> {
+    fn control_write(&self, m: &Rc<Machine>, size: u32, place: Place) -> R<()> {
         self.control_start(m, size, place, 0)?;
         self.enable(m, BRDYENB, 0, true)?;
         self.enable(m, NRDYENB, 0, true)?;
         set_buf(m, 0)
     }
-    fn control_end(&self, m: &Machine, status: u32) -> R<()> {
+    fn control_end(&self, m: &Rc<Machine>, status: u32) -> R<()> {
         {
             let mut d = self.state.borrow_mut();
             d.pipe0_request = false;
@@ -1193,7 +1193,7 @@ impl Usb {
     }
     // ---- the API
     /// R_USB_InfoGet without writing a structure: the state and the speed, or the error.
-    fn info(&self, m: &Machine, ctrl: &StructObj) -> R<Result<(u32, u32), f64>> {
+    fn info(&self, m: &Rc<Machine>, ctrl: &StructObj) -> R<Result<(u32, u32), f64>> {
         if !module_known(ctrl) {
             return Ok(Err(PARAMETER));
         }
@@ -1306,7 +1306,7 @@ impl Usb {
         self.state.borrow_mut().open_class |= 1 << IN_PCDC | 1 << IN_PCDCC;
         Ok(SUCCESS)
     }
-    fn close(&self, m: &Machine) -> R<f64> {
+    fn close(&self, m: &Rc<Machine>) -> R<f64> {
         // usb_module_stop: usb_module_register_clear, then the module stop bit
         write(m, DVSTCTR0, 0)?;
         write(m, DCPCTR, 0x0080)?;

@@ -368,6 +368,7 @@ export class Runtime {
         if(status===6){over=true;const error=this._hostError;this._hostError=null;throw error??new Error('실행기 오류');}
         if(status===1||status===3){yield value;continue;}
         if(status===2){yield {kind:'preempt'};continue;}
+        if(status===7){yield {kind:'reset'};continue;}
         // A function of the adapter is in the middle of its work (a delay, a transfer): what it yields is passed
         // on, and the program goes on with its result.
         const waiting=this._waiting.pop();let passed=waiting.value,finished=false;
