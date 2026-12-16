@@ -1,6 +1,14 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.69**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.70**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.70 Rust 이전(62번) 6단계 ⑪: DMA 전송 엔진
+
+- **옮긴 것**(`rust/stm-core/src/interp/haldma.rs`, 실행기 연산 100~110): 스트림 상태, 핸들 검사(초기화·연결·요청과 채널 조합·방향), 데이터 폭, 전송 엔진(시작·예약·진행·정지·일시정지·재개, 순환, 절반·완료 인터럽트), `HAL_DMA_PollForTransfer`, 메모리→메모리 전송, `HAL_DMA_*`·`__HAL_DMA_*`, 요청 표(`hal_dma_requests`).
+- **JavaScript에 남은 것**(`src/hal-dma.js`): UART·ADC·SPI·I2C·타이머 PWM의 DMA 경로와 WS2812 해독. 버스와 부품 모델을 직접 쓰므로 그것들을 옮기는 7단계에 함께 옮긴다.
+- **둘을 잇는 방법**: JavaScript가 전송마다 번호를 주고 시작한다. 엔진은 항목마다 `dma.item`, 절반·완료 인터럽트에 `dma.interrupt`, 끝에 `dma.done`을 그 번호로 부른다. 메모리→메모리 전송은 Rust 안에서 끝난다. 그 밖에 `dma.notice`(쓰는 인터럽트 선 알림), `dma.queue`.
+- **다른 어댑터에 주는 객체**: `link.st`는 전과 같은 이름(busy·circular·index·count·remaining·gen·base·handle·irq)으로 읽히고 busy·index·count·remaining·gen은 쓸 수 있다. `hal-dac.js`·`hal-usart.js`·`hal-dcmi.js`·`hal-storage.js`가 그대로 쓴다.
+- **6단계의 다음**: `hal-dac`, `hal-usart`, `hal-dcmi`, `hal-can`, `hal-storage`, 그 뒤 `hal.js` 본체와 FSP 어댑터.
 
 ## 1.63.69 Rust 이전(62번) 6단계 ⑩: 타이머 어댑터
 

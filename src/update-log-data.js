@@ -1,5 +1,6 @@
 // User-facing update log shown in 도움말 → 업데이트 로그: one entry per released version (date = the release tag's commit date).
 export const UPDATE_LOG=Object.freeze([
+ {version:'1.63.70',date:'2026-12-16',items:['내부: DMA 전송 엔진을 Rust로 옮김(결과는 같음)']},
  {version:'1.63.69',date:'2026-12-15',items:['내부: 타이머 어댑터를 Rust로 옮김(결과는 같음)']},
  {version:'1.63.68',date:'2026-12-14',items:['내부: RTC 어댑터를 Rust로 옮김(결과는 같음)']},
  {version:'1.63.67',date:'2026-12-14',items:['수정: 파일 저장 직후 상태 표시가 "폴더에 저장됨"으로 바뀌던 경우','내부: 워치독 어댑터를 Rust로 옮김(결과는 같음)']},

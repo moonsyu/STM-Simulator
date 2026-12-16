@@ -1840,3 +1840,8 @@
 
 - `dc0c1a8` 시험: RTC 실행 기록을 인터럽트가 켜진 프로그램으로 다시 남김, 타이머 프로그램의 실행 기록 추가 — tests/fixtures, tests/interp
 - `cfdfe3b` Rust 이전(62번) 6단계 ⑩: 타이머 어댑터(hal-timers) — rust:interp/abi.rs, rust:interp/haltim.rs, rust:interp/mod.rs, hal-timers.js, runtime.js 외 1
+- `b88bf58` 1.63.69: 문서·버전 — Rust 이전 6단계 ⑩(타이머 어댑터) — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.63.70 (2026-12-16)
+
+- `4d47578` Rust 이전(62번) 6단계 ⑪: DMA 전송 엔진과 HAL_DMA_* 함수(hal-dma) — rust:interp/abi.rs, rust:interp/exec.rs, rust:interp/haldma.rs, rust:interp/mod.rs, rust:lib.rs 외 3
