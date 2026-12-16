@@ -2,16 +2,17 @@
 // watchdogs, the low power modes and the transfers (ELC, DTC, DMAC): the calls, the checks and the refusals the
 // interpreter's other tests leave out.
 import {project,calls,ms,signal} from './fsp-programs.mjs';
-import {boardPin} from '../../src/pins.js';
 
-const LOOP='\n    while (1) { __WFI(); }',wire=(id,from,to)=>({id,from:boardPin(from),to:boardPin(to),color:'#23a68a'});
+// Where the board brings these pins out.
+const HEADER={'3V3':'board:J2:2',GND:'board:J2:6',P000:'board:J6:1',P001:'board:J6:2',P100:'board:J1:5',P101:'board:J1:4',P104:'board:J5:4',P109:'board:J5:2',P110:'board:J5:1',P400:'board:J1:10',P402:'board:J1:1'};
+const LOOP='\n    while (1) { __WFI(); }',wire=(id,from,to)=>({id,from:HEADER[from],to:HEADER[to],color:'#23a68a'});
 const us=n=>`    R_BSP_SoftwareDelay(${n}, BSP_DELAY_UNITS_MICROSECONDS);`;
 const T=n=>[['tick',1,1,n]];
 
 export function corePrograms(){
  const list=[];const add=(id,make,acts=T(12),more={})=>list.push({id,project:project(make),acts,...more});
  const bad=(id,make,acts=T(6))=>add('bad '+id,make,acts);
- for(const part of [ports,library,uart,timers,adc,iic,spi,rtc,watchdogs,lpm,transfers])part(add,bad);
+ for(const part of [ports,library,uart,timers,adc,iic,spi,rtc,watchdogs,lpm,transfers,moments])part(add,bad);
  return list;
 }
 // ---------------------------------------------------------------------------------------------- ports, ICU, BSP
@@ -268,4 +269,24 @@ function transfers(add,bad){
  for(const [id,c]of [['peripheral',`R_ELC_LinkSet(${E}, 23, 1)`],['break',`R_ELC_LinkBreak(${E}, 30)`],['software event',`R_ELC_SoftwareEventGenerate(${E}, 2)`]])bad('ELC '+id,{peripherals:{ELC:{enabled:true}},globals,extra,body:calls([EO,c])});
  bad('ELC without the stack',{globals:'elc_instance_ctrl_t g_elc_ctrl;\n',body:calls([`R_ELC_Enable(${E})`])});
  add('DMAC takes the ADC results',{peripherals:{ELC:{enabled:true},ADC0:{...ADC.ADC0,trigger:'SOFTWARE',elcEvent:undefined},TRANSFER0:{...M().TRANSFER0,activation:'ADC0_SCAN_END',srcMode:'FIXED'}},pins:ap,globals:ag+'adc_info_t ai;\n',extra:ax,change:p=>{p.wires=[wire('a','P000','3V3')];delete p.surfaces;},body:calls([...AO.slice(0,2),'R_ADC_InfoGet(&g_adc0_ctrl, &ai)','R_DMAC_Open(&g_transfer0_ctrl, &g_transfer0_cfg)','R_DMAC_Reset(&g_transfer0_ctrl, ai.p_address, to, 3)'])+'\n    for (int i = 0; i < 4; i++) { R_ADC_ScanStart(&g_adc0_ctrl); '+us(100).trim()+' }\n'+SHOW});
+}
+// ------------------------------------------------------------------------ moments the programs above do not tell apart
+function moments(add){
+ const peek=(name,times,step)=>`    for (int i = 0; i < ${times}; i++) { R_BSP_SoftwareDelay(${step}, BSP_DELAY_UNITS_MICROSECONDS); printf("${name}%d=%d\\n", i, (int) ${name}); }\n`;
+ const AGT=(n,period,more={})=>({['AGT'+n]:{enabled:true,period,unit:'ms',callback:'agt_cb',priority:11,...more}}),agt='void agt_cb(timer_callback_args_t * p_args) { (void) p_args; a++; }\n';
+ // TX_DATA_EMPTY comes one frame earlier with the DTC.
+ for(const dtc of [true,false])add('uart empty event, '+(dtc?'DTC':'CPU'),{pins:{P109:signal('SCI9_TXD'),P110:signal('SCI9_RXD')},peripherals:{SCI9:{enabled:true,baud:115200,callback:'uart_cb',priority:12,...(dtc?{transferTx:'TRANSFER0'}:{})},...(dtc?{TRANSFER0:{enabled:true,driver:'DTC',activation:'SCI9_TXI'}}:{})},globals:'uint8_t tx[8] = "abcdef";\nvolatile int done;\n',extra:'void uart_cb(uart_callback_args_t * p_args) { (void) p_args; done++; }\n',body:calls(['R_SCI_UART_Open(&g_uart9_ctrl, &g_uart9_cfg)','R_SCI_UART_Write(&g_uart9_ctrl, tx, 6)'])+'\n'+peek('done',30,20)});
+ // A single scan keeps what it took; a continuous one follows the input (the button moves it).
+ for(const mode of ['CONTINUOUS','SINGLE'])add('adc input that moves, '+mode.toLowerCase(),{pins:{P000:{function:'Analog',label:'A_IN'},P400:{function:'GPIO_Output',label:'OUT',initial:0,drive:'LOW'}},peripherals:{ADC0:{enabled:true,mode,resolution:12,callback:'',priority:12}},globals:'uint16_t v;\n',change:p=>{p.wires=[wire('a','P000','P400')];delete p.surfaces;},body:calls(['R_ADC_Open(&g_adc0_ctrl, &g_adc0_cfg)','R_ADC_ScanCfg(&g_adc0_ctrl, &g_adc0_channel_cfg)','R_ADC_ScanStart(&g_adc0_ctrl)'])+'\n'+ms(1)+'\n'+calls(['R_ADC_Read(&g_adc0_ctrl, ADC_CHANNEL_0, &v)','v'])+'\n    R_IOPORT_PinWrite(&g_ioport_ctrl, OUT, BSP_IO_LEVEL_HIGH);\n'+ms(1)+'\n'+calls(['R_ADC_Read(&g_adc0_ctrl, ADC_CHANNEL_0, &v)','v','R_ADC_ScanStop(&g_adc0_ctrl)'])+'\n    R_IOPORT_PinWrite(&g_ioport_ctrl, OUT, BSP_IO_LEVEL_LOW);\n'+calls(['R_ADC_Read(&g_adc0_ctrl, ADC_CHANNEL_0, &v)','v'])});
+ // The period shrinks below the duty while the timer counts.
+ add('timer period below the duty',{peripherals:{GPT6:{enabled:true,mode:'PWM',period:200,unit:'us',duty:75}},pins:{P400:{...signal('GPT6_GTIOCA'),label:'PWM_A'}},globals:'timer_info_t info;\n',body:calls(['R_GPT_Open(&g_timer6_ctrl, &g_timer6_cfg)','R_GPT_InfoGet(&g_timer6_ctrl, &info)','R_GPT_Start(&g_timer6_ctrl)'])+'\n'+ms(1)+'\n'+calls(['R_GPT_PeriodSet(&g_timer6_ctrl, info.period_counts / 2)'])+'\n'+ms(1)+'\n'+calls(['R_GPT_PeriodSet(&g_timer6_ctrl, info.period_counts * 2)'])+'\n'+ms(2)});
+ // Refreshes close to the window's start.
+ for(let k=0;k<8;k++)add('WDT window, refresh '+k,{peripherals:{WDT:{enabled:true,startMode:'REGISTER',timeout:1024,clockDiv:64,windowStart:75,windowEnd:25,reset:'NMI',stopInSleep:false,callback:'wdt_cb'}},globals:'uint32_t count;\nvolatile int nmi;\n',extra:'void wdt_cb(wdt_callback_args_t * p_args) { (void) p_args; nmi++; }\n',body:calls(['R_WDT_Open(&g_wdt0_ctrl, &g_wdt0_cfg)','R_WDT_Refresh(&g_wdt0_ctrl)'])+'\n'+us(295+5*k)+'\n'+calls(['R_WDT_CounterGet(&g_wdt0_ctrl, &count)','count','R_WDT_Refresh(&g_wdt0_ctrl)'])+'\n'+ms(1)+'\n'+calls(['nmi'])},T(8));
+ // An alarm that holds for a whole minute asks once.
+ add('rtc alarm of a minute',{peripherals:{RTC:{enabled:true,clockSource:'LOCO',start:'SIMULATION',freqCompare:255,callback:'rtc_cb',alarmPriority:12,periodicPriority:12,carryPriority:12}},globals:'rtc_time_t t;\nrtc_alarm_time_t al;\nvolatile int alarms;\n',extra:'void rtc_cb(rtc_callback_args_t * p_args) { if (p_args->event == RTC_EVENT_ALARM_IRQ) { alarms++; } }\n',body:calls(['R_RTC_Open(&g_rtc0_ctrl, &g_rtc0_cfg)'])+'\n    t.tm_year = 126;\n    t.tm_mday = 5;\n    t.tm_min = 4;\n    t.tm_sec = 58;\n    al.time.tm_min = 5;\n    al.min_match = true;\n'+calls(['R_RTC_CalendarTimeSet(&g_rtc0_ctrl, &t)','R_RTC_CalendarAlarmSet(&g_rtc0_ctrl, &al)'])+'\n'+ms(7000)+'\n'+calls(['alarms'])},[['tick',50,50,150]]);
+ // LOCO stops in Deep Software Standby with DEEPCUT1 (AGT1 cannot wake the chip), and a request that came in Software
+ // Standby without being a wake-up source is served after it.
+ const LPM=more=>({LPM:{enabled:true,mode:'STANDBY',wake:['IRQ1'],ioKeep:true,power:'DEEPCUT0',cancel:['IRQ1'],cancelRising:[],...more}}),ENTER=calls(['R_LPM_Open(&g_lpm0_ctrl, &g_lpm0_cfg)','R_LPM_LowPowerModeEnter(&g_lpm0_ctrl)','a']);
+ for(const power of ['DEEPCUT0','DEEPCUT1'])for(const [source,period]of [['LOCO',40],['PCLKB',5]])add(`lpm deep, ${power}, AGT1 on ${source}`,{peripherals:{...AGT(1,period),...LPM({mode:'DEEP',cancel:['AGT1','IRQ1'],power})},globals:'volatile int a;\n',extra:agt,body:'    if (R_SYSTEM->RSTSR0_b.DPSRSTF) { printf("woken\\n"); while (1) { __WFE(); } }\n'+calls(['R_AGT_Open(&g_agt1_ctrl, &g_agt1_cfg)','R_AGT_Start(&g_agt1_ctrl)'])+'\n'+ENTER},[['tick',2,2,50]]);
+ add('lpm standby, a slave address comes',{peripherals:{...AGT(1,8),...LPM({wake:['AGT1UD']}),IIC0:{enabled:true,mode:'SLAVE',rate:'STANDARD',address:0x48,callback:'i2c_cb',priority:12}},pins:{P400:signal('IIC0_SCL'),P401:signal('IIC0_SDA')},globals:'uint8_t rx[4];\nvolatile int a, n;\n',extra:agt+'void i2c_cb(i2c_slave_callback_args_t * p_args) { n++; printf("i%d\\n", (int) p_args->event); if (p_args->event == I2C_SLAVE_EVENT_RX_REQUEST) { R_IIC_SLAVE_Read(&g_i2c_slave0_ctrl, rx, 2); } }\n',body:calls(['R_IIC_SLAVE_Open(&g_i2c_slave0_ctrl, &g_i2c_slave0_cfg)','R_AGT_Open(&g_agt1_ctrl, &g_agt1_cfg)','R_AGT_Start(&g_agt1_ctrl)'])+'\n'+ENTER+'\n'+calls(['n'])},[['tick',1,1,3],['i2cWrite',[1,2]],['tick',4,1,12]]);
 }
