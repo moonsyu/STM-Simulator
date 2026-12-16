@@ -117,7 +117,7 @@ function read(rt,i){
   case T.INIT:{const n=W.ivm_x_open(i),end=W.ivm_x_len(),values=[];for(let k=end-n;k<end;k++)values.push(read(rt,k));return {kind:'initializer',values};}
   case T.DESIGNATED:{W.ivm_x_open(i);const end=W.ivm_x_len();return {kind:'designated',key:read(rt,end-3),index:read(rt,end-2),value:read(rt,end-1)};}
   case T.ARRAY:return arrayFace(W.ivm_x_handle(i,0),rt);case T.STRUCT:return structFace(W.ivm_x_handle(i,0),rt);
-  case T.POINTER:{const array=W.ivm_x_handle(i,0),cell=W.ivm_x_handle(i,1);return array?{kind:'pointer',array:arrayFace(array,rt),index:W.ivm_x_num(i)}:cell?{kind:'pointer',cell:cellFace(cell,rt)}:{kind:'pointer',array:undefined,index:W.ivm_x_num(i)};}
+  case T.POINTER:{const array=W.ivm_x_handle(i,0),cell=W.ivm_x_handle(i,1);return array?{kind:'pointer',array:arrayFace(array,rt),index:W.ivm_x_num(i)}:cell?{kind:'pointer',cell:cellFace(cell,rt),...(W.ivm_x_num(i)?{index:W.ivm_x_num(i)}:{})}:{kind:'pointer',array:undefined,index:W.ivm_x_num(i)};}
   case T.HOST:return rt._hosted[W.ivm_x_num(i)];
   case T.CELL:return cellFace(W.ivm_x_handle(i,0),rt);case T.SCOPE:return scopeFace(W.ivm_x_handle(i,0),rt);
  }

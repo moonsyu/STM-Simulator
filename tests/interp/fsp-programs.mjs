@@ -5,14 +5,14 @@ import {RA_EXAMPLES} from '../../src/ra-examples.js';
 
 const START='\nvoid R_BSP_WarmStart(bsp_warm_start_event_t event)\n{\n    if (BSP_WARM_START_POST_C == event) { R_IOPORT_Open(&IOPORT_CFG_CTRL, &IOPORT_CFG_NAME); }\n}\nvoid external_irq1_callback(external_irq_callback_args_t * p_args) { (void) p_args; }\n';
 /** A project: `peripherals` (and pins) beside the new project's, globals and functions, the body of hal_entry. */
-const project=({peripherals={},pins={},clocks,globals='',body='',extra='',change}={})=>{
+export const project=({peripherals={},pins={},clocks,globals='',body='',extra='',change}={})=>{
  const mcu=raDefaultMcu();Object.assign(mcu.pins,pins);mcu.peripherals={...mcu.peripherals,...peripherals};if(clocks)mcu.clock={...mcu.clock,...clocks};
  const p=projectForBoard('fpb-ra6e1');p.mcu=mcu;p.code=`#include "hal_data.h"\n#include <stdio.h>\n${globals}\nvoid hal_entry(void)\n{\n${body}\n}\n${extra}${START}`;change?.(p);return p;
 };
 /** One line of output a call: its number and what it returned. */
-const calls=list=>list.map((c,i)=>`    printf("${i} %ld\\n", (long) (${c}));`).join('\n');
-const ms=n=>`    R_BSP_SoftwareDelay(${n}, BSP_DELAY_UNITS_MILLISECONDS);`;
-const signal=s=>({function:'Peripheral',signal:s});
+export const calls=list=>list.map((c,i)=>`    printf("${i} %ld\\n", (long) (${c}));`).join('\n');
+export const ms=n=>`    R_BSP_SoftwareDelay(${n}, BSP_DELAY_UNITS_MILLISECONDS);`;
+export const signal=s=>({function:'Peripheral',signal:s});
 
 export function ownPrograms(){
  const list=[];const add=(id,make,acts=[['tick',1,1,20]],more={})=>list.push({id,project:project(make),acts,...more});

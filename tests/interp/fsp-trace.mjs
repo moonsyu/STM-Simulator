@@ -4,16 +4,19 @@
 // its parts moved to Rust (tests/fixtures/moved-interp/fsp-traces-*.json), compared by fsp-moved.test.js.
 //
 // The programs: fsp-programs.json (the sessions of the interpreter's own tests, each with its buttons and typed lines)
-// and the ones in fsp-programs.mjs (what those leave out).
+// and the ones in fsp-programs.mjs and fsp-programs-core.mjs (what those leave out).
 //
 // To record again (only with the adapter the fixture is to describe):
 //   node tests/interp/fsp-trace.mjs tests/fixtures/moved-interp/fsp-traces-<version>.json
 import fs from 'node:fs';
 import {SimulationSession} from '../../src/session.js';
 import {ownPrograms} from './fsp-programs.mjs';
+import {corePrograms} from './fsp-programs-core.mjs';
 
+// (an RTC that starts from the PC's clock shows its local time: one time zone on every machine)
+process.env.TZ='Asia/Seoul';
 const HOST_TIME=Date.UTC(2026,11,16,3,4,5);
-export const fspPrograms=()=>[...JSON.parse(fs.readFileSync(new URL('../fixtures/moved-interp/fsp-programs.json',import.meta.url),'utf8')).programs,...ownPrograms()];
+export const fspPrograms=()=>[...JSON.parse(fs.readFileSync(new URL('../fixtures/moved-interp/fsp-programs.json',import.meta.url),'utf8')).programs,...ownPrograms(),...corePrograms()];
 const mix=(hash,text)=>{for(let i=0;i<text.length;i++){hash^=text.charCodeAt(i);hash=Math.imul(hash,16777619)>>>0;}return hash;};
 /** A C value as JSON: numbers, texts, structures and arrays; a pointer by its index only. */
 function plain(v,depth=0){
@@ -33,6 +36,7 @@ export function fspTrace({project,acts,hostTime=HOST_TIME}){
    if(what==='tick')for(let i=0;i<a[2];i++)tick(a[0]+a[1]*i);
    else if(what==='i2cWrite')events.push('i2c write '+s.hal.i2cSlaveReceive(a[0],s.runtime));
    else if(what==='i2cRead')events.push('i2c read '+s.hal.i2cSlaveRequest(a[0],s.runtime));
+   else if(what==='i2cInfo')events.push('i2c '+JSON.stringify(s.hal.i2cSlaveInfo()));
    else if(what==='i2cProbe')events.push('i2c probe '+s.hal.i2cSlaveProbe(s.runtime));
    else if(what==='restart')s.runtime.restart();
    else s[what](...a);

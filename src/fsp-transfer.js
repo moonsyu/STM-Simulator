@@ -89,11 +89,12 @@ export const TRANSFER_METHODS={
   src=r.literal(src);dest=r.literal(dest);if(src?.kind==='array')src=r.pointer(src);if(dest?.kind==='array')dest=r.pointer(dest);
   const from=this.unitCell(r,src,bytes,fn,'p_src'),to=this.unitCell(r,dest,bytes,fn,'p_dest');
   r.set(to,r.get(from));
-  const step=(p,mode)=>mode===ADDR.INCREMENTED||mode===ADDR.DECREMENTED?(p.array?{...p,index:p.index+(mode===ADDR.INCREMENTED?1:-1)}:{...p,past:true}):p;
+  const step=(p,mode)=>mode===ADDR.INCREMENTED||mode===ADDR.DECREMENTED?{...p,index:(p.index??0)+(mode===ADDR.INCREMENTED?1:-1)}:p;
   return [step(src,info.sm),step(dest,info.dm)];
  },
  unitCell(r,p,bytes,fn,what){
-  if(p?.past)throw new Error(`${fn}: ${what}가 변수 하나를 가리키는데 주소가 늘어나도록(INCREMENTED/DECREMENTED) 정해 그 다음을 옮기려 했습니다. 배열을 가리키거나 주소 모드를 FIXED로 정하세요.`);
+  // (a pointer to one variable keeps how far it went as its index)
+  if(p&&!p.array&&p.index)throw new Error(`${fn}: ${what}가 변수 하나를 가리키는데 주소가 늘어나도록(INCREMENTED/DECREMENTED) 정해 그 다음을 옮기려 했습니다. 배열을 가리키거나 주소 모드를 FIXED로 정하세요.`);
   let cell;try{cell=r.pointerCell(p);}catch(error){throw new Error(`${fn}: ${what}로 옮길 수 없습니다 — ${error.message} (내장 해석기는 변수·배열과 R_ADC_InfoGet의 ADC 결과 레지스터 사이에서만 옮깁니다.)`);}
   const size=cell.dataType?r.typeSize(cell.dataType):bytes;
   if(size!==bytes)throw new Error(`${fn}: ${what}의 원소는 ${size}바이트인데 전송 단위는 ${bytes}바이트입니다. 내장 해석기는 전송 단위와 같은 크기의 원소(예: 2바이트 전송은 uint16_t 배열) 사이에서만 옮깁니다.`);
@@ -153,7 +154,7 @@ export const TRANSFER_METHODS={
    if(!bytes)throw new Error('DTC: 8바이트 전송은 RA6E1에 없습니다.');
    let src=i.src,dest=i.dest,length=i.length,blocks=i.blocks,ended=false,zero=false;
    const move=()=>{[src,dest]=this.moveUnit(r,i,src,dest,bytes,fn);};
-   const back=(p,mode,count)=>(mode===ADDR.INCREMENTED||mode===ADDR.DECREMENTED)&&p.array?{...p,index:p.index-(mode===ADDR.INCREMENTED?count:-count)}:p;
+   const back=(p,mode,count)=>(mode===ADDR.INCREMENTED||mode===ADDR.DECREMENTED)?{...p,index:(p.index??0)-(mode===ADDR.INCREMENTED?count:-count)}:p;
    if(i.mode===MODE.NORMAL){move();const c=(length||0x10000)-1;length=c&0xffff;ended=zero=c===0;}
    else{
     const crah=(length>>8)&0xff,size=crah||256;
@@ -231,7 +232,7 @@ export const TRANSFER_METHODS={
  // One request of a DMAC channel (dmac.js request); returns the units moved.
  dmacRequest(r,st){
   const g=st.regs,fn='DMAC';if(!g)return 0;
-  const size=g.crah||1024,back=(p,mode)=>(mode===ADDR.INCREMENTED||mode===ADDR.DECREMENTED)&&p.array?{...p,index:p.index-(mode===ADDR.INCREMENTED?size:-size)}:p;
+  const size=g.crah||1024,back=(p,mode)=>(mode===ADDR.INCREMENTED||mode===ADDR.DECREMENTED)?{...p,index:(p.index??0)-(mode===ADDR.INCREMENTED?size:-size)}:p;
   let units=0,end=false,escape=false;
   const move=()=>{if(g.sm===ADDR.OFFSET||g.dm===ADDR.OFFSET)throw new Error('DMAC: 오프셋 주소 모드(TRANSFER_ADDR_MODE_OFFSET)는 내장 해석기가 지원하지 않습니다. ARM GCC 빌드로 실행하세요.');[g.sar,g.dar]=this.moveUnit(r,g,g.sar,g.dar,g.bytes,fn);units++;};
   if(g.mode===MODE.NORMAL){move();g.cral=(g.cral-1)&0x3ffffff;end=g.cral===0;}
