@@ -3,7 +3,7 @@ import {receiveWs2812} from './rgb-color.js';
 import {rustTable} from './rust-core.js';
 // STM32F446 DMA1/DMA2 streams and the peripheral DMA paths of the HAL interpreter.
 // The streams, the checks of a handle and the transfer engine are in Rust (rust/stm-core/src/interp/haldma.rs; feature
-// 62): HAL_DMA_xxx runs there beside the program. The peripheral paths below (UART, ADC, SPI, I2C, timer PWM) reach the
+// 62): HAL_DMA_xxx runs there beside the program. The peripheral paths below (UART, SPI, I2C, timer PWM) reach the
 // buses and the part models, so they describe a transfer here — what an item does, what the half, the end and the
 // interrupts call — and the engine asks for each by the transfer's number.
 // Transfers take peripheral time (UART byte frames, ADC conversions, SPI/I2C clocks, timer periods)
@@ -28,7 +28,7 @@ export const DMA_CONSTANTS={...Object.fromEntries(DMA_STREAMS.map(s=>[s,s])),...
 const int=(v,min,max,label)=>{if(!Number.isInteger(v)||v<min||v>max)throw new Error(`${label}: ${min}~${max} 범위의 정수가 필요합니다.`);return v;};
 const STREAM={busy:0,paused:1,circular:2,base:3,index:4,count:5,remaining:6,gen:7,inited:8,handle:9};
 export class HalDma{
- constructor(hal){this.hal=hal;this.bound=null;this.faces=new Map();this.specs=new Map();this.current=new Map();this.next=0;this.adcRuns=new Map();}
+ constructor(hal){this.hal=hal;this.bound=null;this.faces=new Map();this.specs=new Map();this.current=new Map();this.next=0;}
  // The streams of this adapter on the Rust side of the runtime, made when a program first asks.
  bind(r){
   if(this.bound===r)return;this.bound=r;const hal=this.hal,spec=token=>this.specs.get(token);
@@ -75,7 +75,6 @@ export class HalDma{
  peripheral(name,args,r){
   const hal=this.hal,[a,b,c,d,e,f]=args;
   if(/^HAL_UART_(Transmit|Receive)_DMA$|^HAL_UARTEx_ReceiveToIdle_DMA$|^HAL_UART_DMA(Stop|Pause|Resume)$|^HAL_UART_Abort(Receive|Transmit)?$/.test(name))return this.uart(name,args,r);
-  if(name==='HAL_ADC_Start_DMA'||name==='HAL_ADC_Stop_DMA')return this.adc(name,args,r);
   if(/^HAL_SPI_(Transmit|Receive|TransmitReceive)_DMA$|^HAL_SPI_DMA(Stop|Pause|Resume)$/.test(name))return this.spi(name,args,r);
   if(/^HAL_I2C_(Master_Transmit|Master_Receive|Mem_Write|Mem_Read)_(DMA|IT)$/.test(name))return this.i2c(name,args,r);
   if(name==='HAL_TIM_PWM_Start_DMA'||name==='HAL_TIM_PWM_Stop_DMA')return this.timPwm(name,args,r);
@@ -131,17 +130,6 @@ export class HalDma{
     hal.queue(id+'_IRQn',function*(){if(h.fields.RxEventType)h.fields.RxEventType.value=2;yield* hal.userCall(r,'HAL_UARTEx_RxEventCallback',[job.handle,size]);},id+':idle');
    }
   }
- }
- adc(name,args,r){
-  const hal=this.hal,[a,b,c]=args,{h,id}=hal.requireHandle(a,r,'ADC'),s=hal.adc.get(id);
-  if(name==='HAL_ADC_Stop_DMA'){const run=this.adcRuns.get(id);if(run){this.stop(run.link.st);this.adcRuns.delete(id);}s.active=false;return 0;}
-  if(this.adcRuns.has(id))return 2;int(c,1,65535,'ADC DMA 길이');const seq=s.ranks.slice(0,s.nbr);if(seq.length<s.nbr||seq.some(x=>!x))throw new Error(`${id}: Rank 1~${s.nbr} 채널을 모두 설정하세요.`);
-  const link=this.check(this.linked(r,h,'DMA_Handle',id),'ADC1',0),w=this.widths(link.h);checkRange(r,b,c*w.mem,'ADC DMA 버퍼');
-  const conv=seq.map(x=>hal.adcConversionUs(x.sampling)),avg=conv.reduce((x,y)=>x+y,0)/conv.length,limit=s.continuous?Infinity:seq.length;let produced=0;
-  const run={link};this.adcRuns.set(id,run);s.active=true;
-  return this.start(r,link,{count:c,itemUs:avg,item:i=>{if(produced>=limit){this.stop(link.st);this.adcRuns.delete(id);s.active=false;return;}const x=seq[produced%seq.length];produced++;const v=hal.adcRead(x.channel,r);s.value=v;writeElement(r,b,w.minc?i:0,w.mem,v);},
-   onHalf:function*(){yield* hal.userCall(r,'HAL_ADC_ConvHalfCpltCallback',[a]);},onComplete:function*(){yield* hal.userCall(r,'HAL_ADC_ConvCpltCallback',[a]);},
-   onDone:()=>{if(!link.st.circular||produced>=limit){this.stop(link.st);this.adcRuns.delete(id);s.active=false;}}});
  }
  spi(name,args,r){
   const hal=this.hal,[a,b,c,d]=args,{h,id}=hal.requireHandle(a,r,'SPI'),bus=hal.buses,set=(k,v)=>{if(h.fields[k])h.fields[k].value=v;};this.spiJobs??=new Map();

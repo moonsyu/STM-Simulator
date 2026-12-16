@@ -1,0 +1,1836 @@
+{
+ "note": "Recorded with the JavaScript HAL adapter (src/hal.js, src/hal-dma.js of 1.63.72).",
+ "traces": {
+  "outputs": {
+   "error": null,
+   "output": [
+    "GPIO_PIN_5 1",
+    "GPIO_PIN_6 1",
+    "GPIO_PIN_5 0",
+    "GPIO_PIN_6 0",
+    "any 1"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     5,
+     0,
+     3004176451
+    ],
+    [
+     5,
+     0,
+     620239652
+    ],
+    [
+     5,
+     0,
+     617413281
+    ],
+    [
+     5,
+     0,
+     4275584661
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "input and analog": {
+   "error": null,
+   "output": [
+    "GPIO_PIN_7 1",
+    "GPIO_PIN_7 0",
+    "GPIO_PIN_7 0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     423343677
+    ],
+    [
+     3,
+     0,
+     2000695244
+    ],
+    [
+     3,
+     0,
+     1659692398
+    ],
+    [
+     3,
+     0,
+     73837120
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "open drain": {
+   "error": null,
+   "output": [
+    "GPIO_PIN_5 1",
+    "GPIO_PIN_5 0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     2,
+     0,
+     2286320402
+    ],
+    [
+     2,
+     0,
+     3842211302
+    ],
+    [
+     2,
+     0,
+     3315692203
+    ],
+    [
+     2,
+     0,
+     1967264678
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "software interrupt": {
+   "error": null,
+   "output": [
+    "exti 1",
+    "after",
+    "pending 0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     2055324726
+    ],
+    [
+     3,
+     0,
+     2891624130
+    ],
+    [
+     3,
+     0,
+     3259733945
+    ],
+    [
+     3,
+     0,
+     728960920
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "own handler": {
+   "error": null,
+   "output": [
+    "mine 0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     2055324726
+    ],
+    [
+     1,
+     0,
+     2891624130
+    ],
+    [
+     1,
+     0,
+     3259733945
+    ],
+    [
+     1,
+     0,
+     728960920
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "edges from a wire": {
+   "error": null,
+   "output": [
+    "exti 1",
+    "exti 1",
+    "exti 1"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     2,
+     0,
+     3623807939
+    ],
+    [
+     3,
+     0,
+     3748826064
+    ],
+    [
+     3,
+     0,
+     541290862
+    ],
+    [
+     3,
+     0,
+     2764401911
+    ],
+    [
+     3,
+     0,
+     1291467987
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "bad pin not in use": {
+   "error": "PA9: Pinout에서 핀을 활성화하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad port": {
+   "error": "GPIO 포트를 확인하세요 (GPIOA, GPIOB, GPIOC, GPIOD, GPIOH).",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad mask": {
+   "error": "GPIO 핀 마스크: 1~65535 범위의 정수가 필요합니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad write an input": {
+   "error": "PA7: GPIO_Output으로 설정하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad state value": {
+   "error": "GPIO 상태: 0~1 범위의 정수가 필요합니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad exti mask": {
+   "error": "EXTI 마스크: 1~65535 범위의 정수가 필요합니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad read a free pin": {
+   "error": "PA10: Pinout에서 핀을 활성화하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad mode against the Pinout": {
+   "error": "PB0: HAL_GPIO_Init 모드/풀 설정과 Pinout이 다릅니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad alternate function": {
+   "error": "PA2: GPIO Alternate(AF) 설정을 확인하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "queries": {
+   "error": null,
+   "output": [
+    "RCC_GetHCLKFreq 16000000",
+    "RCC_GetSysClockFreq 16000000",
+    "RCC_GetPCLK1Freq 16000000",
+    "RCC_GetPCLK2Freq 16000000",
+    "GetTickFreq 1",
+    "GetUIDw0 3473473",
+    "GetUIDw1 842223883",
+    "GetUIDw2 909260088",
+    "GetDEVID 1057",
+    "GetREVID 4096",
+    "GetHalVersion 17301760",
+    "GetTick 0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     12,
+     0,
+     1956304587
+    ],
+    [
+     12,
+     0,
+     2503731722
+    ],
+    [
+     12,
+     0,
+     3415554444
+    ],
+    [
+     12,
+     0,
+     2960219282
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "queries f103": {
+   "error": null,
+   "output": [
+    "RCC_GetHCLKFreq 8000000",
+    "RCC_GetSysClockFreq 8000000",
+    "RCC_GetPCLK1Freq 8000000",
+    "RCC_GetPCLK2Freq 8000000",
+    "GetTickFreq 1",
+    "GetUIDw0 3473473",
+    "GetUIDw1 842223883",
+    "GetUIDw2 909260088",
+    "GetDEVID 1040",
+    "GetREVID 4096",
+    "GetHalVersion 16845056",
+    "GetTick 0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     12,
+     0,
+     1956304587
+    ],
+    [
+     12,
+     0,
+     2503731722
+    ],
+    [
+     12,
+     0,
+     3415554444
+    ],
+    [
+     12,
+     0,
+     2960219282
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "queries, own clock": {
+   "error": null,
+   "output": [
+    "RCC_GetHCLKFreq 84000000",
+    "RCC_GetSysClockFreq 84000000",
+    "RCC_GetPCLK1Freq 42000000",
+    "RCC_GetPCLK2Freq 84000000",
+    "GetTickFreq 1",
+    "GetUIDw0 3473473",
+    "GetUIDw1 842223883",
+    "GetUIDw2 909260088",
+    "GetDEVID 1057",
+    "GetREVID 4096",
+    "GetHalVersion 17301760",
+    "GetTick 0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     12,
+     0,
+     1956304587
+    ],
+    [
+     12,
+     0,
+     2503731722
+    ],
+    [
+     12,
+     0,
+     3415554444
+    ],
+    [
+     12,
+     0,
+     2960219282
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "library calls": {
+   "error": null,
+   "output": [
+    "rand 19564",
+    "rand 9806",
+    "atoi -42",
+    "atoi 0",
+    "len 3",
+    "line",
+    "AB",
+    "I",
+    "no end",
+    " of line"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     10,
+     0,
+     1956304587
+    ],
+    [
+     10,
+     0,
+     2503731722
+    ],
+    [
+     10,
+     0,
+     3415554444
+    ],
+    [
+     10,
+     0,
+     2960219282
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "priorities": {
+   "error": null,
+   "output": [
+    "grouping 5",
+    "2 1",
+    "encode 9",
+    "get 5",
+    "basepri 64",
+    "basepri 64",
+    "primask 1",
+    "primask 0",
+    "ipsr 0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     9,
+     0,
+     2055324726
+    ],
+    [
+     9,
+     0,
+     2891624130
+    ],
+    [
+     9,
+     0,
+     3259733945
+    ],
+    [
+     9,
+     0,
+     728960920
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "pending by hand": {
+   "error": null,
+   "output": [
+    "pending 1",
+    "pending 0",
+    "handler 1 22",
+    "pending 0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     4,
+     0,
+     1368887999
+    ],
+    [
+     4,
+     0,
+     3258754547
+    ],
+    [
+     4,
+     0,
+     2256261748
+    ],
+    [
+     4,
+     0,
+     2031349033
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "bad priority value": {
+   "error": "IRQ priority: 0~15 범위의 정수가 필요합니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad line off in the Pinout": {
+   "error": "EXTI1_IRQn: NVIC 설정에서 인터럽트를 활성화하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad delay form": {
+   "error": "HAL_Delay: 0~3600000 범위의 정수가 필요합니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad error handler": {
+   "error": "Error_Handler(): HAL 초기화 또는 사용자 코드 오류",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad no such call": {
+   "error": "지원하지 않는 HAL API: HAL_Something",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "uart transmit": {
+   "error": null,
+   "output": [
+    "tx 0",
+    "abcdefghhi",
+    "tx 0",
+    "timeout 3",
+    "state 32"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     5,
+     0,
+     46671470
+    ],
+    [
+     5,
+     0,
+     3399824443
+    ],
+    [
+     5,
+     0,
+     18872957
+    ],
+    [
+     5,
+     0,
+     2357339569
+    ]
+   ],
+   "events": [
+    "0 UART USART2 · TX 8 B · 115200 baud · ST-LINK VCP",
+    "694 UART USART2 · TX 4 B · 115200 baud · ST-LINK VCP"
+   ],
+   "sent": "abcdefghhi\r\n"
+  },
+  "uart loopback": {
+   "error": null,
+   "output": [
+    "it 0",
+    "busy 2",
+    "Rx 97 104",
+    "tx 0",
+    "tx it 0",
+    "busy 2",
+    "Tx 97 104",
+    "rx 0",
+    "97 99"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     7,
+     0,
+     1134003729
+    ],
+    [
+     9,
+     0,
+     1827951928
+    ],
+    [
+     9,
+     0,
+     1218500388
+    ],
+    [
+     9,
+     0,
+     2232631740
+    ]
+   ],
+   "events": [
+    "0 UART USART1 · TX 8 B · 115200 baud · loopback",
+    "2694 UART USART1 · TX 3 B · 115200 baud · loopback"
+   ],
+   "sent": ""
+  },
+  "uart receive typed": {
+   "error": null,
+   "output": [
+    "rx 0",
+    "abc",
+    "rx 3"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     0,
+     0,
+     1015980711
+    ],
+    [
+     2,
+     0,
+     230187735
+    ],
+    [
+     3,
+     0,
+     629703947
+    ],
+    [
+     3,
+     0,
+     2464785765
+    ],
+    [
+     3,
+     0,
+     3239232426
+    ],
+    [
+     3,
+     0,
+     3881024032
+    ],
+    [
+     3,
+     0,
+     2228316359
+    ],
+    [
+     3,
+     0,
+     120226766
+    ],
+    [
+     3,
+     0,
+     1973497492
+    ],
+    [
+     3,
+     0,
+     1911709824
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "uart receive it typed": {
+   "error": null,
+   "output": [
+    "got ab",
+    "got cd",
+    "got ef"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     0,
+     0,
+     1956304587
+    ],
+    [
+     2,
+     0,
+     4223855553
+    ],
+    [
+     2,
+     0,
+     93031115
+    ],
+    [
+     2,
+     0,
+     3179093707
+    ],
+    [
+     3,
+     0,
+     1323165668
+    ],
+    [
+     3,
+     0,
+     2168406250
+    ],
+    [
+     3,
+     0,
+     3539039987
+    ],
+    [
+     3,
+     0,
+     426852476
+    ],
+    [
+     3,
+     0,
+     2781477326
+    ],
+    [
+     3,
+     0,
+     3832865820
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "uart, line off": {
+   "error": null,
+   "output": [],
+   "warnings": [],
+   "marks": [
+    [
+     0,
+     0,
+     1114600500
+    ],
+    [
+     0,
+     0,
+     2199063102
+    ],
+    [
+     0,
+     0,
+     1076589175
+    ],
+    [
+     0,
+     0,
+     2010072818
+    ]
+   ],
+   "events": [
+    "0 UART USART2 · TX 2 B · 115200 baud · ST-LINK VCP"
+   ],
+   "sent": "ab"
+  },
+  "uart in a callback": {
+   "error": null,
+   "output": [],
+   "warnings": [],
+   "marks": [
+    [
+     0,
+     0,
+     3244015258
+    ],
+    [
+     0,
+     0,
+     739648681
+    ],
+    [
+     0,
+     0,
+     725628791
+    ],
+    [
+     0,
+     0,
+     2970355635
+    ]
+   ],
+   "events": [
+    "0 UART USART2 · TX 4 B · 115200 baud · ST-LINK VCP"
+   ],
+   "sent": "abcd"
+  },
+  "bad uart length": {
+   "error": "UART 길이: 1~256 범위의 정수가 필요합니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad uart buffer": {
+   "error": "배열 인덱스가 범위를 벗어났습니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad uart byte": {
+   "error": "전송 바이트: 0~255 범위의 정수가 필요합니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad uart string": {
+   "error": "배열 인덱스가 범위를 벗어났습니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad uart baud": {
+   "error": "USART2: 소스와 Pinout의 baud rate가 다릅니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad uart word length": {
+   "error": "USART2: 내장 해석기는 비동기 8N1, TX/RX, 흐름제어 없음, oversampling 16만 지원합니다. 다른 설정(9비트·패리티·정지 비트 2·한 방향·oversampling 8)은 ARM GCC 시뮬레이터로 실행하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad uart not initialized": {
+   "error": "0: Pinout & Configuration에서 주변장치를 활성화하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "wait in a callback": {
+   "error": null,
+   "output": [],
+   "warnings": [
+    "[경고] EXTI0_IRQn(선점 우선순위 3) 안에서 HAL_Delay()를 호출했습니다. SysTick(우선순위 15)이 이 인터럽트를 선점할 수 없어 HAL_GetTick()이 멈추고 실제 보드에서는 여기서 영원히 대기합니다. SysTick 우선순위를 더 높이거나(숫자를 작게) 콜백에서 지연을 제거하세요."
+   ],
+   "marks": [
+    [
+     0,
+     1,
+     1282426014
+    ],
+    [
+     0,
+     1,
+     1689683664
+    ],
+    [
+     0,
+     1,
+     3012148665
+    ],
+    [
+     0,
+     1,
+     4033839200
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "printf through _write": {
+   "error": null,
+   "output": [
+    "one",
+    "two three"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     2,
+     0,
+     1999364383
+    ],
+    [
+     2,
+     0,
+     2565175933
+    ],
+    [
+     2,
+     0,
+     4185729634
+    ],
+    [
+     2,
+     0,
+     171525079
+    ],
+    [
+     2,
+     0,
+     3743202325
+    ],
+    [
+     2,
+     0,
+     2612134062
+    ]
+   ],
+   "events": [
+    "0 UART USART2 · TX 4 B · 115200 baud · ST-LINK VCP",
+    "347 UART USART2 · TX 10 B · 115200 baud · ST-LINK VCP",
+    "1215 UART USART2 · TX 1 B · 115200 baud · ST-LINK VCP",
+    "1302 UART USART2 · TX 3 B · 115200 baud · ST-LINK VCP"
+   ],
+   "sent": "one\ntwo three\nAnow"
+  },
+  "printf through __io_putchar": {
+   "error": null,
+   "output": [
+    "ab 5"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     2857759184
+    ],
+    [
+     1,
+     0,
+     103099271
+    ],
+    [
+     1,
+     0,
+     754304275
+    ],
+    [
+     1,
+     0,
+     2331436941
+    ],
+    [
+     1,
+     0,
+     2127881950
+    ],
+    [
+     1,
+     0,
+     1186640868
+    ]
+   ],
+   "events": [
+    "0 UART USART2 · TX 1 B · 115200 baud · ST-LINK VCP",
+    "87 UART USART2 · TX 1 B · 115200 baud · ST-LINK VCP",
+    "174 UART USART2 · TX 1 B · 115200 baud · ST-LINK VCP",
+    "260 UART USART2 · TX 1 B · 115200 baud · ST-LINK VCP",
+    "347 UART USART2 · TX 1 B · 115200 baud · ST-LINK VCP"
+   ],
+   "sent": "ab 5\n"
+  },
+  "scanf": {
+   "error": null,
+   "output": [
+    "n=2 12 34 c=81"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     0,
+     0,
+     1015980711
+    ],
+    [
+     0,
+     0,
+     1192254527
+    ],
+    [
+     0,
+     0,
+     1092578643
+    ],
+    [
+     0,
+     0,
+     2800840803
+    ],
+    [
+     0,
+     0,
+     147132262
+    ],
+    [
+     0,
+     0,
+     816859198
+    ],
+    [
+     1,
+     0,
+     4117868586
+    ],
+    [
+     1,
+     0,
+     506995383
+    ],
+    [
+     1,
+     0,
+     173094113
+    ],
+    [
+     1,
+     0,
+     307955507
+    ],
+    [
+     1,
+     0,
+     2299740114
+    ],
+    [
+     1,
+     0,
+     292019644
+    ],
+    [
+     1,
+     0,
+     2687268495
+    ]
+   ],
+   "events": [
+    "20000 UART USART2 · TX 15 B · 115200 baud · ST-LINK VCP"
+   ],
+   "sent": "n=2 12 34 c=81\n"
+  },
+  "bad scanf without _read": {
+   "error": "scanf: 입력을 받는 _read(또는 __io_getchar)가 프로젝트에 없습니다. USER CODE 0에 _read를 넣어 HAL_UART_Receive로 한 글자를 받게 하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "i2c, nobody there": {
+   "error": null,
+   "output": [
+    "tx 1",
+    "rx 1",
+    "mem 1",
+    "ready 1",
+    "timeout 3"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     5,
+     0,
+     908953624
+    ],
+    [
+     5,
+     0,
+     4007779368
+    ],
+    [
+     5,
+     0,
+     3353482775
+    ],
+    [
+     5,
+     0,
+     3917516828
+    ]
+   ],
+   "events": [
+    "270 I²C 0x50 WRITE 2 B · NACK",
+    "540 I²C 0x50 READ 0 B · NACK",
+    "720 I²C 0x50 WRITE 1 B · NACK",
+    "810 I²C 0x50 WRITE 0 B · NACK"
+   ],
+   "sent": ""
+  },
+  "bad i2c address": {
+   "error": "HAL I2C 주소(7비트 주소 << 1): 16~238 범위의 정수가 필요합니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad i2c odd address": {
+   "error": "HAL I2C 주소는 7비트 주소를 왼쪽으로 1비트 이동하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad i2c memory size": {
+   "error": "I2C 메모리는 8비트 주소를 지원합니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad i2c length": {
+   "error": "I2C 길이: 1~256 범위의 정수가 필요합니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad i2c slave without address": {
+   "error": "I2C1: 슬레이브로 쓰려면 hi2c1.Init.OwnAddress1에 주소(7비트 주소 << 1)를 넣으세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad i2c speed": {
+   "error": "I2C1: 7비트 주소와 Pinout의 속도를 사용하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "spi loopback": {
+   "error": null,
+   "output": [
+    "both 0",
+    "1 8",
+    "tx 0",
+    "rx 0",
+    "255",
+    "timeout 3"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     6,
+     0,
+     2729463194
+    ],
+    [
+     6,
+     0,
+     384117834
+    ],
+    [
+     6,
+     0,
+     3231652603
+    ],
+    [
+     6,
+     0,
+     3336155414
+    ]
+   ],
+   "events": [
+    "8 SPI TX 01 · RX 01",
+    "16 SPI TX 02 · RX 02",
+    "24 SPI TX 03 · RX 03",
+    "32 SPI TX 04 · RX 04",
+    "40 SPI TX 05 · RX 05",
+    "48 SPI TX 06 · RX 06",
+    "56 SPI TX 07 · RX 07",
+    "64 SPI TX 08 · RX 08",
+    "72 SPI TX 01 · RX 01",
+    "80 SPI TX 02 · RX 02",
+    "88 SPI TX 03 · RX 03",
+    "96 SPI TX 04 · RX 04",
+    "104 SPI TX 05 · RX 05",
+    "112 SPI TX 06 · RX 06",
+    "120 SPI TX 07 · RX 07",
+    "128 SPI TX 08 · RX 08",
+    "136 SPI TX ff · RX ff",
+    "144 SPI TX ff · RX ff"
+   ],
+   "sent": ""
+  },
+  "bad spi length": {
+   "error": "SPI 길이: 1~256 범위의 정수가 필요합니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad spi buffer": {
+   "error": "배열 인덱스가 범위를 벗어났습니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad spi it as a master": {
+   "error": "HAL_SPI_Transmit_IT: 이 시뮬레이터의 SPI 인터럽트 전송은 슬레이브(SPI_MODE_SLAVE)에서만 지원합니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad spi phase": {
+   "error": "SPI1: 내장 해석기는 master 또는 slave, 8비트, mode 0, MSB first, software NSS만 지원합니다. 다른 설정(CPOL·CPHA·16비트·LSB first)은 ARM GCC 시뮬레이터로 실행하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "spi slave waits": {
+   "error": null,
+   "output": [
+    "rx 3"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     0,
+     0,
+     1879918575
+    ],
+    [
+     1,
+     0,
+     3542734210
+    ],
+    [
+     1,
+     0,
+     1722949760
+    ],
+    [
+     1,
+     0,
+     1559180732
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "adc single": {
+   "error": null,
+   "output": [
+    "poll 0",
+    "value 4095",
+    "poll 3",
+    "value 4095",
+    "poll 0",
+    "value 0",
+    "poll 1",
+    "value 0",
+    "TEMPSENSOR 943",
+    "VREFINT 1502",
+    "VBAT 931",
+    "state 1"
+   ],
+   "warnings": [
+    "ADC1: 단일 변환 모드에서 HAL_ADC_Start 없이 HAL_ADC_PollForConversion을 다시 불러 HAL_TIMEOUT이 반환됩니다. 변환마다 HAL_ADC_Start를 부르거나 Continuous Conversion Mode를 켜세요."
+   ],
+   "marks": [
+    [
+     12,
+     1,
+     2957887704
+    ],
+    [
+     12,
+     1,
+     984410330
+    ],
+    [
+     12,
+     1,
+     4030742311
+    ],
+    [
+     12,
+     1,
+     2551376656
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "adc continuous": {
+   "error": null,
+   "output": [
+    "poll 0",
+    "value 4095",
+    "poll 0",
+    "value 4095"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     4,
+     0,
+     2957887704
+    ],
+    [
+     4,
+     0,
+     984410330
+    ],
+    [
+     4,
+     0,
+     4030742311
+    ],
+    [
+     4,
+     0,
+     2551376656
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "adc it": {
+   "error": null,
+   "output": [
+    "conv 1",
+    "conv 2",
+    "v 4095"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     821295198
+    ],
+    [
+     3,
+     0,
+     675330696
+    ],
+    [
+     3,
+     0,
+     2707657765
+    ],
+    [
+     3,
+     0,
+     1098112656
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "adc it continuous": {
+   "error": null,
+   "output": [
+    "conv 16",
+    "conv 16"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     477218515
+    ],
+    [
+     2,
+     0,
+     1758382419
+    ],
+    [
+     2,
+     0,
+     3782107482
+    ],
+    [
+     2,
+     0,
+     1295988929
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "adc conversion time": {
+   "error": null,
+   "output": [
+    "conv 2399"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     0,
+     0,
+     3392819935
+    ],
+    [
+     0,
+     0,
+     2155854167
+    ],
+    [
+     1,
+     0,
+     1495606673
+    ],
+    [
+     1,
+     0,
+     2539052690
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "f103 conversion time": {
+   "error": null,
+   "output": [
+    "conv 142"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     0,
+     0,
+     904605505
+    ],
+    [
+     0,
+     0,
+     1324422527
+    ],
+    [
+     1,
+     0,
+     3796580462
+    ],
+    [
+     1,
+     0,
+     1344186323
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "adc it from a timer": {
+   "error": null,
+   "output": [
+    "conv 0",
+    "conv 4"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     2195126729
+    ],
+    [
+     1,
+     0,
+     152577699
+    ],
+    [
+     2,
+     0,
+     264576816
+    ],
+    [
+     2,
+     0,
+     476858391
+    ],
+    [
+     2,
+     0,
+     3360215111
+    ],
+    [
+     2,
+     0,
+     1478992412
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "adc dma normal": {
+   "error": null,
+   "output": [
+    "dma 0",
+    "again 2",
+    "1 4095 4095"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     2199238629
+    ],
+    [
+     3,
+     0,
+     713575839
+    ],
+    [
+     3,
+     0,
+     3702869590
+    ],
+    [
+     3,
+     0,
+     1858428317
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "adc dma circular": {
+   "error": null,
+   "output": [
+    "dma 0",
+    "again 2",
+    "1 4095 4095"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     99747555
+    ],
+    [
+     3,
+     0,
+     637557605
+    ],
+    [
+     3,
+     0,
+     1454075676
+    ],
+    [
+     3,
+     0,
+     2333106783
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "bad adc channel": {
+   "error": "ADC1_IN5: 핀을 지정하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad adc rank": {
+   "error": "ADC Rank는 1~1(NbrOfConversion)입니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad adc sampling": {
+   "error": "ADC SamplingTime: 0~7 범위의 정수가 필요합니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad adc resolution": {
+   "error": "ADC1: 12비트, 오른쪽 정렬, 소프트웨어 시작 또는 TIM2/TIM3/TIM8 TRGO 상승 엣지 트리거, 스캔 시 NbrOfConversion 1~16을 지원합니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "f103 adc": {
+   "error": null,
+   "output": [
+    "cal 0",
+    "poll 0",
+    "value 0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     1079045382
+    ],
+    [
+     3,
+     0,
+     3419596902
+    ],
+    [
+     3,
+     0,
+     1371987021
+    ],
+    [
+     3,
+     0,
+     3627247628
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "f103 outputs": {
+   "error": null,
+   "output": [],
+   "warnings": [],
+   "marks": [
+    [
+     0,
+     0,
+     443960216
+    ],
+    [
+     0,
+     0,
+     2662617102
+    ],
+    [
+     0,
+     0,
+     4034215741
+    ],
+    [
+     0,
+     0,
+     3474039254
+    ]
+   ],
+   "events": [],
+   "sent": ""
+  },
+  "f103 uart": {
+   "error": null,
+   "output": [
+    "tx 0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     828693229
+    ],
+    [
+     1,
+     0,
+     3215069202
+    ],
+    [
+     1,
+     0,
+     3763785868
+    ],
+    [
+     1,
+     0,
+     3949441748
+    ]
+   ],
+   "events": [
+    "0 UART USART2 · TX 8 B · 115200 baud · ST-LINK VCP"
+   ],
+   "sent": "abcdefgh"
+  },
+  "f103 remapped uart": {
+   "error": null,
+   "output": [
+    "tx 0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     1,
+     0,
+     4048154067
+    ],
+    [
+     1,
+     0,
+     822579496
+    ],
+    [
+     1,
+     0,
+     181715270
+    ],
+    [
+     1,
+     0,
+     4082050338
+    ]
+   ],
+   "events": [
+    "0 UART USART1 · TX 8 B · 115200 baud"
+   ],
+   "sent": ""
+  },
+  "bad f103 remap missing": {
+   "error": "PB6: USART1 신호가 리맵 핀에 있습니다. __HAL_AFIO_REMAP_USART1_ENABLE()를 먼저 호출하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad f103 afio clock": {
+   "error": "__HAL_AFIO_REMAP_USART1_ENABLE: 먼저 __HAL_RCC_AFIO_CLK_ENABLE()로 AFIO 클록을 켜세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad f103 overdrive": {
+   "error": "HAL_PWREx_EnableOverDrive: STM32F103에는 없는 기능입니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad f103 timer clock": {
+   "error": "STM32F103RB에는 TIM8가 없습니다(TIM1~TIM4만 있습니다).",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad f103 i2c3": {
+   "error": "STM32F103RB에는 I2C3가 없습니다(I2C1·I2C2, SPI1·SPI2만 있습니다).",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad f103 port h": {
+   "error": "STM32F103RB에는 GPIOH가 없습니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad f103 basic timer": {
+   "error": "STM32F103RB에는 TIM6이 없습니다(기본 타이머 TIM6/TIM7은 STM32F446RE에 있습니다).",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  },
+  "bad f103 jtag pin": {
+   "error": "PB3: 리셋 후 JTAG 핀입니다. __HAL_AFIO_REMAP_SWJ_NOJTAG()를 먼저 호출하세요 (SWD는 유지).",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "events": [],
+   "sent": null
+  }
+ }
+}

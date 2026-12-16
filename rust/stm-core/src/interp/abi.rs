@@ -1419,6 +1419,35 @@ fn operate(m: &Rc<Machine>, op: u32, a: f64, b: f64, x: &[Item]) -> R<Vec<Item>>
                 }
             }
         }
+        // ---- the core of the HAL (halcore.rs) ----
+        170 => {
+            // The MCU settings as JSON, then HCLK, SYSCLK, PCLK1 and PCLK2 when there is a clock tree.
+            let config = serde_json::from_str(&v(0).text()).unwrap_or_default();
+            let n = |i: usize| v(i).num().unwrap_or(f64::NAN);
+            let tree = (x.len() > 1).then(|| [n(1), n(2), n(3), n(4)]);
+            *m.core.borrow_mut() = Some(super::halcore::Core::new(&config, tree)?);
+            Ok(Vec::new())
+        }
+        171..=174 => {
+            let core = m.core.borrow().clone();
+            let Some(core) = core else {
+                return Ok(Vec::new());
+            };
+            let some = |v: Option<Value>| Ok(v.map_or_else(Vec::new, |v| vec![Item::V(v)]));
+            match op {
+                171 => {
+                    let args: Vec<Value> = x.iter().skip(1).map(|i| value_of(Some(i))).collect();
+                    some(core.call(m, &text_of(x.first()), &args)?)
+                }
+                172 => some(core.call_f1(m, &text_of(x.first()), &v(1))?),
+                // An ADC by its name and the Init of its handle.
+                173 => {
+                    core.adc_init(&text_of(x.first()), &v(1))?;
+                    Ok(Vec::new())
+                }
+                _ => one(Value::Num(core.conversion_us(a as usize))),
+            }
+        }
         _ => fail("실행기: 모르는 요청입니다."),
     }
 }

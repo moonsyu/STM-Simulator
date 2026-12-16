@@ -70,7 +70,7 @@ const int=(value,min,max,label)=>{if(!Number.isInteger(value)||value<min||value>
 const PINOUT_IRQS=new Set(['EXTI0_IRQn','EXTI1_IRQn','EXTI2_IRQn','EXTI3_IRQn','EXTI4_IRQn','EXTI9_5_IRQn','EXTI15_10_IRQn',...SERIAL_IDS.map(id=>id+'_IRQn'),...TIMER_IDS.flatMap(id=>[timerIrq(id),timerIrq(id,true),timerCcIrq(id)])]);
 const isIterator=v=>v&&typeof v.next==='function'&&typeof v[Symbol.iterator]==='function';
 export class HalAdapter {
-  constructor(config,buses,{session}={}){this.config=validateMcu(config);/* Clock Configuration: bus clocks from the tree (null: the single APB1 timer clock). */this.clocks=this.config.clock?clockFrequencies(this.config.family,this.config.clock):null;this.family=familyProfile(this.config.family);this.f1=this.family.pinMux==='remap';this.remaps=new Set();this.afio=false;this.adcIrq=this.f1?'ADC1_2_IRQn':'ADC_IRQn';this.slave={i2cRx:null,i2cTx:null,spiJob:null,i2cOn:false,i2cHeld:[],spiHeld:[]};const errors=configProblems(this.config);if(errors.length)throw new Error(errors.join('\n'));this.buses=buses;this.nvic=new Map();this.pending=[];this.extiPending=0;this.serials=new Map();this.handles=new Map();this.timerModel=new HalTimers(this);this.adc=new Map();this.latches=new Map();this.priorities=new Map();this.initializedGpio=new Set();this.catalog=new CatalogPeripherals(this);this.nvicModel=new Nvic(this);this.subPriorities=new Map();this.noticeIrq=new Set();this.session=session;this.dma=new HalDma(this);this.usart=new HalUsart(this);this.camera=new HalDcmi(this);this.storage=new HalStorage(this);this.rtc=new HalRtc(this);this.dac=new HalDac(this);this.wdg=new HalWdg(this);this.can=new HalCan(this);this.extensions=[this.dma,this.usart,this.camera,this.storage,this.rtc,this.dac,this.wdg,this.can];/* RCC_CSR reset flags (power-on until a reset passes them on: inheritReset). */this.resetFlags=powerOnFlags(this.f1);this.resetCause=null;this.busState=new Map();this.activeBus={I2C:null,SPI:null};}
+  constructor(config,buses,{session}={}){this.config=validateMcu(config);/* Clock Configuration: bus clocks from the tree (null: the single APB1 timer clock). */this.clocks=this.config.clock?clockFrequencies(this.config.family,this.config.clock):null;this.family=familyProfile(this.config.family);this.f1=this.family.pinMux==='remap';this.remaps=new Set();this.bound=null;this.slave={i2cRx:null,i2cTx:null,spiJob:null,i2cOn:false,i2cHeld:[],spiHeld:[]};const errors=configProblems(this.config);if(errors.length)throw new Error(errors.join('\n'));this.buses=buses;this.nvic=new Map();this.pending=[];this.extiPending=0;this.serials=new Map();this.handles=new Map();this.timerModel=new HalTimers(this);this.priorities=new Map();this.catalog=new CatalogPeripherals(this);this.nvicModel=new Nvic(this);this.subPriorities=new Map();this.noticeIrq=new Set();this.session=session;this.dma=new HalDma(this);this.usart=new HalUsart(this);this.camera=new HalDcmi(this);this.storage=new HalStorage(this);this.rtc=new HalRtc(this);this.dac=new HalDac(this);this.wdg=new HalWdg(this);this.can=new HalCan(this);this.extensions=[this.dma,this.usart,this.camera,this.storage,this.rtc,this.dac,this.wdg,this.can];/* RCC_CSR reset flags (power-on until a reset passes them on: inheritReset). */this.resetFlags=powerOnFlags(this.f1);this.resetCause=null;this.busState=new Map();this.activeBus={I2C:null,SPI:null};}
   // After a reset the new HAL keeps the flags not cleared yet, plus PIN and the reset's own cause (software unless a watchdog).
   inheritReset(old){this.resetFlags=new Set([...old.resetFlags,26,old.resetCause??28]);}
   get active(){return this.nvicModel.active;}
@@ -154,11 +154,19 @@ export class HalAdapter {
       if(this.dispatch(r,next.irq,jobs)==='paused')break;
     }
   }
-  // ADC conversion time: (sampling + 12) ADC clocks, ADCCLK = PCLK2 / prescaler (PCLK2 = configured clock).
-  // F1: sample time + 12.5 cycles at PCLK2 / ADC prescaler (PCLK2 = SYSCLK = timer clock here).
-  adcConversionUs(sampling){if(this.f1)return ([1.5,7.5,13.5,28.5,41.5,55.5,71.5,239.5][sampling??0]+12.5)*(this.adcDiv??2)*1e6/(this.clocks?.pclk2??this.config.timerClockHz);const s=this.adc.get('ADC1'),cycles=[3,15,28,56,84,112,144,480][sampling??0]+12;return cycles*(s?.prescaler??4)*1e6/this.config.timerClockHz;}
-  // Internal channels: 16 temperature sensor (25 °C), 17 VREFINT (1.21 V), 18 VBAT/4 (3.0 V).
-  adcRead(channel,r){if(channel===16)return Math.round(.76/3.3*4095);if(channel===17)return Math.round(1.21/3.3*4095);if(channel===18)return Math.round(.75/3.3*4095);return r.call('analogRead',[this.pinFor('ADC1_IN'+channel)]);}
+  adcConversionUs(sampling){const r=this.runtime;this.bind(r);return r._one(174,sampling??0,0);}
+  // The GPIO, the clocks, the ADC and the C library calls that print or count are in Rust
+  // (rust/stm-core/src/interp/halcore.rs; feature 62) and run beside the program there. This gives them what is here: the
+  // pins of the runtime, the handles, the interrupt queue.
+  bind(r){
+    if(this.bound===r)return;this.bound=r;const c=this.clocks;
+    Object.assign(r._hostFns,{'hal.require':(ptr,type)=>this.requireHandle(ptr,r,type).id,'hal.notice':irq=>{this.noticeIrq.add(irq);},'hal.queue':(irq,key,token)=>{this.queue(irq,()=>r._job(token),key);},
+      'hal.print':text=>{r.api.print(text);},'hal.dma':()=>{this.dma.bind(r);},'gpio.catalog':(pin,mode,af)=>Number(!!this.catalog.configurePin(pin,mode,af,r)),'gpio.analog':pin=>{r.setPinMode(pin,'ANALOG');},'gpio.release':pin=>{r.interrupts.delete(pin);},
+      'gpio.output':(pin,openDrain,pull,level)=>{r.call('pinMode',[pin,'OUTPUT']);r.gpio[pin].openDrain=!!openDrain;r.gpio[pin].pull=pull;r.call('digitalWrite',[pin,level]);},
+      'gpio.write':(pin,level)=>{const value=level??Number(!(r.gpio[pin]?.value));if(r.gpio[pin]?.mode==='OUTPUT')r.call('digitalWrite',[pin,value]);return value;},
+      'gpio.exti':(pin,edge)=>{r.interrupts.set(pin,{mode:edge,previous:Number(!!r.api.read(pin)),pending:false,callback:{host:()=>{const mask=1<<Number(pin.slice(2));this.extiPending|=mask;this.queue(irqForPin(pin),()=>this.extiHandler(r,mask),pin);this.pending.at(-1).key===pin&&(this.pending.at(-1).exti=mask);}}});}});
+    r._list(170,0,0,JSON.stringify(this.config),...(c?[c.hclk,c.sysclk,c.pclk1,c.pclk2]:[]));
+  }
   declareGlobals(r){for(const ext of this.extensions)ext.declareGlobals?.(r);}
   update(result,micros){for(const ext of this.extensions)ext.update?.(result,micros);}
   *pollCounter(name,args,r){yield .002;r.steps=0;return this.call(name,args,r);}
@@ -304,32 +312,13 @@ export class HalAdapter {
     if(this.extiPending&mask){this.extiPending&=~mask;yield* this.userCall(r,'HAL_GPIO_EXTI_Callback',[mask]);}return 0;
   }
   bytes(buffer,count,r){int(count,1,256,'전송 길이');if(typeof buffer==='string'){if(count>buffer.length+1)throw new Error('문자열 범위를 벗어난 전송');return Array.from({length:count},(_,i)=>buffer.charCodeAt(i)||0);}return Array.from({length:count},(_,i)=>int(r.get(r.pointerCell(buffer,i)),0,255,'전송 바이트'));}
-  // STM32F1 specifics: AFIO clock and remaps, JTAG release, ADC clock prescaler and calibration.
-  callF1(name,[a],r){
-    if(name==='__HAL_RCC_AFIO_CLK_ENABLE'){this.afio=true;return 0;}
-    if(/^__HAL_AFIO_REMAP_\w+$/.test(name)){if(!this.afio)throw new Error(`${name}: 먼저 __HAL_RCC_AFIO_CLK_ENABLE()로 AFIO 클록을 켜세요.`);this.remaps.add(name);return 0;}
-    if(name==='HAL_RCCEx_PeriphCLKConfig'){const cfg=r.get(r.pointerCell(a));if(this.field(cfg,'PeriphClockSelection')&2)this.adcDiv=[2,4,6,8][(this.field(cfg,'AdcClockSelection')>>14)&3];return 0;}
-    if(name==='HAL_ADCEx_Calibration_Start'){const {id}=this.requireHandle(a,r,'ADC');this.adc.get(id).calibrated=true;return 0;}
-    if(name==='HAL_RCC_GetPCLK1Freq')return this.clocks?Math.round(this.clocks.pclk1):this.config.timerClockHz>36000000?this.config.timerClockHz/2:this.config.timerClockHz;
-    if(['HAL_PWREx_EnableOverDrive','__HAL_PWR_VOLTAGESCALING_CONFIG','HAL_PWREx_ControlVoltageScaling','__HAL_RCC_SYSCFG_CLK_ENABLE'].includes(name))throw new Error(`${name}: STM32F103에는 없는 기능입니다.`);
-    return undefined;
-  }
-  // F1 pins: JTAG pins need SWJ_NOJTAG, remapped signals need their __HAL_AFIO_REMAP_* first, EXTI on B..D needs the AFIO clock.
-  checkF1Pin(pin,p){
-    if(['PD0','PD1'].includes(pin)&&!this.remaps.has('__HAL_AFIO_REMAP_PD01_ENABLE'))throw new Error(`${pin}: 리셋 후 OSC_IN/OSC_OUT 핀입니다. __HAL_AFIO_REMAP_PD01_ENABLE()을 먼저 호출하세요.`);
-    if(this.family.jtagPins.includes(pin)&&!this.remaps.has('__HAL_AFIO_REMAP_SWJ_NOJTAG')&&!this.remaps.has('__HAL_AFIO_REMAP_SWJ_DISABLE'))throw new Error(`${pin}: 리셋 후 JTAG 핀입니다. __HAL_AFIO_REMAP_SWJ_NOJTAG()를 먼저 호출하세요 (SWD는 유지).`);
-    const id=p.function.split('_')[0],options=this.family.remaps[id];
-    if(options){
-      const assigned=Object.fromEntries(Object.entries(this.config.pins).filter(([,q])=>q.function.startsWith(id+'_')).map(([name,q])=>[q.function.slice(id.length+1),name])),option=remapFor(this.family.id,id,assigned);
-      if(option?.macro&&!this.remaps.has(option.macro))throw new Error(`${pin}: ${id} 신호가 리맵 핀에 있습니다. ${option.macro}()를 먼저 호출하세요.`);
-      const wrong=options.find(o=>o.macro&&o!==option&&this.remaps.has(o.macro));if(wrong)throw new Error(`${pin}: ${wrong.macro}()가 ${id}를 다른 핀으로 옮겼습니다. Pinout의 핀 묶음과 맞추세요.`);
-    }
-    if(p.function==='GPIO_EXTI'&&pin[1]!=='A'&&!this.afio)throw new Error(`${pin}: EXTI를 포트 ${pin[1]}에 연결하려면 __HAL_RCC_AFIO_CLK_ENABLE()가 필요합니다.`);
-  }
+  // What only the F1 has: the AFIO clock and remaps, the ADC clock prescaler and calibration. The older CAN example asks
+  // which remaps were called.
+  callF1(name,args,r){const answer=r._list(172,0,0,name,args[0]);if(answer.length&&name.startsWith('__HAL_AFIO_REMAP_'))this.remaps.add(name);return answer.length?answer[0]:undefined;}
   call(name,args,r){
     // UNUSED(x) (stm32*xx_hal_def.h) only silences a compiler warning.
     if(name==='UNUSED')return 0;
-    const [a,b,c,d,e,f,g]=args;this.runtime=r;if(this.f1){const out=this.callF1(name,args,r);if(out!==undefined)return out;}const catalogResult=this.catalog.call(name,args,r);if(catalogResult!==undefined)return catalogResult;
+    const [a,b,c,d,e,f,g]=args;this.runtime=r;this.bind(r);if(this.f1){const out=this.callF1(name,args,r);if(out!==undefined)return out;}const catalogResult=this.catalog.call(name,args,r);if(catalogResult!==undefined)return catalogResult;
     for(const ext of this.extensions){const out=ext.call?.(name,args,r);if(out!==undefined)return out;}
     if(name==='HAL_Init'){this.nvicModel.setGrouping(3);this.nvicModel.setPriority(SYSTICK,15,0);this.callback(r,'HAL_MspInit');return 0;}
     if(name==='HAL_GetTick')return this.nvicModel.now(r);
@@ -351,41 +340,10 @@ export class HalAdapter {
     if(name==='HAL_NVIC_GetActive'||name==='NVIC_GetActive')return Number(this.nvicModel.active.includes(a));
     if(name==='NVIC_EnableIRQ')return this.call('HAL_NVIC_EnableIRQ',[a],r);if(name==='NVIC_DisableIRQ')return this.call('HAL_NVIC_DisableIRQ',[a],r);
     if(name==='Error_Handler')throw new Error('Error_Handler(): HAL 초기화 또는 사용자 코드 오류');
-    if(/^__HAL_RCC_(GPIO[ABCDH]|SYSCFG|PWR|USART[1236]|UART[45]|I2C[123]|SPI[123]|ADC1|TIM[1-8]|SDIO|DCMI|DAC|DMA[12])_CLK_ENABLE$/.test(name)){if(this.f1&&/TIM[58]/.test(name))throw new Error(`STM32F103RB에는 ${name.slice(10,14)}가 없습니다(TIM1~TIM4만 있습니다).`);if(this.f1&&/(I2C|SPI)3/.test(name))throw new Error(`STM32F103RB에는 ${name.slice(10,14)}가 없습니다(I2C1·I2C2, SPI1·SPI2만 있습니다).`);if(this.f1&&name==='__HAL_RCC_GPIOH_CLK_ENABLE')throw new Error('STM32F103RB에는 GPIOH가 없습니다.');if(this.f1&&/TIM[67]/.test(name))throw new Error(`STM32F103RB에는 ${name.slice(10,14)}이 없습니다(기본 타이머 TIM6/TIM7은 STM32F446RE에 있습니다).`);return 0;}
-    if(['HAL_RCC_OscConfig','HAL_RCC_ClockConfig','HAL_PWREx_ControlVoltageScaling','HAL_PWREx_EnableOverDrive','__HAL_PWR_VOLTAGESCALING_CONFIG'].includes(name))return 0;
     if(name==='HAL_NVIC_SetPriority'){if(a!==SYSTICK&&!this.nvicModel.isIrq(a))throw new Error(`미지원 IRQ: ${a}`);int(b,0,15,'IRQ priority');this.nvicModel.setPriority(a,b,c??0);if(a===SYSTICK){this.nvicModel.updateTick(r);return 0;}this.priorities.set(a,b);this.subPriorities.set(a,c??0);if(this.nvic.has(a))this.nvic.set(a,b);return 0;}
     if(name==='HAL_NVIC_EnableIRQ'){if(!this.nvicModel.isIrq(a)||PINOUT_IRQS.has(a)&&!this.config.nvic[a]?.enabled)throw new Error(`${a}: NVIC 설정에서 인터럽트를 활성화하세요.`);this.nvic.set(a,this.priorities.get(a)??this.config.nvic[a]?.priority??0);return 0;}
     if(name==='HAL_NVIC_DisableIRQ'){this.nvic.delete(a);return 0;}
-    if(name==='HAL_GPIO_Init'){
-      const init=r.get(r.pointerCell(b)),mask=this.field(init,'Pin'),mode=this.field(init,'Mode'),pull=this.field(init,'Pull');
-      for(const pin of this.pins(a,mask)){
-        if(this.catalog.configurePin(pin,mode,this.f1?0:this.field(init,'Alternate'),r))continue;
-        // F1 peripheral inputs (UART RX, SPI MISO, timer capture/encoder channels) use GPIO_MODE_INPUT.
-        // F1 alternate-function inputs (USART RX, SPI MISO, capture channels) are GPIO_MODE_INPUT as CubeMX writes them by
-        // default — or GPIO_MODE_AF_PP when the .ioc says so: the NUCLEO-F103RB board template sets PA2 and PA3 together
-        // (GPIO_InitStruct.Pin = USART_TX_Pin|USART_RX_Pin; Mode = GPIO_MODE_AF_PP), and that code must run as it is.
-        // A camera line of the DCMI: a Reserved pin that keeps its signal (DCMI_D0 …). The generated MX_GPIO_Init sets its
-        // alternate function; the camera model hands its frame to the DCMI without the lines, so nothing else happens.
-        const dvp=this.config.pins[pin];
-        if(dvp?.function==='Reserved'&&/^DCMI_/.test(dvp.signal??'')){if(mode!==2||this.field(init,'Alternate')!==13)throw new Error(`${pin}: DCMI 핀은 GPIO_MODE_AF_PP와 GPIO_AF13_DCMI로 설정하세요.`);this.initializedGpio.add(pin);continue;}
-        const p=this.configured(pin),afInput=this.f1&&(/_RX$|^SPI[123]_MISO$/.test(p.function)||/^TIM\d_CH\d$/.test(p.function)&&['capture','encoder'].includes(this.config.peripherals[p.function.split('_')[0]]?.mode)),expected=p.function==='GPIO_Output'?(p.outputType==='OD'?17:1):p.function==='GPIO_Input'||afInput?0:p.function==='GPIO_EXTI'?HAL_CONSTANTS['GPIO_MODE_IT_'+(p.edge==='CHANGE'?'RISING_FALLING':p.edge)]:p.function==='Analog'||p.function.startsWith('ADC1_')||p.function.startsWith('DAC_')?3:/^I2C[123]_/.test(p.function)?18:2;
-        const dynamic=this.initializedGpio.has(pin)&&(['GPIO_Output','GPIO_Input'].includes(p.function)&&[0,1,17,3].includes(mode)||(p.function==='Analog'||p.function.startsWith('ADC1_'))&&[0,3].includes(mode));
-        if(!dynamic&&(mode!==expected&&!(expected===1&&mode===17)&&!(afInput&&mode===2)||pull!==['NOPULL','PULLUP','PULLDOWN'].indexOf(p.pull)))throw new Error(`${pin}: HAL_GPIO_Init 모드/풀 설정과 Pinout이 다릅니다.`);
-        if(this.f1)this.checkF1Pin(pin,p);
-        if([2,18].includes(mode)&&!this.f1){const serial=serialFunction(p.function)||/^(USART\d)_CK$/.exec(p.function)?.[1],af=serial?serialAf(serial):busAf(p.function,pin)??(p.function.startsWith('SDIO_')?12:timerAf(p.function.split('_')[0]));if(this.field(init,'Alternate')!==af)throw new Error(`${pin}: GPIO Alternate(AF) 설정을 확인하세요.`);}
-        this.initializedGpio.add(pin);
-        if(mode===1||mode===17){r.call('pinMode',[pin,'OUTPUT']);r.gpio[pin].openDrain=mode===17;r.gpio[pin].pull=pull;r.call('digitalWrite',[pin,this.latches.get(pin)??p.initial]);}
-        // RM0390 7.3.12: analog mode disables both weak pulls and the digital input.
-        else if(mode===3)r.setPinMode(pin,'ANALOG');
-        else r.call('pinMode',[pin,pull===1?'INPUT_PULLUP':pull===2?'INPUT_PULLDOWN':'INPUT']);
-        if(p.function==='GPIO_EXTI')r.interrupts.set(pin,{mode:p.edge,previous:Number(!!r.api.read(pin)),pending:false,callback:{host:()=>{const mask=1<<Number(pin.slice(2));this.extiPending|=mask;this.queue(irqForPin(pin),()=>this.extiHandler(r,mask),pin);this.pending.at(-1).key===pin&&(this.pending.at(-1).exti=mask);}}});
-      }return 0;
-    }
-    if(['HAL_GPIO_WritePin','HAL_GPIO_TogglePin','HAL_GPIO_ReadPin','HAL_GPIO_DeInit'].includes(name)){
-      const pins=this.pins(a,b);if(name==='HAL_GPIO_ReadPin'){for(const pin of pins)this.configured(pin);return Number(pins.some(pin=>r.call('digitalRead',[pin])));}
-      for(const pin of pins){const p=this.configured(pin);if(name==='HAL_GPIO_DeInit'){r.call('pinMode',[pin,'INPUT']);r.interrupts.delete(pin);continue;}if(p.function!=='GPIO_Output')throw new Error(`${pin}: GPIO_Output으로 설정하세요.`);const value=name==='HAL_GPIO_TogglePin'?Number(!(r.gpio[pin]?.value)):int(c,0,1,'GPIO 상태');this.latches.set(pin,value);if(r.gpio[pin]?.mode==='OUTPUT')r.call('digitalWrite',[pin,value]);}
-      return 0;
-    }
+    const core=r._list(171,0,0,name,...args);if(core.length)return core[0];
     if(name==='HAL_GPIO_EXTI_IRQHandler'){int(a,1,65535,'EXTI 마스크');if(this.extiPending&a){this.extiPending&=~a;this.callback(r,'HAL_GPIO_EXTI_Callback',[a]);}return 0;}
     // The pending bits a hand-written EXTI handler reads and clears itself instead of calling HAL_GPIO_EXTI_IRQHandler.
     if(name==='__HAL_GPIO_EXTI_GET_IT'||name==='__HAL_GPIO_EXTI_GET_FLAG'){int(a,1,65535,'EXTI 마스크');return this.extiPending&a;}
@@ -409,8 +367,7 @@ export class HalAdapter {
         if(!isSpi(id))throw new Error(`${id}: SPI 인스턴스가 아닙니다.`);
         this.busState.set(id,{clock:this.config.peripherals[id].clock,slave:get('Mode')===0});this.activeBus.SPI=null;this.selectBus('SPI',id,r);
       }
-      if(type==='ADC'&&this.f1){const nbr=get('NbrOfConversion')||1,adcHz=(this.clocks?.pclk2??this.config.timerClockHz)/(this.adcDiv??2);if(get('DataAlign')||![0xE0000,0x80000].includes(get('ExternalTrigConv'))||!Number.isInteger(nbr)||nbr<1||nbr>16||nbr>1&&get('ScanConvMode')!==0x100)throw new Error('ADC1: 오른쪽 정렬, 소프트웨어 시작(ADC_SOFTWARE_START) 또는 TIM3 TRGO 트리거, 스캔 시 ADC_SCAN_ENABLE과 NbrOfConversion 1~16을 지원합니다.');if(adcHz>14000000)throw new Error(`ADC1: ADC 클록 ${adcHz/1e6} MHz가 14 MHz를 넘습니다. HAL_RCCEx_PeriphCLKConfig로 RCC_ADCPCLK2_DIV6 등을 설정하세요.`);this.adc.set(id,{active:false,channel:null,value:0,ranks:[],nbr,trigger:get('ExternalTrigConv')===0x80000?'T3_TRGO':null,scan:get('ScanConvMode')===0x100,continuous:!!get('ContinuousConvMode'),prescaler:this.adcDiv??2});}
-      if(type==='ADC'&&!this.f1){const nbr=get('NbrOfConversion')||1;if(get('Resolution')||get('DataAlign')||![0,0x10000000].includes(get('ExternalTrigConvEdge'))||get('ExternalTrigConvEdge')&&!({0x06000000:1,0x08000000:1,0x0E000000:1})[get('ExternalTrigConv')]||!Number.isInteger(nbr)||nbr<1||nbr>16||nbr>1&&!get('ScanConvMode'))throw new Error('ADC1: 12비트, 오른쪽 정렬, 소프트웨어 시작 또는 TIM2/TIM3/TIM8 TRGO 상승 엣지 트리거, 스캔 시 NbrOfConversion 1~16을 지원합니다.');if(![0,0x10000,0x20000,0x30000].includes(get('ClockPrescaler')))throw new Error('ADC1: ClockPrescaler를 확인하세요.');this.adc.set(id,{active:false,channel:null,value:0,ranks:[],nbr,trigger:get('ExternalTrigConvEdge')?({0x06000000:'T2_TRGO',0x08000000:'T3_TRGO',0x0E000000:'T8_TRGO'})[get('ExternalTrigConv')]:null,scan:!!get('ScanConvMode'),continuous:!!get('ContinuousConvMode'),prescaler:[2,4,6,8][get('ClockPrescaler')/0x10000]});}
+      if(type==='ADC')r._list(173,0,0,id,init);
       if(type==='TIM')this.timerModel.init(a,r,name.split('_')[2],b);
       this.handles.set(id,h);return 0;
     }
@@ -420,40 +377,6 @@ export class HalAdapter {
     }
     if(name==='HAL_UART_Transmit_IT'){
       const channel=this.uart(this.requireHandle(a,r,'UART').id);if(channel.tx||channel.txDma)return 2;const bytes=this.bytes(b,c,r),duration=c*10000/channel.bus.uart.baud;this.uartWrite(channel,bytes,r);channel.tx={handle:a,at:r.microTime+duration*1000};r.event(r.microTime/1000+duration,()=>{});return 0;
-    }
-    if(name==='HAL_ADC_ConfigChannel'){const {id}=this.requireHandle(a,r,'ADC'),s=this.adc.get(id),cfg=r.get(r.pointerCell(b)),channel=int(this.field(cfg,'Channel'),0,this.f1?17:18,'ADC 채널'),rank=this.field(cfg,'Rank');if(!Number.isInteger(rank)||rank<1||rank>s.nbr)throw new Error(`ADC Rank는 1~${s.nbr}(NbrOfConversion)입니다.`);if(channel<16)this.pinFor('ADC1_IN'+channel);s.ranks[rank-1]={channel,sampling:int(this.field(cfg,'SamplingTime'),0,7,'ADC SamplingTime')};if(rank===1)s.channel=channel;return 0;}
-    if(name==='HAL_ADC_Start_IT'||name==='HAL_ADC_Stop_IT'){
-      const {id}=this.requireHandle(a,r,'ADC'),s=this.adc.get(id);if(s.channel===null)throw new Error('ADC 채널 설정이 필요합니다.');s.generation=(s.generation||0)+1;if(name.endsWith('Stop_IT')){s.active=false;return 0;}
-      const gen=s.generation,hal=this;s.active=true;this.noticeIrq.add(this.adcIrq);let k=0;
-      // External trigger (a timer's TRGO on its update event): each trigger converts the regular group once, one
-      // HAL_ADC_ConvCpltCallback per conversion. The ADC waits until that timer counts with TRGO = Update Event.
-      if(s.trigger){
-        const tid='TIM'+s.trigger[1],tm=this.timerModel,seq=at=>{for(let i=0,t=at;i<(s.scan?s.nbr:1);i++){const x=s.ranks[i]??{channel:s.channel,sampling:0};t+=this.adcConversionUs(x.sampling);r.event(t/1000,()=>{if(s.generation!==gen||!s.active)return;s.value=this.adcRead(x.channel,r);this.queue(this.adcIrq,function*(){yield* hal.userCall(r,'HAL_ADC_ConvCpltCallback',[a]);},id+':eoc');});}};
-        const tick=()=>{if(s.generation!==gen||!s.active)return;const ts=tm.states.get(tid);
-          if(!ts?.active){r.event(r.microTime/1000+1,tick);return;}
-          if(ts.trgo!==32)throw new Error(`ADC1 External Trigger ${s.trigger}: ${tid}의 TRGO를 Update Event로 설정하세요(Pinout ${tid} Trigger Event Selection).`);
-          const us=1e6*tm.period(ts)*((ts.repetition??0)+1)/tm.hz(ts);if(us<100)throw new Error(`ADC1: 내장 해석기는 트리거 변환을 10 kHz까지 따라갑니다(현재 ${tid} ${Math.round(1e6/us)} Hz). Prescaler/Period를 키우거나 ARM GCC 시뮬레이터로 실행하세요.`);
-          r.event((r.microTime+us)/1000,()=>{if(s.generation!==gen||!s.active)return;seq(r.microTime);tick();});};
-        tick();return 0;
-      }
-      const convert=()=>{if(s.generation!==gen||!s.active)return;const x=s.ranks[k%s.nbr]??{channel:s.channel,sampling:0};s.value=this.adcRead(x.channel,r);k++;this.queue(this.adcIrq,function*(){yield* hal.userCall(r,'HAL_ADC_ConvCpltCallback',[a]);},id+':eoc');if(s.continuous||k<(s.scan?s.nbr:1))r.event((r.microTime+this.adcConversionUs((s.ranks[k%s.nbr]??x).sampling))/1000,convert);else s.active=false;};
-      r.event((r.microTime+this.adcConversionUs((s.ranks[0]??{sampling:0}).sampling))/1000,convert);return 0;
-    }
-    if(['HAL_ADC_Start','HAL_ADC_Stop','HAL_ADC_PollForConversion','HAL_ADC_GetValue'].includes(name)){
-      const {id}=this.requireHandle(a,r,'ADC'),s=this.adc.get(id);if(s.channel===null)throw new Error('ADC 채널 설정이 필요합니다.');
-      if(name==='HAL_ADC_Stop'){s.active=false;return 0;}if(name==='HAL_ADC_Start'){if(s.trigger)throw new Error(`ADC1: External Trigger ${s.trigger}로 시작하는 변환은 내장 해석기에서 HAL_ADC_Start_IT(콜백)로 받습니다. 폴링·DMA는 ARM GCC 시뮬레이터로 실행하세요.`);s.value=this.adcRead(s.channel,r);s.active=true;s.read=false;s.eoc=true;return 0;}
-      // Continuous Conversion Mode: the ADC keeps converting after one Start, so DR holds the latest input (single mode: one conversion).
-      if(s.continuous&&s.active&&!s.scan)s.value=this.adcRead(s.channel,r);
-      else if(name==='HAL_ADC_GetValue'&&s.read&&!s.noticed&&Math.abs(this.adcRead(s.channel,r)-s.value)>40){s.noticed=true;r.warn?.(s.continuous?'ADC1: 변환이 멈춰 있어 HAL_ADC_GetValue가 같은 값을 돌려줍니다(HAL_ADC_Stop을 불렀거나 HAL_ADC_Start를 부르지 않음). Continuous Conversion Mode에서도 HAL_ADC_Start를 한 번 불러야 변환이 이어집니다.':'ADC1: 단일 변환 모드라 HAL_ADC_GetValue가 같은 값을 돌려줍니다. 매번 HAL_ADC_Start · HAL_ADC_PollForConversion을 부르거나 Pinout의 ADC1에서 Continuous Conversion Mode를 켜세요.');}
-      if(name==='HAL_ADC_GetValue')s.read=true;
-      if(!s.active)return name==='HAL_ADC_GetValue'?s.value:1;if(name==='HAL_ADC_GetValue')return s.value;
-      // HAL_ADC_PollForConversion in single mode: the conversion a Start began has ended and this call takes its end of
-      // conversion. Asked again without a new Start, HAL waits for one that never comes and returns HAL_TIMEOUT (3).
-      if(!s.continuous&&!s.scan){
-        if(!s.eoc){if(!s.pollNoticed){s.pollNoticed=true;r.warn?.('ADC1: 단일 변환 모드에서 HAL_ADC_Start 없이 HAL_ADC_PollForConversion을 다시 불러 HAL_TIMEOUT이 반환됩니다. 변환마다 HAL_ADC_Start를 부르거나 Continuous Conversion Mode를 켜세요.');}return 3;}
-        s.eoc=false;
-      }
-      return 0;
     }
     const timerResult=this.timerModel.call(name,args,r);if(timerResult!==undefined)return timerResult;
     if(['HAL_I2C_Master_Transmit','HAL_I2C_Master_Receive','HAL_I2C_Mem_Write','HAL_I2C_Mem_Read'].includes(name)){
@@ -466,31 +389,8 @@ export class HalAdapter {
     if(['HAL_SPI_Transmit','HAL_SPI_Receive','HAL_SPI_TransmitReceive'].includes(name)){
       this.requireHandle(a,r,'SPI');const both=name==='HAL_SPI_TransmitReceive',receive=name!=='HAL_SPI_Transmit',count=both?d:c;int(count,1,256,'SPI 길이');const timeout=int(both?e:d,0,4294967295,'SPI timeout');const rx=both?c:b;if(receive)r.pointerCell(rx,count-1);const bytes=name==='HAL_SPI_Receive'?Array(count).fill(255):this.bytes(b,count,r);if(count*8000/this.buses.spi.clock>timeout){r.microTime+=timeout*1000;return 3;}bytes.forEach((value,i)=>{const result=this.buses.call('SPI.transfer',[value],r);if(receive)r.set(r.pointerCell(rx,i),result);});return 0;
     }
-    if(name==='strlen'){const str=r.format([a]);return str.length;}
-    // <stdlib.h>: atoi / atol read the leading integer of a text (0 when there is none); rand gives 0..32767 from a
-    // seed that srand sets (the same seed gives the same numbers, as on the board).
-    if(name==='atoi'||name==='atol'){const m=/^\s*[+-]?\d+/.exec(r.format([a]));return m?Number(m[0])|0:0;}
-    if(name==='srand'){this.randState=a>>>0;return 0;}
-    if(name==='rand'){this.randState=(Math.imul(this.randState??1,1103515245)+12345)>>>0;return (this.randState>>>16)&0x7fff;}
     const text=stringCall(name,args,r);if(text!==undefined)return text;
-    // ITM_SendChar (SWV ITM port 0): characters gather until a line end, then go to the console.
-    if(name==='ITM_SendChar'){const ch=String.fromCharCode(a&255);if(ch==='\n'){r.api.print((this.itmLine||'').replace(/\r$/,''));this.itmLine='';}else{this.itmLine=(this.itmLine||'')+ch;if(this.itmLine.length>=1024){r.api.print(this.itmLine);this.itmLine='';}}return a;}
-    if(name==='printf'){const text=formatPrintf(args,r);if(text)r.api.print(text.replace(/\r?\n$/,''));return text.length;}
-    // putchar: characters gather until a line end, then go out as one log line.
-    if(name==='putchar'){if(typeof a!=='number')throw new Error('putchar: 문자 값이 필요합니다.');const ch=String.fromCharCode(a&255);if(ch==='\n'){r.api.print((this.putLine||'').replace(/\r$/,''));this.putLine='';}else{this.putLine=(this.putLine||'')+ch;if(this.putLine.length>=1024){r.api.print(this.putLine);this.putLine='';}}return a&255;}
-    if(name==='puts'){if(args.length!==1)throw new Error('puts는 문자열 하나가 필요합니다.');const text=r.format([a]);if(text.length>4096)throw new Error('puts 출력 한도는 4096자입니다.');r.api.print(text);return text.length+1;}
-    // The other clock queries, from the Clock Configuration (without one: the single clock the timers run on).
-    if(name==='HAL_RCC_GetHCLKFreq')return coreClockHz(this.config);
-    if(name==='HAL_RCC_GetSysClockFreq')return this.clocks?Math.round(this.clocks.sysclk):this.config.timerClockHz;
-    if(name==='HAL_RCC_GetPCLK2Freq')return this.clocks?Math.round(this.clocks.pclk2):this.config.timerClockHz;
-    // Small queries and no-ops of everyday code: the tick is 1 kHz, assert_param is compiled out, the peripherals are
-    // always ready between calls, the device has a fixed identity.
-    if(name==='HAL_GetTickFreq')return 1;
-    if(name==='assert_param')return 0;
     if(name==='HAL_UART_GetState'){this.requireHandle(a,r,'UART');return 0x20;}
-    if(name==='HAL_ADC_GetState'){this.requireHandle(a,r,'ADC');return 1;}
-    if(name==='HAL_GetUIDw0')return 0x00350041;if(name==='HAL_GetUIDw1')return 0x3233510B;if(name==='HAL_GetUIDw2')return 0x36323538;
-    if(name==='HAL_GetDEVID')return this.f1?0x410:0x421;if(name==='HAL_GetREVID')return 0x1000;if(name==='HAL_GetHalVersion')return this.f1?0x01010900:0x01080100;
     // HAL_I2C_IsDeviceReady: the address is called and the answer (ACK) decides.
     if(name==='HAL_I2C_IsDeviceReady'){this.requireHandle(a,r,'I2C');int(b,16,238,'HAL I2C 주소(7비트 주소 << 1)');if(b&1)throw new Error('HAL I2C 주소는 7비트 주소를 왼쪽으로 1비트 이동하세요.');this.buses.call('Wire.beginTransmission',[b>>1],r);return this.buses.call('Wire.endTransmission',[],r)===0?0:1;}
     if(name.startsWith('HAL_')||name.startsWith('__HAL_'))throw new Error(`지원하지 않는 HAL API: ${name}`);

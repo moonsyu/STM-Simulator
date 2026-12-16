@@ -19,6 +19,7 @@ pub mod abi;
 pub mod bytes;
 pub mod exec;
 pub mod halcan;
+pub mod halcore;
 pub mod haldac;
 pub mod haldcmi;
 pub mod haldma;
@@ -381,6 +382,8 @@ pub struct Machine {
     pub dcmi: RefCell<Option<Rc<haldcmi::Dcmi>>>,
     /// The SD card (SDIO and FatFs) of the HAL adapter.
     pub storage: RefCell<Rc<halsd::Storage>>,
+    /// The GPIO, the clocks and the ADC of the HAL adapter.
+    pub core: RefCell<Option<Rc<halcore::Core>>>,
     /// The DMA streams of the HAL adapter.
     pub dma: RefCell<Option<Rc<haldma::Dma>>>,
     /// When the last watchdog resets were: the machine outlives the resets.
@@ -433,6 +436,7 @@ impl Machine {
             rtc: RefCell::new(None),
             tim: RefCell::new(None),
             dma: RefCell::new(None),
+            core: RefCell::new(None),
             storage: RefCell::default(),
             dcmi: RefCell::new(None),
             can: RefCell::new(None),
