@@ -348,7 +348,9 @@ export class Stm32f446 {
     const btr = other.get(0x1c);
     let acked = false;
     if (other.clocked() && !other.initMode() && !(btr & (3 << 30)) && this.env.canConnected?.() !== false && this.env.canPeer?.() !== false && other.get(0) !== 0x00010002 && this.env.canLink?.(can.name, other.name) !== false) {
-      other.receive(frame); acked = true;
+      // Asleep it only wakes by the frame: nothing of it is taken, nor acknowledged.
+      if (!(other.get(4) & 2)) acked = true;
+      other.receive(frame);
     }
     if (this.env.canNode) return this.env.canNode(can, frame) || acked;
     return acked || (this.env.canBus?.(can, frame) ?? false);

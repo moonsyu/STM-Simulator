@@ -80,6 +80,12 @@ pub struct Can {
     /// The frames in flight: the event's number, the mailbox and the frame.
     flights: RefCell<Vec<(u32, u32, Frame)>>,
     next_flight: Cell<u32>,
+    /// The mailboxes with a frame to send: the mailbox, the number of its request and the frame.
+    waiting: RefCell<Vec<(u32, u32, Frame)>>,
+    requests: Cell<u32>,
+    /// The mailbox whose frame is on the bus now, and the mailboxes asked to give up (ABRQ) while theirs is.
+    sending: Cell<Option<u32>>,
+    aborting: [Cell<bool>; 3],
     /// The frame the JavaScript side is being told of.
     current: Cell<Frame>,
     stats: [Cell<f64>; 3],
@@ -98,6 +104,10 @@ impl Can {
             events: RefCell::new(Vec::new()),
             flights: RefCell::new(Vec::new()),
             next_flight: Cell::new(1),
+            waiting: RefCell::new(Vec::new()),
+            requests: Cell::new(0),
+            sending: Cell::new(None),
+            aborting: [Cell::new(false), Cell::new(false), Cell::new(false)],
             current: Cell::new(Frame::default()),
             stats: [Cell::new(0.0), Cell::new(0.0), Cell::new(0.0)],
         }
@@ -142,38 +152,104 @@ impl Can {
         self.flights.borrow_mut().push((n, mb, frame));
         self.later(us, n);
     }
-    fn abort(&self, mb: u32) {
-        self.regs.clear_bits(0x180 + mb * 0x10, 1);
-        let t = self.get(TSR) | (1 << (26 + mb)) | (1 << (mb * 8));
-        self.regs.set(TSR, t);
-    }
-    fn request(&self, mb: u32) {
-        if self.init_mode() {
-            return;
+    /// ABRQ: a mailbox that waits is emptied at once; the frame on the bus is finished and not sent again; an empty
+    /// mailbox has nothing to abort. Answers TSR after it.
+    fn abort(&self, mb: u32, tsr: u32) -> u32 {
+        if bit(tsr, 26 + mb) != 0 {
+            return tsr;
         }
-        self.regs.clear_bits(TSR, 1 << (26 + mb));
+        if self.sending.get() == Some(mb) {
+            self.aborting[mb as usize].set(true);
+            return tsr;
+        }
+        self.waiting.borrow_mut().retain(|w| w.0 != mb);
+        self.regs.clear_bits(0x180 + mb * 0x10, 1);
+        (tsr & !(0xf << (mb * 8))) | (1 << (26 + mb)) | (1 << (mb * 8))
+    }
+    /// TXRQ: the mailbox is filled, and its frame goes when the bus is free.
+    fn request(&self, mb: u32) {
+        self.regs
+            .clear_bits(TSR, (1 << (26 + mb)) | (0xf << (mb * 8)));
         let base = 0x180 + mb * 0x10;
         let (tir, tdtr) = (self.get(base), self.get(base + 4));
-        let dlc = (tdtr & 0xf).min(8);
         let frame = Frame {
             tir,
             ide: bit(tir, 2),
             rtr: bit(tir, 1),
             stid: tir >> 21,
             exid: (tir >> 3) & 0x3ffff,
-            dlc,
+            dlc: (tdtr & 0xf).min(8),
             tdlr: self.get(base + 8),
             tdhr: self.get(base + 12),
         };
-        let bits = 47 + 8 * dlc + if frame.ide != 0 { 20 } else { 0 };
+        self.requests.set(self.requests.get().wrapping_add(1));
+        self.waiting
+            .borrow_mut()
+            .push((mb, self.requests.get(), frame));
+        self.kick();
+    }
+    /// The waiting mailboxes, the next to send first: in the order of the requests (TXFP), else by the identifier as the
+    /// bus arbitrates it, the lower mailbox first among equals.
+    fn order(&self) -> Vec<u32> {
+        let by_request = bit(self.get(MCR), 2) != 0;
+        let key = |(mb, request, f): &(u32, u32, Frame)| {
+            if by_request {
+                return (*request, 0);
+            }
+            let id = if f.ide != 0 {
+                (f.stid << 20) | (3 << 18) | f.exid
+            } else {
+                (f.stid << 20) | (f.rtr << 19)
+            };
+            (id, *mb)
+        };
+        let mut list: Vec<_> = self
+            .waiting
+            .borrow()
+            .iter()
+            .map(|w| (key(w), w.0))
+            .collect();
+        list.sort_unstable();
+        list.into_iter().map(|w| w.1).collect()
+    }
+    /// TSR with what the hardware works out: the next free mailbox, or the one of the lowest priority when all are
+    /// filled (CODE), and the one of the lowest priority among several (LOW).
+    fn mailboxes(&self) -> u32 {
+        let tsr = self.get(TSR) & 0x1cff_ffff;
+        let free = (tsr >> 26) & 7;
+        let order = self.order();
+        let last = order.last().copied().unwrap_or(0);
+        let code = if free != 0 {
+            free.trailing_zeros()
+        } else {
+            last
+        };
+        tsr | (code << 24) | if order.len() > 1 { 1 << (29 + last) } else { 0 }
+    }
+    /// Puts the next frame on the bus when none is there and the controller is in normal mode.
+    fn kick(&self) {
+        if self.sending.get().is_some() || self.get(MSR) & 3 != 0 {
+            return;
+        }
+        let Some(mb) = self.order().first().copied() else {
+            return;
+        };
+        let frame = self
+            .waiting
+            .borrow()
+            .iter()
+            .find(|w| w.0 == mb)
+            .map(|w| w.2);
+        let Some(frame) = frame else { return };
+        self.sending.set(Some(mb));
+        let bits = 47 + 8 * frame.dlc + if frame.ide != 0 { 20 } else { 0 };
         self.fly(f64::from(bits) * 1e6 / self.bitrate(), mb, frame);
     }
     fn complete(&self, mb: u32, frame: Frame) {
         let r = &self.regs;
         let base = 0x180 + mb * 0x10;
-        if bit(r.get(base), 0) == 0 {
-            return;
-        }
+        self.sending.set(None);
+        let given_up = self.aborting[mb as usize].replace(false);
         let btr = r.get(BTR);
         let (looped, silent) = (bit(btr, 30) != 0, bit(btr, 31) != 0);
         let mut acked = looped;
@@ -184,9 +260,13 @@ impl Can {
         if looped {
             self.receive(frame);
         }
-        if acked {
+        let done = |bits: u32| {
+            self.waiting.borrow_mut().retain(|w| w.0 != mb);
             r.clear_bits(base, 1);
-            r.set_bits(TSR, (0x3 << (mb * 8)) | (1 << (26 + mb)));
+            r.set_bits(TSR, (bits << (mb * 8)) | (1 << (26 + mb)));
+        };
+        if acked {
+            done(3);
             self.count(0);
             self.current.set(frame);
             soc::face(FACE_SENT, 0.0, 0.0);
@@ -203,20 +283,12 @@ impl Can {
                     | if tec > 127 { 2 } else { 0 },
             );
             r.set_bits(MSR, 4);
-            if bit(r.get(MCR), 4) != 0 {
-                r.clear_bits(base, 1);
-                r.set_bits(
-                    TSR,
-                    (1 << (mb * 8)) | (1 << (mb * 8 + 3)) | (1 << (26 + mb)),
-                );
-            } else {
-                self.fly(
-                    f64::from(47 + 8 * frame.dlc) * 1e6 / self.bitrate(),
-                    mb,
-                    frame,
-                );
+            // Without the automatic retransmission, or given up: the mailbox is empty. Else it waits its turn again.
+            if bit(r.get(MCR), 4) != 0 || given_up {
+                done(9);
             }
         }
+        self.kick();
         self.update();
     }
     /// Acceptance filtering (filter banks live in CAN1; CAN2 starts at CAN2SB): the FIFO and the filter match index.
@@ -276,6 +348,18 @@ impl Can {
         if self.init_mode() {
             return false;
         }
+        // Asleep the controller does not take the frame: it tells of the activity on the bus (WKUI) and, with the
+        // automatic wake up (AWUM), leaves the sleep mode.
+        if bit(self.get(MSR), 1) != 0 {
+            self.regs.set_bits(MSR, 8);
+            if bit(self.get(MCR), 5) != 0 {
+                self.regs.clear_bits(MCR, 2);
+                self.regs.clear_bits(MSR, 0x12);
+                self.kick();
+            }
+            self.update();
+            return false;
+        }
         let Some((fifo, fmi)) = self.matched(&frame) else {
             return false;
         };
@@ -310,7 +394,9 @@ impl Can {
                 || (bit(ier, shift + 1) != 0 && bit(self.get(reg), 3) != 0)
                 || (bit(ier, shift + 2) != 0 && bit(self.get(reg), 4) != 0)
         };
-        let sce = bit(ier, 15) != 0 && bit(msr, 2) != 0;
+        let sce = (bit(ier, 15) != 0 && bit(msr, 2) != 0)
+            || (bit(ier, 16) != 0 && bit(msr, 3) != 0)
+            || (bit(ier, 17) != 0 && bit(msr, 4) != 0);
         for (i, on) in [tx, rx(0, RF0R, 1), rx(1, RF1R, 4), sce]
             .into_iter()
             .enumerate()
@@ -350,6 +436,9 @@ impl Model for Can {
             soc::cancel(handle);
         }
         self.flights.borrow_mut().clear();
+        self.waiting.borrow_mut().clear();
+        self.sending.set(None);
+        self.aborting.iter().for_each(|a| a.set(false));
         for s in &self.stats {
             s.set(0.0);
         }
@@ -359,6 +448,9 @@ impl Model for Can {
         if off == RF0R || off == RF1R {
             let n = usize::from(off == RF1R);
             return (self.get(off) & 0x18) | (self.fifo_len(n) as u32).min(3);
+        }
+        if off == TSR {
+            return self.mailboxes();
         }
         if (0x1b0..0x1d0).contains(&off) {
             let fifo = self.fifos[usize::from(off >= 0x1c0)].borrow();
@@ -404,7 +496,7 @@ impl Model for Can {
                         t &= !(0xf << (mb * 8)); // RQCP clears TXOK/ALST/TERR
                     }
                     if bit(v, mb * 8 + 7) != 0 {
-                        self.abort(mb);
+                        t = self.abort(mb, t);
                     }
                 }
                 r.set(TSR, t);
@@ -427,6 +519,11 @@ impl Model for Can {
                 }
             }
             _ => {
+                // The registers of a mailbox with a frame to send are write protected.
+                if (0x180..0x1b0).contains(&off) && bit(r.get(TSR), 26 + ((off - 0x180) >> 4)) == 0
+                {
+                    return;
+                }
                 r.set(off, v);
                 if (0x180..0x1b0).contains(&off) && off & 0xf == 0 && bit(v, 0) != 0 {
                     self.request((off - 0x180) >> 4);
@@ -443,8 +540,14 @@ impl Model for Can {
             let mut m = r.get(MSR);
             let mcr = r.get(MCR);
             m = if bit(mcr, 0) != 0 { m | 1 } else { m & !1 };
-            m = if bit(mcr, 1) != 0 { m | 2 } else { m & !2 };
+            // Entering the sleep mode is told of (SLAKI) when its interrupt is on; leaving it clears that.
+            let slept = bit(mcr, 1) != 0 && bit(m, 1) == 0 && bit(r.get(IER), 17) != 0;
+            m = if bit(mcr, 1) != 0 { m | 2 } else { m & !0x12 };
+            if slept {
+                m |= 0x10;
+            }
             r.set(MSR, m);
+            self.kick();
             self.update();
             return;
         }

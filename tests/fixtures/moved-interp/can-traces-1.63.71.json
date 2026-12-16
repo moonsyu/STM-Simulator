@@ -1,0 +1,2606 @@
+{
+ "note": "Recorded with the JavaScript CAN adapter (src/hal-can.js of 1.63.71).",
+ "traces": {
+  "loopback": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "send 0",
+    "send 0",
+    "send 0",
+    "st=2 err=0 free=0 fill=0,0 mb=4 pend=1",
+    "st=2 err=0 free=3 fill=3,0 mb=4 pend=0",
+    "rx0 0 id=123/0 ide=0 rtr=0 dlc=3 fmi=0 0202030000000000",
+    "rx0 0 id=0/1abcdef0 ide=4 rtr=0 dlc=8 fmi=0 0302030405060708",
+    "rx0 0 id=7ff/0 ide=0 rtr=2 dlc=4 fmi=0 0000000000000000",
+    "st=2 err=0 free=3 fill=0,0 mb=4 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=4 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=4 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=4 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     6,
+     0,
+     141633959
+    ],
+    [
+     10,
+     0,
+     741667660
+    ],
+    [
+     11,
+     0,
+     665169116
+    ],
+    [
+     12,
+     0,
+     4203841932
+    ],
+    [
+     13,
+     0,
+     794505372
+    ],
+    [
+     14,
+     0,
+     2351837644
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 3,
+     "rx": 3,
+     "ackErrors": 0
+    }
+   }
+  },
+  "silent loopback": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "send 0",
+    "st=2 err=0 free=2 fill=0,0 mb=1 pend=1",
+    "st=2 err=0 free=3 fill=1,0 mb=1 pend=0",
+    "rx0 0 id=123/0 ide=0 rtr=0 dlc=3 fmi=0 0202030000000000",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     4,
+     0,
+     3270085817
+    ],
+    [
+     6,
+     0,
+     1527469534
+    ],
+    [
+     7,
+     0,
+     1939133422
+    ],
+    [
+     8,
+     0,
+     4283119902
+    ],
+    [
+     9,
+     0,
+     4043413934
+    ],
+    [
+     10,
+     0,
+     2267295070
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 1,
+     "rx": 1,
+     "ackErrors": 0
+    }
+   }
+  },
+  "no filter": {
+   "error": null,
+   "output": [
+    "start 0",
+    "send 0",
+    "st=2 err=0 free=2 fill=0,0 mb=1 pend=1",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     2962389465
+    ],
+    [
+     4,
+     0,
+     2730570811
+    ],
+    [
+     5,
+     0,
+     121100365
+    ],
+    [
+     6,
+     0,
+     2138896343
+    ],
+    [
+     7,
+     0,
+     1625604641
+    ],
+    [
+     8,
+     0,
+     2141167475
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 1,
+     "rx": 0,
+     "ackErrors": 0
+    }
+   }
+  },
+  "mailboxes full": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "send 0",
+    "send 0",
+    "send 0",
+    "send 1",
+    "st=2 err=200000 free=0 fill=0,0 mb=4 pend=1",
+    "st=2 err=200000 free=0 fill=0,0 mb=4 pend=1",
+    "st=2 err=200000 free=3 fill=3,0 mb=4 pend=0",
+    "rx0 0 id=123/0 ide=0 rtr=0 dlc=3 fmi=0 0202030000000000",
+    "rx0 0 id=123/0 ide=0 rtr=0 dlc=3 fmi=0 0302030000000000",
+    "rx0 0 id=123/0 ide=0 rtr=0 dlc=3 fmi=0 0402030000000000",
+    "st=2 err=200000 free=3 fill=0,0 mb=4 pend=0",
+    "st=2 err=200000 free=3 fill=0,0 mb=4 pend=0",
+    "st=2 err=200000 free=3 fill=0,0 mb=4 pend=0",
+    "st=2 err=200000 free=3 fill=0,0 mb=4 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     8,
+     0,
+     1554982014
+    ],
+    [
+     12,
+     0,
+     2479133771
+    ],
+    [
+     13,
+     0,
+     2624027325
+    ],
+    [
+     14,
+     0,
+     2377767719
+    ],
+    [
+     15,
+     0,
+     2535236433
+    ],
+    [
+     16,
+     0,
+     3258351299
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 3,
+     "rx": 3,
+     "ackErrors": 0
+    }
+   }
+  },
+  "abort": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "send 0",
+    "send 0",
+    "abort 0",
+    "st=2 err=0 free=2 fill=0,0 mb=2 pend=1",
+    "it 0",
+    "st=2 err=0 free=2 fill=0,0 mb=2 pend=1",
+    "TxMailbox1Abort",
+    "TxMailbox0Complete",
+    "st=2 err=0 free=3 fill=1,0 mb=2 pend=0",
+    "rx0 0 id=123/0 ide=0 rtr=0 dlc=3 fmi=0 0202030000000000",
+    "st=2 err=0 free=3 fill=0,0 mb=2 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=2 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=2 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=2 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     10,
+     0,
+     146172947
+    ],
+    [
+     12,
+     0,
+     2889496808
+    ],
+    [
+     13,
+     0,
+     1308208032
+    ],
+    [
+     14,
+     0,
+     4019402984
+    ],
+    [
+     15,
+     0,
+     3259804576
+    ],
+    [
+     16,
+     0,
+     1503934696
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 1,
+     "rx": 1,
+     "ackErrors": 0
+    }
+   }
+  },
+  "fifo overrun": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "it 0",
+    "send 0",
+    "send 0",
+    "send 0",
+    "RxFifo0Full",
+    "send 0",
+    "RxFifo0Full",
+    "Error 200",
+    "send 0",
+    "RxFifo0Full",
+    "Error 200",
+    "st=2 err=200 free=3 fill=3,0 mb=1 pend=0",
+    "rx0 0 id=101/0 ide=0 rtr=0 dlc=3 fmi=0 0202030000000000",
+    "rx0 0 id=102/0 ide=0 rtr=0 dlc=3 fmi=0 0302030000000000",
+    "rx0 0 id=105/0 ide=0 rtr=0 dlc=3 fmi=0 0602030000000000",
+    "st=2 err=200 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=200 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=200 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=200 free=3 fill=0,0 mb=1 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     13,
+     0,
+     3250701746
+    ],
+    [
+     17,
+     0,
+     249202159
+    ],
+    [
+     18,
+     0,
+     1520434441
+    ],
+    [
+     19,
+     0,
+     1528087179
+    ],
+    [
+     20,
+     0,
+     2618775933
+    ],
+    [
+     21,
+     0,
+     3073987175
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 5,
+     "rx": 5,
+     "ackErrors": 0
+    }
+   }
+  },
+  "fifo locked": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "send 0",
+    "send 0",
+    "send 0",
+    "send 0",
+    "send 0",
+    "st=2 err=0 free=3 fill=3,0 mb=1 pend=0",
+    "rx0 0 id=101/0 ide=0 rtr=0 dlc=3 fmi=0 0202030000000000",
+    "rx0 0 id=102/0 ide=0 rtr=0 dlc=3 fmi=0 0302030000000000",
+    "rx0 0 id=103/0 ide=0 rtr=0 dlc=3 fmi=0 0402030000000000",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     7,
+     0,
+     925556153
+    ],
+    [
+     11,
+     0,
+     3566031070
+    ],
+    [
+     12,
+     0,
+     4196474094
+    ],
+    [
+     13,
+     0,
+     1537858590
+    ],
+    [
+     14,
+     0,
+     1863654062
+    ],
+    [
+     15,
+     0,
+     953563230
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 5,
+     "rx": 3,
+     "ackErrors": 0
+    }
+   }
+  },
+  "filter 32 mask": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "send 0",
+    "send 0",
+    "send 0",
+    "send 0",
+    "st=2 err=0 free=2 fill=1,0 mb=1 pend=1",
+    "rx0 0 id=100/0 ide=0 rtr=0 dlc=3 fmi=0 0202030000000000",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     8,
+     0,
+     4058020341
+    ],
+    [
+     9,
+     0,
+     2020770061
+    ],
+    [
+     10,
+     0,
+     2335211477
+    ],
+    [
+     11,
+     0,
+     588676781
+    ],
+    [
+     12,
+     0,
+     4076590133
+    ],
+    [
+     13,
+     0,
+     964932045
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 4,
+     "rx": 1,
+     "ackErrors": 0
+    }
+   }
+  },
+  "filter 32 list": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "send 0",
+    "send 0",
+    "send 0",
+    "send 0",
+    "st=2 err=0 free=2 fill=0,2 mb=1 pend=1",
+    "rx1 0 id=101/0 ide=0 rtr=0 dlc=3 fmi=6 0302030000000000",
+    "rx1 0 id=200/0 ide=0 rtr=0 dlc=3 fmi=7 0402030000000000",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     9,
+     0,
+     1178895036
+    ],
+    [
+     10,
+     0,
+     267106886
+    ],
+    [
+     11,
+     0,
+     1373032968
+    ],
+    [
+     12,
+     0,
+     2455353818
+    ],
+    [
+     13,
+     0,
+     2556234228
+    ],
+    [
+     14,
+     0,
+     2615634830
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 4,
+     "rx": 2,
+     "ackErrors": 0
+    }
+   }
+  },
+  "filter 16 mask": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "send 0",
+    "send 0",
+    "send 0",
+    "send 0",
+    "st=2 err=0 free=2 fill=3,0 mb=1 pend=1",
+    "rx0 0 id=100/0 ide=0 rtr=0 dlc=3 fmi=2 0202030000000000",
+    "rx0 0 id=101/0 ide=0 rtr=0 dlc=3 fmi=2 0302030000000000",
+    "rx0 0 id=200/0 ide=0 rtr=0 dlc=3 fmi=3 0402030000000000",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     10,
+     0,
+     2946006910
+    ],
+    [
+     11,
+     0,
+     4242573040
+    ],
+    [
+     12,
+     0,
+     1157373746
+    ],
+    [
+     13,
+     0,
+     2740270588
+    ],
+    [
+     14,
+     0,
+     1558865670
+    ],
+    [
+     15,
+     0,
+     3398844744
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 4,
+     "rx": 3,
+     "ackErrors": 0
+    }
+   }
+  },
+  "filter 16 list": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "send 0",
+    "send 0",
+    "send 0",
+    "send 0",
+    "st=2 err=0 free=2 fill=0,3 mb=1 pend=1",
+    "rx1 0 id=100/0 ide=0 rtr=0 dlc=3 fmi=6 0202030000000000",
+    "rx1 0 id=101/0 ide=0 rtr=0 dlc=3 fmi=4 0302030000000000",
+    "rx1 0 id=200/0 ide=0 rtr=0 dlc=3 fmi=7 0402030000000000",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     10,
+     0,
+     3639112517
+    ],
+    [
+     11,
+     0,
+     1320703037
+    ],
+    [
+     12,
+     0,
+     3842068261
+    ],
+    [
+     13,
+     0,
+     568089821
+    ],
+    [
+     14,
+     0,
+     3728739589
+    ],
+    [
+     15,
+     0,
+     1196133501
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 4,
+     "rx": 3,
+     "ackErrors": 0
+    }
+   }
+  },
+  "two filters": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "filter 0",
+    "start 0",
+    "send 0",
+    "send 0",
+    "send 0",
+    "send 0",
+    "st=2 err=0 free=2 fill=1,2 mb=1 pend=1",
+    "rx0 0 id=100/0 ide=0 rtr=0 dlc=3 fmi=0 0202030000000000",
+    "rx1 0 id=101/0 ide=0 rtr=0 dlc=3 fmi=2 0302030000000000",
+    "rx1 0 id=200/0 ide=0 rtr=0 dlc=3 fmi=2 0402030000000000",
+    "rx1 0 id=0/8000 ide=4 rtr=0 dlc=3 fmi=2 0502030000000000",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     12,
+     0,
+     1375544783
+    ],
+    [
+     13,
+     0,
+     3479948991
+    ],
+    [
+     14,
+     0,
+     1588566159
+    ],
+    [
+     15,
+     0,
+     2133530879
+    ],
+    [
+     16,
+     0,
+     1417643087
+    ],
+    [
+     17,
+     0,
+     3060571711
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 4,
+     "rx": 4,
+     "ackErrors": 0
+    }
+   }
+  },
+  "filter off again": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "send 0",
+    "st=2 err=0 free=2 fill=0,0 mb=1 pend=1",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     4,
+     0,
+     1739347888
+    ],
+    [
+     5,
+     0,
+     3408892504
+    ],
+    [
+     6,
+     0,
+     466762416
+    ],
+    [
+     7,
+     0,
+     372429656
+    ],
+    [
+     8,
+     0,
+     3169945008
+    ],
+    [
+     9,
+     0,
+     3197733976
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 1,
+     "rx": 0,
+     "ackErrors": 0
+    }
+   }
+  },
+  "interrupts": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "it 0",
+    "send 0",
+    "send 0",
+    "TxMailbox0Complete",
+    "pending0",
+    "rx0 0 id=123/0 ide=0 rtr=0 dlc=3 fmi=0 0202030000000000",
+    "TxMailbox1Complete",
+    "pending0",
+    "rx0 0 id=124/0 ide=0 rtr=0 dlc=3 fmi=0 0302030000000000",
+    "send 0",
+    "st=2 err=0 free=2 fill=0,0 mb=1 pend=1",
+    "TxMailbox0Complete",
+    "pending0",
+    "rx0 0 id=125/0 ide=0 rtr=0 dlc=3 fmi=0 0402030000000000",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     16,
+     0,
+     4156300323
+    ],
+    [
+     17,
+     0,
+     254337474
+    ],
+    [
+     18,
+     0,
+     3521878597
+    ],
+    [
+     19,
+     0,
+     1582967728
+    ],
+    [
+     20,
+     0,
+     1999359895
+    ],
+    [
+     21,
+     0,
+     1006174862
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 3,
+     "rx": 3,
+     "ackErrors": 0
+    }
+   }
+  },
+  "interrupts fifo 1": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "it 0",
+    "send 0",
+    "send 0",
+    "send 0",
+    "st=2 err=0 free=0 fill=0,0 mb=4 pend=1",
+    "pending1",
+    "rx1 0 id=123/0 ide=0 rtr=0 dlc=3 fmi=0 0202030000000000",
+    "pending1",
+    "rx1 0 id=124/0 ide=0 rtr=0 dlc=3 fmi=0 0302030000000000",
+    "pending1",
+    "rx1 0 id=125/0 ide=0 rtr=0 dlc=3 fmi=0 0402030000000000",
+    "st=2 err=0 free=3 fill=0,0 mb=4 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=4 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=4 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=4 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=4 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     13,
+     0,
+     2301425195
+    ],
+    [
+     14,
+     0,
+     3352124938
+    ],
+    [
+     15,
+     0,
+     2558337717
+    ],
+    [
+     16,
+     0,
+     3279963632
+    ],
+    [
+     17,
+     0,
+     3118005743
+    ],
+    [
+     18,
+     0,
+     2898022630
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 3,
+     "rx": 3,
+     "ackErrors": 0
+    }
+   }
+  },
+  "interrupts, line off": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "it 0",
+    "send 0",
+    "st=2 err=0 free=2 fill=0,0 mb=1 pend=1",
+    "st=2 err=0 free=3 fill=1,0 mb=1 pend=0",
+    "rx0 0 id=123/0 ide=0 rtr=0 dlc=3 fmi=0 0202030000000000",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0"
+   ],
+   "warnings": [
+    "[NVIC] CAN1_RX0_IRQn가 활성화되지 않아 CAN1의 인터럽트 콜백이 실행되지 않습니다. NVIC에서 CAN1_RX0_IRQn를 켜세요."
+   ],
+   "marks": [
+    [
+     5,
+     1,
+     4145940492
+    ],
+    [
+     7,
+     1,
+     1444121889
+    ],
+    [
+     8,
+     1,
+     787535987
+    ],
+    [
+     9,
+     1,
+     3359254933
+    ],
+    [
+     10,
+     1,
+     290414767
+    ],
+    [
+     11,
+     1,
+     2855332681
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 1,
+     "rx": 1,
+     "ackErrors": 0
+    }
+   }
+  },
+  "notification off": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "it 0",
+    "off 0",
+    "send 0",
+    "st=2 err=0 free=2 fill=0,0 mb=1 pend=1",
+    "st=2 err=0 free=3 fill=1,0 mb=1 pend=0",
+    "rx0 0 id=123/0 ide=0 rtr=0 dlc=3 fmi=0 0202030000000000",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     6,
+     0,
+     3098356975
+    ],
+    [
+     8,
+     0,
+     549426404
+    ],
+    [
+     9,
+     0,
+     642607012
+    ],
+    [
+     10,
+     0,
+     2283201252
+    ],
+    [
+     11,
+     0,
+     2733556132
+    ],
+    [
+     12,
+     0,
+     2435891428
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 1,
+     "rx": 1,
+     "ackErrors": 0
+    }
+   }
+  },
+  "sleep and wake": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "it 0",
+    "sleep 0",
+    "Sleep",
+    "active 1",
+    "wake 0",
+    "active 0",
+    "send 0",
+    "st=2 err=0 free=2 fill=0,0 mb=1 pend=1",
+    "st=2 err=0 free=3 fill=1,0 mb=1 pend=0",
+    "rx0 0 id=123/0 ide=0 rtr=0 dlc=3 fmi=0 0202030000000000",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     10,
+     0,
+     2181884874
+    ],
+    [
+     12,
+     0,
+     1316481631
+    ],
+    [
+     13,
+     0,
+     2208669065
+    ],
+    [
+     14,
+     0,
+     896368107
+    ],
+    [
+     15,
+     0,
+     2764850861
+    ],
+    [
+     16,
+     0,
+     1400992119
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 1,
+     "rx": 1,
+     "ackErrors": 0
+    }
+   }
+  },
+  "wake by a frame": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "it 0",
+    "st=2 err=0 free=3 fill=0,0 mb=0 pend=0",
+    "Sleep",
+    "st=2 err=0 free=3 fill=0,0 mb=0 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=0 pend=0",
+    "WakeUpFromRxMsg",
+    "st=2 err=0 free=3 fill=0,0 mb=0 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=0 pend=0",
+    "st=2 err=0 free=3 fill=1,0 mb=0 pend=0",
+    "rx0 0 id=124/0 ide=0 rtr=0 dlc=1 fmi=0 bb00000000000000",
+    "st=2 err=0 free=3 fill=0,0 mb=0 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=0 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     5,
+     0,
+     2669314672
+    ],
+    [
+     6,
+     0,
+     3016295064
+    ],
+    [
+     8,
+     0,
+     540423029
+    ],
+    [
+     9,
+     0,
+     327313231
+    ],
+    [
+     10,
+     0,
+     1639999913
+    ],
+    [
+     12,
+     0,
+     3643341550
+    ],
+    [
+     13,
+     0,
+     2623104542
+    ],
+    [
+     14,
+     0,
+     586352814
+    ]
+   ],
+   "took": [
+    6,
+    6
+   ],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 0,
+     "rx": 1,
+     "ackErrors": 0
+    }
+   }
+  },
+  "stop and start": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "send 0",
+    "stop 0 1",
+    "st=1 err=100000 free=3 fill=1,0 mb=1 pend=0",
+    "send 0",
+    "start 0",
+    "start 1",
+    "st=2 err=80000 free=2 fill=1,0 mb=1 pend=1",
+    "st=2 err=80000 free=2 fill=1,0 mb=1 pend=1",
+    "rx0 0 id=123/0 ide=0 rtr=0 dlc=3 fmi=0 0202030000000000",
+    "st=2 err=80000 free=3 fill=1,0 mb=1 pend=0",
+    "rx0 0 id=123/0 ide=0 rtr=0 dlc=3 fmi=0 0302030000000000",
+    "st=2 err=80000 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=80000 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=80000 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=80000 free=3 fill=0,0 mb=1 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     11,
+     0,
+     2237923171
+    ],
+    [
+     13,
+     0,
+     1238612504
+    ],
+    [
+     14,
+     0,
+     2382786360
+    ],
+    [
+     15,
+     0,
+     1755875736
+    ],
+    [
+     16,
+     0,
+     1312135608
+    ],
+    [
+     17,
+     0,
+     2483035416
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 2,
+     "rx": 2,
+     "ackErrors": 0
+    }
+   }
+  },
+  "not started": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "send 0",
+    "st=1 err=0 free=2 fill=0,0 mb=1 pend=1",
+    "st=1 err=0 free=2 fill=0,0 mb=1 pend=1",
+    "st=1 err=0 free=2 fill=0,0 mb=1 pend=1",
+    "st=1 err=0 free=2 fill=0,0 mb=1 pend=1",
+    "st=1 err=0 free=2 fill=0,0 mb=1 pend=1",
+    "st=1 err=0 free=2 fill=0,0 mb=1 pend=1",
+    "st=1 err=0 free=2 fill=0,0 mb=1 pend=1"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     4,
+     0,
+     1786665899
+    ],
+    [
+     5,
+     0,
+     1935998941
+    ],
+    [
+     6,
+     0,
+     3677346183
+    ],
+    [
+     7,
+     0,
+     2007969009
+    ],
+    [
+     8,
+     0,
+     4070544675
+    ],
+    [
+     9,
+     0,
+     4255582053
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 0,
+     "rx": 0,
+     "ackErrors": 0
+    }
+   }
+  },
+  "deinit": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "deinit 0",
+    "st=0 err=0 free=0 fill=0,0 mb=0 pend=0",
+    "start 1",
+    "send 1",
+    "filter 1",
+    "it 1",
+    "1 1 1",
+    "st=0 err=c0000 free=0 fill=0,0 mb=0 pend=0",
+    "st=0 err=c0000 free=0 fill=0,0 mb=0 pend=0",
+    "st=0 err=c0000 free=0 fill=0,0 mb=0 pend=0",
+    "st=0 err=c0000 free=0 fill=0,0 mb=0 pend=0",
+    "st=0 err=c0000 free=0 fill=0,0 mb=0 pend=0",
+    "st=0 err=c0000 free=0 fill=0,0 mb=0 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     10,
+     0,
+     2085221878
+    ],
+    [
+     11,
+     0,
+     3849459190
+    ],
+    [
+     12,
+     0,
+     161183222
+    ],
+    [
+     13,
+     0,
+     4180841974
+    ],
+    [
+     14,
+     0,
+     1352726006
+    ],
+    [
+     15,
+     0,
+     3719239158
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 0,
+     "rx": 0,
+     "ackErrors": 0
+    }
+   }
+  },
+  "deinit, init": {
+   "error": null,
+   "output": [
+    "start 0",
+    "init 0",
+    "filter 0",
+    "start 0",
+    "send 0",
+    "st=2 err=0 free=2 fill=0,0 mb=1 pend=1",
+    "st=2 err=0 free=3 fill=1,0 mb=1 pend=0",
+    "rx0 0 id=123/0 ide=0 rtr=0 dlc=3 fmi=0 0202030000000000",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     6,
+     0,
+     3139506309
+    ],
+    [
+     8,
+     0,
+     2126887098
+    ],
+    [
+     9,
+     0,
+     2981060226
+    ],
+    [
+     10,
+     0,
+     1482881178
+    ],
+    [
+     11,
+     0,
+     1204133794
+    ],
+    [
+     12,
+     0,
+     2647678330
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 1,
+     "rx": 1,
+     "ackErrors": 0
+    }
+   }
+  },
+  "reset error": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "start 1",
+    "st=2 err=80000 free=3 fill=0,0 mb=0 pend=0",
+    "0",
+    "st=2 err=0 free=3 fill=0,0 mb=0 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=0 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=0 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=0 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=0 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=0 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     6,
+     0,
+     499094782
+    ],
+    [
+     7,
+     0,
+     2069173710
+    ],
+    [
+     8,
+     0,
+     1810284862
+    ],
+    [
+     9,
+     0,
+     1148658318
+    ],
+    [
+     10,
+     0,
+     624356478
+    ],
+    [
+     11,
+     0,
+     1679562830
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 0,
+     "rx": 0,
+     "ackErrors": 0
+    }
+   }
+  },
+  "empty fifo": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "rx0 1 id=0/0 ide=0 rtr=0 dlc=0 fmi=0 0000000000000000",
+    "st=2 err=200000 free=3 fill=0,0 mb=0 pend=0",
+    "st=2 err=200000 free=3 fill=0,0 mb=0 pend=0",
+    "st=2 err=200000 free=3 fill=0,0 mb=0 pend=0",
+    "st=2 err=200000 free=3 fill=0,0 mb=0 pend=0",
+    "st=2 err=200000 free=3 fill=0,0 mb=0 pend=0",
+    "st=2 err=200000 free=3 fill=0,0 mb=0 pend=0",
+    "st=2 err=200000 free=3 fill=0,0 mb=0 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     5,
+     0,
+     1126870397
+    ],
+    [
+     6,
+     0,
+     982773351
+    ],
+    [
+     7,
+     0,
+     766253841
+    ],
+    [
+     8,
+     0,
+     3257334787
+    ],
+    [
+     9,
+     0,
+     922420613
+    ],
+    [
+     10,
+     0,
+     2774252031
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 0,
+     "rx": 0,
+     "ackErrors": 0
+    }
+   }
+  },
+  "priority by request": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "send 0",
+    "send 0",
+    "send 0",
+    "st=2 err=0 free=0 fill=0,0 mb=4 pend=1",
+    "st=2 err=0 free=3 fill=3,0 mb=4 pend=0",
+    "rx0 0 id=300/0 ide=0 rtr=0 dlc=3 fmi=0 0202030000000000",
+    "rx0 0 id=200/0 ide=0 rtr=0 dlc=3 fmi=0 0302030000000000",
+    "rx0 0 id=100/0 ide=0 rtr=0 dlc=3 fmi=0 0402030000000000",
+    "st=2 err=0 free=3 fill=0,0 mb=4 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=4 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=4 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=4 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     6,
+     0,
+     141633959
+    ],
+    [
+     10,
+     0,
+     741667660
+    ],
+    [
+     11,
+     0,
+     665169116
+    ],
+    [
+     12,
+     0,
+     4203841932
+    ],
+    [
+     13,
+     0,
+     794505372
+    ],
+    [
+     14,
+     0,
+     2351837644
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 3,
+     "rx": 3,
+     "ackErrors": 0
+    }
+   }
+  },
+  "priority by identifier": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "send 0",
+    "send 0",
+    "send 0",
+    "st=2 err=0 free=0 fill=0,0 mb=4 pend=1",
+    "st=2 err=0 free=3 fill=3,0 mb=4 pend=0",
+    "rx0 0 id=300/0 ide=0 rtr=0 dlc=3 fmi=0 0202030000000000",
+    "rx0 0 id=100/0 ide=0 rtr=0 dlc=3 fmi=0 0402030000000000",
+    "rx0 0 id=200/0 ide=0 rtr=0 dlc=3 fmi=0 0302030000000000",
+    "st=2 err=0 free=3 fill=0,0 mb=4 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=4 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=4 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=4 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     6,
+     0,
+     141633959
+    ],
+    [
+     10,
+     0,
+     741667660
+    ],
+    [
+     11,
+     0,
+     665169116
+    ],
+    [
+     12,
+     0,
+     4203841932
+    ],
+    [
+     13,
+     0,
+     794505372
+    ],
+    [
+     14,
+     0,
+     2351837644
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 3,
+     "rx": 3,
+     "ackErrors": 0
+    }
+   }
+  },
+  "normal, no transceiver": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "it 0",
+    "send 0",
+    "Error 1020",
+    "send 0",
+    "st=2 err=1020 free=2 fill=0,0 mb=1 pend=1",
+    "Error 1020",
+    "st=2 err=1020 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=1020 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=1020 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=1020 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=1020 free=3 fill=0,0 mb=1 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     8,
+     0,
+     2741179964
+    ],
+    [
+     9,
+     0,
+     2211729606
+    ],
+    [
+     10,
+     0,
+     3208645000
+    ],
+    [
+     11,
+     0,
+     2283101274
+    ],
+    [
+     12,
+     0,
+     1939981684
+    ],
+    [
+     13,
+     0,
+     3636443662
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 0,
+     "rx": 0,
+     "ackErrors": 2
+    }
+   }
+  },
+  "normal, sent again until passive": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "it 0",
+    "send 0",
+    "st=2 err=0 free=2 fill=0,0 mb=1 pend=1",
+    "Error 1",
+    "Error 1",
+    "Error 1",
+    "Error 1",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "st=2 err=3 free=2 fill=0,0 mb=1 pend=1",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "st=2 err=3 free=2 fill=0,0 mb=1 pend=1",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "st=2 err=3 free=2 fill=0,0 mb=1 pend=1",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "st=2 err=3 free=2 fill=0,0 mb=1 pend=1",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "st=2 err=3 free=2 fill=0,0 mb=1 pend=1",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3",
+    "Error 3"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     29,
+     0,
+     2526769558
+    ],
+    [
+     65,
+     0,
+     586204987
+    ],
+    [
+     101,
+     0,
+     879065854
+    ],
+    [
+     137,
+     0,
+     2300986922
+    ],
+    [
+     173,
+     0,
+     2364417062
+    ],
+    [
+     210,
+     0,
+     1860712928
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 0,
+     "rx": 0,
+     "ackErrors": 211
+    }
+   }
+  },
+  "normal, node": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "it 0",
+    "send 0",
+    "send 0",
+    "st=2 err=0 free=1 fill=0,0 mb=2 pend=1",
+    "st=2 err=0 free=3 fill=0,0 mb=2 pend=0",
+    "pending0",
+    "rx0 0 id=321/0 ide=0 rtr=0 dlc=2 fmi=0 aabb000000000000",
+    "st=2 err=0 free=3 fill=0,0 mb=2 pend=0",
+    "pending0",
+    "rx0 0 id=0/1abcdef0 ide=4 rtr=0 dlc=1 fmi=0 0100000000000000",
+    "pending0",
+    "rx0 0 id=7ff/0 ide=0 rtr=2 dlc=4 fmi=0 0000000000000000",
+    "st=2 err=0 free=3 fill=0,0 mb=2 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=2 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=2 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=2 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=2 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     6,
+     0,
+     2981562036
+    ],
+    [
+     9,
+     0,
+     4093159004
+    ],
+    [
+     14,
+     0,
+     3455695986
+    ],
+    [
+     15,
+     0,
+     2521476906
+    ],
+    [
+     16,
+     0,
+     255141906
+    ],
+    [
+     17,
+     0,
+     2721424266
+    ],
+    [
+     18,
+     0,
+     3561424946
+    ],
+    [
+     19,
+     0,
+     2787020906
+    ]
+   ],
+   "took": [
+    9,
+    11,
+    7,
+    0
+   ],
+   "heard": [
+    "123 [3] 02 02 03",
+    "1ABCDEF0 [0]"
+   ],
+   "stats": {
+    "CAN1": {
+     "tx": 2,
+     "rx": 3,
+     "ackErrors": 0
+    }
+   }
+  },
+  "sent again, aborted": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "it 0",
+    "send 0",
+    "send 0",
+    "st=2 err=0 free=2 fill=0,0 mb=2 pend=1",
+    "TxMailbox0Abort",
+    "Error 4000",
+    "st=2 err=4000 free=3 fill=0,0 mb=2 pend=0",
+    "st=2 err=4000 free=3 fill=0,0 mb=2 pend=0",
+    "st=2 err=4000 free=3 fill=0,0 mb=2 pend=0",
+    "st=2 err=4000 free=3 fill=0,0 mb=2 pend=0",
+    "st=2 err=4000 free=3 fill=0,0 mb=2 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     10,
+     0,
+     890178602
+    ],
+    [
+     11,
+     0,
+     2952401700
+    ],
+    [
+     12,
+     0,
+     3514830494
+    ],
+    [
+     13,
+     0,
+     3578071760
+    ]
+   ],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 0,
+     "rx": 0,
+     "ackErrors": 15
+    }
+   }
+  },
+  "wake by hand": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "it 0",
+    "st=2 err=0 free=3 fill=0,0 mb=0 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=0 pend=0",
+    "WakeUpFromRxMsg",
+    "st=2 err=0 free=3 fill=0,0 mb=0 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=0 pend=0",
+    "active 1 wake 0",
+    "st=2 err=0 free=3 fill=0,0 mb=0 pend=0",
+    "st=2 err=0 free=3 fill=1,0 mb=0 pend=0",
+    "rx0 0 id=124/0 ide=0 rtr=0 dlc=1 fmi=0 bb00000000000000",
+    "st=2 err=0 free=3 fill=0,0 mb=0 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=0 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     4,
+     0,
+     3325054204
+    ],
+    [
+     6,
+     0,
+     2130058639
+    ],
+    [
+     7,
+     0,
+     4079710159
+    ],
+    [
+     9,
+     0,
+     1727574552
+    ],
+    [
+     10,
+     0,
+     4174725442
+    ],
+    [
+     12,
+     0,
+     844592471
+    ],
+    [
+     13,
+     0,
+     5815335
+    ],
+    [
+     14,
+     0,
+     1308851095
+    ]
+   ],
+   "took": [
+    6,
+    6
+   ],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 0,
+     "rx": 1,
+     "ackErrors": 0
+    }
+   }
+  },
+  "silent, node": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "send 0",
+    "st=2 err=0 free=2 fill=0,0 mb=1 pend=1",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=1,0 mb=1 pend=0",
+    "rx0 0 id=321/0 ide=0 rtr=0 dlc=2 fmi=0 aabb000000000000",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     4,
+     0,
+     3270085817
+    ],
+    [
+     5,
+     0,
+     2020895707
+    ],
+    [
+     7,
+     0,
+     1691103808
+    ],
+    [
+     8,
+     0,
+     1747339720
+    ],
+    [
+     9,
+     0,
+     3694662336
+    ],
+    [
+     10,
+     0,
+     128364360
+    ]
+   ],
+   "took": [
+    9
+   ],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 0,
+     "rx": 1,
+     "ackErrors": 1
+    }
+   }
+  },
+  "two controllers joined": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "it 0",
+    "filter 0",
+    "send 0",
+    "send2 0",
+    "st=2 err=0 free=2 fill=0,0 mb=1 pend=1",
+    "pending0",
+    "rx0 0 id=77/0 ide=0 rtr=0 dlc=2 fmi=0 0302000000000000",
+    "pending0",
+    "rx0 0 id=123/0 ide=0 rtr=0 dlc=3 fmi=0 0202030000000000",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "pending0",
+    "rx0 0 id=222/0 ide=0 rtr=0 dlc=1 fmi=0 0100000000000000",
+    "pending0",
+    "rx0 0 id=222/0 ide=0 rtr=0 dlc=1 fmi=0 0100000000000000",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     11,
+     0,
+     2898273950
+    ],
+    [
+     12,
+     0,
+     2847493593
+    ],
+    [
+     13,
+     0,
+     3599742536
+    ],
+    [
+     18,
+     0,
+     335321754
+    ],
+    [
+     19,
+     0,
+     3566192669
+    ],
+    [
+     20,
+     0,
+     1220379316
+    ],
+    [
+     21,
+     0,
+     142989287
+    ],
+    [
+     22,
+     0,
+     2060855366
+    ]
+   ],
+   "took": [
+    6
+   ],
+   "heard": [
+    "077 [2] 03 02",
+    "123 [3] 02 02 03"
+   ],
+   "stats": {
+    "CAN1": {
+     "tx": 1,
+     "rx": 2,
+     "ackErrors": 0
+    },
+    "CAN2": {
+     "tx": 1,
+     "rx": 2,
+     "ackErrors": 0
+    }
+   }
+  },
+  "two controllers apart": {
+   "error": null,
+   "output": [
+    "filter 0",
+    "start 0",
+    "it 0",
+    "filter 0",
+    "send 0",
+    "send2 0",
+    "st=2 err=0 free=2 fill=0,0 mb=1 pend=1",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "pending0",
+    "rx0 0 id=222/0 ide=0 rtr=0 dlc=1 fmi=0 0100000000000000",
+    "pending0",
+    "rx0 0 id=222/0 ide=0 rtr=0 dlc=1 fmi=0 0100000000000000",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0",
+    "st=2 err=0 free=3 fill=0,0 mb=1 pend=0"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     7,
+     0,
+     778789609
+    ],
+    [
+     8,
+     0,
+     1911306168
+    ],
+    [
+     9,
+     0,
+     1414836291
+    ],
+    [
+     14,
+     0,
+     3286045899
+    ],
+    [
+     15,
+     0,
+     4159018114
+    ],
+    [
+     16,
+     0,
+     2612721941
+    ],
+    [
+     17,
+     0,
+     4222709660
+    ],
+    [
+     18,
+     0,
+     3317509119
+    ]
+   ],
+   "took": [
+    6
+   ],
+   "heard": [
+    "077 [2] 03 02",
+    "123 [3] 02 02 03"
+   ],
+   "stats": {
+    "CAN1": {
+     "tx": 1,
+     "rx": 1,
+     "ackErrors": 0
+    },
+    "CAN2": {
+     "tx": 1,
+     "rx": 1,
+     "ackErrors": 0
+    }
+   }
+  },
+  "bad handle": {
+   "error": "CAN_HandleTypeDef 포인터가 필요합니다.",
+   "output": [],
+   "warnings": [],
+   "marks": [],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 0,
+     "rx": 0,
+     "ackErrors": 0
+    }
+   }
+  },
+  "bad filter bank": {
+   "error": "CAN1: FilterBank는 0~27입니다.",
+   "output": [],
+   "warnings": [],
+   "marks": [],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 0,
+     "rx": 0,
+     "ackErrors": 0
+    }
+   }
+  },
+  "bad slave start": {
+   "error": "CAN1: SlaveStartFilterBank는 0~28입니다.",
+   "output": [
+    "filter 0"
+   ],
+   "warnings": [],
+   "marks": [],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 0,
+     "rx": 0,
+     "ackErrors": 0
+    }
+   }
+  },
+  "bad dlc": {
+   "error": "CAN1: CAN_TxHeaderTypeDef의 IDE / RTR / DLC(0~8) / ID(표준 11비트, 확장 29비트)를 확인하세요.",
+   "output": [
+    "filter 0",
+    "start 0"
+   ],
+   "warnings": [],
+   "marks": [],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 0,
+     "rx": 0,
+     "ackErrors": 0
+    }
+   }
+  },
+  "bad standard id": {
+   "error": "CAN1: CAN_TxHeaderTypeDef의 IDE / RTR / DLC(0~8) / ID(표준 11비트, 확장 29비트)를 확인하세요.",
+   "output": [
+    "filter 0",
+    "start 0"
+   ],
+   "warnings": [],
+   "marks": [],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 0,
+     "rx": 0,
+     "ackErrors": 0
+    }
+   }
+  },
+  "bad extended id": {
+   "error": "CAN1: CAN_TxHeaderTypeDef의 IDE / RTR / DLC(0~8) / ID(표준 11비트, 확장 29비트)를 확인하세요.",
+   "output": [
+    "filter 0",
+    "start 0"
+   ],
+   "warnings": [],
+   "marks": [],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 0,
+     "rx": 0,
+     "ackErrors": 0
+    }
+   }
+  },
+  "bad ide": {
+   "error": "CAN1: CAN_TxHeaderTypeDef의 IDE / RTR / DLC(0~8) / ID(표준 11비트, 확장 29비트)를 확인하세요.",
+   "output": [
+    "filter 0",
+    "start 0"
+   ],
+   "warnings": [],
+   "marks": [],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 0,
+     "rx": 0,
+     "ackErrors": 0
+    }
+   }
+  },
+  "bad fifo": {
+   "error": "CAN1: CAN_RX_FIFO0 또는 CAN_RX_FIFO1입니다.",
+   "output": [],
+   "warnings": [],
+   "marks": [],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 0,
+     "rx": 0,
+     "ackErrors": 0
+    }
+   }
+  },
+  "bad receive fifo": {
+   "error": "CAN1: CAN_RX_FIFO0 또는 CAN_RX_FIFO1입니다.",
+   "output": [],
+   "warnings": [],
+   "marks": [],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 0,
+     "rx": 0,
+     "ackErrors": 0
+    }
+   }
+  },
+  "bad prescaler": {
+   "error": "CAN1: Init.Prescaler는 1~1024입니다.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "took": [],
+   "heard": null,
+   "stats": null
+  },
+  "bad mode": {
+   "error": "CAN1: Init.Mode 값을 확인하세요.",
+   "output": null,
+   "warnings": null,
+   "marks": [],
+   "took": [],
+   "heard": null,
+   "stats": null
+  },
+  "bad unknown call": {
+   "error": "HAL_CAN_GetNothing: 내장 해석기에서 지원하지 않는 CAN 함수입니다. ARM GCC 시뮬레이터로 실행하세요.",
+   "output": [],
+   "warnings": [],
+   "marks": [],
+   "took": [],
+   "heard": [],
+   "stats": {
+    "CAN1": {
+     "tx": 0,
+     "rx": 0,
+     "ackErrors": 0
+    }
+   }
+  }
+ }
+}

@@ -1,5 +1,6 @@
 // The peripheral models that moved to Rust (feature 62 stage 5 ③; the system blocks, the timers, the ADC / DAC / DMA, the RTC and the F103 system blocks, the USART, the SPI, the I2C, the CAN, the SDIO and the SD card, the DCMI, the GPIO ports) give what the JavaScript models gave: the traces
 // were recorded with the models of the version in the fixture's name, before the move.
+// (The CAN traces are of the Rust model: its transmit mailboxes and its sleep mode were corrected in 1.63.71.)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -59,7 +60,7 @@ const dir = new URL('../fixtures/moved-emu/', import.meta.url);
 for (const file of readdirSync(dir).filter(f => /^(periph|timer|analog|clock|usart|spi|i2c|can|sd|dcmi|gpio)-.*\.json$/.test(f))) {
   const { traces } = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
   for (const [i, trace] of traces.entries()) {
-    test(`${file} trace ${i + 1}: ${trace.ops.length} steps on the ${trace.family} give what the JavaScript models gave`, () => {
+    test(`${file} trace ${i + 1}: ${trace.ops.length} steps on the ${trace.family} give what was recorded`, () => {
       const got = replay(trace.family === 'f103' ? Stm32f103 : Stm32f446, trace, SdCard, Camera);
       for (const [n, step] of got.entries()) assert.deepEqual(JSON.parse(JSON.stringify(step)), trace.expected[n], `step ${n}: ${JSON.stringify(trace.ops[n])}`);
     });

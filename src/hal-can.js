@@ -63,7 +63,9 @@ export class HalCan{
   return {h,id,d:this.dev(id,r),set:(key,v)=>{h.fields[key].value=v;},get:key=>Number(h.fields[key].value)>>>0};
  }
  // ---- the bus
- running(d){return !d.can.initMode()&&!(d.can.get(MCR)&2);}
+ running(d){return !!d.handle&&!d.can.initMode();}
+ // A controller asleep does not take a frame: it only wakes by it (the model does that).
+ asleep(d){return !!(d.can.get(MSR)&2);}
  /** The controllers that hear the bus now, for the other boards of the circuit (can-bus.js `peers`). */
  controllers(){
   return [...this.devs].filter(([id,d])=>this.hal.config.peripherals[id]?.enabled&&this.running(d)).map(([id,d])=>({id,receive:frame=>{d.can.receive(frame);const r=d.soc.r;r?.event(r.microTime/1000,()=>{});}}));
@@ -85,7 +87,7 @@ export class HalCan{
  send(text,r){
   if(!this.enabled())return 0;const line=this.wires.parse(text);if(!line)return 0;
   let heard=false;
-  for(const [id,d]of this.devs){if(r)d.soc.r=r;if(!this.hal.config.peripherals[id]?.enabled||!this.running(d)||!this.wires.transceiver(id))continue;d.can.receive(line.frame);heard=true;}
+  for(const [id,d]of this.devs){if(r)d.soc.r=r;if(!this.hal.config.peripherals[id]?.enabled||!this.running(d)||!this.wires.transceiver(id))continue;if(!this.asleep(d))heard=true;d.can.receive(line.frame);}
   if(this.wires.spread(line.frame))heard=true;
   if(r)this.hal.buses.report(r,'CAN',`가상 노드 TX ${line.text}${heard?'':' · 듣는 컨트롤러 없음'}`);
   return String(text).length;
