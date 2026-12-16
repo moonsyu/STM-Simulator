@@ -1,6 +1,13 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.71**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.72**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.72 Rust 이전(62번) 6단계 ⑮⑯: 카메라 인터페이스, SD 카드
+
+- **DCMI**(`rust/stm-core/src/interp/haldcmi.rs`, 실행기 연산 150~153): 핸들, 캡처의 시각, 인터럽트와 콜백. JavaScript(`src/hal-dcmi.js`)는 카메라다: 회로의 부품, 사용자 이미지, 센서가 본 프레임의 바이트(`dcmi.frame`·`dcmi.copy`), 미리보기.
+- **SD 카드**(`rust/stm-core/src/sdcard.rs`): 섹터 저장소와 FAT32. 열린 카드는 Rust가 번호로 들고 있고 `SparseDisk`(`src/sdcard.js`)는 그 번호를 가진 얼굴이다. 섹터는 `stm_sd_read`·`stm_sd_write`와 공용 버퍼(`stm_sd_buffer`)로 오간다. SPI 모드 카드(`catalog-buses.js`)와 펌웨어 에뮬레이터의 SD 카드가 같은 얼굴을 쓴다.
+- **FatFs·HAL_SD**(`interp/halsd.rs`, 연산 160~165): 파일·폴더 상태는 프로그램의 FIL·DIR 구조체로 찾는다. 오류는 결과 코드(`Stop::Fat`: 출력하고 돌려줌)와 프로그램을 멈추는 것(`Stop::Program`)으로 나뉜다. JavaScript(`src/hal-storage.js`)는 배선(`sd.card`·`sd.wired`), 프로젝트에 저장(`sd.flush`), 사용자가 넣는 파일을 맡는다.
+- **6단계의 다음**: `hal.js` 본체, FSP 어댑터, `c-types`.
 
 ## 1.63.71 Rust 이전(62번) 6단계 ⑫~⑭: DAC, 동기 USART, CAN 어댑터 / CAN 모델·폴더 충돌 결함 수정
 

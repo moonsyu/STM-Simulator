@@ -1854,3 +1854,9 @@
 - `ac07b05` 폴더 프로젝트: 이미 고른 충돌을 다시 묻던 결함 수정 — project-folder-ui.js, tests/e2e
 - `419b905` CAN 모델 결함 수정: 송신 메일박스 3개, 송신 순서, 중단, 절전 — rust:emu/stm32, emu/stm32f446, hal-can.js, tests/emu, tests/fixtures 외 1
 - `c7035bf` Rust 이전(62번) 6단계 ⑭: CAN 드라이버(hal-can) — rust:interp/abi.rs, rust:interp/halcan.rs, rust:interp/mod.rs, rust:lib.rs, hal-can.js 외 1
+- `4a05d77` 1.63.71: 문서·버전 — Rust 이전 6단계 ⑫~⑭(DAC, 동기 USART, CAN), 결함 수정 2건 — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.63.72 (2026-12-16)
+
+- `e823eda` Rust 이전(62번) 6단계 ⑮: 카메라 인터페이스(hal-dcmi) — rust:interp/abi.rs, rust:interp/haldcmi.rs, rust:interp/haldma.rs, rust:interp/mod.rs, hal-dcmi.js 외 2
+- `d6ffe70` Rust 이전(62번) 6단계 ⑯: SD 카드(sdcard, hal-storage) — rust:interp/abi.rs, rust:interp/haldma.rs, rust:interp/halrtc.rs, rust:interp/halsd.rs, rust:interp/mod.rs 외 7
