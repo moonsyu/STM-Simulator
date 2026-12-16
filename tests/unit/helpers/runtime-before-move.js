@@ -2,7 +2,7 @@
 import {ALL_GPIO_PINS as GPIO_PINS,ALIASES,canonicalPin} from '../../../src/pins.js';
 // C <math.h> name → Math function; each also has a float form with an f suffix.
 const MATH_FUNCTIONS={sin:'sin',cos:'cos',tan:'tan',asin:'asin',acos:'acos',atan:'atan',atan2:'atan2',sinh:'sinh',cosh:'cosh',tanh:'tanh',sqrt:'sqrt',cbrt:'cbrt',floor:'floor',ceil:'ceil',round:'round',trunc:'trunc',pow:'pow',log:'log',log10:'log10',log2:'log2',exp:'exp',hypot:'hypot',fabs:'abs',fmin:'min',fmax:'max',fmod:'fmod'};
-import {convert,arithmetic} from '../../../src/c-types.js';
+import {convert,arithmetic} from './c-types-before-move.js';
 import {numberBytes,bytesNumber} from '../../../src/hal-stdio.js';
 import {expressionType} from './c-expression-type-before-move.js';
 

@@ -1909,6 +1909,24 @@ pub fn compile(source: &str, options: &Options) -> Result<Value, Stop> {
 }
 /// The request of the JavaScript side: `[source, options]`. The answer is `{program}` or `{failed: {message,
 /// location}}` (location null: the message is all of it).
+/// The scalar conversions by name, for the tests: `[op, a, b, ta, tb]` of an operation, `[type, value]` of a conversion,
+/// the text of a literal, the types of an expression.
+pub fn call_types(name: &str, args: &[Value]) -> Option<Result<Value, String>> {
+    let text = |i: usize| args.get(i).and_then(Value::as_str).unwrap_or("int");
+    let number = |i: usize| args.get(i).and_then(Value::as_f64).unwrap_or(f64::NAN);
+    Some(match name {
+        "c_convert" => Ok(json!(convert(text(0), number(1)))),
+        "c_promote" => Ok(json!(promote(text(0)))),
+        "c_common_type" => Ok(json!(common_type(text(0), text(1)))),
+        "c_arithmetic" => {
+            arithmetic(text(0), number(1), number(2), text(3), text(4)).map(|v| json!(v))
+        }
+        "c_number_literal" => {
+            number_literal(text(0)).map(|(v, t)| json!({"value": v, "numericType": t}))
+        }
+        _ => return None,
+    })
+}
 pub fn call(args: &Value) -> Value {
     let source = args.get(0).and_then(Value::as_str);
     let Some(source) = source else {

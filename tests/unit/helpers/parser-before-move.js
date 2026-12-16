@@ -1,7 +1,7 @@
 // The C parser as it was in JavaScript before it moved to Rust (src/parser.js of 1.63.60, feature 62 stage 6): kept so
 // tests/unit/parser-moved.test.js can compare the two on every example program and on broken sources.
 // A bounded C-like parser. Sketches never enter the JavaScript evaluator.
-import {numberLiteral,arithmetic,convert,promote,commonType} from '../../../src/c-types.js';
+import {numberLiteral,arithmetic,convert,promote,commonType} from './c-types-before-move.js';
 const TYPES = new Set(['void','int','bool','float','double','long','short','char','byte','String','unsigned','signed','uint8_t','uint16_t','uint32_t','int8_t','int16_t','int32_t','int64_t','uint64_t','size_t','LiquidCrystal']);
 // inline is accepted and ignored (static inline helpers in headers).
 const QUALIFIERS = new Set(['const','volatile','static','inline']);

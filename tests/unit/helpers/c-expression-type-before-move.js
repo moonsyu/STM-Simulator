@@ -1,5 +1,5 @@
 // src/c-expression-type.js as it was before the interpreter moved to Rust (1.63.63): used by runtime-before-move.js.
-import {commonType,promote} from '../../../src/c-types.js';
+import {commonType,promote} from './c-types-before-move.js';
 const scalar=type=>({type});
 // Inspect declared types only. In particular, sizeof must not run calls,
 // increment indices, or dereference a pointer to discover an expression's type.

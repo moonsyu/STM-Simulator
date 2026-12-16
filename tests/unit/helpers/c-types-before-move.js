@@ -1,3 +1,4 @@
+// src/c-types.js as it was before the interpreter moved to Rust (feature 62 stage 6): the other before-move helpers use it.
 // Scalar conversions for the supported Cortex-M4 C subset (32-bit int/long/pointer).
 export const isFloat=type=>type==='float'||type==='double';
 export const isUnsigned=type=>['uint32_t','unsigned','size_t'].includes(type);

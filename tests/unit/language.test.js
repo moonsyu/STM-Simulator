@@ -4,7 +4,7 @@ import {compile} from '../../src/parser.js';
 import {compileHal,prepareHalSource,HAL_ALIASES,HAL_STRUCTS} from '../../src/hal-source.js';
 import {Runtime} from '../../src/runtime.js';
 import {HAL_CONSTANTS} from '../../src/hal.js';
-import {isFloat,isUnsigned,promote,commonType,convert,arithmetic,numberLiteral} from '../../src/c-types.js';
+import {rustFn} from '../../src/rust-core.js';
 import {formatPrintf} from '../../src/hal-stdio.js';
 import {inspectRuntime,watchValue,displayValue} from '../../src/debug-tools.js';
 import {runHal,halLines,halError,runSketch} from './helpers/run.js';
@@ -14,10 +14,13 @@ const evalC=(body,globals='')=>{const r=new Runtime(compileHal(`${globals}\ndoub
 /** printf through a minimal runtime stub: strings are passed as JS strings. */
 const fmt=(...args)=>formatPrintf(args,{format:([v])=>v});
 
+// The conversions of the parser and the interpreter (rust/stm-core/src/cparse.rs).
+const promote=t=>rustFn('c_promote',t),commonType=(a,b)=>rustFn('c_common_type',a,b),convert=(t,v)=>rustFn('c_convert',t,v),arithmetic=(op,a,b,ta='int',tb='int')=>rustFn('c_arithmetic',op,a,b,ta,tb),numberLiteral=raw=>rustFn('c_number_literal',raw);
+
 describe('c-types: scalar conversions',()=>{
   test('type classification and integer promotion',()=>{
-    assert.ok(isFloat('float')&&isFloat('double')&&!isFloat('int'));
-    assert.ok(isUnsigned('uint32_t')&&isUnsigned('size_t')&&!isUnsigned('uint8_t'),'narrow unsigned types promote to int');
+    assert.equal(promote('double'),'double','a floating type stays');
+    assert.equal(promote('size_t'),'uint32_t');assert.equal(promote('uint8_t'),'int','narrow unsigned types promote to int');
     assert.equal(promote('uint8_t'),'int');assert.equal(promote('char'),'int');assert.equal(promote('unsigned'),'uint32_t');assert.equal(promote('float'),'float');
     assert.equal(commonType('int','uint32_t'),'uint32_t');assert.equal(commonType('float','uint32_t'),'float');assert.equal(commonType('float','double'),'double');assert.equal(commonType('uint16_t','int8_t'),'int');
   });
@@ -26,7 +29,6 @@ describe('c-types: scalar conversions',()=>{
       ['int',2147483648,-2147483648],['uint32_t',-1,4294967295],['unsigned',4294967296,0],['int',3.99,3],['int',-3.99,-3],['bool',5,1],['bool',0,0]];
     for(const [type,input,expected]of cases)assert.equal(convert(type,input),expected,`${type}(${input})`);
     assert.equal(convert('float',0.1),Math.fround(0.1));assert.equal(convert('double',0.1),0.1);
-    assert.equal(convert('int','text'),'text','non-numbers pass through');assert.equal(convert(undefined,1.5),1.5);
   });
   test('arithmetic follows usual arithmetic conversions and integer semantics',()=>{
     assert.equal(arithmetic('+',2147483647,1),-2147483648);

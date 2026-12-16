@@ -1,4 +1,5 @@
 // src/hal-stdio.js as it was before it moved to Rust (1.63.64): what tests/interp/stdio-moved.test.js compares with.
+const coerce=(r,type,value)=>r.program.hal?convert(type,value):value;
 // Bounded C printf formatting for the simulator's debug log; no host evaluation.
 /** Writes text and its terminating 0 into a char buffer (each cell checked against the array, as C would overrun it). */
 export function writeCString(r,buffer,text){for(let i=0;i<text.length;i++)r.set(r.pointerCell(buffer,i),text.charCodeAt(i)&255);r.set(r.pointerCell(buffer,text.length),0);}
@@ -44,12 +45,12 @@ export function valueBytes(r,value,type,name='memcpy'){
  */
 export function bytesValue(r,bytes,type,owner,name='memcpy',unsignedChar=false){
  if(unsignedChar&&type==='char')type='uint8_t';
- if(!own(r.program.structs,type))return r.coerce(type,bytesNumber(bytes,r.typeSize(type),isFloatType(type)));
+ if(!own(r.program.structs,type))return coerce(r,type,bytesNumber(bytes,r.typeSize(type),isFloatType(type)));
  const value=r.defaultValue(type,owner);
  for(const f of structFields(r,type,name)){
   if(f.pointer)continue;
   const cell=value.fields[f.name],items=f.array?cell.value.cells:[cell];
-  const enumValue=bytes=>{const n=bytesNumber(bytes,f.size,false),top=2**(8*f.size);return r.coerce(f.type,f.enumSigned&&n>=top/2?n-top:n);};
+  const enumValue=bytes=>{const n=bytesNumber(bytes,f.size,false),top=2**(8*f.size);return coerce(r,f.type,f.enumSigned&&n>=top/2?n-top:n);};
   items.forEach((c,i)=>{if(c.value?.kind==='array')throw new Error(`${name}: 2차원 배열 멤버(${f.name})가 든 구조체는 바이트로 옮기지 못합니다.`);if(f.enumSize){c.value=enumValue(bytes.slice(f.at+i*f.size,f.at+(i+1)*f.size));return;}c.value=bytesValue(r,bytes.slice(f.at+i*f.size,f.at+(i+1)*f.size),f.type,owner,name,unsignedChar);});
  }
  return value;
@@ -192,4 +193,5 @@ export function formatPrintf(args,r){
   }
   if(text.length>4096)throw new Error('printf 출력은 호출당 4096자 이하입니다.');
   return text;
-}
+}import {convert} from './c-types-before-move.js';
+

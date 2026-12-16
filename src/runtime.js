@@ -1,7 +1,6 @@
 import {ALL_GPIO_PINS as GPIO_PINS,ALIASES,canonicalPin} from './pins.js';
 // C <math.h> name → Math function; each also has a float form with an f suffix.
 const MATH_FUNCTIONS={sin:'sin',cos:'cos',tan:'tan',asin:'asin',acos:'acos',atan:'atan',atan2:'atan2',sinh:'sinh',cosh:'cosh',tanh:'tanh',sqrt:'sqrt',cbrt:'cbrt',floor:'floor',ceil:'ceil',round:'round',trunc:'trunc',pow:'pow',log:'log',log10:'log10',log2:'log2',exp:'exp',hypot:'hypot',fabs:'abs',fmin:'min',fmax:'max',fmod:'fmod'};
-import {convert} from './c-types.js';
 import {rustExports as W,interpHost} from './rust-core.js';
 
 // The interpreter is in Rust (rust/stm-core/src/interp; feature 62): it runs the program's tree and keeps its values
@@ -300,7 +299,6 @@ export class Runtime {
   declareCell(name,value,constant=false){return this._one(1,constant?1:0,0,String(name),value);}
   cell(name){return this._one(2,0,0,String(name));}
   get(cell){return this._one(3,this._cell(cell));}
-  coerce(type,value){return this.program.hal?convert(type,value):value;}
   set(cell,value){W.ivm_set(this._m,10,this.contexts.length);const handle=this._cell(cell);return this._one(4,handle,0,value);}
   array(values,owner=this.scope()){return this._one(6,0,0,owner,...values);}
   pointer(value){return isArray(value)?{kind:'pointer',array:value,index:0}:value;}

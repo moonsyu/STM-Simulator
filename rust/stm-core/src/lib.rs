@@ -375,6 +375,7 @@ pub fn dispatch(name: &str, args: &Value) -> Result<Value, String> {
                     .or_else(|| canconfig::call(name, list))
                     .or_else(|| sdcard::call(name, list))
                     .or_else(|| fspc::call(name, list))
+                    .or_else(|| cparse::call_types(name, list))
                     .or_else(|| pfiles::call(name, list))
                     .or_else(|| ioc::call(name, list))
                     .or_else(|| iocout::call(name, list))
