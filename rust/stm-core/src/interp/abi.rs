@@ -1389,6 +1389,36 @@ fn operate(m: &Rc<Machine>, op: u32, a: f64, b: f64, x: &[Item]) -> R<Vec<Item>>
                 _ => one(Value::Bool(dcmi.capturing())),
             }
         }
+        // ---- the SD card: SDIO and FatFs (halsd.rs) ----
+        160 => {
+            *m.storage.borrow_mut() = super::halsd::Storage::new(v(0).truthy());
+            Ok(Vec::new())
+        }
+        161..=165 => {
+            let sd = m.storage.borrow().clone();
+            let name = text_of(x.first());
+            let args = || {
+                x.iter()
+                    .skip(1)
+                    .map(|i| value_of(Some(i)))
+                    .collect::<Vec<Value>>()
+            };
+            match op {
+                161 => Ok(sd
+                    .call(m, &name, &args())?
+                    .map_or_else(Vec::new, |value| vec![Item::V(value)])),
+                162 => one(Value::Num(f64::from(spawn(m, sd.run(m, &name, args()))))),
+                163 => one(Value::Num(f64::from(spawn(m, sd.blocks(m, &name, args()))))),
+                164 => {
+                    sd.sd_handle(m, &v(0))?;
+                    Ok(Vec::new())
+                }
+                _ => {
+                    sd.replaced(&v(0));
+                    Ok(Vec::new())
+                }
+            }
+        }
         _ => fail("실행기: 모르는 요청입니다."),
     }
 }

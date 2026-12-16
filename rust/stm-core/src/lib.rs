@@ -53,6 +53,7 @@ pub mod ragen;
 pub mod ragen_text;
 pub mod regen;
 pub mod route;
+pub mod sdcard;
 pub mod tolerance;
 
 use serde_json::{json, Value};
@@ -371,6 +372,7 @@ pub fn dispatch(name: &str, args: &Value) -> Result<Value, String> {
                     .or_else(|| halgen::call(name, list))
                     .or_else(|| mcuconfig::call(name, list))
                     .or_else(|| canconfig::call(name, list))
+                    .or_else(|| sdcard::call(name, list))
                     .or_else(|| pfiles::call(name, list))
                     .or_else(|| ioc::call(name, list))
                     .or_else(|| iocout::call(name, list))

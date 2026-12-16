@@ -128,7 +128,7 @@ pub fn tables() -> Json {
 }
 
 /// Days from 2000-01-01 to a date of the proleptic Gregorian calendar (the month may run past 12: Date.UTC's way).
-fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
+pub fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
     let (year, month) = (
         year + (month - 1).div_euclid(12),
         (month - 1).rem_euclid(12) + 1,
@@ -142,7 +142,7 @@ fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
     era * 146_097 + doe - 719_468 - 10957
 }
 /// The year, month and day of a day number counted from 2000-01-01.
-fn civil_from_days(days: f64) -> (i64, i64, i64) {
+pub fn civil_from_days(days: f64) -> (i64, i64, i64) {
     let z = days.floor() as i64 + 10957 + 719_468;
     let era = z.div_euclid(146_097);
     let doe = z.rem_euclid(146_097);

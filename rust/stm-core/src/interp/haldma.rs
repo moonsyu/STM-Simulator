@@ -231,7 +231,7 @@ impl Stream {
     pub fn name(&self) -> Value {
         Value::Str(self.id.clone())
     }
-    fn irq(&self) -> String {
+    pub fn irq(&self) -> String {
         format!("{}_IRQn", self.id)
     }
     pub fn stop(&self) {
