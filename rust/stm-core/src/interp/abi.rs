@@ -1344,6 +1344,28 @@ fn operate(m: &Rc<Machine>, op: u32, a: f64, b: f64, x: &[Item]) -> R<Vec<Item>>
         }
         // The peripheral of a handle, by its name.
         132 => one(Value::Str(Rc::from(m.usart.borrow().handle(m, &v(0))?.1))),
+        // ---- the CAN controllers (halcan.rs) ----
+        140 => {
+            let made = super::halcan::Can::new(&v(0).text(), &v(1).text(), &v(2).text());
+            *m.can.borrow_mut() = Some(made);
+            Ok(Vec::new())
+        }
+        141..=143 => {
+            let can = m.can.borrow().clone();
+            let Some(can) = can else {
+                return Ok(Vec::new());
+            };
+            let name = text_of(x.first());
+            let run = match op {
+                141 => {
+                    let args: Vec<Value> = x.iter().skip(1).map(|i| value_of(Some(i))).collect();
+                    return one(can.call(m, &name, &args)?);
+                }
+                142 => can.run(m, &name, v(1)),
+                _ => can.line(m, &name),
+            };
+            one(Value::Num(f64::from(spawn(m, run))))
+        }
         _ => fail("실행기: 모르는 요청입니다."),
     }
 }

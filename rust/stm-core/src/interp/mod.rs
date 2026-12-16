@@ -18,6 +18,7 @@
 pub mod abi;
 pub mod bytes;
 pub mod exec;
+pub mod halcan;
 pub mod haldac;
 pub mod haldma;
 pub mod halrtc;
@@ -368,6 +369,8 @@ pub struct Machine {
     pub rtc: RefCell<Option<Rc<halrtc::Rtc>>>,
     /// The timers of the HAL adapter.
     pub tim: RefCell<Option<Rc<haltim::Timers>>>,
+    /// The CAN controllers of the HAL adapter.
+    pub can: RefCell<Option<Rc<halcan::Can>>>,
     /// The DAC of the HAL adapter.
     pub dac: RefCell<Option<Rc<haldac::Dac>>>,
     /// The synchronous USARTs of the HAL adapter.
@@ -424,6 +427,7 @@ impl Machine {
             rtc: RefCell::new(None),
             tim: RefCell::new(None),
             dma: RefCell::new(None),
+            can: RefCell::new(None),
             usart: RefCell::default(),
             dac: RefCell::new(None),
             wdg_resets: RefCell::new(Vec::new()),

@@ -215,6 +215,7 @@ pub fn dispatch(name: &str, args: &Value) -> Result<Value, String> {
         // [source, helpers, prefix] → {text} or {failed} (c-inline.js)
         "c_inline" => Ok(cinline::call(args)),
         "hal_wdg_tables" => Ok(interp::halwdg::tables()),
+        "hal_can_constants" => Ok(interp::halcan::constants()),
         "hal_dac_constants" => Ok(interp::haldac::constants()),
         "hal_dma_requests" => Ok(interp::haldma::requests()),
         "hal_rtc_tables" => Ok(interp::halrtc::tables()),
