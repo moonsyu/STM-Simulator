@@ -1,6 +1,16 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.75**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.76**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.76 Rust 이전(62번) 6단계 ㉑㉒: FSP의 데이터 플래시·CAN·USB 드라이버
+
+- **interp/fsp**(`rust/stm-core/src/interp/fsp/`, 실행기 연산 215~217): `mod`(제어 구조체 이름, 구조체 읽고 쓰기, 콜백, 인터럽트 작업), `flash`(R_FLASH_HP_*), `can`(R_CAN_*), `usb`(R_USB_*).
+- **JavaScript에 남은 것**: `fsp-flash.js`·`fsp-can.js`·`fsp-usb.js`는 에뮬레이터 모델을 들고 있고 `flashHost`·`canHost`·`usbHost`로 레지스터를 열어 준다. 인터럽트 대기열과 저전력 모드는 아직 `fsp-interp.js`에 있다(`fsp.queue`·`fsp.drop`·`fsp.waiting`·`fsp.order`).
+- **이벤트 번호**: 217번 연산에 0x30·0x31은 플래시, 0~2는 CAN(오류·수신·송신), 3은 USB.
+- **멈춤 오류 수정**: 기다릴 수 없는 콜백에서 R_FLASH_HP를 부르면 앱이 멈췄다. 모델의 `finish()`(호출 7)로 명령을 바로 끝낸다.
+- **DTC의 지나간 포인터**: 변수 하나를 가리키는 포인터도 지나간 만큼을 index로 가진다(`runtime.js`가 읽을 때 함께 돌려준다).
+- **실행 기록**: `tests/interp/fsp-trace.mjs`(시간대를 Asia/Seoul로 고정). 기존 시험의 세션을 모은 `fsp-programs.json`과 새로 쓴 `fsp-programs.mjs`·`fsp-programs-core.mjs`를 함께 돌린다.
+- **6단계의 다음**: FSP의 전송(ELC·DTC·DMAC)과 나머지 드라이버(핀, ICU, UART, 타이머, ADC, IIC, SPI, RTC, LPM, WDT), `c-types`.
 
 ## 1.63.75 Rust 이전(62번) 6단계 ⑳: FSP 대리 헤더와 프로젝트 컴파일
 

@@ -45,8 +45,8 @@
 - 파일: `src/parser.js`, `rust/stm-core/src/cparse.rs`, `rust/stm-core/src/cprep.rs`, `rust/stm-core/src/chal.rs`, `rust/stm-core/src/cinline.rs`, `rust/stm-core/src/interp/mod.rs`, `rust/stm-core/src/interp/tree.rs`, `rust/stm-core/src/interp/exec.rs`, `rust/stm-core/src/interp/abi.rs`, `rust/stm-core/src/interp/stdio.rs`, `rust/stm-core/src/interp/bytes.rs`, `rust/stm-core/src/halnvic.rs`, `rust/stm-core/src/interp/halwdg.rs`, `rust/stm-core/src/interp/halrtc.rs`, `rust/stm-core/src/interp/haltim.rs`, `rust/stm-core/src/interp/haldma.rs`, `rust/stm-core/src/interp/haldac.rs`, `rust/stm-core/src/interp/halusart.rs`, `rust/stm-core/src/interp/halcan.rs`, `rust/stm-core/src/interp/halcore.rs`, `rust/stm-core/src/interp/halirq.rs`, `rust/stm-core/src/interp/halpwm.rs`, `rust/stm-core/src/interp/newlib.rs`, `rust/stm-core/src/interp/halbus.rs`, `rust/stm-core/src/interp/haldcmi.rs`, `rust/stm-core/src/interp/halsd.rs`, `rust/stm-core/src/sdcard.rs`, `src/runtime.js`, `src/session.js`, `src/program.js`, `src/c-inline.js`, `src/c-types.js`, `src/c-struct-fields.js`
 - 시험·문서: tests/interp
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `e34827f` 1.63.75 Rust 이전 6단계 ⑳: FSP 대리 헤더와 프로젝트 컴파일을 Rust로 이전 · `535100a` 1.63.74 Rust 이전(62번) 6단계 ⑲: HAL의 인터럽트 대기열, NVIC 함수, 초… · `a01ed98` 1.63.73 Rust 이전(62번) 6단계 ⑱: HAL의 UART, I2C, SPI(기다리는·… · `85d55e7` 1.63.73 Rust 이전(62번) 6단계 ⑰: HAL 본체 첫 부분(GPIO, 클록, ADC… · `d6ffe70` 1.63.72 Rust 이전(62번) 6단계 ⑯: SD 카드(sdcard, hal-storage) · `e823eda` 1.63.72 Rust 이전(62번) 6단계 ⑮: 카메라 인터페이스(hal-dcmi)
-- 이력: 커밋 90개, 버전 66개(0.3.2 ~ 1.63.75). 전부 보기: `git log --oneline -- src/parser.js rust/stm-core/src/cparse.rs rust/stm-core/src/cprep.rs`
+- 최근 변경(새 것부터): `8ac31f6` 1.63.76 FSP 전송: 변수 하나를 지나간 DTC 전송이 거절되지 않던 오류 수정, 나머지… · `e15d9a5` 1.63.76 Rust 이전 6단계 ㉑: FSP의 데이터 플래시와 CAN 드라이버를 Rust로 … · `e34827f` 1.63.75 Rust 이전 6단계 ⑳: FSP 대리 헤더와 프로젝트 컴파일을 Rust로 이전 · `535100a` 1.63.74 Rust 이전(62번) 6단계 ⑲: HAL의 인터럽트 대기열, NVIC 함수, 초… · `a01ed98` 1.63.73 Rust 이전(62번) 6단계 ⑱: HAL의 UART, I2C, SPI(기다리는·… · `85d55e7` 1.63.73 Rust 이전(62번) 6단계 ⑰: HAL 본체 첫 부분(GPIO, 클록, ADC…
+- 이력: 커밋 92개, 버전 67개(0.3.2 ~ 1.63.76). 전부 보기: `git log --oneline -- src/parser.js rust/stm-core/src/cparse.rs rust/stm-core/src/cprep.rs`
 
 ### 내장 해석기의 HAL(STM32)
 
@@ -207,8 +207,8 @@
 - 파일: `src/emu/ra6e1/*`, `rust/stm-core/src/emu/ra6e1/*`
 - 시험·문서: tests/emu/ra-moved.test.js, tests/unit/ra-*.test.js, tests/firmware/firmware-ra6e1.test.js
 - 처음: `ccb2a20` (1.20.0, 2026-11-06) RA6E1 펌웨어 에뮬레이터: 메모리 맵·CGC·PORT/PFS·ICU/IELSR·FCACHE·RTC
-- 최근 변경(새 것부터): `abdf646` 1.63.60 Rust 이전(62번) 5단계 ④-4: 칩의 인터럽트 선 묶음과 타이머가 묻는 것… · `e856df5` 1.63.59 Rust 이전(62번) 5단계 ④-3: machine.run의 조각 루프를 Rus… · `2e4dea8` 1.63.58 Rust 이전(62번) 5단계 ④-2: 모델의 예약 이벤트·시각·클록을 Rust … · `1694cdb` 1.63.57 Rust 이전(62번) 5단계 ④-1: 코어가 주변장치 레지스터를 Rust 안에서… · `c8531c7` 1.63.56 Rust 이전(62번) 5단계 ③-19: RA6E1의 저전력 모델 · `bc06d49` 1.63.55 Rust 이전(62번) 5단계 ③-18: RA6E1 칩의 자체 블록(시스템·ICU…
-- 이력: 커밋 61개, 버전 25개(1.20.0 ~ 1.63.60). 전부 보기: `git log --oneline -- src/emu/ra6e1/ rust/stm-core/src/emu/ra6e1/`
+- 최근 변경(새 것부터): `5149ab0` 1.63.76 데이터 플래시: 기다릴 수 없는 콜백에서 부른 R_FLASH_HP 호출이 앱을 멈… · `abdf646` 1.63.60 Rust 이전(62번) 5단계 ④-4: 칩의 인터럽트 선 묶음과 타이머가 묻는 것… · `e856df5` 1.63.59 Rust 이전(62번) 5단계 ④-3: machine.run의 조각 루프를 Rus… · `2e4dea8` 1.63.58 Rust 이전(62번) 5단계 ④-2: 모델의 예약 이벤트·시각·클록을 Rust … · `1694cdb` 1.63.57 Rust 이전(62번) 5단계 ④-1: 코어가 주변장치 레지스터를 Rust 안에서… · `c8531c7` 1.63.56 Rust 이전(62번) 5단계 ③-19: RA6E1의 저전력 모델
+- 이력: 커밋 62개, 버전 26개(1.20.0 ~ 1.63.76). 전부 보기: `git log --oneline -- src/emu/ra6e1/ rust/stm-core/src/emu/ra6e1/`
 
 ### RA(FSP) 설정과 코드 생성
 
@@ -222,11 +222,11 @@
 ### RA 내장 해석기(FSP 함수)
 
 - 하는 일: RA 프로젝트를 빌드 없이 실행(42번): R_IOPORT·R_SCI_UART·R_GPT·R_ADC·R_IIC·R_SPI·R_RTC·R_WDT·R_LPM·R_FLASH_HP·R_DTC/DMAC/ELC·R_USB·R_CAN. 플래시·RTC·CAN은 에뮬레이터의 모델을 같이 쓴다.
-- 파일: `src/fsp-*`, `rust/stm-core/src/fspc.rs`, `rust/stm-core/src/data/fsp/*`
+- 파일: `src/fsp-*`, `rust/stm-core/src/interp/fsp/*`, `rust/stm-core/src/fspc.rs`, `rust/stm-core/src/data/fsp/*`
 - 시험·문서: tests/unit/fsp-*.test.js, tests/interp
 - 처음: `0751325` (1.52.0, 2026-11-13) 42번: FPB-RA6E1(FSP) 프로젝트를 내장 해석기로 실행 — fsp-interp.js(FspAdapter, comp…
-- 최근 변경(새 것부터): `e34827f` 1.63.75 Rust 이전 6단계 ⑳: FSP 대리 헤더와 프로젝트 컴파일을 Rust로 이전 · `535100a` 1.63.74 Rust 이전(62번) 6단계 ⑲: HAL의 인터럽트 대기열, NVIC 함수, 초… · `ab5fd15` 1.61.0 기능 목록 40번 수정(6): 해석기 R_CAN_Open이 mailbox_coun… · `bb71451` 1.61.0 기능 목록 40번 수정(4): 해석기 can_callback_args_t에 buf… · `95a671e` 1.61.0 기능 목록 40번 수정(2): 해석기 CAN ISR이 끝날 때 그 인터럽트가 다시… · `097e92b` 1.61.0 기능 목록 40번 수정(1): 해석기 R_CAN_Close가 대기 중인 CAN 인…
-- 이력: 커밋 58개, 버전 11개(1.52.0 ~ 1.63.75). 전부 보기: `git log --oneline -- src/fsp- rust/stm-core/src/fspc.rs rust/stm-core/src/data/fsp/`
+- 최근 변경(새 것부터): `8ac31f6` 1.63.76 FSP 전송: 변수 하나를 지나간 DTC 전송이 거절되지 않던 오류 수정, 나머지… · `69c107c` 1.63.76 Rust 이전 6단계 ㉒: FSP의 USB(PCDC) 드라이버를 Rust로 이전 · `390e493` 1.63.76 FSP 내장 해석기: 구조체가 아닌 주소를 넘겼을 때의 안내에 "null"이 나오… · `e15d9a5` 1.63.76 Rust 이전 6단계 ㉑: FSP의 데이터 플래시와 CAN 드라이버를 Rust로 … · `5149ab0` 1.63.76 데이터 플래시: 기다릴 수 없는 콜백에서 부른 R_FLASH_HP 호출이 앱을 멈… · `e34827f` 1.63.75 Rust 이전 6단계 ⑳: FSP 대리 헤더와 프로젝트 컴파일을 Rust로 이전
+- 이력: 커밋 63개, 버전 12개(1.52.0 ~ 1.63.76). 전부 보기: `git log --oneline -- src/fsp- rust/stm-core/src/interp/fsp/ rust/stm-core/src/fspc.rs`
 
 ### 업데이트와 업데이트 내역
 
@@ -234,8 +234,8 @@
 - 파일: `src/update-ui.js`, `src/update-log.js`, `src/update-log-ui.js`, `src/update-log-data.js`
 - 시험·문서: tests/unit, docs/UPDATES.md
 - 처음: `7af1107` (0.16.0, 2026-10-14) feat: add verified portable automatic updates
-- 최근 변경(새 것부터): `0d156d9` 1.63.74 1.63.74: 문서·버전 — Rust 이전 6단계 ⑲(HAL의 인터럽트 대기열과… · `c0aa059` 1.63.73 1.63.73: 문서·버전 — Rust 이전 6단계 ⑰⑱(HAL 본체의 GPIO·… · `98fc511` 1.63.72 1.63.72: 문서·버전 — Rust 이전 6단계 ⑮⑯(카메라 인터페이스, SD… · `4a05d77` 1.63.71 1.63.71: 문서·버전 — Rust 이전 6단계 ⑫~⑭(DAC, 동기 USAR… · `c41cc84` 1.63.70 1.63.70: 문서·버전 — Rust 이전 6단계 ⑪(DMA 전송 엔진) · `b88bf58` 1.63.69 1.63.69: 문서·버전 — Rust 이전 6단계 ⑩(타이머 어댑터)
-- 이력: 커밋 155개, 버전 153개(0.16.0 ~ 1.63.74). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
+- 최근 변경(새 것부터): `cc73d31` 1.63.75 1.63.75: 문서·버전 — Rust 이전 6단계 ⑳(FSP 대리 헤더와 프로젝… · `0d156d9` 1.63.74 1.63.74: 문서·버전 — Rust 이전 6단계 ⑲(HAL의 인터럽트 대기열과… · `c0aa059` 1.63.73 1.63.73: 문서·버전 — Rust 이전 6단계 ⑰⑱(HAL 본체의 GPIO·… · `98fc511` 1.63.72 1.63.72: 문서·버전 — Rust 이전 6단계 ⑮⑯(카메라 인터페이스, SD… · `4a05d77` 1.63.71 1.63.71: 문서·버전 — Rust 이전 6단계 ⑫~⑭(DAC, 동기 USAR… · `c41cc84` 1.63.70 1.63.70: 문서·버전 — Rust 이전 6단계 ⑪(DMA 전송 엔진)
+- 이력: 커밋 156개, 버전 154개(0.16.0 ~ 1.63.75). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
 
 ### Rust 코어 연결
 
@@ -252,5 +252,5 @@
 - 파일: `scripts/clean-build.cjs`, `scripts/build-package.cjs`, `scripts/prepare-artifact.cjs`, `scripts/prepare-icon.cjs`, `scripts/verify-release.ps1`, `scripts/e2e-shard.mjs`, `scripts/toolchain-shard.mjs`, `scripts/build-editor.mjs`, `scripts/build-colorschemes.mjs`, `scripts/build-device-catalog.mjs`, `scripts/build-device-reference.mjs`, `scripts/build-model-gallery.mjs`, `scripts/build-codemap.mjs`, `scripts/serve.cjs`, `scripts/emu/*`, `.github/*`, `package.json`, `eslint.config.js`
 - 시험·문서: tests/release, .github/workflows/build-windows.yml
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `0d156d9` 1.63.74 1.63.74: 문서·버전 — Rust 이전 6단계 ⑲(HAL의 인터럽트 대기열과… · `c0aa059` 1.63.73 1.63.73: 문서·버전 — Rust 이전 6단계 ⑰⑱(HAL 본체의 GPIO·… · `98fc511` 1.63.72 1.63.72: 문서·버전 — Rust 이전 6단계 ⑮⑯(카메라 인터페이스, SD… · `4a05d77` 1.63.71 1.63.71: 문서·버전 — Rust 이전 6단계 ⑫~⑭(DAC, 동기 USAR… · `c41cc84` 1.63.70 1.63.70: 문서·버전 — Rust 이전 6단계 ⑪(DMA 전송 엔진) · `b88bf58` 1.63.69 1.63.69: 문서·버전 — Rust 이전 6단계 ⑩(타이머 어댑터)
-- 이력: 커밋 355개, 버전 240개(0.3.2 ~ 1.63.74). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`
+- 최근 변경(새 것부터): `cc73d31` 1.63.75 1.63.75: 문서·버전 — Rust 이전 6단계 ⑳(FSP 대리 헤더와 프로젝… · `0d156d9` 1.63.74 1.63.74: 문서·버전 — Rust 이전 6단계 ⑲(HAL의 인터럽트 대기열과… · `c0aa059` 1.63.73 1.63.73: 문서·버전 — Rust 이전 6단계 ⑰⑱(HAL 본체의 GPIO·… · `98fc511` 1.63.72 1.63.72: 문서·버전 — Rust 이전 6단계 ⑮⑯(카메라 인터페이스, SD… · `4a05d77` 1.63.71 1.63.71: 문서·버전 — Rust 이전 6단계 ⑫~⑭(DAC, 동기 USAR… · `c41cc84` 1.63.70 1.63.70: 문서·버전 — Rust 이전 6단계 ⑪(DMA 전송 엔진)
+- 이력: 커밋 356개, 버전 241개(0.3.2 ~ 1.63.75). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`

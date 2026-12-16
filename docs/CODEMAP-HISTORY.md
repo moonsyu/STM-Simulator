@@ -1876,3 +1876,13 @@
 ## 1.63.75 (2026-12-16)
 
 - `e34827f` Rust 이전 6단계 ⑳: FSP 대리 헤더와 프로젝트 컴파일을 Rust로 이전 — .gitattributes, rust:chal.rs, rust:data/fsp/can.h, rust:data/fsp/flash.h, rust:data/fsp/lpm.h 외 14
+- `cc73d31` 1.63.75: 문서·버전 — Rust 이전 6단계 ⑳(FSP 대리 헤더와 프로젝트 컴파일) — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.63.76 (2026-12-16)
+
+- `5149ab0` 데이터 플래시: 기다릴 수 없는 콜백에서 부른 R_FLASH_HP 호출이 앱을 멈추던 오류 수정 — rust:emu/ra6e1, emu/ra6e1, fsp-flash.js, tests/unit
+- `e15d9a5` Rust 이전 6단계 ㉑: FSP의 데이터 플래시와 CAN 드라이버를 Rust로 이전 — rust:interp/abi.rs, rust:interp/fsp/can.rs, rust:interp/fsp/flash.rs, rust:interp/fsp/mod.rs, rust:interp/mod.rs 외 5
+- `390e493` FSP 내장 해석기: 구조체가 아닌 주소를 넘겼을 때의 안내에 "null"이 나오던 문구 수정 — fsp-interp.js
+- `69c107c` Rust 이전 6단계 ㉒: FSP의 USB(PCDC) 드라이버를 Rust로 이전 — rust:interp/fsp/mod.rs, rust:interp/fsp/usb.rs, fsp-interp.js, fsp-usb.js, tests/fixtures 외 1
+- `d515c4b` 시험: CAN 수신 마스크의 위쪽 비트를 보는 FSP 실행 기록 추가 — tests/fixtures, tests/interp
+- `8ac31f6` FSP 전송: 변수 하나를 지나간 DTC 전송이 거절되지 않던 오류 수정, 나머지 드라이버의 실행 기록 추가 — fsp-transfer.js, runtime.js, tests/fixtures, tests/interp

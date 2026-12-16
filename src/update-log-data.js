@@ -1,5 +1,6 @@
 // User-facing update log shown in 도움말 → 업데이트 로그: one entry per released version (date = the release tag's commit date).
 export const UPDATE_LOG=Object.freeze([
+ {version:'1.63.76',date:'2026-12-16',items:['RA: 기다릴 수 없는 콜백(I²C 슬레이브)에서 R_FLASH_HP 함수를 부르면 앱이 멈추던 오류 수정','RA: DTC가 변수 하나를 지나 옮기려 할 때 이유를 말하고 멈추지 않던 오류 수정','RA: 구조체가 아닌 주소를 넘겼을 때의 안내에 null이 나오던 문구 수정','내부: FSP의 데이터 플래시·CAN·USB 드라이버를 Rust로 옮김(결과는 같음)']},
  {version:'1.63.75',date:'2026-12-16',items:['내부: FSP 프로젝트를 내장 해석기용으로 준비하는 부분을 Rust로 옮김(결과는 같음)']},
  {version:'1.63.74',date:'2026-12-16',items:['내부: HAL의 인터럽트 처리와 초기화 검사를 Rust로 옮김(결과는 같음). STM32 HAL 어댑터의 이전 완료']},
  {version:'1.63.73',date:'2026-12-16',items:['내부: HAL의 GPIO, 클록, ADC, UART, I2C, SPI를 Rust로 옮김(결과는 같음)']},
