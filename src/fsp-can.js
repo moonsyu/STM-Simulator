@@ -10,53 +10,6 @@
 // g_can0.p_api is NULL.
 import {Can,CAN_EVENT} from './emu/ra6e1/can.js';
 
-const enumOf=(tag,name,items)=>`typedef enum ${tag}\n{\n${items.map(([k,v])=>`    ${k} = ${v},`).join('\n')}\n} ${name};`;
-/** r_can_api.h and r_can.h for the interpreter's stand-in headers (hal_data.h includes them with the stack): their public
- *  enums, structures and macros with FSP 6.6's values (CAN_DATA_BUFFER_LENGTH 8: the RA6E1 has no CAN FD), and the
- *  FSP_ERR_CAN_* codes of fsp_common_api.h. can_instance_ctrl_t's p_reg (R_CAN0_Type *) is a void * here, and
- *  can_callback_args_t's anonymous union { mailbox; buffer } (which the interpreter's C cannot declare) is two members the
- *  driver's callbacks fill with the same value. */
-export const CAN_TYPES=`#define CAN_DATA_BUFFER_LENGTH (8)
-${['DATA_UNAVAILABLE','MODE_SWITCH_FAILED','INIT_FAILED','TRANSMIT_NOT_READY','RECEIVE_MAILBOX','TRANSMIT_MAILBOX','MESSAGE_LOST','TRANSMIT_FIFO_FULL'].map((k,i)=>`#define FSP_ERR_CAN_${k} (${60000+i})`).join('\n')}
-${enumOf('e_can_event','can_event_t',[['CAN_EVENT_ERR_WARNING','0x0002'],['CAN_EVENT_ERR_PASSIVE','0x0004'],['CAN_EVENT_ERR_BUS_OFF','0x0008'],['CAN_EVENT_BUS_RECOVERY','0x0010'],['CAN_EVENT_MAILBOX_MESSAGE_LOST','0x0020'],['CAN_EVENT_ERR_BUS_LOCK','0x0080'],['CAN_EVENT_ERR_CHANNEL','0x0100'],['CAN_EVENT_TX_ABORTED','0x0200'],['CAN_EVENT_RX_COMPLETE','0x0400'],['CAN_EVENT_TX_COMPLETE','0x0800'],['CAN_EVENT_ERR_GLOBAL','0x1000'],['CAN_EVENT_TX_FIFO_EMPTY','0x2000'],['CAN_EVENT_FIFO_MESSAGE_LOST','0x4000']])}
-${enumOf('e_can_operation_mode','can_operation_mode_t',[['CAN_OPERATION_MODE_NORMAL',0],['CAN_OPERATION_MODE_RESET',1],['CAN_OPERATION_MODE_HALT',2],['CAN_OPERATION_MODE_SLEEP',5],['CAN_OPERATION_MODE_GLOBAL_OPERATION','0x80'],['CAN_OPERATION_MODE_GLOBAL_RESET','0x81'],['CAN_OPERATION_MODE_GLOBAL_HALT','0x82'],['CAN_OPERATION_MODE_GLOBAL_SLEEP','0x85']])}
-${enumOf('e_can_test_mode','can_test_mode_t',[['CAN_TEST_MODE_DISABLED',0],['CAN_TEST_MODE_LISTEN',3],['CAN_TEST_MODE_LOOPBACK_EXTERNAL',5],['CAN_TEST_MODE_LOOPBACK_INTERNAL',7],['CAN_TEST_MODE_INTERNAL_BUS','0x80']])}
-typedef struct st_can_info { uint32_t status; uint32_t rx_mb_status; uint32_t rx_fifo_status; uint8_t error_count_transmit; uint8_t error_count_receive; uint32_t error_code; } can_info_t;
-${enumOf('e_can_id_mode','can_id_mode_t',[['CAN_ID_MODE_STANDARD',0],['CAN_ID_MODE_EXTENDED',1]])}
-${enumOf('e_can_frame_type','can_frame_type_t',[['CAN_FRAME_TYPE_DATA',0],['CAN_FRAME_TYPE_REMOTE',1]])}
-typedef struct st_can_bit_timing_cfg { uint32_t baud_rate_prescaler; uint32_t time_segment_1; uint32_t time_segment_2; uint32_t synchronization_jump_width; } can_bit_timing_cfg_t;
-typedef struct st_can_frame { uint32_t id; can_id_mode_t id_mode; can_frame_type_t type; uint8_t data_length_code; uint32_t options; uint8_t data[CAN_DATA_BUFFER_LENGTH]; } can_frame_t;
-typedef struct st_can_callback_args { uint32_t channel; can_event_t event; uint32_t error; uint32_t mailbox; uint32_t buffer; void * p_context; can_frame_t frame; } can_callback_args_t;
-typedef struct st_can_cfg { uint32_t channel; can_bit_timing_cfg_t * p_bit_timing; void (*p_callback)(can_callback_args_t *); void * p_context; const void * p_extend; uint8_t ipl; IRQn_Type error_irq; IRQn_Type rx_irq; IRQn_Type tx_irq; } can_cfg_t;
-typedef void can_ctrl_t;
-typedef struct st_can_api { fsp_err_t (*open)(can_ctrl_t * p_ctrl, const can_cfg_t * p_cfg); fsp_err_t (*write)(can_ctrl_t * p_ctrl, uint32_t buffer_number, can_frame_t * p_frame); fsp_err_t (*read)(can_ctrl_t * p_ctrl, uint32_t buffer_number, can_frame_t * p_frame); fsp_err_t (*close)(can_ctrl_t * p_ctrl); fsp_err_t (*modeTransition)(can_ctrl_t * p_ctrl, can_operation_mode_t operation_mode, can_test_mode_t test_mode); fsp_err_t (*infoGet)(can_ctrl_t * p_ctrl, can_info_t * p_info); fsp_err_t (*callbackSet)(can_ctrl_t * p_ctrl, void (*p_callback)(can_callback_args_t *), void * p_context, can_callback_args_t * p_callback_memory); } can_api_t;
-typedef struct st_can_instance { can_ctrl_t * p_ctrl; const can_cfg_t * p_cfg; const can_api_t * p_api; } can_instance_t;
-${enumOf('e_can_status','can_status_t',['NEW_DATA','SENT_DATA','RECEIVE_FIFO','TRANSMIT_FIFO','NORMAL_MBOX_MESSAGE_LOST','FIFO_MBOX_MESSAGE_LOST','TRANSMISSION_ABORT','ERROR','RESET_MODE','HALT_MODE','SLEEP_MODE','ERROR_PASSIVE','BUS_OFF'].map((k,i)=>['CAN_STATUS_'+k,2**i]))}
-${enumOf('e_can_error','can_error_t',['STUFF','FORM','ACK','CRC','BIT_RECESSIVE','BIT_DOMINANT','ACK_DELIMITER'].map((k,i)=>['CAN_ERROR_'+k,2**i]))}
-${enumOf('e_can_mailbox_id','can_mailbox_number_t',[...Array.from({length:32},(_,i)=>['CAN_MAILBOX_ID_'+i,i]),['CAN_MAILBOX_ID_TX_FIFO',24],['CAN_MAILBOX_ID_RX_FIFO',28]])}
-${enumOf('e_can_mailbox_send_receive','can_mailbox_send_receive_t',[['CAN_MAILBOX_RECEIVE',0],['CAN_MAILBOX_TRANSMIT',1]])}
-${enumOf('e_can_global_id_mode','can_global_id_mode_t',[['CAN_GLOBAL_ID_MODE_STANDARD',0],['CAN_GLOBAL_ID_MODE_EXTENDED',1],['CAN_GLOBAL_ID_MODE_MIXED',2]])}
-${enumOf('e_can_message_mode','can_message_mode_t',[['CAN_MESSAGE_MODE_OVERWRITE',0],['CAN_MESSAGE_MODE_OVERRUN',1]])}
-${enumOf('e_can_clock_source','can_clock_source_t',[['CAN_CLOCK_SOURCE_PCLKB',0],['CAN_CLOCK_SOURCE_CANMCLK',1]])}
-${enumOf('e_can_fifo_interrupt_mode','can_fifo_interrupt_mode_t',[['CAN_FIFO_INTERRUPT_MODE_TX_EVERY_FRAME','0x01000000'],['CAN_FIFO_INTERRUPT_MODE_RX_EVERY_FRAME','0x10000000'],['CAN_FIFO_INTERRUPT_MODE_TX_EMPTY','0x03000000']])}
-typedef struct st_can_mailbox { uint32_t mailbox_id; can_id_mode_t id_mode; can_frame_type_t frame_type; can_mailbox_send_receive_t mailbox_type; } can_mailbox_t;
-typedef struct st_can_fifo_interrupt_cfg { can_fifo_interrupt_mode_t fifo_int_mode; IRQn_Type tx_fifo_irq; IRQn_Type rx_fifo_irq; } can_fifo_interrupt_cfg_t;
-typedef struct st_can_rx_fifo_cfg { uint32_t rx_fifo_mask1; uint32_t rx_fifo_mask2; can_mailbox_t rx_fifo_id1; can_mailbox_t rx_fifo_id2; } can_rx_fifo_cfg_t;
-typedef struct st_can_extended_cfg { can_clock_source_t clock_source; uint32_t * p_mailbox_mask; can_mailbox_t * p_mailbox; can_global_id_mode_t global_id_mode; uint32_t mailbox_count; can_message_mode_t message_mode; const can_fifo_interrupt_cfg_t * p_fifo_int_cfg; can_rx_fifo_cfg_t * p_rx_fifo_cfg; } can_extended_cfg_t;
-typedef struct st_can_instance_ctrl { const can_cfg_t * p_cfg; void * p_reg; uint32_t open; can_operation_mode_t operation_mode; can_test_mode_t test_mode; can_id_mode_t id_mode; uint32_t mailbox_count; can_mailbox_t * p_mailbox; can_clock_source_t clock_source; void (*p_callback)(can_callback_args_t *); can_callback_args_t * p_callback_memory; void * p_context; } can_instance_ctrl_t;`;
-/** g_can0 of hal_data.c (ra-generator.js canInstance) for the stand-in header. */
-export function canPrelude(t,vec){
- const hex=(n,w)=>'0x'+(n>>>0).toString(16).toUpperCase().padStart(w,'0'),idMode=t.idMode==='EXTENDED'?'CAN_ID_MODE_EXTENDED':'CAN_ID_MODE_STANDARD';
- const mb=m=>`{ .mailbox_id = ${hex(m.id,3)}, .id_mode = ${idMode}, .frame_type = CAN_FRAME_TYPE_DATA, .mailbox_type = ${m.type==='RECEIVE'?'CAN_MAILBOX_RECEIVE':'CAN_MAILBOX_TRANSMIT'} }`;
- return [`void ${t.callback}(can_callback_args_t * p_args);`,'can_instance_ctrl_t g_can0_ctrl;',
-  `can_bit_timing_cfg_t g_can0_bit_timing_cfg = { .baud_rate_prescaler = ${t.timing.brp}, .time_segment_1 = ${t.timing.tseg1}, .time_segment_2 = ${t.timing.tseg2}, .synchronization_jump_width = ${t.timing.sjw} };`,
-  `uint32_t g_can0_mailbox_mask[8] = { ${hex(t.mask,8)}, 0x1FFFFFFF, 0x1FFFFFFF, 0x1FFFFFFF, 0x1FFFFFFF, 0x1FFFFFFF, 0x1FFFFFFF, 0x1FFFFFFF };`,
-  `can_mailbox_t g_can0_mailbox[32] = { ${[...t.mailboxes,...Array.from({length:28},()=>({id:0,type:'TRANSMIT'}))].map(mb).join(', ')} };`,
-  `const can_extended_cfg_t g_can0_extended_cfg = { .clock_source = CAN_CLOCK_SOURCE_PCLKB, .p_mailbox_mask = &g_can0_mailbox_mask[0], .p_mailbox = &g_can0_mailbox[0], .global_id_mode = ${t.idMode==='EXTENDED'?'CAN_GLOBAL_ID_MODE_EXTENDED':'CAN_GLOBAL_ID_MODE_STANDARD'}, .mailbox_count = 4, .message_mode = CAN_MESSAGE_MODE_OVERWRITE, .p_fifo_int_cfg = NULL, .p_rx_fifo_cfg = NULL };`,
-  `const can_cfg_t g_can0_cfg = { .channel = 0, .p_bit_timing = &g_can0_bit_timing_cfg, .p_callback = ${t.callback}, .p_context = NULL, .p_extend = &g_can0_extended_cfg, .ipl = (${t.priority}), .error_irq = ${vec('CAN0_ERROR')}, .rx_irq = ${vec('CAN0_MAILBOX_RX')}, .tx_irq = ${vec('CAN0_MAILBOX_TX')} };`,
-  'const can_instance_t g_can0 = { .p_ctrl = &g_can0_ctrl, .p_cfg = &g_can0_cfg, .p_api = NULL };'];
-}
-
 const E={SUCCESS:0,ASSERTION:1,INVALID_ARGUMENT:3,UNSUPPORTED:6,NOT_OPEN:7,ALREADY_OPEN:14,INIT_FAILED:60002,TRANSMIT_NOT_READY:60003,RECEIVE_MAILBOX:60004};
 const CAN_OPEN=0x5243414e,XTAL_HZ=24000000;
 // R_CAN0 register offsets (R7FA6E10F.h).

@@ -1,13 +1,13 @@
 // Renesas FSP projects (FPB-RA6E1) on the built-in C interpreter, without ARM GCC or FSP installed (feature 42).
 // compileFsp() reads src/hal_entry.c with a stand-in for the generated headers (hal_data.h, common_data.h,
-// bsp_pin_cfg.h, vector_data.h: the FSP types, enums and the instances RASC writes for the project's Pins and Stacks),
+// bsp_pin_cfg.h, vector_data.h: the FSP types, enums and the instances RASC writes for the project's Pins and Stacks;
+// on the Rust side since feature 62 stage 6: rust/stm-core/src/fspc.rs, the types in src/data/fsp),
 // and FspAdapter runs the FSP calls on the circuit the way session.js runs HAL calls with HalAdapter: R_IOPORT pins,
 // R_BSP_SoftwareDelay, R_ICU external interrupts, SCI UART, GPT and AGT timers, ADC12, the IIC master and the SPI masters
 // (r_spi, r_sci_spi), each callback from its own interrupt at the Stacks priority. Enum values and struct members follow
 // FSP 5.x / 6.x (r_*_api.h).
-import {compile} from './parser.js';
-import {prepareHalSource} from './hal-source.js';
-import {baseName} from './source-files.js';
+import {programOf} from './parser.js';
+import {rustFn} from './rust-core.js';
 import {BusDevices} from './buses.js';
 import {formatPrintf,stringCall,stdoutHook} from './hal-stdio.js';
 import {validateRaMcu,raClockHz,raPinName,RA6E1_PORTS,RA_ADC_CHANNELS,RA_IRQ_PINS,WDT_DIVISION_CODE,RA_WDT,RA_IWDT_HZ,RA_WDT_WINDOW_START,RA_WDT_WINDOW_END,RA_LPM_WAKE_BITS,RA_LPM_CANCEL_BITS,RA_LPM_WUPEN_MASK,RA_LPM_DPSIER_MASK,RA_LPM_DPSIEGR_MASK,RA_LPM_POWER,raLpmMask,raDsPin} from './ra-config.js';
@@ -16,10 +16,10 @@ import {raInstances,raIoName,raVectors,pinCfgWord} from './ra-generator.js';
 import {exchangeFrame} from './emu/ra6e1/spi.js';
 import {encodeSpiFrames} from './signals.js';
 import {Rtc} from './emu/ra6e1/rtc.js';
-import {FLASH_TYPES,FLASH_METHODS,FLASH_NAMES,flashPrelude} from './fsp-flash.js';
-import {TRANSFER_TYPES,TRANSFER_METHODS,TRANSFER_NAMES,transferPrelude} from './fsp-transfer.js';
-import {USB_TYPES,USB_METHODS,usbPrelude} from './fsp-usb.js';
-import {CAN_TYPES,CAN_METHODS,canPrelude} from './fsp-can.js';
+import {FLASH_METHODS,FLASH_NAMES} from './fsp-flash.js';
+import {TRANSFER_METHODS,TRANSFER_NAMES} from './fsp-transfer.js';
+import {USB_METHODS} from './fsp-usb.js';
+import {CAN_METHODS} from './fsp-can.js';
 
 // RSTSR1 and RSTSR0 reset-cause flags (R7FA6E10F.h): the registers the interpreter lets the program read (FspAdapter.register).
 const RESET_STATUS=[['IWDTRF',0],['WDTRF',1],['SWRF',2]];
@@ -27,275 +27,20 @@ const RESET_STATUS0=[['PORF',0],['LVD0RF',1],['LVD1RF',2],['LVD2RF',3],['DPSRSTF
 const RESET_FLAG={IWDT:1,WDT:2,SYSRESETREQ:4};
 const pad=n=>String(n).padStart(2,'0');
 const hex=(n,w=4)=>'0x'+(n>>>0).toString(16).toUpperCase().padStart(w,'0');
-const enumOf=(tag,name,items)=>`typedef enum ${tag}\n{\n${items.map(([k,v])=>`    ${k} = ${v},`).join('\n')}\n} ${name};`;
 
-// Object-like macros of the FSP headers that stand for a name or for nothing; the interpreter's preprocessor keeps
-// object-like macros as constants, so these are replaced in the project's text before it (lines stay where they are).
-export const FSP_ALIASES=Object.freeze({FSP_CPP_HEADER:'',FSP_CPP_FOOTER:'',FSP_HEADER:'',FSP_FOOTER:'',BSP_CMSE_NONSECURE_ENTRY:'',BSP_DONT_REMOVE:'',DTC_TRANSFER_INFO_ALIGNMENT:'',
- IOPORT_CFG_CTRL:'g_ioport_ctrl',IOPORT_CFG_NAME:'g_bsp_pin_cfg',IOPORT_CFG_OPEN:'R_IOPORT_Open'});
-// FSP and generated headers that resolve to the prelude (it has a guard, so including several is fine); the C
-// library headers read as empty.
-const FSP_HEADERS=['hal_data.h','common_data.h','bsp_pin_cfg.h','vector_data.h','bsp_api.h','bsp_cfg.h','bsp_clock_cfg.h','board.h','board_cfg.h','fsp_common_api.h','r_ioport.h','r_ioport_api.h','r_icu.h','r_external_irq_api.h','r_sci_uart.h','r_uart_api.h','r_gpt.h','r_timer_api.h','r_agt.h','r_adc.h','r_adc_api.h','r_iic_master.h','r_i2c_master_api.h','r_spi.h','r_sci_spi.h','r_spi_api.h','r_wdt.h','r_iwdt.h','r_wdt_api.h','r_rtc.h','r_rtc_api.h','r_iic_slave.h','r_i2c_slave_api.h','r_lpm.h','r_lpm_api.h','r_flash_hp.h','r_flash_api.h','r_elc.h','r_elc_api.h','r_dtc.h','r_dmac.h','r_transfer_api.h','bsp_io.h','bsp_delay.h','bsp_common.h','r_usb_basic.h','r_usb_basic_api.h','r_usb_pcdc_api.h','r_can.h','r_can_api.h'];
-const C_HEADERS=new Set(['stdint.h','stddef.h','stdbool.h','string.h','stdlib.h','stdio.h','ctype.h','math.h','limits.h','time.h']);
-// Generated and FSP source folders of the project tree: built by ARM GCC only (the prelude stands in for them here).
-const FSP_FILE=/^(ra|ra_gen|ra_cfg|script)\//;
-
-const TYPES=`typedef int IRQn_Type;
-${enumOf('e_fsp_err','fsp_err_t',[['FSP_SUCCESS',0],...['ASSERTION','INVALID_POINTER','INVALID_ARGUMENT','INVALID_CHANNEL','INVALID_MODE','UNSUPPORTED','NOT_OPEN','IN_USE','OUT_OF_MEMORY','HW_LOCKED','IRQ_BSP_DISABLED','OVERFLOW','UNDERFLOW','ALREADY_OPEN','APPROXIMATION','CLAMPED','INVALID_RATE','ABORTED','NOT_ENABLED','TIMEOUT','INVALID_BLOCKS','INVALID_ADDRESS','INVALID_SIZE','WRITE_FAILED','ERASE_FAILED','INVALID_CALL','INVALID_HW_CONDITION','INVALID_FACTORY_FLASH'].map((k,i)=>['FSP_ERR_'+k,i+1]),['FSP_ERR_INVALID_STATE',30],['FSP_ERR_NOT_ERASED',31],['FSP_ERR_PE_FAILURE',500],['FSP_ERR_CMD_LOCKED',501],['FSP_ERR_FCLK',502],['FSP_ERR_INVALID_LINKED_ADDRESS',503],['FSP_ERR_BLANK_CHECK_FAILED',504]])}
-${enumOf('e_bsp_io_level','bsp_io_level_t',[['BSP_IO_LEVEL_LOW',0],['BSP_IO_LEVEL_HIGH',1]])}
-${enumOf('e_bsp_io_dir','bsp_io_direction_t',[['BSP_IO_DIRECTION_INPUT',0],['BSP_IO_DIRECTION_OUTPUT',1]])}
-${enumOf('e_bsp_io_port','bsp_io_port_t',Array.from({length:10},(_,p)=>[`BSP_IO_PORT_${pad(p)}`,hex(p<<8)]))}
-${enumOf('e_bsp_io_port_pin_t','bsp_io_port_pin_t',Array.from({length:10},(_,p)=>Array.from({length:16},(_,b)=>[`BSP_IO_PORT_${pad(p)}_PIN_${pad(b)}`,hex(p<<8|b)])).flat())}
-${enumOf('e_bsp_delay_units','bsp_delay_units_t',[['BSP_DELAY_UNITS_SECONDS',1000000],['BSP_DELAY_UNITS_MILLISECONDS',1000],['BSP_DELAY_UNITS_MICROSECONDS',1]])}
-${enumOf('e_bsp_warm_start_event','bsp_warm_start_event_t',[['BSP_WARM_START_RESET',0],['BSP_WARM_START_POST_CLOCK',1],['BSP_WARM_START_POST_C',2]])}
-${enumOf('e_ioport_cfg_options','ioport_cfg_options_t',[['IOPORT_CFG_PORT_DIRECTION_INPUT',0],['IOPORT_CFG_PORT_DIRECTION_OUTPUT',4],['IOPORT_CFG_PORT_OUTPUT_LOW',0],['IOPORT_CFG_PORT_OUTPUT_HIGH',1],['IOPORT_CFG_PULLUP_ENABLE','0x10'],['IOPORT_CFG_PIM_TTL','0x20'],['IOPORT_CFG_NMOS_ENABLE','0x40'],['IOPORT_CFG_PMOS_ENABLE','0x80'],['IOPORT_CFG_DRIVE_MID','0x400'],['IOPORT_CFG_DRIVE_HS_HIGH','0x800'],['IOPORT_CFG_DRIVE_MID_IIC','0x800'],['IOPORT_CFG_DRIVE_HIGH','0xC00'],['IOPORT_CFG_EVENT_RISING_EDGE','0x1000'],['IOPORT_CFG_EVENT_FALLING_EDGE','0x2000'],['IOPORT_CFG_EVENT_BOTH_EDGES','0x3000'],['IOPORT_CFG_IRQ_ENABLE','0x4000'],['IOPORT_CFG_ANALOG_ENABLE','0x8000'],['IOPORT_CFG_PERIPHERAL_PIN','0x10000']])}
-${enumOf('e_ioport_peripheral','ioport_peripheral_t',[['DEBUG',0],['AGT',1],['GPT0',2],['GPT1',3],['SCI0_2_4_6_8',4],['SCI1_3_5_7_9',5],['SPI',6],['IIC',7],['CLKOUT_COMP_RTC',9],['CAC_AD',10]].map(([k,n])=>['IOPORT_PERIPHERAL_'+k,hex(n<<24,8)]).concat([['IOPORT_PERIPHERAL_IO',0]]))}
-${enumOf('e_external_irq_trigger','external_irq_trigger_t',[['EXTERNAL_IRQ_TRIGGER_FALLING',0],['EXTERNAL_IRQ_TRIGGER_RISING',1],['EXTERNAL_IRQ_TRIGGER_BOTH_EDGE',2],['EXTERNAL_IRQ_TRIGGER_LEVEL_LOW',3],['EXTERNAL_IRQ_TRIGGER_LEVEL_HIGH',4]])}
-${enumOf('e_external_irq_clock_source_div','external_irq_clock_source_div_t',[['EXTERNAL_IRQ_CLOCK_SOURCE_DIV_1',0],['EXTERNAL_IRQ_CLOCK_SOURCE_DIV_8',1],['EXTERNAL_IRQ_CLOCK_SOURCE_DIV_32',2],['EXTERNAL_IRQ_CLOCK_SOURCE_DIV_64',3]])}
-${enumOf('e_uart_event','uart_event_t',['RX_COMPLETE','TX_COMPLETE','RX_CHAR','ERR_PARITY','ERR_FRAMING','ERR_OVERFLOW','BREAK_DETECT','TX_DATA_EMPTY'].map((k,i)=>['UART_EVENT_'+k,1<<i]))}
-${enumOf('e_uart_data_bits','uart_data_bits_t',[['UART_DATA_BITS_9',0],['UART_DATA_BITS_8',2],['UART_DATA_BITS_7',3]])}
-${enumOf('e_uart_parity','uart_parity_t',[['UART_PARITY_OFF',0],['UART_PARITY_ZERO',1],['UART_PARITY_EVEN',2],['UART_PARITY_ODD',3]])}
-${enumOf('e_uart_stop_bits','uart_stop_bits_t',[['UART_STOP_BITS_1',0],['UART_STOP_BITS_2',1]])}
-${enumOf('e_uart_dir','uart_dir_t',[['UART_DIR_RX',1],['UART_DIR_TX',2],['UART_DIR_RX_TX',3]])}
-${enumOf('e_timer_event','timer_event_t',[['TIMER_EVENT_CYCLE_END',0],['TIMER_EVENT_CREST',0],...['CAPTURE_A','CAPTURE_B','TROUGH','COMPARE_A','COMPARE_B','COMPARE_C','COMPARE_D','COMPARE_E','COMPARE_F','DEAD_TIME'].map((k,i)=>['TIMER_EVENT_'+k,i+1])])}
-${enumOf('e_timer_mode','timer_mode_t',['PERIODIC','ONE_SHOT','PWM','ONE_SHOT_PULSE','TRIANGLE_WAVE_SYMMETRIC_PWM','TRIANGLE_WAVE_ASYMMETRIC_PWM'].map((k,i)=>['TIMER_MODE_'+k,i]))}
-${enumOf('e_timer_direction','timer_direction_t',[['TIMER_DIRECTION_DOWN',0],['TIMER_DIRECTION_UP',1]])}
-${enumOf('e_timer_state','timer_state_t',[['TIMER_STATE_STOPPED',0],['TIMER_STATE_COUNTING',1],['TIMER_STATE_UNKNOWN',2]])}
-${enumOf('e_timer_source_div','timer_source_div_t',[1,2,4,8,16,32,64,128,256,512,1024].map((n,i)=>['TIMER_SOURCE_DIV_'+n,i]))}
-${enumOf('e_gpt_io_pin','gpt_io_pin_t',[['GPT_IO_PIN_GTIOCA',0],['GPT_IO_PIN_GTIOCB',1],['GPT_IO_PIN_GTIOCA_AND_GTIOCB',2]])}
-${enumOf('e_gpt_pin_level','gpt_pin_level_t',[['GPT_PIN_LEVEL_LOW',0],['GPT_PIN_LEVEL_HIGH',1]])}
-${enumOf('e_agt_clock','agt_clock_t',[['AGT_CLOCK_PCLKB','0x00'],['AGT_CLOCK_LOCO','0x40'],['AGT_CLOCK_AGT_UNDERFLOW','0x50'],['AGT_CLOCK_SUBCLOCK','0x60']])}
-${enumOf('e_adc_mode','adc_mode_t',[['ADC_MODE_SINGLE_SCAN',0],['ADC_MODE_GROUP_SCAN',1],['ADC_MODE_CONTINUOUS_SCAN',2]])}
-${enumOf('e_adc_resolution','adc_resolution_t',[['ADC_RESOLUTION_12_BIT',0],['ADC_RESOLUTION_10_BIT',1],['ADC_RESOLUTION_8_BIT',2],['ADC_RESOLUTION_14_BIT',3]])}
-${enumOf('e_adc_alignment','adc_alignment_t',[['ADC_ALIGNMENT_RIGHT',0],['ADC_ALIGNMENT_LEFT',1]])}
-${enumOf('e_adc_trigger','adc_trigger_t',[['ADC_TRIGGER_SOFTWARE',0],['ADC_TRIGGER_SYNC_ELC',2],['ADC_TRIGGER_ASYNC_EXTERNAL',3]])}
-${enumOf('e_adc_event','adc_event_t',['SCAN_COMPLETE','SCAN_COMPLETE_GROUP_B','SCAN_COMPLETE_GROUP_C','CALIBRATION_COMPLETE','CONVERSION_COMPLETE','CALIBRATION_REQUEST','CONVERSION_ERROR','OVERFLOW','LIMIT_CLIP','FIFO_READ_REQUEST','FIFO_OVERFLOW'].map((k,i)=>['ADC_EVENT_'+k,i]))}
-${enumOf('e_adc_state','adc_state_t',[['ADC_STATE_IDLE',0],['ADC_STATE_SCAN_IN_PROGRESS',1],['ADC_STATE_CALIBRATION_IN_PROGRESS',2]])}
-${enumOf('e_adc_channel','adc_channel_t',[...Array.from({length:29},(_,i)=>['ADC_CHANNEL_'+i,i]),['ADC_CHANNEL_TEMPERATURE',-3],['ADC_CHANNEL_VOLT',-2]])}
-${enumOf('e_adc_mask','adc_mask_t',Array.from({length:29},(_,i)=>['ADC_MASK_CHANNEL_'+i,hex(2**i,8)]))}
-${enumOf('e_i2c_master_rate','i2c_master_rate_t',[['I2C_MASTER_RATE_STANDARD',100000],['I2C_MASTER_RATE_FAST',400000],['I2C_MASTER_RATE_FASTPLUS',1000000]])}
-${enumOf('e_i2c_master_addr_mode','i2c_master_addr_mode_t',[['I2C_MASTER_ADDR_MODE_7BIT',1],['I2C_MASTER_ADDR_MODE_10BIT',2]])}
-${enumOf('e_i2c_master_event','i2c_master_event_t',[['I2C_MASTER_EVENT_ABORTED',1],['I2C_MASTER_EVENT_RX_COMPLETE',2],['I2C_MASTER_EVENT_TX_COMPLETE',3],['I2C_MASTER_EVENT_START',4],['I2C_MASTER_EVENT_BYTE_ACK',5]])}
-typedef struct st_ioport_instance_ctrl { uint32_t open; } ioport_instance_ctrl_t;
-typedef struct st_ioport_pin_cfg { uint32_t pin_cfg; bsp_io_port_pin_t pin; } ioport_pin_cfg_t;
-typedef struct st_ioport_cfg { uint16_t number_of_pins; const ioport_pin_cfg_t * p_pin_cfg_data; void * p_extend; } ioport_cfg_t;
-typedef struct st_ioport_instance { ioport_instance_ctrl_t * p_ctrl; const ioport_cfg_t * p_cfg; void * p_api; } ioport_instance_t;
-typedef struct st_icu_instance_ctrl { uint32_t open; } icu_instance_ctrl_t;
-typedef struct st_external_irq_cfg { uint8_t channel; uint8_t ipl; IRQn_Type irq; external_irq_trigger_t trigger; bool filter_enable; external_irq_clock_source_div_t clock_source_div; void * p_context; void * p_extend; } external_irq_cfg_t;
-typedef struct st_external_irq_instance { icu_instance_ctrl_t * p_ctrl; const external_irq_cfg_t * p_cfg; void * p_api; } external_irq_instance_t;
-typedef struct st_external_irq_callback_args { void * p_context; uint32_t channel; } external_irq_callback_args_t;
-typedef struct st_sci_uart_instance_ctrl { uint32_t open; } sci_uart_instance_ctrl_t;
-typedef struct st_sci_uart_extended_cfg { uint32_t clock; uint32_t rx_edge_start; uint32_t noise_cancel; uint32_t rx_fifo_trigger; uint32_t flow_control; } sci_uart_extended_cfg_t;
-typedef struct st_uart_cfg { uint8_t channel; uart_data_bits_t data_bits; uart_parity_t parity; uart_stop_bits_t stop_bits; void * p_context; const sci_uart_extended_cfg_t * p_extend; uint8_t rxi_ipl; uint8_t txi_ipl; uint8_t tei_ipl; uint8_t eri_ipl; IRQn_Type rxi_irq; IRQn_Type txi_irq; IRQn_Type tei_irq; IRQn_Type eri_irq; } uart_cfg_t;
-typedef struct st_uart_instance { sci_uart_instance_ctrl_t * p_ctrl; const uart_cfg_t * p_cfg; void * p_api; } uart_instance_t;
-typedef struct st_uart_callback_arg { uint32_t channel; uart_event_t event; uint32_t data; void * p_context; } uart_callback_args_t;
-typedef struct st_uart_info { uint32_t write_bytes_max; uint32_t read_bytes_max; } uart_info_t;
-typedef struct st_gpt_instance_ctrl { uint32_t open; } gpt_instance_ctrl_t;
-typedef struct st_agt_instance_ctrl { uint32_t open; } agt_instance_ctrl_t;
-typedef struct st_timer_cfg { timer_mode_t mode; uint32_t period_counts; timer_source_div_t source_div; uint32_t duty_cycle_counts; uint8_t channel; uint8_t cycle_end_ipl; IRQn_Type cycle_end_irq; void * p_context; void * p_extend; } timer_cfg_t;
-typedef struct st_timer_instance { void * p_ctrl; const timer_cfg_t * p_cfg; void * p_api; } timer_instance_t;
-typedef struct st_timer_callback_args { timer_event_t event; uint32_t capture; void * p_context; } timer_callback_args_t;
-typedef struct st_timer_info { timer_direction_t count_direction; uint32_t clock_frequency; uint32_t period_counts; } timer_info_t;
-typedef struct st_timer_status { uint32_t counter; timer_state_t state; } timer_status_t;
-typedef struct st_adc_instance_ctrl { uint32_t open; } adc_instance_ctrl_t;
-typedef struct st_adc_cfg { uint16_t unit; adc_mode_t mode; adc_resolution_t resolution; adc_alignment_t alignment; adc_trigger_t trigger; IRQn_Type scan_end_irq; uint8_t scan_end_ipl; void * p_context; void * p_extend; } adc_cfg_t;
-typedef struct st_adc_channel_cfg { uint32_t scan_mask; uint32_t scan_mask_group_b; uint32_t add_mask; uint32_t sample_hold_mask; uint8_t sample_hold_states; } adc_channel_cfg_t;
-typedef struct st_adc_instance { adc_instance_ctrl_t * p_ctrl; const adc_cfg_t * p_cfg; const adc_channel_cfg_t * p_channel_cfg; void * p_api; } adc_instance_t;
-typedef struct st_adc_status { adc_state_t state; } adc_status_t;
-typedef struct st_adc_callback_args { uint16_t unit; adc_event_t event; void * p_context; adc_channel_t channel; uint32_t group_mask; } adc_callback_args_t;
-typedef struct st_iic_master_instance_ctrl { uint32_t open; } iic_master_instance_ctrl_t;
-typedef struct st_i2c_master_cfg { uint8_t channel; i2c_master_rate_t rate; uint32_t slave; i2c_master_addr_mode_t addr_mode; uint8_t ipl; IRQn_Type rxi_irq; IRQn_Type txi_irq; IRQn_Type tei_irq; IRQn_Type eri_irq; void * p_context; void * p_extend; } i2c_master_cfg_t;
-typedef struct st_i2c_master_instance { iic_master_instance_ctrl_t * p_ctrl; const i2c_master_cfg_t * p_cfg; void * p_api; } i2c_master_instance_t;
-typedef struct st_i2c_master_callback_args { void * p_context; i2c_master_event_t event; } i2c_master_callback_args_t;
-${enumOf('e_i2c_slave_rate','i2c_slave_rate_t',[['I2C_SLAVE_RATE_STANDARD',100000],['I2C_SLAVE_RATE_FAST',400000],['I2C_SLAVE_RATE_FASTPLUS',1000000],['I2C_SLAVE_RATE_HIGHSPEED',3400000]])}
-${enumOf('e_i2c_slave_addr_mode','i2c_slave_addr_mode_t',[['I2C_SLAVE_ADDR_MODE_7BIT',1],['I2C_SLAVE_ADDR_MODE_10BIT',2]])}
-${enumOf('e_i2c_slave_event','i2c_slave_event_t',['ABORTED','RX_COMPLETE','TX_COMPLETE','RX_REQUEST','TX_REQUEST','RX_MORE_REQUEST','TX_MORE_REQUEST','GENERAL_CALL'].map((k,i)=>['I2C_SLAVE_EVENT_'+k,i+1]))}
-typedef struct st_iic_slave_instance_ctrl { uint32_t open; } iic_slave_instance_ctrl_t;
-typedef struct st_i2c_slave_cfg { uint8_t channel; i2c_slave_rate_t rate; uint16_t slave; i2c_slave_addr_mode_t addr_mode; bool general_call_enable; IRQn_Type rxi_irq; IRQn_Type txi_irq; IRQn_Type tei_irq; IRQn_Type eri_irq; uint8_t ipl; uint8_t eri_ipl; bool clock_stretching_enable; void * p_context; void * p_extend; } i2c_slave_cfg_t;
-typedef struct st_i2c_slave_instance { iic_slave_instance_ctrl_t * p_ctrl; const i2c_slave_cfg_t * p_cfg; void * p_api; } i2c_slave_instance_t;
-typedef struct st_i2c_slave_callback_args { void * p_context; uint32_t bytes; i2c_slave_event_t event; } i2c_slave_callback_args_t;
-${enumOf('e_spi_bit_width','spi_bit_width_t',Array.from({length:29},(_,i)=>[`SPI_BIT_WIDTH_${i+4}_BITS`,i+3]))}
-${enumOf('e_spi_mode','spi_mode_t',[['SPI_MODE_MASTER',0],['SPI_MODE_SLAVE',1]])}
-${enumOf('e_spi_clk_phase','spi_clk_phase_t',[['SPI_CLK_PHASE_EDGE_ODD',0],['SPI_CLK_PHASE_EDGE_EVEN',1]])}
-${enumOf('e_spi_clk_polarity','spi_clk_polarity_t',[['SPI_CLK_POLARITY_LOW',0],['SPI_CLK_POLARITY_HIGH',1]])}
-${enumOf('e_spi_mode_fault','spi_mode_fault_t',[['SPI_MODE_FAULT_ERROR_ENABLE',0],['SPI_MODE_FAULT_ERROR_DISABLE',1]])}
-${enumOf('e_spi_bit_order','spi_bit_order_t',[['SPI_BIT_ORDER_MSB_FIRST',0],['SPI_BIT_ORDER_LSB_FIRST',1]])}
-${enumOf('e_spi_event','spi_event_t',['TRANSFER_COMPLETE','TRANSFER_ABORTED','ERR_MODE_FAULT','ERR_READ_OVERFLOW','ERR_PARITY','ERR_OVERRUN','ERR_FRAMING','ERR_MODE_UNDERRUN'].map((k,i)=>['SPI_EVENT_'+k,i+1]))}
-typedef struct st_spi_cfg { uint8_t channel; IRQn_Type rxi_irq; IRQn_Type txi_irq; IRQn_Type tei_irq; IRQn_Type eri_irq; uint8_t rxi_ipl; uint8_t txi_ipl; uint8_t tei_ipl; uint8_t eri_ipl; spi_mode_t operating_mode; spi_clk_phase_t clk_phase; spi_clk_polarity_t clk_polarity; spi_mode_fault_t mode_fault; spi_bit_order_t bit_order; void * p_transfer_tx; void * p_transfer_rx; void * p_context; void * p_extend; } spi_cfg_t;
-typedef struct st_spi_instance { void * p_ctrl; const spi_cfg_t * p_cfg; void * p_api; } spi_instance_t;
-typedef struct st_spi_callback_args { uint32_t channel; spi_event_t event; void * p_context; } spi_callback_args_t;
-${enumOf('e_wdt_timeout','wdt_timeout_t',[128,512,1024,2048,4096,8192,16384].map((n,i)=>['WDT_TIMEOUT_'+n,i]))}
-${enumOf('e_wdt_clock_division','wdt_clock_division_t',Object.entries(WDT_DIVISION_CODE).map(([d,c])=>['WDT_CLOCK_DIVISION_'+d,c]))}
-${enumOf('e_wdt_window_start','wdt_window_start_t',[25,50,75,100].map((n,i)=>['WDT_WINDOW_START_'+n,i]))}
-${enumOf('e_wdt_window_end','wdt_window_end_t',[75,50,25,0].map((n,i)=>['WDT_WINDOW_END_'+n,i]))}
-${enumOf('e_wdt_reset_control','wdt_reset_control_t',[['WDT_RESET_CONTROL_NMI',0],['WDT_RESET_CONTROL_RESET',1]])}
-${enumOf('e_wdt_stop_control','wdt_stop_control_t',[['WDT_STOP_CONTROL_DISABLE',0],['WDT_STOP_CONTROL_ENABLE',1]])}
-${enumOf('e_wdt_status','wdt_status_t',[['WDT_STATUS_NO_ERROR',0],['WDT_STATUS_UNDERFLOW',1],['WDT_STATUS_REFRESH_ERROR',2],['WDT_STATUS_UNDERFLOW_AND_REFRESH_ERROR',3],['WDT_STATUS_OVERFLOW',4]])}
-typedef struct st_wdt_callback_args { void * p_context; } wdt_callback_args_t;
-typedef struct st_wdt_timeout_values { uint32_t clock_frequency_hz; uint32_t timeout_clocks; } wdt_timeout_values_t;
-typedef struct st_wdt_instance_ctrl { uint32_t wdt_open; } wdt_instance_ctrl_t;
-typedef struct st_iwdt_instance_ctrl { uint32_t wdt_open; } iwdt_instance_ctrl_t;
-typedef struct st_wdt_cfg { wdt_timeout_t timeout; wdt_clock_division_t clock_division; wdt_window_start_t window_start; wdt_window_end_t window_end; wdt_reset_control_t reset_control; wdt_stop_control_t stop_control; void * p_context; void * p_extend; } wdt_cfg_t;
-typedef struct st_wdt_instance { void * p_ctrl; const wdt_cfg_t * p_cfg; void * p_api; } wdt_instance_t;
-${enumOf('e_rtc_event','rtc_event_t',[['RTC_EVENT_ALARM_IRQ',0],['RTC_EVENT_ALARM1_IRQ',1],['RTC_EVENT_PERIODIC_IRQ',2]])}
-${enumOf('e_rtc_alarm_channel','rtc_alarm_channel_t',[['RTC_ALARM_CHANNEL_0',0],['RTC_ALARM_CHANNEL_1',1]])}
-${enumOf('e_rtc_count_source','rtc_clock_source_t',[['RTC_CLOCK_SOURCE_SUBCLK',0],['RTC_CLOCK_SOURCE_LOCO',1],['RTC_CLOCK_SOURCE_MAINCLK',2]])}
-${enumOf('e_rtc_status','rtc_status_t',[['RTC_STATUS_STOPPED',0],['RTC_STATUS_RUNNING',1]])}
-${enumOf('e_rtc_error_adjustment','rtc_error_adjustment_t',[['RTC_ERROR_ADJUSTMENT_NONE',0],['RTC_ERROR_ADJUSTMENT_ADD_PRESCALER',1],['RTC_ERROR_ADJUSTMENT_SUBTRACT_PRESCALER',2]])}
-${enumOf('e_rtc_error_adjustment_mode','rtc_error_adjustment_mode_t',[['RTC_ERROR_ADJUSTMENT_MODE_MANUAL',0],['RTC_ERROR_ADJUSTMENT_MODE_AUTOMATIC',1]])}
-${enumOf('e_rtc_error_adjustment_period','rtc_error_adjustment_period_t',[['RTC_ERROR_ADJUSTMENT_PERIOD_1_MINUTE',0],['RTC_ERROR_ADJUSTMENT_PERIOD_10_SECOND',1],['RTC_ERROR_ADJUSTMENT_PERIOD_NONE',2],['RTC_ERROR_ADJUSTMENT_PERIOD_20_SECOND',3]])}
-${enumOf('e_rtc_periodic_irq_select','rtc_periodic_irq_select_t',['1_DIV_BY_256_SECOND','1_DIV_BY_128_SECOND','1_DIV_BY_64_SECOND','1_DIV_BY_32_SECOND','1_DIV_BY_16_SECOND','1_DIV_BY_8_SECOND','1_DIV_BY_4_SECOND','1_DIV_BY_2_SECOND','1_SECOND','2_SECOND','1_MINUTE','1_HOUR','1_DAY','1_MONTH'].map((k,i)=>['RTC_PERIODIC_IRQ_SELECT_'+k,i+6]))}
-struct tm { int tm_sec; int tm_min; int tm_hour; int tm_mday; int tm_mon; int tm_year; int tm_wday; int tm_yday; int tm_isdst; };
-typedef struct tm rtc_time_t;
-typedef struct st_rtc_alarm_time { rtc_time_t time; bool sec_match; bool min_match; bool hour_match; bool mday_match; bool mon_match; bool year_match; bool dayofweek_match; bool sunday_match; bool monday_match; bool tuesday_match; bool wednesday_match; bool thursday_match; bool friday_match; bool saturday_match; rtc_alarm_channel_t channel; } rtc_alarm_time_t;
-typedef struct st_rtc_callback_args { rtc_event_t event; void * p_context; } rtc_callback_args_t;
-typedef struct st_rtc_info { rtc_clock_source_t clock_source; rtc_status_t status; } rtc_info_t;
-typedef struct st_rtc_error_adjustment_cfg { rtc_error_adjustment_mode_t adjustment_mode; rtc_error_adjustment_period_t adjustment_period; rtc_error_adjustment_t adjustment_type; uint32_t adjustment_value; } rtc_error_adjustment_cfg_t;
-typedef struct st_rtc_cfg { rtc_clock_source_t clock_source; uint32_t freq_compare_value; uint8_t alarm_ipl; IRQn_Type alarm_irq; uint8_t periodic_ipl; IRQn_Type periodic_irq; uint8_t carry_ipl; IRQn_Type carry_irq; void * p_context; void * p_extend; } rtc_cfg_t;
-typedef struct st_rtc_ctrl { uint32_t open; } rtc_instance_ctrl_t;
-typedef struct st_rtc_instance { rtc_instance_ctrl_t * p_ctrl; const rtc_cfg_t * p_cfg; void * p_api; } rtc_instance_t;
-${RESET_STATUS.map(([k,pos])=>`#define R_SYSTEM_RSTSR1_${k}_Pos (${pos}UL)\n#define R_SYSTEM_RSTSR1_${k}_Msk (${hex(1<<pos,1)}UL)`).join('\n')}
-${RESET_STATUS0.map(([k,pos])=>`#define R_SYSTEM_RSTSR0_${k}_Pos (${pos}UL)\n#define R_SYSTEM_RSTSR0_${k}_Msk (${hex(1<<pos,1)}UL)`).join('\n')}
-typedef struct st_fsp_interp_rstsr1_b { uint16_t IWDTRF; uint16_t WDTRF; uint16_t SWRF; } FSP_INTERP_RSTSR1_b;
-typedef struct st_fsp_interp_rstsr0_b { uint8_t PORF; uint8_t LVD0RF; uint8_t LVD1RF; uint8_t LVD2RF; uint8_t DPSRSTF; } FSP_INTERP_RSTSR0_b;
-typedef struct st_fsp_interp_system { uint16_t RSTSR1; FSP_INTERP_RSTSR1_b RSTSR1_b; uint8_t RSTSR0; FSP_INTERP_RSTSR0_b RSTSR0_b; uint8_t DPSIFR0; uint8_t DPSIFR1; uint8_t DPSIFR2; uint8_t DPSIFR3; } FSP_INTERP_SYSTEM;
-${enumOf('e_bsp_reg_protect','bsp_reg_protect_t',['CGC','OM_LPC_BATT','LVD','SAR'].map((k,i)=>['BSP_REG_PROTECT_'+k,i]))}
-#define FSP_PARAMETER_NOT_USED(p) ((void) (p))
-#define BSP_IRQ_DISABLED (0xFF)
-#define FSP_INVALID_VECTOR ((IRQn_Type) -33)
-#define BSP_TZ_SECURE_BUILD (0)
-#define BSP_TZ_NONSECURE_BUILD (0)
-#define BSP_FEATURE_FLASH_LP_VERSION (0)
-#define BSP_MCU_GROUP_RA6E1 (1)
-#define BSP_CFG_RTOS (0)
-#define BSP_CFG_MCU_VCC_MV (3300)
-#define BSP_LOCO_HZ (32768)
-`;
-
-// r_spi.h and r_sci_spi.h (FSP 6.x): in hal_data.h only when the stack is there.
-const RSPI_TYPES=`${enumOf('e_spi_ssl_mode','spi_ssl_mode_t',[['SPI_SSL_MODE_SPI',0],['SPI_SSL_MODE_CLK_SYN',1]])}
-${enumOf('e_spi_burst_transfer_without_delay','spi_burst_transfer_without_delay_t',[['SPI_BURST_TRANSFER_WITH_DELAY',0],['SPI_BURST_TRANSFER_WITHOUT_DELAY',1]])}
-${enumOf('e_spi_communication','spi_communication_t',[['SPI_COMMUNICATION_FULL_DUPLEX',0],['SPI_COMMUNICATION_TRANSMIT_ONLY',1]])}
-${enumOf('e_spi_sslp','spi_ssl_polarity_t',[['SPI_SSLP_LOW',0],['SPI_SSLP_HIGH',1]])}
-${enumOf('e_spi_ssl_select','spi_ssl_select_t',[0,1,2,3].map(n=>['SPI_SSL_SELECT_SSL'+n,n]))}
-${enumOf('e_spi_mosi_idle_value_fixing','spi_mosi_idle_value_fixing_t',[['SPI_MOSI_IDLE_VALUE_FIXING_DISABLE',0],['SPI_MOSI_IDLE_VALUE_FIXING_LOW',1],['SPI_MOSI_IDLE_VALUE_FIXING_HIGH',2]])}
-${enumOf('e_spi_parity_mode','spi_parity_t',[['SPI_PARITY_MODE_DISABLE',0],['SPI_PARITY_MODE_ODD',1],['SPI_PARITY_MODE_EVEN',2]])}
-${enumOf('e_spi_byte_swap','spi_byte_swap_t',[['SPI_BYTE_SWAP_DISABLE',0],['SPI_BYTE_SWAP_ENABLE',1]])}
-${enumOf('e_spi_clock_delay_count','spi_delay_count_t',[1,2,3,4,5,6,7,8].map((n,i)=>['SPI_DELAY_COUNT_'+n,i]))}
-typedef struct st_rspck_div_setting { uint8_t spbr; uint8_t brdv; } rspck_div_setting_t;
-typedef struct st_spi_extended_cfg { spi_ssl_mode_t spi_clksyn; spi_communication_t spi_comm; spi_ssl_polarity_t ssl_polarity; spi_ssl_select_t ssl_select; spi_mosi_idle_value_fixing_t mosi_idle; spi_parity_t parity; spi_byte_swap_t byte_swap; rspck_div_setting_t spck_div; spi_delay_count_t spck_delay; spi_delay_count_t ssl_negation_delay; spi_delay_count_t next_access_delay; spi_burst_transfer_without_delay_t burst_interframe_delay; } spi_extended_cfg_t;
-typedef struct st_spi_instance_ctrl { uint32_t open; } spi_instance_ctrl_t;`;
-const SCI_SPI_TYPES=`typedef struct st_sci_spi_div_setting { uint8_t brr; uint8_t cks; uint8_t mddr; } sci_spi_div_setting_t;
-typedef struct st_sci_spi_extended_cfg { sci_spi_div_setting_t clk_div; } sci_spi_extended_cfg_t;
-typedef struct st_sci_spi_instance_ctrl { uint32_t open; } sci_spi_instance_ctrl_t;`;
-// r_lpm_api.h and r_lpm.h (FSP 6.6, the RA6E1's lpm_cfg_t: snooze and deep standby, no SBYCR.OPE): in hal_data.h only
-// when the stack is there. The interpreter has no 64-bit integers and its enum constants are ints, so the wake sources
-// are two 32-bit members: the second (WUPEN1: the AGT3 sources) is filled in for g_lpm0 from the Stacks settings and has
-// no enum constants. A lpm_cfg_t written in the code can name every source but IIC0 (bit 31) and the three of AGT3.
-const cancelIrqs=Object.keys(RA_LPM_CANCEL_BITS).filter(k=>/^IRQ/.test(k));
-const LPM_TYPES=`${enumOf('e_lpm_mode','lpm_mode_t',['SLEEP','DEEP_SLEEP','STANDBY','STANDBY_SNOOZE','DEEP'].map((k,i)=>['LPM_MODE_'+k,i]))}
-${enumOf('e_lpm_snooze_request','lpm_snooze_request_t',[['LPM_SNOOZE_REQUEST_RXD0_FALLING',0]])}
-${enumOf('e_lpm_snooze_end','lpm_snooze_end_t',[['LPM_SNOOZE_END_STANDBY_WAKE_SOURCES',0]])}
-${enumOf('e_lpm_snooze_cancel','lpm_snooze_cancel_t',[['LPM_SNOOZE_CANCEL_SOURCE_NONE',0]])}
-${enumOf('e_lpm_snooze_dtc','lpm_snooze_dtc_t',[['LPM_SNOOZE_DTC_DISABLE',0],['LPM_SNOOZE_DTC_ENABLE',1]])}
-${enumOf('e_lpm_standby_wake_source','lpm_standby_wake_source_t',Object.entries(RA_LPM_WAKE_BITS).filter(([,b])=>b<31).map(([k,b])=>['LPM_STANDBY_WAKE_SOURCE_'+k,hex(2**b,8)]))}
-${enumOf('e_lpm_io_port','lpm_io_port_t',[['LPM_IO_PORT_RESET',0],['LPM_IO_PORT_NO_CHANGE',1]])}
-${enumOf('e_lpm_power_supply','lpm_power_supply_t',Object.entries(RA_LPM_POWER).map(([k,v])=>['LPM_POWER_SUPPLY_'+k,v]))}
-${enumOf('e_lpm_deep_standby_cancel_edge','lpm_deep_standby_cancel_edge_t',[['LPM_DEEP_STANDBY_CANCEL_SOURCE_EDGE_NONE',0],...[...cancelIrqs,'LVD1','LVD2','NMI'].flatMap(k=>[[`LPM_DEEP_STANDBY_CANCEL_SOURCE_${k}_RISING`,hex(2**RA_LPM_CANCEL_BITS[k],8)],[`LPM_DEEP_STANDBY_CANCEL_SOURCE_${k}_FALLING`,0]])])}
-${enumOf('e_lpm_deep_standby_cancel_source','lpm_deep_standby_cancel_source_t',[['LPM_DEEP_STANDBY_CANCEL_SOURCE_RESET_ONLY',0],...Object.entries(RA_LPM_CANCEL_BITS).map(([k,b])=>['LPM_DEEP_STANDBY_CANCEL_SOURCE_'+k,hex(2**b,8)])])}
-${enumOf('e_lpm_output_port_enable','lpm_output_port_enable_t',[['LPM_OUTPUT_PORT_ENABLE_HIGH_IMPEDANCE',0],['LPM_OUTPUT_PORT_ENABLE_RETAIN',1]])}
-typedef struct st_lpm_cfg { lpm_mode_t low_power_mode; uint32_t standby_wake_sources; uint32_t fsp_interp_wake_sources_high; lpm_snooze_request_t snooze_request_source; uint16_t snooze_end_sources; lpm_snooze_cancel_t snooze_cancel_sources; lpm_snooze_dtc_t dtc_state_in_snooze; lpm_io_port_t io_port_state; lpm_power_supply_t power_supply_state; uint32_t deep_standby_cancel_source; uint32_t deep_standby_cancel_edge; void * p_extend; } lpm_cfg_t;
-typedef struct st_lpm_instance_ctrl { uint32_t lpm_open; } lpm_instance_ctrl_t;
-typedef struct st_lpm_instance { lpm_instance_ctrl_t * p_ctrl; const lpm_cfg_t * p_cfg; void * p_api; } lpm_instance_t;`;
-
+/** Object-like macros of the FSP headers that stand for a name or for nothing (replaced in the project's text). */
+export const FSP_ALIASES=Object.freeze(rustFn('fsp_tables').aliases);
 /** The prelude's text for a checked RA configuration: types, the pin symbols and the Stacks instances of hal_data.c. */
-export function fspPrelude(mcu){
- const inst=raInstances(mcu),{irqs,uarts,gpts,adc,agts,iics,spis,sciSpis,wdts,rtc,iicSlaves,lpm,flash}=inst,vectors=raVectors(mcu),vec=k=>vectors.some(v=>v.vector===k)?`VECTOR_NUMBER_${k}`:'FSP_INVALID_VECTOR';
- const pins=Object.entries(mcu.pins||{}).sort(([a],[b])=>raPinName(a).localeCompare(raPinName(b)));
- const ipl=(name,p)=>name?`(${p})`:'(BSP_IRQ_DISABLED)';
- const out=['#ifndef FSP_INTERP_PRELUDE_H','#define FSP_INTERP_PRELUDE_H',TYPES,TRANSFER_TYPES,
-  `#define VECTOR_DATA_IRQ_COUNT (${vectors.length})`,`#define BSP_ICU_VECTOR_NUM_ENTRIES (${Math.max(1,vectors.length)})`,...vectors.flatMap(v=>[`#define VECTOR_NUMBER_${v.vector} ((IRQn_Type) ${v.index})`,`#define ${v.vector}_IRQn ((IRQn_Type) ${v.index})`]),
-  ...pins.filter(([,p])=>p.label).map(([pin,p])=>`#define ${p.label} (${raIoName(pin)})`),
-  'ioport_instance_ctrl_t g_ioport_ctrl;',
-  ...(pins.length?[`const ioport_pin_cfg_t g_bsp_pin_cfg_data[${pins.length}] = {\n${pins.map(([pin,p])=>`    { .pin = ${raIoName(pin)}, .pin_cfg = ${pinCfgWord({...p,name:pin})} },`).join('\n')}\n};`,`const ioport_cfg_t g_bsp_pin_cfg = { .number_of_pins = ${pins.length}, .p_pin_cfg_data = &g_bsp_pin_cfg_data[0], .p_extend = NULL };`]:['const ioport_cfg_t g_bsp_pin_cfg = { .number_of_pins = 0, .p_pin_cfg_data = NULL, .p_extend = NULL };']),
-  'const ioport_instance_t g_ioport = { .p_ctrl = &g_ioport_ctrl, .p_cfg = &g_bsp_pin_cfg, .p_api = NULL };'];
- // Transfers (r_dtc / r_dmac) and the ELC (feature 36): before the UARTs that point at their transfers.
- out.push(...transferPrelude(inst,vec));
- for(const i of irqs)out.push(`icu_instance_ctrl_t ${i.name}_ctrl;`,`const external_irq_cfg_t ${i.name}_cfg = { .channel = ${i.channel}, .trigger = EXTERNAL_IRQ_TRIGGER_${{FALLING:'FALLING',RISING:'RISING',BOTH:'BOTH_EDGE',LOW:'LEVEL_LOW'}[i.trigger]||'FALLING'}, .filter_enable = ${i.filter?'true':'false'}, .clock_source_div = EXTERNAL_IRQ_CLOCK_SOURCE_DIV_64, .p_context = NULL, .p_extend = NULL, .ipl = (${i.priority}), .irq = ${vec('ICU_IRQ'+i.channel)} };`,
-  `const external_irq_instance_t ${i.name} = { .p_ctrl = &${i.name}_ctrl, .p_cfg = &${i.name}_cfg, .p_api = NULL };`,`void ${i.callback}(external_irq_callback_args_t * p_args);`);
- for(const u of uarts){const v=k=>vec(`SCI${u.channel}_${k}`);out.push(`sci_uart_instance_ctrl_t ${u.name}_ctrl;`,`const sci_uart_extended_cfg_t ${u.name}_cfg_extend = { .clock = 0, .rx_edge_start = 1, .noise_cancel = 0, .rx_fifo_trigger = 0xF, .flow_control = 0 };`,
-  `const uart_cfg_t ${u.name}_cfg = { .channel = ${u.channel}, .data_bits = UART_DATA_BITS_8, .parity = UART_PARITY_OFF, .stop_bits = UART_STOP_BITS_1, .p_context = NULL, .p_extend = &${u.name}_cfg_extend, .rxi_ipl = (${u.priority}), .txi_ipl = (${u.priority}), .tei_ipl = (${u.priority}), .eri_ipl = (${u.priority}), .rxi_irq = ${v('RXI')}, .txi_irq = ${v('TXI')}, .tei_irq = ${v('TEI')}, .eri_irq = ${v('ERI')} };`,
-  `const uart_instance_t ${u.name} = { .p_ctrl = &${u.name}_ctrl, .p_cfg = &${u.name}_cfg, .p_api = NULL };`,`void ${u.callback}(uart_callback_args_t * p_args);`);}
- const timer=(t,kind,ctrl,mode,duty,irq)=>out.push(`${ctrl} ${t.name}_ctrl;`,`const timer_cfg_t ${t.name}_cfg = { .mode = ${mode}, .period_counts = (uint32_t) ${hex(t.counts.counts,1)}, .duty_cycle_counts = ${hex(duty,1)}, .source_div = (timer_source_div_t) ${t.counts.div}, .channel = ${t.channel}, .p_context = NULL, .p_extend = NULL, .cycle_end_ipl = ${ipl(t.callback,t.priority)}, .cycle_end_irq = ${t.callback?vec(irq):'FSP_INVALID_VECTOR'} };`,
-  `const timer_instance_t ${t.name} = { .p_ctrl = &${t.name}_ctrl, .p_cfg = &${t.name}_cfg, .p_api = NULL };`,...(t.callback?[`void ${t.callback}(timer_callback_args_t * p_args);`]:[]));
- for(const t of gpts)timer(t,'gpt','gpt_instance_ctrl_t',t.mode==='PWM'?'TIMER_MODE_PWM':'TIMER_MODE_PERIODIC',t.counts.duty,`GPT${t.channel}_COUNTER_OVERFLOW`);
- for(const t of agts)timer(t,'agt','agt_instance_ctrl_t','TIMER_MODE_PERIODIC',Math.floor(t.counts.counts/2),`AGT${t.channel}_INT`);
- if(adc)out.push('adc_instance_ctrl_t g_adc0_ctrl;',`const adc_cfg_t g_adc0_cfg = { .unit = 0, .mode = ${adc.mode==='CONTINUOUS'?'ADC_MODE_CONTINUOUS_SCAN':'ADC_MODE_SINGLE_SCAN'}, .resolution = ADC_RESOLUTION_${adc.resolution}_BIT, .alignment = ADC_ALIGNMENT_RIGHT, .trigger = 0xF, .p_context = NULL, .p_extend = NULL, .scan_end_irq = ${adc.callback?vec('ADC0_SCAN_END'):'FSP_INVALID_VECTOR'}, .scan_end_ipl = ${ipl(adc.callback,adc.priority)} };`,
-  `const adc_channel_cfg_t g_adc0_channel_cfg = { .scan_mask = ${adc.channels.map(c=>'ADC_MASK_CHANNEL_'+c).join(' | ')} | 0, .scan_mask_group_b = 0, .add_mask = 0, .sample_hold_mask = 0, .sample_hold_states = 24 };`,
-  'const adc_instance_t g_adc0 = { .p_ctrl = &g_adc0_ctrl, .p_cfg = &g_adc0_cfg, .p_channel_cfg = &g_adc0_channel_cfg, .p_api = NULL };',...(adc.callback?[`void ${adc.callback}(adc_callback_args_t * p_args);`]:[]));
- for(const t of iics){const v=k=>vec(`IIC${t.channel}_${k}`);out.push(`iic_master_instance_ctrl_t ${t.name}_ctrl;`,`const i2c_master_cfg_t ${t.name}_cfg = { .channel = ${t.channel}, .rate = I2C_MASTER_RATE_${t.rate}, .slave = ${hex(t.slave,2)}, .addr_mode = I2C_MASTER_ADDR_MODE_7BIT, .p_context = NULL, .p_extend = NULL, .ipl = (${t.priority}), .rxi_irq = ${v('RXI')}, .txi_irq = ${v('TXI')}, .tei_irq = ${v('TEI')}, .eri_irq = ${v('ERI')} };`,
-  `const i2c_master_instance_t ${t.name} = { .p_ctrl = &${t.name}_ctrl, .p_cfg = &${t.name}_cfg, .p_api = NULL };`,`void ${t.callback}(i2c_master_callback_args_t * p_args);`);}
- // SPI masters (r_spi on RSPI, r_sci_spi on an SCI channel): the driver's own types only when its header is in hal_data.h.
- const spiCfg=(t,event,ext)=>{const v=k=>vec(`${event}${t.channel}_${k}`);return [`const spi_cfg_t ${t.name}_cfg = { .channel = ${t.channel}, .rxi_irq = ${v('RXI')}, .txi_irq = ${v('TXI')}, .tei_irq = ${v('TEI')}, .eri_irq = ${v('ERI')}, .rxi_ipl = (${t.priority}), .txi_ipl = (${t.priority}), .tei_ipl = (${t.priority}), .eri_ipl = (${t.priority}), .operating_mode = SPI_MODE_MASTER, .clk_phase = ${t.cpha?'SPI_CLK_PHASE_EDGE_EVEN':'SPI_CLK_PHASE_EDGE_ODD'}, .clk_polarity = ${t.cpol?'SPI_CLK_POLARITY_HIGH':'SPI_CLK_POLARITY_LOW'}, .mode_fault = SPI_MODE_FAULT_ERROR_DISABLE, .bit_order = ${t.bitOrder==='LSB'?'SPI_BIT_ORDER_LSB_FIRST':'SPI_BIT_ORDER_MSB_FIRST'}, .p_transfer_tx = NULL, .p_transfer_rx = NULL, .p_context = NULL, .p_extend = &${ext} };`,
-  `const spi_instance_t ${t.name} = { .p_ctrl = &${t.name}_ctrl, .p_cfg = &${t.name}_cfg, .p_api = NULL };`,`void ${t.callback}(spi_callback_args_t * p_args);`];};
- if(spis.length)out.push(RSPI_TYPES);
- for(const t of spis)out.push(`spi_instance_ctrl_t ${t.name}_ctrl;`,`const spi_extended_cfg_t ${t.name}_ext_cfg = { .spi_clksyn = ${t.ssl==='SSL0'?'SPI_SSL_MODE_SPI':'SPI_SSL_MODE_CLK_SYN'}, .spi_comm = SPI_COMMUNICATION_FULL_DUPLEX, .ssl_polarity = SPI_SSLP_LOW, .ssl_select = SPI_SSL_SELECT_SSL0, .mosi_idle = SPI_MOSI_IDLE_VALUE_FIXING_DISABLE, .parity = SPI_PARITY_MODE_DISABLE, .byte_swap = SPI_BYTE_SWAP_DISABLE, .spck_div = { .spbr = ${t.div.spbr}, .brdv = ${t.div.brdv} }, .spck_delay = SPI_DELAY_COUNT_1, .ssl_negation_delay = SPI_DELAY_COUNT_1, .next_access_delay = SPI_DELAY_COUNT_1, .burst_interframe_delay = SPI_BURST_TRANSFER_WITH_DELAY };`,...spiCfg(t,'SPI',`${t.name}_ext_cfg`));
- if(sciSpis.length)out.push(SCI_SPI_TYPES);
- for(const t of sciSpis)out.push(`sci_spi_instance_ctrl_t ${t.name}_ctrl;`,`const sci_spi_extended_cfg_t ${t.name}_cfg_extend = { .clk_div = { .cks = ${t.div.cks}, .brr = ${t.div.brr}, .mddr = 0 } };`,...spiCfg(t,'SCI',`${t.name}_cfg_extend`));
- for(const w of wdts)out.push(`${w.ctrl} ${w.name}_ctrl;`,`const wdt_cfg_t ${w.name}_cfg = { .timeout = WDT_TIMEOUT_${w.timeout}, .clock_division = WDT_CLOCK_DIVISION_${w.clockDiv}, .window_start = WDT_WINDOW_START_${w.windowStart}, .window_end = WDT_WINDOW_END_${w.windowEnd}, .reset_control = WDT_RESET_CONTROL_${w.reset}, .stop_control = WDT_STOP_CONTROL_${w.stopInSleep?'ENABLE':'DISABLE'}, .p_context = NULL, .p_extend = NULL };`,
-  `const wdt_instance_t ${w.name} = { .p_ctrl = &${w.name}_ctrl, .p_cfg = &${w.name}_cfg, .p_api = NULL };`,...(w.callback?[`void ${w.callback}(wdt_callback_args_t * p_args);`]:[]));
- if(rtc){const ipl=p=>p==null?'(BSP_IRQ_DISABLED)':`(${p})`,irq=(k,p)=>p==null?'FSP_INVALID_VECTOR':vec('RTC_'+k);
-  out.push('rtc_instance_ctrl_t g_rtc0_ctrl;',`const rtc_cfg_t g_rtc0_cfg = { .clock_source = ${rtc.clockSource==='SUBCLOCK'?'RTC_CLOCK_SOURCE_SUBCLK':'RTC_CLOCK_SOURCE_LOCO'}, .freq_compare_value = ${rtc.freqCompare}, .alarm_ipl = ${ipl(rtc.alarmPriority)}, .alarm_irq = ${irq('ALARM',rtc.alarmPriority)}, .periodic_ipl = ${ipl(rtc.periodicPriority)}, .periodic_irq = ${irq('PERIOD',rtc.periodicPriority)}, .carry_ipl = ${ipl(rtc.carryPriority)}, .carry_irq = ${irq('CARRY',rtc.carryPriority)}, .p_context = NULL, .p_extend = NULL };`,
-   'const rtc_instance_t g_rtc0 = { .p_ctrl = &g_rtc0_ctrl, .p_cfg = &g_rtc0_cfg, .p_api = NULL };',...(rtc.callback?[`void ${rtc.callback}(rtc_callback_args_t * p_args);`]:[]));}
- if(lpm){const [wakeLo,wakeHi]=raLpmMask(lpm.wake,RA_LPM_WAKE_BITS),[cancel]=raLpmMask(lpm.cancel,RA_LPM_CANCEL_BITS),[edge]=raLpmMask(lpm.cancelRising,RA_LPM_CANCEL_BITS);
-  out.push(LPM_TYPES,'lpm_instance_ctrl_t g_lpm0_ctrl;',`const lpm_cfg_t g_lpm0_cfg = { .low_power_mode = LPM_MODE_${lpm.mode}, .standby_wake_sources = ${hex(wakeLo,8)}, .fsp_interp_wake_sources_high = ${wakeHi}, .snooze_request_source = LPM_SNOOZE_REQUEST_RXD0_FALLING, .snooze_end_sources = 0, .snooze_cancel_sources = LPM_SNOOZE_CANCEL_SOURCE_NONE, .dtc_state_in_snooze = LPM_SNOOZE_DTC_DISABLE, .io_port_state = ${lpm.ioKeep?'LPM_IO_PORT_NO_CHANGE':'LPM_IO_PORT_RESET'}, .power_supply_state = LPM_POWER_SUPPLY_${lpm.power}, .deep_standby_cancel_source = ${hex(cancel,8)}, .deep_standby_cancel_edge = ${hex(edge,8)}, .p_extend = NULL };`,
-   'const lpm_instance_t g_lpm0 = { .p_ctrl = &g_lpm0_ctrl, .p_cfg = &g_lpm0_cfg, .p_api = NULL };');}
- for(const t of iicSlaves){const v=k=>vec(`IIC${t.channel}_${k}`);out.push(`iic_slave_instance_ctrl_t ${t.name}_ctrl;`,`const i2c_slave_cfg_t ${t.name}_cfg = { .channel = ${t.channel}, .rate = I2C_SLAVE_RATE_${t.rate}, .slave = ${hex(t.slave,2)}, .general_call_enable = false, .addr_mode = I2C_SLAVE_ADDR_MODE_7BIT, .p_context = NULL, .rxi_irq = ${v('RXI')}, .txi_irq = ${v('TXI')}, .tei_irq = ${v('TEI')}, .eri_irq = ${v('ERI')}, .ipl = (${t.priority}), .eri_ipl = (${t.priority}), .clock_stretching_enable = true, .p_extend = NULL };`,
-  `const i2c_slave_instance_t ${t.name} = { .p_ctrl = &${t.name}_ctrl, .p_cfg = &${t.name}_cfg, .p_api = NULL };`,`void ${t.callback}(i2c_slave_callback_args_t * p_args);`);}
- // Data flash (r_flash_hp): its types only when the stack is there, as hal_data.h includes r_flash_hp.h then.
- if(flash)out.push(FLASH_TYPES,...flashPrelude(flash,vec));
- // USB PCDC (r_usb_basic / r_usb_pcdc): their types only with the stack (hal_data.h includes them then).
- if(inst.usb)out.push(USB_TYPES,...usbPrelude(inst.usb,vec));
- // CAN (r_can, feature 40): its types only with the stack.
- if(inst.can)out.push(CAN_TYPES,...canPrelude(inst.can,vec));
- out.push('void hal_entry(void);','void g_hal_init(void);','void g_common_init(void);','void BSP_PinConfigSecurityInit(void);','#endif');
- return out.join('\n')+'\n';
-}
-
-// Replaces FSP_ALIASES in C text, leaving string and character literals and comments as they are.
-function substitute(text){
- if(typeof text!=='string')return text;let out='',i=0;
- while(i<text.length){
-  const c=text[i];
-  if(c==='"'||c==="'"){let j=i+1;while(j<text.length&&text[j]!==c&&text[j]!=='\n'){if(text[j]==='\\')j++;j++;}out+=text.slice(i,j+1);i=j+1;continue;}
-  if(c==='/'&&text[i+1]==='/'){const j=text.indexOf('\n',i);const end=j<0?text.length:j;out+=text.slice(i,end);i=end;continue;}
-  if(c==='/'&&text[i+1]==='*'){const j=text.indexOf('*/',i+2);const end=j<0?text.length:j+2;out+=text.slice(i,end);i=end;continue;}
-  const id=/^[A-Za-z_]\w*/.exec(text.slice(i,i+80));
-  if(id){out+=Object.hasOwn(FSP_ALIASES,id[0])?FSP_ALIASES[id[0]]:id[0];i+=id[0].length;continue;}
-  out+=c;i++;
- }
- return out;
-}
+export const fspPrelude=mcu=>rustFn('fsp_prelude',mcu);
 
 /** An FSP project (src/hal_entry.c as `source`, its other sources as `files`) as an interpreter program. */
 export function compileFsp(source,files=[],mcu){
- const config=validateRaMcu(mcu),prelude=fspPrelude(config);
- // The USB descriptors (src/r_usb_pcdc_descriptor.c, feature 41) are not read: the interpreter's driver answers with FSP's
- // template (fsp-usb.js).
- const own=(files||[]).filter(f=>!FSP_FILE.test(f?.name||'')&&baseName(f?.name||'')!=='r_usb_pcdc_descriptor.c').map(f=>({...f,text:substitute(f.text)}));
- // A project header of the same name (src/board.h) is the one GCC finds next to hal_entry.c: no stand-in for it.
- const shadowed=new Set(own.map(f=>baseName(f.name))),virtualNames=FSP_HEADERS.filter(name=>!shadowed.has(name)),virtual=Object.fromEntries(virtualNames.map(name=>[name,prelude]));
- const prepared=prepareHalSource(substitute(source),own,{withMap:true,headers:C_HEADERS,defines:[],virtual});
- let program;
- try{program=compile(prepared.text,{hal:true,entry:'hal_entry',sourceMap:prepared.sourceMap});}
- catch(error){if(!error.location){const m=/^(\d+)행:/.exec(error.message);if(m){error.location=prepared.sourceMap[Number(m[1])-1];if(error.location)error.message=error.message.replace(/^\d+행:/,`${error.location.file}:${error.location.line}:`);}}throw error;}
- if(program.functions.main){const loc=program.functions.main.loc,error=new Error(`${loc?.file??'main.c'}:${loc?.line??1}: FSP 프로젝트의 main()은 ra_gen/main.c가 만듭니다. 프로그램은 hal_entry()에 쓰세요.`);error.location=loc;throw error;}
- // Only what the stand-in itself declares is hidden from the debugger's variables, not a project header's globals.
- const prelude_=new Set(virtualNames),declared=new Set();program.preludeNames=new Set();
- for(const s of program.globals)for(const d of s.declarations||[]){declared.add(d.name);if(prelude_.has(s.loc?.file))program.preludeNames.add(d.name);}
- // Peripheral register blocks the code reaches (R_PORT4->PODR): names here, so the access stops with the reason.
- program.registers=[...new Set([...prepared.text.matchAll(/\b(R_[A-Z][A-Z0-9_]*)\s*->/g)].map(m=>m[1]))].filter(n=>!declared.has(n)&&!program.functions[n]);
- program.fsp=true;
+ const made=rustFn('fsp_compile',source,files||[],mcu);
+ if(made.failed){const error=new Error(made.failed.message);if(made.failed.location)error.location=made.failed.location;throw error;}
+ const program=programOf(made.program);
+ // The stand-in's own globals are hidden from the debugger's variables; the register blocks the code reaches
+ // (R_PORT4->PODR) are names here, so the access stops with the reason.
+ program.preludeNames=new Set(made.preludeNames);program.registers=made.registers;program.fsp=true;
  // FSP start-up (bsp startup + ra_gen/main.c): R_BSP_WarmStart at reset, after the clocks and after the C runtime,
  // then hal_entry().
  program.entry=[0,1,2].map(event=>({name:'R_BSP_WarmStart',args:[event],optional:true})).concat({name:'hal_entry'});

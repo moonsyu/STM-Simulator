@@ -20,36 +20,12 @@ const OP={NON_BGO:0,WRITE:1,ERASE:2,BLANKCHECK:3};
 const EVENT={ERASE_COMPLETE:0,WRITE_COMPLETE:1,BLANK:2,NOT_BLANK:3,ERR_DF_ACCESS:4,ERR_CF_ACCESS:5,ERR_CMD_LOCKED:6,ERR_FAILURE:7};
 const DF_END=RA_DF_BASE+RA_DF_SIZE;
 const hex=v=>'0x'+(v>>>0).toString(16).toUpperCase().padStart(8,'0');
-const enumOf=(tag,name,items)=>`typedef enum ${tag}\n{\n${items.map(([k,v])=>`    ${k} = ${v},`).join('\n')}\n} ${name};`;
 const CODE_FLASH='코드 플래시 주소입니다. 이 프로젝트는 코드 플래시 프로그래밍 없이 빌드하므로(r_flash_hp_cfg.h FLASH_HP_CFG_CODE_FLASH_PROGRAMMING_ENABLE 0) FSP_ERR_INVALID_ADDRESS를 돌려줍니다. 데이터 플래시는 0x08000000~0x08001FFF입니다.';
 // Calls that need code flash programming, an ID code, an access window, anti-rollback counters or a user lockable
 // area: none of them is in this build or on the RA6E1 (bsp_feature.h), and r_flash_hp.c returns FSP_ERR_UNSUPPORTED.
 const UNSUPPORTED={R_FLASH_HP_IdCodeSet:'코드 플래시 프로그래밍과 ID 코드',R_FLASH_HP_AccessWindowSet:'코드 플래시 프로그래밍과 액세스 윈도',R_FLASH_HP_AccessWindowClear:'코드 플래시 프로그래밍과 액세스 윈도',R_FLASH_HP_StartUpAreaSelect:'코드 플래시 프로그래밍',R_FLASH_HP_BankSwap:'코드 플래시 프로그래밍',
  R_FLASH_HP_AntiRollbackCounterIncrement:'안티 롤백 카운터',R_FLASH_HP_AntiRollbackCounterRefresh:'안티 롤백 카운터',R_FLASH_HP_AntiRollbackCounterRead:'안티 롤백 카운터',R_FLASH_HP_UserLockableAreaWrite:'사용자 잠금 영역'};
 
-/** r_flash_api.h / r_flash_hp.h for the interpreter's stand-in headers (hal_data.h has them when the stack is there). */
-export const FLASH_TYPES=`${enumOf('e_flash_result','flash_result_t',[['FLASH_RESULT_BLANK',0],['FLASH_RESULT_NOT_BLANK',1],['FLASH_RESULT_BGO_ACTIVE',2]])}
-${enumOf('e_flash_startup_area_swap','flash_startup_area_swap_t',[['FLASH_STARTUP_AREA_BTFLG',0],['FLASH_STARTUP_AREA_BLOCK0','0x2'],['FLASH_STARTUP_AREA_BLOCK1','0x3']])}
-${enumOf('e_flash_event','flash_event_t',['ERASE_COMPLETE','WRITE_COMPLETE','BLANK','NOT_BLANK','ERR_DF_ACCESS','ERR_CF_ACCESS','ERR_CMD_LOCKED','ERR_FAILURE','ERR_ONE_BIT','ERR_TWO_BIT','ERR_ECC'].map((k,i)=>['FLASH_EVENT_'+k,i]))}
-${enumOf('e_flash_id_code_mode','flash_id_code_mode_t',[['FLASH_ID_CODE_MODE_UNLOCKED',0],['FLASH_ID_CODE_MODE_LOCKED_WITH_ALL_ERASE_SUPPORT','0xC000'],['FLASH_ID_CODE_MODE_LOCKED','0x8000']])}
-${enumOf('e_flash_status','flash_status_t',[['FLASH_STATUS_IDLE',0],['FLASH_STATUS_BUSY',1]])}
-${enumOf('e_flash_arc','flash_arc_t',[['FLASH_ARC_SEC',0],['FLASH_ARC_OEMBL',1],['FLASH_ARC_NSEC_0',2],['FLASH_ARC_NSEC_1',3],['FLASH_ARC_NSEC_2',4],['FLASH_ARC_NSEC_3',5]])}
-typedef struct st_flash_block_info { uint32_t block_section_st_addr; uint32_t block_section_end_addr; uint32_t block_size; uint32_t block_size_write; } flash_block_info_t;
-typedef struct st_flash_regions { uint32_t num_regions; const flash_block_info_t * p_block_array; } flash_regions_t;
-typedef struct st_flash_info { flash_regions_t code_flash; flash_regions_t data_flash; } flash_info_t;
-typedef struct st_flash_user_cb_data { flash_event_t event; uint32_t data; void * p_context; } flash_callback_args_t;
-typedef struct st_flash_cfg { bool data_flash_bgo; void * p_extend; void * p_context; uint8_t ipl; IRQn_Type irq; uint8_t err_ipl; IRQn_Type err_irq; } flash_cfg_t;
-typedef struct st_flash_hp_instance_ctrl { uint32_t opened; } flash_hp_instance_ctrl_t;
-typedef struct st_flash_instance { void * p_ctrl; const flash_cfg_t * p_cfg; void * p_api; } flash_instance_t;
-#define BSP_FEATURE_FLASH_DATA_FLASH_START (0x08000000U)
-#define BSP_DATA_FLASH_SIZE_BYTES (8192)
-#define BSP_FEATURE_FLASH_HP_DF_BLOCK_SIZE (64U)
-#define BSP_FEATURE_FLASH_HP_DF_WRITE_SIZE (4U)`;
-/** g_flash0 of hal_data.c for the stand-in header: `t` from raInstances().flash, `vec(k)` the vector macro or FSP_INVALID_VECTOR. */
-export function flashPrelude(t,vec){
- return ['flash_hp_instance_ctrl_t g_flash0_ctrl;',`const flash_cfg_t g_flash0_cfg = { .data_flash_bgo = ${t.bgo?'true':'false'}, .p_context = NULL, .p_extend = NULL, .irq = ${t.bgo?vec('FCU_FRDYI'):'FSP_INVALID_VECTOR'}, .err_irq = ${t.bgo?vec('FCU_FIFERR'):'FSP_INVALID_VECTOR'}, .err_ipl = ${t.bgo?`(${t.errorPriority})`:'(BSP_IRQ_DISABLED)'}, .ipl = ${t.bgo?`(${t.readyPriority})`:'(BSP_IRQ_DISABLED)'} };`,
-  'const flash_instance_t g_flash0 = { .p_ctrl = &g_flash0_ctrl, .p_cfg = &g_flash0_cfg, .p_api = NULL };',...(t.callback?[`void ${t.callback}(flash_callback_args_t * p_args);`]:[])];
-}
 // g_code_flash_macro_info / g_data_flash_macro_info of r_flash_hp.c with the RA6E1's bsp_feature.h values (1 MB code
 // flash: 8 KB blocks below 0x10000, 32 KB above, 128-byte writes; 8 KB data flash: 64-byte blocks, 4-byte writes).
 const CODE_REGIONS=[{block_section_st_addr:0,block_section_end_addr:0xffff,block_size:0x2000,block_size_write:128},{block_section_st_addr:0x10000,block_section_end_addr:0xfffff,block_size:0x8000,block_size_write:128}];

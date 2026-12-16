@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import {prepareHalSource,evalCondition,expandMacros,prepProbe} from '../../src/hal-source.js';
 import * as before from './helpers/hal-source-before-move.js';
 import {allHalExamples,halExampleFor} from '../../src/hal-examples.js';
-import {compileFsp} from '../../src/fsp-interp.js';
+import {compileFsp} from './helpers/fsp-prelude-before-move.js';
 import {halFiles} from '../../src/peripheral-files.js';
 import {RA_EXAMPLES} from '../../src/ra-examples.js';
 

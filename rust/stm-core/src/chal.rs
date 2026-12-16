@@ -191,6 +191,25 @@ pub struct Refused {
     pub message: String,
     pub location: Option<Value>,
 }
+impl Refused {
+    pub fn plain(message: String) -> Refused {
+        Refused {
+            message,
+            location: None,
+        }
+    }
+}
+impl From<cprep::Stop> for Refused {
+    fn from(stop: cprep::Stop) -> Refused {
+        match stop {
+            cprep::Stop::At(message, file, line) => Refused {
+                message,
+                location: Some(json!({"file": file, "line": line})),
+            },
+            cprep::Stop::Plain(message) => Refused::plain(message),
+        }
+    }
+}
 /// `compileHal(source, files, family)`: the program of cparse (`same` and all), for a family that exists.
 pub fn compile_hal(source: &str, files: &[Value], family: &str) -> Result<Value, Refused> {
     let plain = |message: String| Refused {
@@ -217,13 +236,7 @@ pub fn compile_hal(source: &str, files: &[Value], family: &str) -> Result<Value,
         &defines,
         &Map::new(),
     )
-    .map_err(|stop| match stop {
-        cprep::Stop::At(message, file, line) => Refused {
-            message,
-            location: Some(json!({"file": file, "line": line})),
-        },
-        cprep::Stop::Plain(message) => plain(message),
-    })?;
+    .map_err(Refused::from)?;
     let source_map: Vec<Value> = lines
         .iter()
         .map(|(file, line)| json!({"file": file, "line": line}))
@@ -238,7 +251,15 @@ pub fn compile_hal(source: &str, files: &[Value], family: &str) -> Result<Value,
         source_map: Some(source_map),
         ..Options::default()
     };
-    cparse::compile(&prepared, &options).map_err(|stop| match stop {
+    compile_prepared(&prepared, &lines, &options)
+}
+/// The program of a preprocessed text; a message names the file and the line each of its lines came from.
+pub fn compile_prepared(
+    text: &str,
+    lines: &[(String, usize)],
+    options: &Options,
+) -> Result<Value, Refused> {
+    cparse::compile(text, options).map_err(|stop| match stop {
         cparse::Stop::At(message, location) => {
             let shown = |key: &str| location.get(key).map_or("undefined".into(), cparse::plain);
             Refused {
@@ -259,7 +280,7 @@ pub fn compile_hal(source: &str, files: &[Value], family: &str) -> Result<Value,
                     message: format!("{file}:{line}:{}", &message[digits + "행:".len()..]),
                     location: Some(json!({"file": file, "line": line})),
                 },
-                None => plain(message),
+                None => Refused::plain(message),
             }
         }
     })

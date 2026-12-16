@@ -14,71 +14,10 @@
 import {RA_ELC_EVENTS,RA_ELC_PERIPHERALS,raElcEventName} from './ra-config.js';
 
 const E={SUCCESS:0,ASSERTION:1,UNSUPPORTED:6,NOT_OPEN:7,IN_USE:8,IRQ_BSP_DISABLED:11,ALREADY_OPEN:14,NOT_ENABLED:19,IP_CHANNEL_NOT_PRESENT:1402};
-const enumOf=(tag,name,items)=>`typedef enum ${tag}\n{\n${items.map(([k,v])=>`    ${k} = ${v},`).join('\n')}\n} ${name};`;
 const hex=n=>'0x'+(n>>>0).toString(16).toUpperCase();
 const MODE={NORMAL:0,REPEAT:1,BLOCK:2,REPEAT_BLOCK:3},ADDR={FIXED:0,OFFSET:1,INCREMENTED:2,DECREMENTED:3};
 const ELC_NUM=18;
 const isNull=p=>p===0||p===null||p===undefined;
-
-/** r_elc_api.h, r_transfer_api.h, r_dtc.h, r_dmac.h and the elc_event_t of bsp_elc.h for the stand-in headers (bsp_api.h
- *  has the events; the transfer types come with every driver API header). */
-export const TRANSFER_TYPES=`${enumOf('e_elc_event','elc_event_t',[['ELC_EVENT_NONE',0],...Object.entries(RA_ELC_EVENTS).map(([k,v])=>['ELC_EVENT_'+k,hex(v)])])}
-${enumOf('e_elc_peripheral','elc_peripheral_t',Object.entries(RA_ELC_PERIPHERALS).map(([k,v])=>['ELC_PERIPHERAL_'+k,v]))}
-${enumOf('e_elc_software_event','elc_software_event_t',[['ELC_SOFTWARE_EVENT_0',0],['ELC_SOFTWARE_EVENT_1',1]])}
-#define ELC_PERIPHERAL_NUM (${ELC_NUM}U)
-typedef struct st_elc_cfg { elc_event_t link[${ELC_NUM}]; void * p_extend; } elc_cfg_t;
-typedef struct st_elc_instance_ctrl { uint32_t open; void * p_context; } elc_instance_ctrl_t;
-typedef struct st_elc_instance { elc_instance_ctrl_t * p_ctrl; const elc_cfg_t * p_cfg; void * p_api; } elc_instance_t;
-${enumOf('e_transfer_mode','transfer_mode_t',Object.entries(MODE).map(([k,v])=>['TRANSFER_MODE_'+k,v]))}
-${enumOf('e_transfer_size','transfer_size_t',[['TRANSFER_SIZE_1_BYTE',0],['TRANSFER_SIZE_2_BYTE',1],['TRANSFER_SIZE_4_BYTE',2],['TRANSFER_SIZE_8_BYTE',3]])}
-${enumOf('e_transfer_addr_mode','transfer_addr_mode_t',Object.entries(ADDR).map(([k,v])=>['TRANSFER_ADDR_MODE_'+k,v]))}
-${enumOf('e_transfer_repeat_area','transfer_repeat_area_t',[['TRANSFER_REPEAT_AREA_DESTINATION',0],['TRANSFER_REPEAT_AREA_SOURCE',1]])}
-${enumOf('e_transfer_chain_mode','transfer_chain_mode_t',[['TRANSFER_CHAIN_MODE_DISABLED',0],['TRANSFER_CHAIN_MODE_EACH',2],['TRANSFER_CHAIN_MODE_END',3]])}
-${enumOf('e_transfer_irq','transfer_irq_t',[['TRANSFER_IRQ_END',0],['TRANSFER_IRQ_EACH',1]])}
-${enumOf('e_transfer_start_mode','transfer_start_mode_t',[['TRANSFER_START_MODE_SINGLE',0],['TRANSFER_START_MODE_REPEAT',1]])}
-typedef struct st_transfer_callback_args_t { void * p_context; } transfer_callback_args_t;
-typedef struct st_dmac_callback_args_t { void * p_context; } dmac_callback_args_t;
-typedef struct st_transfer_properties { uint32_t block_count_max; uint32_t block_count_remaining; uint32_t transfer_length_max; uint32_t transfer_length_remaining; } transfer_properties_t;
-typedef struct st_fsp_interp_transfer_settings { transfer_addr_mode_t dest_addr_mode; transfer_repeat_area_t repeat_area; transfer_irq_t irq; transfer_chain_mode_t chain_mode; transfer_addr_mode_t src_addr_mode; transfer_size_t size; transfer_mode_t mode; } FSP_INTERP_TRANSFER_SETTINGS;
-typedef struct st_transfer_info { FSP_INTERP_TRANSFER_SETTINGS transfer_settings_word_b; const void * p_src; void * p_dest; uint16_t num_blocks; uint16_t length; } transfer_info_t;
-typedef struct st_transfer_cfg { transfer_info_t * p_info; const void * p_extend; } transfer_cfg_t;
-typedef struct st_transfer_instance { void * p_ctrl; const transfer_cfg_t * p_cfg; void * p_api; } transfer_instance_t;
-typedef struct st_dtc_extended_cfg { IRQn_Type activation_source; } dtc_extended_cfg_t;
-typedef struct st_dtc_instance_ctrl { uint32_t open; IRQn_Type irq; } dtc_instance_ctrl_t;
-typedef struct st_dmac_extended_cfg { uint8_t channel; IRQn_Type irq; uint8_t ipl; int32_t offset; uint16_t src_buffer_size; elc_event_t activation_source; void * p_context; } dmac_extended_cfg_t;
-typedef struct st_dmac_instance_ctrl { uint32_t open; } dmac_instance_ctrl_t;
-typedef struct st_adc_info { const void * p_address; uint32_t length; transfer_size_t transfer_size; elc_peripheral_t elc_peripheral; elc_event_t elc_event; uint32_t calibration_data; uint16_t room_calibration_data; uint16_t low_calibration_data; int16_t slope_microvolts; } adc_info_t;
-#define DTC_MAX_NORMAL_TRANSFER_LENGTH (0x10000)
-#define DTC_MAX_REPEAT_TRANSFER_LENGTH (0x100)
-#define DTC_MAX_BLOCK_TRANSFER_LENGTH (0x100)
-#define DTC_MAX_BLOCK_COUNT (0x10000)
-#define DMAC_MAX_NORMAL_TRANSFER_LENGTH (0xFFFF)
-#define DMAC_MAX_REPEAT_TRANSFER_LENGTH (0x400)
-#define DMAC_MAX_BLOCK_TRANSFER_LENGTH (0x400)
-#define DMAC_MAX_REPEAT_COUNT (0x10000)
-#define DMAC_MAX_BLOCK_COUNT (0x10000)
-#define FSP_ERR_IP_CHANNEL_NOT_PRESENT ((fsp_err_t) 1402)`;
-
-const SIZE_ENUM={1:'TRANSFER_SIZE_1_BYTE',2:'TRANSFER_SIZE_2_BYTE',4:'TRANSFER_SIZE_4_BYTE'};
-/** g_elc and g_transferN of hal_data.c for the stand-in header (`inst` from raInstances, `vec(k)` the vector macro). */
-export function transferPrelude(inst,vec){
- const out=[];
- for(const t of inst.transfers){
-  const m=t.own?{mode:'NORMAL',size:1,srcMode:t.own.tx?'INCREMENTED':'FIXED',destMode:t.own.tx?'FIXED':'INCREMENTED',repeatArea:'SOURCE',irq:'END'}:t,dtc=t.driver==='DTC';
-  out.push(`${dtc?'dtc':'dmac'}_instance_ctrl_t ${t.name}_ctrl;`,
-   `transfer_info_t ${t.name}_info = { .transfer_settings_word_b = { .dest_addr_mode = TRANSFER_ADDR_MODE_${m.destMode}, .repeat_area = TRANSFER_REPEAT_AREA_${m.repeatArea}, .irq = TRANSFER_IRQ_${m.irq}, .chain_mode = TRANSFER_CHAIN_MODE_DISABLED, .src_addr_mode = TRANSFER_ADDR_MODE_${m.srcMode}, .size = ${SIZE_ENUM[m.size]}, .mode = TRANSFER_MODE_${m.mode} }, .p_dest = NULL, .p_src = NULL, .num_blocks = ${t.own?0:t.blocks}, .length = ${t.own?0:t.length} };`,
-   dtc?`const dtc_extended_cfg_t ${t.name}_cfg_extend = { .activation_source = ${vec(t.activation)} };`
-    :`const dmac_extended_cfg_t ${t.name}_extend = { .offset = 1, .src_buffer_size = 1, .irq = ${t.callback?vec(`DMAC${t.channel}_INT`):'FSP_INVALID_VECTOR'}, .ipl = ${t.callback?`(${t.priority})`:'(BSP_IRQ_DISABLED)'}, .channel = ${t.channel}, .p_context = NULL, .activation_source = ${t.activation==='SOFTWARE'?'ELC_EVENT_NONE':'ELC_EVENT_'+t.activation} };`,
-   `const transfer_cfg_t ${t.name}_cfg = { .p_info = &${t.name}_info, .p_extend = &${t.name}_${dtc?'cfg_extend':'extend'} };`,
-   `const transfer_instance_t ${t.name} = { .p_ctrl = &${t.name}_ctrl, .p_cfg = &${t.name}_cfg, .p_api = NULL };`,
-   ...(t.callback?[`void ${t.callback}(dmac_callback_args_t * p_args);`]:[]));
- }
- if(inst.elc){
-  const links=Object.entries(inst.elcLinks||{}).map(([k,ev])=>`[${RA_ELC_PERIPHERALS[k]}] = ELC_EVENT_${ev}`);
-  out.push('elc_instance_ctrl_t g_elc_ctrl;',`const elc_cfg_t g_elc_cfg = { .link = { ${links.length?links.join(', '):'[0] = ELC_EVENT_NONE'} }, .p_extend = NULL };`,'const elc_instance_t g_elc = { .p_ctrl = &g_elc_ctrl, .p_cfg = &g_elc_cfg, .p_api = NULL };');
- }
- return out;
-}
 
 /** Methods of FspAdapter (fsp-interp.js). */
 export const TRANSFER_METHODS={

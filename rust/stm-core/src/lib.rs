@@ -29,6 +29,7 @@ pub mod emu;
 pub mod ends;
 pub mod explorer;
 pub mod family;
+pub mod fspc;
 pub mod geom;
 pub mod halgen;
 pub mod halnvic;
@@ -373,6 +374,7 @@ pub fn dispatch(name: &str, args: &Value) -> Result<Value, String> {
                     .or_else(|| mcuconfig::call(name, list))
                     .or_else(|| canconfig::call(name, list))
                     .or_else(|| sdcard::call(name, list))
+                    .or_else(|| fspc::call(name, list))
                     .or_else(|| pfiles::call(name, list))
                     .or_else(|| ioc::call(name, list))
                     .or_else(|| iocout::call(name, list))

@@ -4,6 +4,8 @@
 *.cjs text eol=lf
 *.json text eol=lf
 *.md text eol=lf
+# Read into the WebAssembly with include_str!: the same bytes on every machine.
+rust/stm-core/src/data/** text eol=lf
 src/themes/jellybeans/jellybeans.vim -text
 # Audit checksums refer to the original bytes, including recorded line endings.
 docs/audits/pin-options-2026-10-19/evidence/** -text -diff

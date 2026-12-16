@@ -9,7 +9,7 @@ import {compile,parserProbe} from '../../src/parser.js';
 import {compile as before} from './helpers/parser-before-move.js';
 import {allHalExamples,halExampleFor} from '../../src/hal-examples.js';
 import {compileHal} from './helpers/hal-source-before-move.js';
-import {compileFsp} from '../../src/fsp-interp.js';
+import {compileFsp} from './helpers/fsp-prelude-before-move.js';
 import {halFiles} from '../../src/peripheral-files.js';
 import {RA_EXAMPLES} from '../../src/ra-examples.js';
 import {exampleProject} from '../../src/project.js';

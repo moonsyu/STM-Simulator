@@ -1,4 +1,4 @@
-// SHA-256 of the Rust sources the app's WebAssembly is built from (rust/**: *.rs, Cargo.toml, Cargo.lock,
+// SHA-256 of the Rust sources the app's WebAssembly is built from (rust/**: *.rs, *.h, Cargo.toml, Cargo.lock,
 // rust-toolchain.toml; line endings normalised). scripts/build-rust.mjs records it in src/rust/stm-core.wasm.js and
 // tests/unit/rust-core.test.js compares the two, so a Rust change without a rebuild fails the tests.
 import {createHash} from 'node:crypto';
@@ -7,7 +7,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 export const RUST_ROOT=path.join(path.dirname(fileURLToPath(import.meta.url)),'..','rust');
-const TRACKED=/\.rs$|^Cargo\.toml$|^Cargo\.lock$|^rust-toolchain\.toml$/;
+const TRACKED=/\.rs$|\.h$|^Cargo\.toml$|^Cargo\.lock$|^rust-toolchain\.toml$/;
 
 function files(directory,found=[]){
  for(const name of readdirSync(directory).sort()){
