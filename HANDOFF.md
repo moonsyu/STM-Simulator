@@ -1,6 +1,16 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.76**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.77**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.77 Rust 이전(62번) 6단계 ㉓㉔: FSP 어댑터의 나머지와 c-types(6단계 완료)
+
+- **interp/fsp**(`rust/stm-core/src/interp/fsp/`, 실행기 연산 215~231): `irq`(우선순위 대기열), `lpm`(저전력 모드), `ports`(R_IOPORT·R_BSP_Pin·R_ICU), `uart`, `timer`, `adc`, `iic`, `spi`, `wdt`, `rtc`, `transfer`(ELC·DTC·DMAC)가 더해졌다. 어떤 드라이버가 답하는지는 `Fsp::start`, 런타임에 없는 C 라이브러리 함수는 `Fsp::call`이 정한다.
+- **호출 경로**: RA 프로젝트의 호출은 `exec.rs`에서 바로 드라이버로 간다(JavaScript의 `api.invoke`를 거치지 않는다). JavaScript에서 부를 때는 `FspAdapter.invoke`(연산 231).
+- **시스템 리셋**: 프로그램 안에서 `Request::Reset`을 내면 `runtime.js`가 `{kind:'reset'}`으로 받는다(NVIC_SystemReset, 워치독의 창 밖 갱신, Deep Software Standby 해제).
+- **리셋을 넘는 것**: 원인 플래그와 저전력 레지스터, 잡아 둔 핀의 표시는 Rust의 `Fsp::inherit`, RTC·데이터 플래시·핀 값은 `FspAdapter.inheritReset`.
+- **fsp-interp.js에 남은 것**(19 KB): 핀, 회로의 UART·I²C·SPI 선, RTC 모델, 실행 로그, R_SYSTEM·R_ADC0 레지스터의 셀.
+- **c-types.js**는 없어졌다. C의 형 변환은 `cparse.rs` 하나다.
+- **다음**: 7단계(시뮬레이션의 실행: 부품 모델, 버스, 신호, 무선, 세션, 일정).
 
 ## 1.63.76 Rust 이전(62번) 6단계 ㉑㉒: FSP의 데이터 플래시·CAN·USB 드라이버
 

@@ -1886,3 +1886,10 @@
 - `69c107c` Rust 이전 6단계 ㉒: FSP의 USB(PCDC) 드라이버를 Rust로 이전 — rust:interp/fsp/mod.rs, rust:interp/fsp/usb.rs, fsp-interp.js, fsp-usb.js, tests/fixtures 외 1
 - `d515c4b` 시험: CAN 수신 마스크의 위쪽 비트를 보는 FSP 실행 기록 추가 — tests/fixtures, tests/interp
 - `8ac31f6` FSP 전송: 변수 하나를 지나간 DTC 전송이 거절되지 않던 오류 수정, 나머지 드라이버의 실행 기록 추가 — fsp-transfer.js, runtime.js, tests/fixtures, tests/interp
+- `81eb6c0` 1.63.76: 문서·버전 — Rust 이전 6단계 ㉑㉒(FSP의 데이터 플래시·CAN·USB 드라이버) — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.63.77 (2026-12-16)
+
+- `bc33633` Rust 이전 6단계 ㉓: FSP 어댑터의 나머지(핀·ICU·UART·타이머·ADC·IIC·SPI·RTC·워치독·저전력·전송)를 Rust로 이전 — rust:interp/abi.rs, rust:interp/exec.rs, rust:interp/fsp/adc.rs, rust:interp/fsp/can.rs, rust:interp/fsp/flash.rs 외 20
+- `f47a139` Rust 이전 6단계 ㉔: c-types.js 삭제(C 형 변환의 계산을 Rust 하나로 정리) — rust:cparse.rs, rust:lib.rs, runtime.js, tests/unit
+- `08fdb46` FSP 기록 시험 보강: 배선이 연결되지 않던 프로그램 수정, 프로그램 19개 추가 — tests/fixtures, tests/interp
