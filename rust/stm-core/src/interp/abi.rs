@@ -1448,6 +1448,61 @@ fn operate(m: &Rc<Machine>, op: u32, a: f64, b: f64, x: &[Item]) -> R<Vec<Item>>
                 _ => one(Value::Num(core.conversion_us(a as usize))),
             }
         }
+        // ---- the UART, I2C and SPI (halbus.rs) ----
+        180 => {
+            *m.buses.borrow_mut() = Rc::default();
+            Ok(Vec::new())
+        }
+        181..=190 => {
+            let bus = m.buses.borrow().clone();
+            let name = text_of(x.first());
+            let args = || {
+                x.iter()
+                    .skip(1)
+                    .map(|i| value_of(Some(i)))
+                    .collect::<Vec<Value>>()
+            };
+            let given = || {
+                x.iter()
+                    .map(|i| value_of(Some(i)).num().unwrap_or(0.0))
+                    .collect::<Vec<f64>>()
+            };
+            match op {
+                181 => Ok(bus
+                    .call(m, &name, &args())?
+                    .map_or_else(Vec::new, |v| vec![Item::V(v)])),
+                182 => one(Value::Num(f64::from(spawn(
+                    m,
+                    bus.blocking(m, &name, args()),
+                )))),
+                183 => {
+                    bus.poll(m, a != 0.0)?;
+                    Ok(Vec::new())
+                }
+                184 => {
+                    bus.poll_dma(m)?;
+                    Ok(Vec::new())
+                }
+                185 => {
+                    bus.uart_ready(&name, a);
+                    Ok(Vec::new())
+                }
+                // The own address of the I2C slave (a), or whether the SPI is a slave (b).
+                186 => {
+                    bus.slave_is((a >= 0.0).then_some(a), (b >= 0.0).then_some(b != 0.0));
+                    Ok(Vec::new())
+                }
+                187 => one(Value::Bool(bus.i2c_receive(m, &given())?)),
+                188 => Ok(values(
+                    bus.i2c_request(m, a as usize)?
+                        .into_iter()
+                        .map(Value::Num)
+                        .collect(),
+                )),
+                189 => one(Value::Num(bus.spi_exchange(m, a)?)),
+                _ => one(Value::Num(bus.uart_busy(&name))),
+            }
+        }
         _ => fail("실행기: 모르는 요청입니다."),
     }
 }

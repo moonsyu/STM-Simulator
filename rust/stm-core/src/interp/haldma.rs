@@ -98,6 +98,10 @@ pub trait Source {
     fn callback(&self, half: bool) -> (String, Vec<Value>);
     /// The interrupt of the half or of the end is served: called before the user's callback.
     fn served(&self, _half: bool) {}
+    /// The same, for what sets an event of its own.
+    fn ended(&self, _m: &Rc<Machine>, _half: bool) -> R<()> {
+        Ok(())
+    }
 }
 /// What a transfer moves, item by item.
 enum Work {
@@ -208,6 +212,26 @@ fn width(v: &Value, half: f64, word: f64) -> f64 {
     }
 }
 impl Stream {
+    pub fn is_busy(&self) -> bool {
+        self.busy.get()
+    }
+    pub fn is_paused(&self) -> bool {
+        self.paused.get()
+    }
+    /// The item a transfer is at, how many it has, and when it began (µs).
+    pub fn place(&self) -> f64 {
+        self.index.get()
+    }
+    pub fn length(&self) -> f64 {
+        self.count.get()
+    }
+    pub fn begun(&self) -> f64 {
+        self.base.get()
+    }
+    /// Not busy, as before a transfer.
+    pub fn idle(&self) {
+        self.busy.set(false);
+    }
     /// The stream is another peripheral's for `count` items, which that peripheral moves by itself (the DCMI).
     pub fn hold(&self, count: f64) {
         self.busy.set(true);
@@ -520,11 +544,23 @@ impl Dma {
         item_us: f64,
         source: Rc<dyn Source>,
     ) -> R<Value> {
+        self.start_paced(m, (h, st, ptr), count, item_us, 0, source)
+    }
+    /// The same, with how its items come (`how`): 1, the first goes at the start; 2, the peripheral moves them.
+    pub fn start_paced(
+        self: &Rc<Self>,
+        m: &Rc<Machine>,
+        (h, st, ptr): (&Value, &Rc<Stream>, &Value),
+        count: f64,
+        item_us: f64,
+        how: u32,
+        source: Rc<dyn Source>,
+    ) -> R<Value> {
         let spec = Spec {
             work: Work::Native(source),
             item_us,
-            phase_start: false,
-            external: false,
+            phase_start: how == 1,
+            external: how == 2,
             it: true,
         };
         self.start(m, h, st, ptr, spec, &num(count))
@@ -638,6 +674,10 @@ impl Dma {
             }
             Work::Native(ref source) => {
                 let (function, args) = source.callback(half);
+                // Nothing is asked for at the half.
+                if half && function.is_empty() {
+                    return Ok(());
+                }
                 let function: Rc<str> = Rc::from(function);
                 let source = source.clone();
                 m.native_job(
@@ -649,6 +689,7 @@ impl Dma {
                         let source = source.clone();
                         Box::pin(async move {
                             source.served(half);
+                            source.ended(&m, half)?;
                             if m.program.functions.contains_key(&function) {
                                 return invoke(&m, function, args).await;
                             }

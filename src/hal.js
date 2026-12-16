@@ -70,7 +70,7 @@ const int=(value,min,max,label)=>{if(!Number.isInteger(value)||value<min||value>
 const PINOUT_IRQS=new Set(['EXTI0_IRQn','EXTI1_IRQn','EXTI2_IRQn','EXTI3_IRQn','EXTI4_IRQn','EXTI9_5_IRQn','EXTI15_10_IRQn',...SERIAL_IDS.map(id=>id+'_IRQn'),...TIMER_IDS.flatMap(id=>[timerIrq(id),timerIrq(id,true),timerCcIrq(id)])]);
 const isIterator=v=>v&&typeof v.next==='function'&&typeof v[Symbol.iterator]==='function';
 export class HalAdapter {
-  constructor(config,buses,{session}={}){this.config=validateMcu(config);/* Clock Configuration: bus clocks from the tree (null: the single APB1 timer clock). */this.clocks=this.config.clock?clockFrequencies(this.config.family,this.config.clock):null;this.family=familyProfile(this.config.family);this.f1=this.family.pinMux==='remap';this.remaps=new Set();this.bound=null;this.slave={i2cRx:null,i2cTx:null,spiJob:null,i2cOn:false,i2cHeld:[],spiHeld:[]};const errors=configProblems(this.config);if(errors.length)throw new Error(errors.join('\n'));this.buses=buses;this.nvic=new Map();this.pending=[];this.extiPending=0;this.serials=new Map();this.handles=new Map();this.timerModel=new HalTimers(this);this.priorities=new Map();this.catalog=new CatalogPeripherals(this);this.nvicModel=new Nvic(this);this.subPriorities=new Map();this.noticeIrq=new Set();this.session=session;this.dma=new HalDma(this);this.usart=new HalUsart(this);this.camera=new HalDcmi(this);this.storage=new HalStorage(this);this.rtc=new HalRtc(this);this.dac=new HalDac(this);this.wdg=new HalWdg(this);this.can=new HalCan(this);this.extensions=[this.dma,this.usart,this.camera,this.storage,this.rtc,this.dac,this.wdg,this.can];/* RCC_CSR reset flags (power-on until a reset passes them on: inheritReset). */this.resetFlags=powerOnFlags(this.f1);this.resetCause=null;this.busState=new Map();this.activeBus={I2C:null,SPI:null};}
+  constructor(config,buses,{session}={}){this.config=validateMcu(config);/* Clock Configuration: bus clocks from the tree (null: the single APB1 timer clock). */this.clocks=this.config.clock?clockFrequencies(this.config.family,this.config.clock):null;this.family=familyProfile(this.config.family);this.f1=this.family.pinMux==='remap';this.remaps=new Set();this.bound=null;const errors=configProblems(this.config);if(errors.length)throw new Error(errors.join('\n'));this.buses=buses;this.nvic=new Map();this.pending=[];this.extiPending=0;this.serials=new Map();this.handles=new Map();this.timerModel=new HalTimers(this);this.priorities=new Map();this.catalog=new CatalogPeripherals(this);this.nvicModel=new Nvic(this);this.subPriorities=new Map();this.noticeIrq=new Set();this.session=session;this.dma=new HalDma(this);this.usart=new HalUsart(this);this.camera=new HalDcmi(this);this.storage=new HalStorage(this);this.rtc=new HalRtc(this);this.dac=new HalDac(this);this.wdg=new HalWdg(this);this.can=new HalCan(this);this.extensions=[this.dma,this.usart,this.camera,this.storage,this.rtc,this.dac,this.wdg,this.can];/* RCC_CSR reset flags (power-on until a reset passes them on: inheritReset). */this.resetFlags=powerOnFlags(this.f1);this.resetCause=null;this.busState=new Map();this.activeBus={I2C:null,SPI:null};}
   // After a reset the new HAL keeps the flags not cleared yet, plus PIN and the reset's own cause (software unless a watchdog).
   inheritReset(old){this.resetFlags=new Set([...old.resetFlags,26,old.resetCause??28]);}
   get active(){return this.nvicModel.active;}
@@ -79,7 +79,7 @@ export class HalAdapter {
   canSend(text,r){return this.can.send(text,r);}
   uart(id){
     if(!isSerial(id))throw new Error(`지원하지 않는 UART 인스턴스: ${id}`);
-    if(!this.serials.has(id)){const bus=id==='USART2'?this.buses:new BusDevices(this.buses.project,this.buses.getResult,this.buses.trace);bus.uart.instance=id;bus.received=this.buses.received;bus.signals=this.buses.signals;bus.noise=this.buses.noise;if(bus!==this.buses){bus.peers=(...a)=>this.buses.peers?.(...a);bus.wireless=this.buses.wireless;}this.serials.set(id,{bus,rx:null,tx:null});}
+    if(!this.serials.has(id)){const bus=id==='USART2'?this.buses:new BusDevices(this.buses.project,this.buses.getResult,this.buses.trace);bus.uart.instance=id;bus.received=this.buses.received;bus.signals=this.buses.signals;bus.noise=this.buses.noise;if(bus!==this.buses){bus.peers=(...a)=>this.buses.peers?.(...a);bus.wireless=this.buses.wireless;}this.serials.set(id,{bus});}
     return this.serials.get(id);
   }
   uartWrite(channel,bytes,r){const before=channel.bus.uart.queue.length;channel.bus.call('Serial1.write',[r.array(bytes),bytes.length],r);r.api.uart?.({instance:channel.bus.uart.instance,direction:'TX',bytes,micros:r.microTime});for(const byte of channel.bus.uart.queue.slice(before))r.event(byte.at/1000,()=>{});}
@@ -89,8 +89,6 @@ export class HalAdapter {
     const f=channel.bus.uartRx(raw,item.at-1e7/u.baud),value=f.value;channel.rxError=(f.pe?1:0)|(f.ne?2:0)|(f.fe?4:0);
     r.api.uart?.({instance:u.instance,direction:'RX',bytes:[value],micros:r.microTime,...(channel.rxError?{error:channel.rxError}:{})});return value;
   }
-  // UART error interrupt: ErrorCode is accumulated and HAL_UART_ErrorCallback runs from the USART IRQ.
-  uartError(r,id,handle,code){const h=r.get(r.pointerCell(handle));if(h?.fields?.ErrorCode)h.fields.ErrorCode.value|=code;const hal=this;this.queue(id+'_IRQn',function*(){yield* hal.userCall(r,'HAL_UART_ErrorCallback',[handle]);if(h?.fields?.ErrorCode)h.fields.ErrorCode.value=0;},id+':error');}
   field(object,key){if(object?.kind!=='struct'||!Object.hasOwn(object.fields,key))throw new Error(`HAL 구조체 필드 오류: ${key}`);return object.fields[key].value;}
   handle(ptr,r,type){const h=r.get(r.pointerCell(ptr));if(h?.type!==type+'_HandleTypeDef')throw new Error(`${type} 핸들 포인터가 필요합니다.`);const id=this.field(h,'Instance');if(!this.config.peripherals[id]?.enabled)throw new Error(`${id}: Pinout & Configuration에서 주변장치를 활성화하세요.`);return {h,id,init:this.field(h,'Init')};}
   requireHandle(ptr,r,type){const x=this.handle(ptr,r,type);if(this.handles.get(x.id)!==x.h)throw new Error(`${x.id}: HAL 초기화가 필요합니다.`);if(type==='I2C'||type==='SPI')this.selectBus(type,x.id,r);return x;}
@@ -99,7 +97,7 @@ export class HalAdapter {
   selectBus(type,id,r){
     const s=this.busState.get(id);if(!s||this.activeBus[type]===id)return;this.activeBus[type]=id;
     if(type==='I2C'){this.buses.i2cId=id;this.buses.call('Wire.begin',[this.pinFor(id+'_SDA'),this.pinFor(id+'_SCL')],r);this.buses.call('Wire.setClock',[s.clock],r);return;}
-    this.buses.spiId=id;this.buses.call('SPI.setPins',[this.pinFor(id+'_MOSI'),this.config.peripherals[id]?.direction==='TX_ONLY'?null:this.pinFor(id+'_MISO'),this.pinFor(id+'_SCK')],r);this.spiSlaveMode=s.slave;
+    this.buses.spiId=id;this.buses.call('SPI.setPins',[this.pinFor(id+'_MOSI'),this.config.peripherals[id]?.direction==='TX_ONLY'?null:this.pinFor(id+'_MISO'),this.pinFor(id+'_SCK')],r);this.spiSlaveMode=s.slave;r._list(186,-1,Number(!!s.slave));
     // A slave leaves SCK and MOSI to the master; it drives only MISO.
     if(s.slave)this.buses.beginPins(r,[this.buses.spi.miso],[this.buses.spi.mosi,this.buses.spi.sck]);
     else{this.buses.call('SPI.begin',[],r);this.buses.call('SPI.setClock',[s.clock],r);}
@@ -128,18 +126,7 @@ export class HalAdapter {
   preempt(r){if(!this.pending.length||r.atomic)return false;const nvic=this.nvicModel,exec=nvic.exec(r);return this.pending.some(j=>this.nvic.has(j.irq)&&!nvic.active.includes(j.irq)&&nvic.group(j.irq)<exec);}
   poll(r){
     this.timerModel.observe(r);
-    for(const [id,channel]of this.serials){
-      // Overrun (with the wire error model enabled): bytes arriving while nobody reads RDR are lost;
-      // the next IT/DMA reception reports HAL_UART_ERROR_ORE and is aborted like the real HAL.
-      if(this.buses.noise?.cfg.enabled&&channel.bus.uart.ready){
-        const u=channel.bus.uart,avail=u.queue.filter(x=>x.at<=r.microTime+1e-6);
-        if(!channel.rx&&!channel.rxDma&&avail.length>=2){u.queue=u.queue.filter(x=>x===avail[0]||!avail.includes(x));channel.ore=true;}
-        const job=channel.rx??channel.rxDma;if(job&&channel.ore){channel.ore=false;if(channel.rxDma)this.dma.stop(channel.rxDma.link.st);channel.rx=null;channel.rxDma=null;const h=r.get(r.pointerCell(job.handle));if(h.fields.RxState)h.fields.RxState.value=0x20;this.uartError(r,id,job.handle,8);continue;}
-      }
-      if(channel.tx&&channel.tx.at<=r.microTime+1e-6){const job=channel.tx;channel.tx=null;this.queue(id+'_IRQn',()=>this.userCall(r,'HAL_UART_TxCpltCallback',[job.handle]),id+':tx');}
-      if(channel.rx){const job=channel.rx;while(job.index<job.count&&channel.bus.call('Serial1.available',[],r)>0){r.set(r.pointerCell(job.buffer,job.index++),this.uartRead(channel,r));if(channel.rxError)this.uartError(r,id,job.handle,channel.rxError);}
-        if(job.index===job.count){channel.rx=null;this.queue(id+'_IRQn',()=>this.userCall(r,'HAL_UART_RxCpltCallback',[job.handle]),id+':rx');}}
-    }
+    if(this.serials.size&&this.bound===r)r._list(183,Number(!!this.buses.noise?.cfg.enabled),0);
     for(const ext of this.extensions)ext.poll?.(r);
     this.nvicModel.updateTick(r);
     if(r.atomic)return;
@@ -165,6 +152,18 @@ export class HalAdapter {
       'gpio.output':(pin,openDrain,pull,level)=>{r.call('pinMode',[pin,'OUTPUT']);r.gpio[pin].openDrain=!!openDrain;r.gpio[pin].pull=pull;r.call('digitalWrite',[pin,level]);},
       'gpio.write':(pin,level)=>{const value=level??Number(!(r.gpio[pin]?.value));if(r.gpio[pin]?.mode==='OUTPUT')r.call('digitalWrite',[pin,value]);return value;},
       'gpio.exti':(pin,edge)=>{r.interrupts.set(pin,{mode:edge,previous:Number(!!r.api.read(pin)),pending:false,callback:{host:()=>{const mask=1<<Number(pin.slice(2));this.extiPending|=mask;this.queue(irqForPin(pin),()=>this.extiHandler(r,mask),pin);this.pending.at(-1).key===pin&&(this.pending.at(-1).exti=mask);}}});}});
+    const of=list=>list?.values??[],bus=this.buses;
+    Object.assign(r._hostFns,{'bus.uartAvailable':id=>this.uart(id).bus.call('Serial1.available',[],r),'bus.uartWrite':(id,bytes)=>{this.uartWrite(this.uart(id),of(bytes),r);},
+      'bus.uartRead':id=>{const ch=this.uart(id),at=ch.bus.uart.queue.find(x=>x.at<=r.microTime+1e-6)?.at,value=this.uartRead(ch,r);return {kind:'initializer',values:[value,ch.rxError??0,at??0]};},
+      // Nobody reads while two bytes have come: the first stays in RDR, the others are lost.
+      'bus.uartOverrun':id=>{const u=this.uart(id).bus.uart;if(!u.ready)return 0;const avail=u.queue.filter(x=>x.at<=r.microTime+1e-6);if(avail.length<2)return 0;u.queue=u.queue.filter(x=>x===avail[0]||!avail.includes(x));return 1;},
+      'bus.i2cClock':()=>bus.wire.clock,'bus.i2cReady':addr=>{bus.call('Wire.beginTransmission',[addr],r);return Number(bus.call('Wire.endTransmission',[],r)===0);},
+      'bus.i2cSend':(addr,bytes)=>{bus.call('Wire.beginTransmission',[addr],r);for(const byte of of(bytes))bus.call('Wire.write',[byte],r);return Number(bus.call('Wire.endTransmission',[],r)===0);},
+      'bus.i2cTake':(addr,count)=>({kind:'initializer',values:bus.call('Wire.requestFrom',[addr,count],r)===count?Array.from({length:count},()=>bus.call('Wire.read',[],r)):[]}),
+      'bus.i2cWrite':(addr,bytes,at)=>{const x=bus.i2cWrite(addr,of(bytes),r,at);return x.ok?0:x.busError?2:1;},'bus.i2cRead':(addr,count,at)=>{const x=bus.i2cRead(addr,count,r,at);return {kind:'initializer',values:x.ok?[0,...x.data]:[x.busError?2:1]};},
+      'bus.spiClock':()=>bus.spi.clock,'bus.spiTransfer':value=>bus.call('SPI.transfer',[value],r),'bus.spiExchange':(value,at)=>bus.spiExchange(value,r,at),
+      'bus.report':(protocol,text)=>{bus.report(r,protocol,text);},'bus.changed':()=>{r.api.changed?.(r.microTime);}});
+    r._list(180,0,0);
     r._list(170,0,0,JSON.stringify(this.config),...(c?[c.hclk,c.sysclk,c.pclk1,c.pclk2]:[]));
   }
   declareGlobals(r){for(const ext of this.extensions)ext.declareGlobals?.(r);}
@@ -187,47 +186,17 @@ export class HalAdapter {
     if(name==='__HAL_TIM_GET_COUNTER'&&this.buses.project.components.some(p=>p.type==='catalog_singlewire'))return this.pollCounter(name,args,r);
     // __WFI / Sleep mode: the core stops until an interrupt; SysTick wakes it within a millisecond.
     if(name==='__WFI'||name==='__WFE'||name==='HAL_PWR_EnterSLEEPMode')return this.blocking('HAL_Delay',[1],r);
-    if(name==='HAL_Delay'||name==='HAL_UART_Transmit'||name==='HAL_UART_Receive'||name==='HAL_I2C_Slave_Receive'||name==='HAL_I2C_Slave_Transmit'||this.spiSlaveMode&&['HAL_SPI_Transmit','HAL_SPI_Receive','HAL_SPI_TransmitReceive'].includes(name))return this.blocking(name,args,r);
+    if(name==='HAL_Delay')return this.blocking(name,args,r);
+    if(['HAL_UART_Transmit','HAL_UART_Receive','HAL_I2C_Slave_Receive','HAL_I2C_Slave_Transmit'].includes(name)||this.spiSlaveMode&&['HAL_SPI_Transmit','HAL_SPI_Receive','HAL_SPI_TransmitReceive'].includes(name)){this.bind(r);return r._drive(()=>r._spawn(182,name,...args));}
     return null;
   }
   // ---- this board as the I2C / SPI slave of another STM32 board (stm32-boards.js connects the buses).
-  armSlave(name,[ptr,first,second,third],r,interrupt){
-    const i2c=name.includes('I2C'),both=name.startsWith('HAL_SPI_TransmitReceive'),{id:busId}=this.requireHandle(ptr,r,i2c?'I2C':'SPI');
-    if(i2c&&busId!=='I2C1')throw new Error(`${busId}: 내장 해석기의 I2C 슬레이브는 I2C1만 지원합니다. ARM GCC 시뮬레이터로 실행하세요.`);
-    if(i2c&&!this.i2cOwn)throw new Error('I2C1: 슬레이브로 쓰려면 hi2c1.Init.OwnAddress1에 주소(7비트 주소 << 1)를 넣으세요.');
-    if(!i2c&&!this.spiSlaveMode)throw new Error(`${name}: 이 시뮬레이터의 SPI 인터럽트 전송은 슬레이브(SPI_MODE_SLAVE)에서만 지원합니다.`);
-    const receive=name.includes('Receive'),transmit=name.includes('Transmit'),count=int(both?third:second,1,256,'전송 길이'),rx=both?second:receive?first:null;
-    const job={handle:ptr,count,index:0,rx,tx:transmit?this.bytes(first,count,r):null,interrupt,done:false,irq:i2c?'I2C1_EV_IRQn':busId+'_IRQn',callback:i2c?(receive?'HAL_I2C_SlaveRxCpltCallback':'HAL_I2C_SlaveTxCpltCallback'):both?'HAL_SPI_TxRxCpltCallback':receive?'HAL_SPI_RxCpltCallback':'HAL_SPI_TxCpltCallback'};
-    if(rx!=null)r.pointerCell(rx,count-1);
-    const slot=i2c?(receive?'i2cRx':'i2cTx'):'spiJob';if(this.slave[slot])return null;job.slot=slot;this.slave[slot]=job;if(interrupt)this.noticeIrq.add(job.irq);
-    if(i2c)this.slave.i2cOn=true;
-    // What arrived between two calls: the bus waited (I2C clock stretching) or the shift register took it (SPI).
-    const held=this.slave[i2c?'i2cHeld':'spiHeld'];
-    if(rx!=null)while(held.length&&!job.done){const value=held.shift();r.set(r.pointerCell(rx,job.index),value);if(++job.index===count)this.finishSlave(job,r);}
-    return job;
-  }
-  dropSlave(job){if(this.slave[job.slot]===job)this.slave[job.slot]=null;}
-  finishSlave(job,r){
-    job.done=true;this.dropSlave(job);if(!job.interrupt)return;
-    this.queue(job.irq,()=>this.userCall(r,job.callback,[job.handle]),`${job.irq}:${job.slot}`);r.event(r.microTime/1000,()=>{});
-  }
   i2cSlaveInfo(){return this.i2cOwn&&this.handles.has('I2C1')?{address:this.i2cOwn,sda:this.pinFor('I2C1_SDA'),scl:this.pinFor('I2C1_SCL')}:null;}
   // false is a NACK: the program has not listened yet, or the master sent more than was asked for.
-  i2cSlaveReceive(bytes,r){
-    const job=this.slave.i2cRx;if(!job){if(!this.slave.i2cOn||this.slave.i2cTx||this.slave.i2cHeld.length+bytes.length>256)return false;this.slave.i2cHeld.push(...bytes);return true;}
-    for(const value of bytes){if(job.index>=job.count)return false;r.set(r.pointerCell(job.rx,job.index++),value);}
-    if(job.index===job.count)this.finishSlave(job,r);return true;
-  }
-  i2cSlaveRequest(count,r){
-    const job=this.slave.i2cTx,out=[];while(out.length<count)out.push(job&&job.index<job.count?job.tx[job.index++]:0xff);
-    if(job&&job.index===job.count)this.finishSlave(job,r);return out;
-  }
+  i2cSlaveReceive(bytes,r){return r._one(187,0,0,...bytes);}
+  i2cSlaveRequest(count,r){return r._list(188,count,0);}
   spiSlaveInfo(){const s=this.buses.spi;return this.spiSlaveMode?{mosi:s.mosi,miso:s.miso,sck:s.sck}:null;}
-  spiSlaveExchange(value,r){
-    const job=this.slave.spiJob;if(!job){if(this.slave.spiHeld.length<256)this.slave.spiHeld.push(value);return 0xff;}
-    const out=job.tx?job.tx[job.index]:0xff;if(job.rx!=null)r.set(r.pointerCell(job.rx,job.index),value);
-    if(++job.index===job.count)this.finishSlave(job,r);return out;
-  }
+  spiSlaveExchange(value,r){return r._one(189,value,0);}
   // printf / puts / putchar go to the project's _write (or __io_putchar) when it has one: newlib calls it with the
   // text, and the lecture's _write sends it with HAL_UART_Transmit. The generated __io_putchar that only calls
   // ITM_SendChar keeps the direct path to the console (the same text, without a call per character).
@@ -276,24 +245,8 @@ export class HalAdapter {
     return stringCall('sscanf',[line,...args],r);
   }
   *blocking(name,args,r){
-    // In an interrupt callback only a transmit is possible (HAL polls the data register; no time passes here).
-    if(r.atomic&&name!=='HAL_UART_Transmit')throw new Error(`${name}: 인터럽트 콜백에서 대기할 수 없습니다.`);
-    if(name==='HAL_Delay'){if(args.length!==1)throw new Error('HAL_Delay(ms) 형식을 확인하세요.');int(args[0],0,3600000,'HAL_Delay');yield* this.delay(r,args[0]);return 0;}
-    if(/I2C_Slave|HAL_SPI_/.test(name)){
-      const both=name==='HAL_SPI_TransmitReceive',timeout=int(args[both?4:3],0,4294967295,'대기 시간'),job=this.armSlave(name,args,r,false),start=r.microTime/1000;
-      if(!job)return 2;
-      while(!job.done){const remaining=timeout-(r.microTime/1000-start);if(remaining<=1e-9){this.dropSlave(job);return 3;}yield Math.min(1,remaining);}
-      return 0;
-    }
-    const [ptr,buffer,count,timeout]=args,{id}=this.requireHandle(ptr,r,'UART'),channel=this.uart(id);int(count,1,256,'UART 길이');int(timeout,0,4294967295,'UART timeout');const start=r.microTime/1000;
-    if(name==='HAL_UART_Transmit'){
-      if(channel.tx)return 2;const bytes=this.bytes(buffer,count,r),duration=count*10000/channel.bus.uart.baud;
-      if(duration>timeout){if(timeout&&!r.atomic)yield timeout;return 3;}
-      this.uartWrite(channel,bytes,r);if(!r.atomic)yield duration;return 0;
-    }
-    if(channel.rx)return 2;r.pointerCell(buffer,count-1);let index=0;
-    while(index<count){while(index<count&&channel.bus.call('Serial1.available',[],r)>0)r.set(r.pointerCell(buffer,index++),this.uartRead(channel,r));if(index===count)return 0;const remaining=timeout-(r.microTime/1000-start);if(remaining<=1e-9)return 3;yield Math.min(1,remaining);}
-    return 0;
+    if(r.atomic)throw new Error(`${name}: 인터럽트 콜백에서 대기할 수 없습니다.`);
+    if(args.length!==1)throw new Error('HAL_Delay(ms) 형식을 확인하세요.');int(args[0],0,3600000,'HAL_Delay');yield* this.delay(r,args[0]);return 0;
   }
   // HAL_Delay polls HAL_GetTick(); when SysTick cannot preempt the current priority the tick never
   // advances and the real MCU hangs here. Emulate the hang (higher priority IRQs still run) and warn.
@@ -355,11 +308,11 @@ export class HalAdapter {
         if(this.config.peripherals[id]?.mode==='synchronous')throw new Error(`${id}: Pinout에서 동기(Synchronous) 모드입니다. HAL_USART_Init을 사용하세요.`);
         if(!isSerial(id)||get('WordLength')!==0||get('StopBits')!==0||get('Parity')!==0||get('HwFlowCtl')!==0||get('Mode')!==12||get('OverSampling')!==0)throw new Error(`${id}: 내장 해석기는 비동기 8N1, TX/RX, 흐름제어 없음, oversampling 16만 지원합니다. 다른 설정(9비트·패리티·정지 비트 2·한 방향·oversampling 8)은 ARM GCC 시뮬레이터로 실행하세요.`);
         if(get('BaudRate')!==this.config.peripherals[id].baud)throw new Error(`${id}: 소스와 Pinout의 baud rate가 다릅니다.`);
-        const {bus}=this.uart(id);bus.call('Serial1.setPins',[this.pinFor(id+'_RX'),this.pinFor(id+'_TX')],r);bus.call('Serial1.begin',[get('BaudRate')],r);
+        const {bus}=this.uart(id);bus.call('Serial1.setPins',[this.pinFor(id+'_RX'),this.pinFor(id+'_TX')],r);bus.call('Serial1.begin',[get('BaudRate')],r);r._list(185,get('BaudRate'),0,id);
       }
       if(type==='I2C'){
         if(!isI2c(id)||get('AddressingMode')!==16384||get('ClockSpeed')!==this.config.peripherals[id].clock||get('DualAddressMode')||get('GeneralCallMode'))throw new Error(`${id}: 7비트 주소와 Pinout의 속도를 사용하세요.`);
-        if(id==='I2C1')this.i2cOwn=(get('OwnAddress1')||0)>>1;
+        if(id==='I2C1'){this.i2cOwn=(get('OwnAddress1')||0)>>1;r._list(186,this.i2cOwn,-1);}
         this.busState.set(id,{clock:get('ClockSpeed')});this.activeBus.I2C=null;this.selectBus('I2C',id,r);
       }
       if(type==='SPI'){
@@ -371,28 +324,9 @@ export class HalAdapter {
       if(type==='TIM')this.timerModel.init(a,r,name.split('_')[2],b);
       this.handles.set(id,h);return 0;
     }
-    if(['HAL_I2C_Slave_Receive_IT','HAL_I2C_Slave_Transmit_IT','HAL_SPI_Receive_IT','HAL_SPI_Transmit_IT','HAL_SPI_TransmitReceive_IT'].includes(name))return this.armSlave(name,args,r,true)?0:2;
-    if(name==='HAL_UART_Receive_IT'){
-      const channel=this.uart(this.requireHandle(a,r,'UART').id);if(channel.rx||channel.rxDma)return 2;int(c,1,256,'UART 수신 길이');r.pointerCell(b,c-1);channel.rx={handle:a,buffer:b,count:c,index:0};return 0;
-    }
-    if(name==='HAL_UART_Transmit_IT'){
-      const channel=this.uart(this.requireHandle(a,r,'UART').id);if(channel.tx||channel.txDma)return 2;const bytes=this.bytes(b,c,r),duration=c*10000/channel.bus.uart.baud;this.uartWrite(channel,bytes,r);channel.tx={handle:a,at:r.microTime+duration*1000};r.event(r.microTime/1000+duration,()=>{});return 0;
-    }
+    const moved=r._list(181,0,0,name,...args);if(moved.length)return moved[0];
     const timerResult=this.timerModel.call(name,args,r);if(timerResult!==undefined)return timerResult;
-    if(['HAL_I2C_Master_Transmit','HAL_I2C_Master_Receive','HAL_I2C_Mem_Write','HAL_I2C_Mem_Read'].includes(name)){
-      this.requireHandle(a,r,'I2C');int(b,16,238,'HAL I2C 주소(7비트 주소 << 1)');if(b&1)throw new Error('HAL I2C 주소는 7비트 주소를 왼쪽으로 1비트 이동하세요.');const addr=b>>1,mem=name.includes('_Mem_'),buffer=mem?e:c,count=mem?f:d;int(count,1,mem?255:256,'I2C 길이');int(mem?g:e,0,4294967295,'I2C timeout');if(mem&&d!==1)throw new Error('I2C 메모리는 8비트 주소를 지원합니다.');
-      const receive=name.endsWith('Receive')||name.endsWith('Read');if(receive)r.pointerCell(buffer,count-1);
-      const timeout=mem?g:e,duration=(count+1+(mem?(receive?2:1):0))*9000/this.buses.wire.clock;if(duration>timeout){r.microTime+=timeout*1000;return 3;}
-      const bytes=receive?[]:this.bytes(buffer,count,r);if(!receive||mem){this.buses.call('Wire.beginTransmission',[addr],r);if(mem)this.buses.call('Wire.write',[int(c,0,255,'메모리 주소')],r);for(const byte of bytes)this.buses.call('Wire.write',[byte],r);if(this.buses.call('Wire.endTransmission',[],r)!==0)return 1;}
-      if(receive){if(this.buses.call('Wire.requestFrom',[addr,count],r)!==count)return 1;for(let i=0;i<count;i++)r.set(r.pointerCell(buffer,i),this.buses.call('Wire.read',[],r));}return 0;
-    }
-    if(['HAL_SPI_Transmit','HAL_SPI_Receive','HAL_SPI_TransmitReceive'].includes(name)){
-      this.requireHandle(a,r,'SPI');const both=name==='HAL_SPI_TransmitReceive',receive=name!=='HAL_SPI_Transmit',count=both?d:c;int(count,1,256,'SPI 길이');const timeout=int(both?e:d,0,4294967295,'SPI timeout');const rx=both?c:b;if(receive)r.pointerCell(rx,count-1);const bytes=name==='HAL_SPI_Receive'?Array(count).fill(255):this.bytes(b,count,r);if(count*8000/this.buses.spi.clock>timeout){r.microTime+=timeout*1000;return 3;}bytes.forEach((value,i)=>{const result=this.buses.call('SPI.transfer',[value],r);if(receive)r.set(r.pointerCell(rx,i),result);});return 0;
-    }
     const text=stringCall(name,args,r);if(text!==undefined)return text;
-    if(name==='HAL_UART_GetState'){this.requireHandle(a,r,'UART');return 0x20;}
-    // HAL_I2C_IsDeviceReady: the address is called and the answer (ACK) decides.
-    if(name==='HAL_I2C_IsDeviceReady'){this.requireHandle(a,r,'I2C');int(b,16,238,'HAL I2C 주소(7비트 주소 << 1)');if(b&1)throw new Error('HAL I2C 주소는 7비트 주소를 왼쪽으로 1비트 이동하세요.');this.buses.call('Wire.beginTransmission',[b>>1],r);return this.buses.call('Wire.endTransmission',[],r)===0?0:1;}
     if(name.startsWith('HAL_')||name.startsWith('__HAL_'))throw new Error(`지원하지 않는 HAL API: ${name}`);
     return undefined;
   }

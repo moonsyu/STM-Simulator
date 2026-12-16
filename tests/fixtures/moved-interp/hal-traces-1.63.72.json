@@ -1295,6 +1295,837 @@
    "events": [],
    "sent": ""
   },
+  "i2c memory IT": {
+   "error": null,
+   "output": [
+    "write 0",
+    "busy 2",
+    "MemTx at 39 0 0",
+    "read 0",
+    "MemRx at 54 1 100",
+    "nobody 0",
+    "error 4 at 60"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     0,
+     0,
+     2616811794
+    ],
+    [
+     0,
+     0,
+     2254240472
+    ],
+    [
+     0,
+     0,
+     3467592841
+    ],
+    [
+     0,
+     0,
+     2517355127
+    ],
+    [
+     0,
+     0,
+     635936227
+    ],
+    [
+     0,
+     0,
+     3546723848
+    ],
+    [
+     0,
+     0,
+     809038278
+    ],
+    [
+     0,
+     0,
+     1345400194
+    ],
+    [
+     0,
+     0,
+     1484051331
+    ],
+    [
+     2,
+     0,
+     202107002
+    ],
+    [
+     2,
+     0,
+     3256748244
+    ],
+    [
+     2,
+     0,
+     1959443225
+    ],
+    [
+     2,
+     0,
+     1680377359
+    ],
+    [
+     3,
+     0,
+     2620664992
+    ],
+    [
+     4,
+     0,
+     2258090737
+    ],
+    [
+     4,
+     0,
+     3398100533
+    ],
+    [
+     4,
+     0,
+     1433872494
+    ],
+    [
+     4,
+     0,
+     3770727611
+    ],
+    [
+     5,
+     0,
+     4021106776
+    ],
+    [
+     6,
+     0,
+     1655329308
+    ],
+    [
+     7,
+     0,
+     813274326
+    ],
+    [
+     7,
+     0,
+     835139130
+    ],
+    [
+     7,
+     0,
+     3464355511
+    ]
+   ],
+   "events": [
+    "30000 I²C 0x50 MemTx 100 B · IT",
+    "45000 I²C 0x50 MemRx 100 B · IT",
+    "60000 I²C 0x22 MasterTx · NACK"
+   ],
+   "sent": ""
+  },
+  "i2c memory DMA": {
+   "error": null,
+   "output": [
+    "write 0",
+    "busy 2",
+    "MemTx at 38 0 0",
+    "read 0",
+    "MemRx at 53 1 100",
+    "nobody 0",
+    "error 4 at 60"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     0,
+     0,
+     2616811794
+    ],
+    [
+     0,
+     0,
+     2254240472
+    ],
+    [
+     0,
+     0,
+     3467592841
+    ],
+    [
+     0,
+     0,
+     2517355127
+    ],
+    [
+     0,
+     0,
+     635936227
+    ],
+    [
+     0,
+     0,
+     3546723848
+    ],
+    [
+     0,
+     0,
+     809038278
+    ],
+    [
+     0,
+     0,
+     1345400194
+    ],
+    [
+     0,
+     0,
+     1484051331
+    ],
+    [
+     2,
+     0,
+     202107002
+    ],
+    [
+     2,
+     0,
+     3256748244
+    ],
+    [
+     2,
+     0,
+     1959443225
+    ],
+    [
+     3,
+     0,
+     3418057660
+    ],
+    [
+     3,
+     0,
+     2185057960
+    ],
+    [
+     4,
+     0,
+     2862012825
+    ],
+    [
+     4,
+     0,
+     1926110973
+    ],
+    [
+     4,
+     0,
+     3700914870
+    ],
+    [
+     5,
+     0,
+     4045886294
+    ],
+    [
+     5,
+     0,
+     2842127962
+    ],
+    [
+     6,
+     0,
+     3813911058
+    ],
+    [
+     7,
+     0,
+     3981287184
+    ],
+    [
+     7,
+     0,
+     1836536964
+    ],
+    [
+     7,
+     0,
+     1556699345
+    ]
+   ],
+   "events": [
+    "30000 I²C 0x50 MemTx 100 B · DMA",
+    "45000 I²C 0x50 MemRx 100 B · DMA",
+    "60000 I²C 0x22 MasterTx · NACK"
+   ],
+   "sent": ""
+  },
+  "i2c memory, waiting": {
+   "error": null,
+   "output": [
+    "write 0",
+    "read 0",
+    "1 100",
+    "short 3",
+    "tick 36"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     0,
+     0,
+     2616811794
+    ],
+    [
+     0,
+     0,
+     2254240472
+    ],
+    [
+     0,
+     0,
+     3467592841
+    ],
+    [
+     5,
+     0,
+     2366873691
+    ],
+    [
+     5,
+     0,
+     3584337485
+    ],
+    [
+     5,
+     0,
+     580711435
+    ],
+    [
+     5,
+     0,
+     324306749
+    ],
+    [
+     5,
+     0,
+     1960988155
+    ],
+    [
+     5,
+     0,
+     2215837741
+    ],
+    [
+     5,
+     0,
+     3474694187
+    ],
+    [
+     5,
+     0,
+     2119364509
+    ],
+    [
+     5,
+     0,
+     363632411
+    ],
+    [
+     5,
+     0,
+     436849097
+    ],
+    [
+     5,
+     0,
+     3073166333
+    ],
+    [
+     5,
+     0,
+     3861031398
+    ],
+    [
+     5,
+     0,
+     489216534
+    ]
+   ],
+   "events": [
+    "19180 I²C 0x50 WRITE 101 B · ACK",
+    "19360 I²C 0x50 WRITE 1 B · ACK",
+    "28450 I²C 0x50 READ 100 B · ACK"
+   ],
+   "sent": ""
+  },
+  "spi times": {
+   "error": null,
+   "output": [
+    "two ms 3",
+    "enough 0",
+    "tick 3"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     3,
+     0,
+     284206857
+    ],
+    [
+     3,
+     0,
+     2617571629
+    ],
+    [
+     3,
+     0,
+     2597498478
+    ],
+    [
+     3,
+     0,
+     3388986425
+    ]
+   ],
+   "events": [
+    "1008 SPI TX 00 · RX ff",
+    "1016 SPI TX 00 · RX ff",
+    "1024 SPI TX 00 · RX ff",
+    "1032 SPI TX 00 · RX ff",
+    "1040 SPI TX 00 · RX ff",
+    "1048 SPI TX 00 · RX ff",
+    "1056 SPI TX 00 · RX ff",
+    "1064 SPI TX 00 · RX ff",
+    "1072 SPI TX 00 · RX ff",
+    "1080 SPI TX 00 · RX ff",
+    "1088 SPI TX 00 · RX ff",
+    "1096 SPI TX 00 · RX ff",
+    "1104 SPI TX 00 · RX ff",
+    "1112 SPI TX 00 · RX ff",
+    "1120 SPI TX 00 · RX ff",
+    "1128 SPI TX 00 · RX ff",
+    "1136 SPI TX 00 · RX ff",
+    "1144 SPI TX 00 · RX ff",
+    "1152 SPI TX 00 · RX ff",
+    "1160 SPI TX 00 · RX ff",
+    "1168 SPI TX 00 · RX ff",
+    "1176 SPI TX 00 · RX ff",
+    "1184 SPI TX 00 · RX ff",
+    "1192 SPI TX 00 · RX ff",
+    "1200 SPI TX 00 · RX ff",
+    "1208 SPI TX 00 · RX ff",
+    "1216 SPI TX 00 · RX ff",
+    "1224 SPI TX 00 · RX ff",
+    "1232 SPI TX 00 · RX ff",
+    "1240 SPI TX 00 · RX ff",
+    "1248 SPI TX 00 · RX ff",
+    "1256 SPI TX 00 · RX ff",
+    "1264 SPI TX 00 · RX ff",
+    "1272 SPI TX 00 · RX ff",
+    "1280 SPI TX 00 · RX ff",
+    "1288 SPI TX 00 · RX ff",
+    "1296 SPI TX 00 · RX ff",
+    "1304 SPI TX 00 · RX ff",
+    "1312 SPI TX 00 · RX ff",
+    "1320 SPI TX 00 · RX ff",
+    "1328 SPI TX 00 · RX ff",
+    "1336 SPI TX 00 · RX ff",
+    "1344 SPI TX 00 · RX ff",
+    "1352 SPI TX 00 · RX ff",
+    "1360 SPI TX 00 · RX ff",
+    "1368 SPI TX 00 · RX ff",
+    "1376 SPI TX 00 · RX ff",
+    "1384 SPI TX 00 · RX ff",
+    "1392 SPI TX 00 · RX ff",
+    "1400 SPI TX 00 · RX ff",
+    "1408 SPI TX 00 · RX ff",
+    "1416 SPI TX 00 · RX ff",
+    "1424 SPI TX 00 · RX ff",
+    "1432 SPI TX 00 · RX ff",
+    "1440 SPI TX 00 · RX ff",
+    "1448 SPI TX 00 · RX ff",
+    "1456 SPI TX 00 · RX ff",
+    "1464 SPI TX 00 · RX ff",
+    "1472 SPI TX 00 · RX ff",
+    "1480 SPI TX 00 · RX ff",
+    "1488 SPI TX 00 · RX ff",
+    "1496 SPI TX 00 · RX ff",
+    "1504 SPI TX 00 · RX ff",
+    "1512 SPI TX 00 · RX ff",
+    "1520 SPI TX 00 · RX ff",
+    "1528 SPI TX 00 · RX ff",
+    "1536 SPI TX 00 · RX ff",
+    "1544 SPI TX 00 · RX ff",
+    "1552 SPI TX 00 · RX ff",
+    "1560 SPI TX 00 · RX ff",
+    "1568 SPI TX 00 · RX ff",
+    "1576 SPI TX 00 · RX ff",
+    "1584 SPI TX 00 · RX ff",
+    "1592 SPI TX 00 · RX ff",
+    "1600 SPI TX 00 · RX ff",
+    "1608 SPI TX 00 · RX ff",
+    "1616 SPI TX 00 · RX ff",
+    "1624 SPI TX 00 · RX ff",
+    "1632 SPI TX 00 · RX ff",
+    "1640 SPI TX 00 · RX ff",
+    "1648 SPI TX 00 · RX ff",
+    "1656 SPI TX 00 · RX ff",
+    "1664 SPI TX 00 · RX ff",
+    "1672 SPI TX 00 · RX ff",
+    "1680 SPI TX 00 · RX ff",
+    "1688 SPI TX 00 · RX ff",
+    "1696 SPI TX 00 · RX ff",
+    "1704 SPI TX 00 · RX ff",
+    "1712 SPI TX 00 · RX ff",
+    "1720 SPI TX 00 · RX ff",
+    "1728 SPI TX 00 · RX ff",
+    "1736 SPI TX 00 · RX ff",
+    "1744 SPI TX 00 · RX ff",
+    "1752 SPI TX 00 · RX ff",
+    "1760 SPI TX 00 · RX ff",
+    "1768 SPI TX 00 · RX ff",
+    "1776 SPI TX 00 · RX ff",
+    "1784 SPI TX 00 · RX ff",
+    "1792 SPI TX 00 · RX ff",
+    "1800 SPI TX 00 · RX ff",
+    "1808 SPI TX 00 · RX ff",
+    "1816 SPI TX 00 · RX ff",
+    "1824 SPI TX 00 · RX ff",
+    "1832 SPI TX 00 · RX ff",
+    "1840 SPI TX 00 · RX ff",
+    "1848 SPI TX 00 · RX ff",
+    "1856 SPI TX 00 · RX ff",
+    "1864 SPI TX 00 · RX ff",
+    "1872 SPI TX 00 · RX ff",
+    "1880 SPI TX 00 · RX ff",
+    "1888 SPI TX 00 · RX ff",
+    "1896 SPI TX 00 · RX ff",
+    "1904 SPI TX 00 · RX ff",
+    "1912 SPI TX 00 · RX ff",
+    "1920 SPI TX 00 · RX ff",
+    "1928 SPI TX 00 · RX ff",
+    "1936 SPI TX 00 · RX ff",
+    "1944 SPI TX 00 · RX ff",
+    "1952 SPI TX 00 · RX ff",
+    "1960 SPI TX 00 · RX ff",
+    "1968 SPI TX 00 · RX ff",
+    "1976 SPI TX 00 · RX ff",
+    "1984 SPI TX 00 · RX ff",
+    "1992 SPI TX 00 · RX ff",
+    "2000 SPI TX 00 · RX ff",
+    "2008 SPI TX 00 · RX ff",
+    "2016 SPI TX 00 · RX ff",
+    "2024 SPI TX 00 · RX ff",
+    "2032 SPI TX 00 · RX ff",
+    "2040 SPI TX 00 · RX ff",
+    "2048 SPI TX 00 · RX ff",
+    "2056 SPI TX 00 · RX ff",
+    "2064 SPI TX 00 · RX ff",
+    "2072 SPI TX 00 · RX ff",
+    "2080 SPI TX 00 · RX ff",
+    "2088 SPI TX 00 · RX ff",
+    "2096 SPI TX 00 · RX ff",
+    "2104 SPI TX 00 · RX ff",
+    "2112 SPI TX 00 · RX ff",
+    "2120 SPI TX 00 · RX ff",
+    "2128 SPI TX 00 · RX ff",
+    "2136 SPI TX 00 · RX ff",
+    "2144 SPI TX 00 · RX ff",
+    "2152 SPI TX 00 · RX ff",
+    "2160 SPI TX 00 · RX ff",
+    "2168 SPI TX 00 · RX ff",
+    "2176 SPI TX 00 · RX ff",
+    "2184 SPI TX 00 · RX ff",
+    "2192 SPI TX 00 · RX ff",
+    "2200 SPI TX 00 · RX ff",
+    "2208 SPI TX 00 · RX ff",
+    "2216 SPI TX 00 · RX ff",
+    "2224 SPI TX 00 · RX ff",
+    "2232 SPI TX 00 · RX ff",
+    "2240 SPI TX 00 · RX ff",
+    "2248 SPI TX 00 · RX ff",
+    "2256 SPI TX 00 · RX ff",
+    "2264 SPI TX 00 · RX ff",
+    "2272 SPI TX 00 · RX ff",
+    "2280 SPI TX 00 · RX ff",
+    "2288 SPI TX 00 · RX ff",
+    "2296 SPI TX 00 · RX ff",
+    "2304 SPI TX 00 · RX ff",
+    "2312 SPI TX 00 · RX ff",
+    "2320 SPI TX 00 · RX ff",
+    "2328 SPI TX 00 · RX ff",
+    "2336 SPI TX 00 · RX ff",
+    "2344 SPI TX 00 · RX ff",
+    "2352 SPI TX 00 · RX ff",
+    "2360 SPI TX 00 · RX ff",
+    "2368 SPI TX 00 · RX ff",
+    "2376 SPI TX 00 · RX ff",
+    "2384 SPI TX 00 · RX ff",
+    "2392 SPI TX 00 · RX ff",
+    "2400 SPI TX 00 · RX ff",
+    "2408 SPI TX 00 · RX ff",
+    "2416 SPI TX 00 · RX ff",
+    "2424 SPI TX 00 · RX ff",
+    "2432 SPI TX 00 · RX ff",
+    "2440 SPI TX 00 · RX ff",
+    "2448 SPI TX 00 · RX ff",
+    "2456 SPI TX 00 · RX ff",
+    "2464 SPI TX 00 · RX ff",
+    "2472 SPI TX 00 · RX ff",
+    "2480 SPI TX 00 · RX ff",
+    "2488 SPI TX 00 · RX ff",
+    "2496 SPI TX 00 · RX ff",
+    "2504 SPI TX 00 · RX ff",
+    "2512 SPI TX 00 · RX ff",
+    "2520 SPI TX 00 · RX ff",
+    "2528 SPI TX 00 · RX ff",
+    "2536 SPI TX 00 · RX ff",
+    "2544 SPI TX 00 · RX ff",
+    "2552 SPI TX 00 · RX ff",
+    "2560 SPI TX 00 · RX ff",
+    "2568 SPI TX 00 · RX ff",
+    "2576 SPI TX 00 · RX ff",
+    "2584 SPI TX 00 · RX ff",
+    "2592 SPI TX 00 · RX ff",
+    "2600 SPI TX 00 · RX ff",
+    "2608 SPI TX 00 · RX ff",
+    "2616 SPI TX 00 · RX ff",
+    "2624 SPI TX 00 · RX ff",
+    "2632 SPI TX 00 · RX ff",
+    "2640 SPI TX 00 · RX ff",
+    "2648 SPI TX 00 · RX ff",
+    "2656 SPI TX 00 · RX ff",
+    "2664 SPI TX 00 · RX ff",
+    "2672 SPI TX 00 · RX ff",
+    "2680 SPI TX 00 · RX ff",
+    "2688 SPI TX 00 · RX ff",
+    "2696 SPI TX 00 · RX ff",
+    "2704 SPI TX 00 · RX ff",
+    "2712 SPI TX 00 · RX ff",
+    "2720 SPI TX 00 · RX ff",
+    "2728 SPI TX 00 · RX ff",
+    "2736 SPI TX 00 · RX ff",
+    "2744 SPI TX 00 · RX ff",
+    "2752 SPI TX 00 · RX ff",
+    "2760 SPI TX 00 · RX ff",
+    "2768 SPI TX 00 · RX ff",
+    "2776 SPI TX 00 · RX ff",
+    "2784 SPI TX 00 · RX ff",
+    "2792 SPI TX 00 · RX ff",
+    "2800 SPI TX 00 · RX ff",
+    "2808 SPI TX 00 · RX ff",
+    "2816 SPI TX 00 · RX ff",
+    "2824 SPI TX 00 · RX ff",
+    "2832 SPI TX 00 · RX ff",
+    "2840 SPI TX 00 · RX ff",
+    "2848 SPI TX 00 · RX ff",
+    "2856 SPI TX 00 · RX ff",
+    "2864 SPI TX 00 · RX ff",
+    "2872 SPI TX 00 · RX ff",
+    "2880 SPI TX 00 · RX ff",
+    "2888 SPI TX 00 · RX ff",
+    "2896 SPI TX 00 · RX ff",
+    "2904 SPI TX 00 · RX ff",
+    "2912 SPI TX 00 · RX ff",
+    "2920 SPI TX 00 · RX ff",
+    "2928 SPI TX 00 · RX ff",
+    "2936 SPI TX 00 · RX ff",
+    "2944 SPI TX 00 · RX ff",
+    "2952 SPI TX 00 · RX ff",
+    "2960 SPI TX 00 · RX ff",
+    "2968 SPI TX 00 · RX ff",
+    "2976 SPI TX 00 · RX ff",
+    "2984 SPI TX 00 · RX ff",
+    "2992 SPI TX 00 · RX ff",
+    "3000 SPI TX 00 · RX ff"
+   ],
+   "sent": ""
+  },
+  "uart states": {
+   "error": null,
+   "output": [
+    "g=21 r=22",
+    "Tx 0 0",
+    "g=20 r=22",
+    "g=20 r=22",
+    "g=20 r=22",
+    "Rx 97 104",
+    "g=20 r=20",
+    "g=20 r=20",
+    "g=20 r=20",
+    "g=20 r=20",
+    "g=20 r=20",
+    "g=20 r=20",
+    "g=20 r=20"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     4,
+     0,
+     354226735
+    ],
+    [
+     8,
+     0,
+     3452945749
+    ],
+    [
+     11,
+     0,
+     1169781819
+    ],
+    [
+     13,
+     0,
+     4087700969
+    ]
+   ],
+   "events": [
+    "0 UART USART2 · TX 1 B · 115200 baud · ST-LINK VCP",
+    "87 UART USART2 · TX 1 B · 115200 baud · ST-LINK VCP",
+    "174 UART USART2 · TX 1 B · 115200 baud · ST-LINK VCP",
+    "260 UART USART2 · TX 1 B · 115200 baud · ST-LINK VCP",
+    "347 UART USART2 · TX 1 B · 115200 baud · ST-LINK VCP",
+    "434 UART USART2 · TX 1 B · 115200 baud · ST-LINK VCP",
+    "521 UART USART2 · TX 1 B · 115200 baud · ST-LINK VCP",
+    "608 UART USART2 · TX 1 B · 115200 baud · ST-LINK VCP"
+   ],
+   "sent": "abcdefgh"
+  },
+  "i2c slave": {
+   "error": null,
+   "output": [
+    "rx 0",
+    "busy 2",
+    "got 1 2",
+    "rx 0",
+    "3 4",
+    "tx 0",
+    "sent",
+    "none 3"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     2,
+     0,
+     1074746205
+    ],
+    [
+     3,
+     0,
+     2211569908
+    ],
+    [
+     6,
+     0,
+     4205864387
+    ],
+    [
+     8,
+     0,
+     2550839212
+    ],
+    [
+     8,
+     0,
+     2103321594
+    ],
+    [
+     8,
+     0,
+     390802101
+    ],
+    [
+     8,
+     0,
+     3696568899
+    ],
+    [
+     8,
+     0,
+     1298024001
+    ],
+    [
+     8,
+     0,
+     3854057984
+    ],
+    [
+     8,
+     0,
+     1588553763
+    ]
+   ],
+   "events": [
+    "i2c write false",
+    "i2c write true",
+    "i2c write true",
+    "i2c write true",
+    "i2c read 3,4,255",
+    "i2c read 255",
+    "i2c write true"
+   ],
+   "sent": ""
+  },
+  "spi slave": {
+   "error": null,
+   "output": [
+    "both 0",
+    "done 11 13",
+    "rx 0",
+    "21 22"
+   ],
+   "warnings": [],
+   "marks": [
+    [
+     2,
+     0,
+     1269881285
+    ],
+    [
+     2,
+     0,
+     118475443
+    ],
+    [
+     4,
+     0,
+     278616403
+    ],
+    [
+     4,
+     0,
+     1983187959
+    ],
+    [
+     4,
+     0,
+     3945564996
+    ],
+    [
+     4,
+     0,
+     2228332486
+    ]
+   ],
+   "events": [
+    "spi 1,2,3",
+    "spi 255",
+    "spi 255,255"
+   ],
+   "sent": ""
+  },
   "adc single": {
    "error": null,
    "output": [

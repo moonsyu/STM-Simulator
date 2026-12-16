@@ -3,8 +3,8 @@ import {receiveWs2812} from './rgb-color.js';
 import {rustTable} from './rust-core.js';
 // STM32F446 DMA1/DMA2 streams and the peripheral DMA paths of the HAL interpreter.
 // The streams, the checks of a handle and the transfer engine are in Rust (rust/stm-core/src/interp/haldma.rs; feature
-// 62): HAL_DMA_xxx runs there beside the program. The peripheral paths below (UART, SPI, I2C, timer PWM) reach the
-// buses and the part models, so they describe a transfer here — what an item does, what the half, the end and the
+// 62): HAL_DMA_xxx runs there beside the program. The UART, ADC, SPI and I2C paths are there too (halbus.rs, halcore.rs).
+// The timer PWM path below reaches the part models (the WS2812 LEDs), so it describes a transfer here — what an item does, what the half, the end and the
 // interrupts call — and the engine asks for each by the transfer's number.
 // Transfers take peripheral time (UART byte frames, ADC conversions, SPI/I2C clocks, timer periods)
 // and move data into / out of the user's C arrays item by item.
@@ -73,94 +73,11 @@ export class HalDma{
  }
  // ---- peripherals ----
  peripheral(name,args,r){
-  const hal=this.hal,[a,b,c,d,e,f]=args;
-  if(/^HAL_UART_(Transmit|Receive)_DMA$|^HAL_UARTEx_ReceiveToIdle_DMA$|^HAL_UART_DMA(Stop|Pause|Resume)$|^HAL_UART_Abort(Receive|Transmit)?$/.test(name))return this.uart(name,args,r);
-  if(/^HAL_SPI_(Transmit|Receive|TransmitReceive)_DMA$|^HAL_SPI_DMA(Stop|Pause|Resume)$/.test(name))return this.spi(name,args,r);
-  if(/^HAL_I2C_(Master_Transmit|Master_Receive|Mem_Write|Mem_Read)_(DMA|IT)$/.test(name))return this.i2c(name,args,r);
   if(name==='HAL_TIM_PWM_Start_DMA'||name==='HAL_TIM_PWM_Stop_DMA')return this.timPwm(name,args,r);
   return undefined;
  }
- uart(name,args,r){
-  const hal=this.hal,[a,b,c]=args,{h,id}=hal.requireHandle(a,r,'UART'),ch=hal.uart(id),u=ch.bus.uart,byteUs=1e7/u.baud,set=(k,v)=>{if(h.fields[k])h.fields[k].value=v;};
-  if(name==='HAL_UART_Transmit_DMA'){
-   if(ch.tx||ch.txDma)return 2;int(c,1,65535,'UART DMA 길이');const link=this.check(this.linked(r,h,'hdmatx',id),id+'_TX',0x40),w=this.widths(link.h);checkRange(r,b,c*w.mem,'UART DMA 송신');
-   hal.noticeIrq.add(id+'_IRQn');set('gState',0x21);const job={link},self=this;ch.txDma=job;
-   return this.start(r,link,{count:c,itemUs:byteUs,phase:'start',item:i=>hal.uartWrite(ch,[readElement(r,b,w.minc?i:0,w.mem)&255],r),
-    onHalf:function*(){yield* hal.userCall(r,'HAL_UART_TxHalfCpltCallback',[a]);},
-    onComplete:function*(){
-     if(link.st.circular){yield* hal.userCall(r,'HAL_UART_TxCpltCallback',[a]);return;}
-     // Normal mode: DMA TC enables the USART TC interrupt; the callback follows the last stop bit.
-     const end=Math.max(r.microTime,link.st.base+c*byteUs);r.event(end/1000,()=>hal.queue(id+'_IRQn',function*(){if(ch.txDma===job){ch.txDma=null;set('gState',0x20);}yield* hal.userCall(r,'HAL_UART_TxCpltCallback',[a]);},id+':txdma'));
-    },onDone:()=>{if(link.st.circular)return;}});
-  }
-  if(name==='HAL_UART_Receive_DMA'||name==='HAL_UARTEx_ReceiveToIdle_DMA'){
-   if(ch.rx||ch.rxDma)return 2;int(c,1,65535,'UART DMA 길이');const link=this.check(this.linked(r,h,'hdmarx',id),id+'_RX',0),w=this.widths(link.h),toIdle=name.includes('ToIdle');checkRange(r,b,c*w.mem,'UART DMA 수신');
-   hal.noticeIrq.add(id+'_IRQn');set('RxState',0x22);set('ReceptionType',toIdle?1:0);const job={link,buffer:b,width:w.mem,toIdle,handle:a,since:0,lastAt:null};ch.rxDma=job;
-   const event=(type,size)=>function*(){set('RxEventType',type);yield* hal.userCall(r,'HAL_UARTEx_RxEventCallback',[a,size]);};
-   return this.start(r,link,{count:c,itemUs:byteUs,external:true,
-    onHalf:toIdle?event(1,Math.floor(c/2)):function*(){yield* hal.userCall(r,'HAL_UART_RxHalfCpltCallback',[a]);},
-    onComplete:toIdle?event(0,c):function*(){yield* hal.userCall(r,'HAL_UART_RxCpltCallback',[a]);},
-    onDone:()=>{job.since=0;if(!link.st.circular){ch.rxDma=null;set('RxState',0x20);}}});
-  }
-  const stopTx=()=>{if(ch.txDma){this.stop(ch.txDma.link.st);ch.txDma=null;}ch.tx=null;set('gState',0x20);},stopRx=()=>{if(ch.rxDma){this.stop(ch.rxDma.link.st);ch.rxDma=null;}ch.rx=null;set('RxState',0x20);};
-  if(name==='HAL_UART_DMAStop'||name==='HAL_UART_Abort'){stopTx();stopRx();return 0;}
-  if(name==='HAL_UART_AbortReceive'){stopRx();return 0;}
-  if(name==='HAL_UART_AbortTransmit'){stopTx();return 0;}
-  if(name==='HAL_UART_DMAPause'){this.pause(ch.txDma?.link.st,r);this.pause(ch.rxDma?.link.st,r);return 0;}
-  if(name==='HAL_UART_DMAResume'){this.resume(ch.txDma?.link.st,r);this.resume(ch.rxDma?.link.st,r);return 0;}
- }
- poll(r){this.pollUart(r);}
- // UART RX DMA is fed by arriving bytes (not by a timer), including IDLE line detection.
- pollUart(r){
-  const hal=this.hal;
-  for(const [id,ch]of hal.serials){
-   const job=ch.rxDma;if(!job)continue;const st=job.link.st,u=ch.bus.uart,frame=1e7/u.baud;if(!st.busy||st.paused)continue;
-   while(ch.rxDma===job&&st.busy&&ch.bus.call('Serial1.available',[],r)>0){
-    const item=u.queue.find(x=>x.at<=r.microTime+1e-6),value=hal.uartRead(ch,r);writeElement(r,job.buffer,st.index,job.width,value);job.lastAt=item.at;job.since++;
-    r.event((item.at+frame)/1000,()=>{});
-    if(ch.rxError){
-     // DMA reception + line error: HAL aborts the DMA transfer and reports through ErrorCallback.
-     this.stop(st);ch.rxDma=null;const h=r.get(r.pointerCell(job.handle));if(h.fields.RxState)h.fields.RxState.value=0x20;hal.uartError(r,id,job.handle,ch.rxError|0);break;
-    }
-    this.advance(r,st);
-   }
-   if(ch.rxDma===job&&job.toIdle&&job.since>0&&job.lastAt!=null&&r.microTime>=job.lastAt+frame-1e-6&&!ch.bus.call('Serial1.available',[],r)&&st.index>0&&st.index<st.count){
-    const size=st.index,h=r.get(r.pointerCell(job.handle));job.since=0;
-    if(!st.circular){this.stop(st);ch.rxDma=null;if(h.fields.RxState)h.fields.RxState.value=0x20;}
-    hal.queue(id+'_IRQn',function*(){if(h.fields.RxEventType)h.fields.RxEventType.value=2;yield* hal.userCall(r,'HAL_UARTEx_RxEventCallback',[job.handle,size]);},id+':idle');
-   }
-  }
- }
- spi(name,args,r){
-  const hal=this.hal,[a,b,c,d]=args,{h,id}=hal.requireHandle(a,r,'SPI'),bus=hal.buses,set=(k,v)=>{if(h.fields[k])h.fields[k].value=v;};this.spiJobs??=new Map();
-  if(/DMA(Stop|Pause|Resume)$/.test(name)){const job=this.spiJobs.get(id);if(!job)return 0;if(name.endsWith('Stop')){this.stop(job.st);this.spiJobs.delete(id);set('State',1);}else if(name.endsWith('Pause'))this.pause(job.st,r);else this.resume(job.st,r);return 0;}
-  if(this.spiJobs.has(id))return 2;
-  const both=name==='HAL_SPI_TransmitReceive_DMA',receive=name!=='HAL_SPI_Transmit_DMA',count=both?d:c,tx=name==='HAL_SPI_Receive_DMA'?null:b,rx=both?c:receive?b:null;int(count,1,65535,'SPI DMA 길이');
-  const txLink=tx||!receive?this.check(this.linked(r,h,'hdmatx',id),id+'_TX',0x40):null,rxLink=receive?this.check(this.linked(r,h,'hdmarx',id),id+'_RX',0):null,link=rxLink??txLink;
-  if(tx)checkRange(r,tx,count,'SPI DMA 송신');if(rx)checkRange(r,rx,count,'SPI DMA 수신');
-  const kind=both?'TxRx':receive?'Rx':'Tx',itemUs=8e6/bus.spi.clock;set('State',both?5:receive?4:3);
-  const job={st:link.st};this.spiJobs.set(id,job);
-  if(txLink&&rxLink&&txLink.st!==rxLink.st){txLink.st.busy=false;}
-  const result=this.start(r,link,{count,itemUs,item:i=>{const v=tx?readBytes(r,tx,i,1)[0]:255,answer=bus.spiExchange(v,r,link.st.base+i*itemUs);if(rx)writeElement(r,rx,i,1,answer);},
-   onHalf:function*(){yield* hal.userCall(r,`HAL_SPI_${kind}HalfCpltCallback`,[a]);},onComplete:function*(){set('State',1);yield* hal.userCall(r,`HAL_SPI_${kind}CpltCallback`,[a]);},
-   onDone:()=>{if(!link.st.circular){this.spiJobs.delete(id);bus.report(r,'SPI',`DMA ${kind} ${count} B · ${bus.spi.clock} Hz`);}}});
-  return result;
- }
- i2c(name,args,r){
-  const hal=this.hal,[a,b,c,d,e,f]=args,{h,id}=hal.requireHandle(a,r,'I2C'),bus=hal.buses,dma=name.endsWith('_DMA'),mem=name.includes('_Mem_'),receive=/Receive|Read/.test(name);this.i2cJobs??=new Map();
-  int(b,16,238,'HAL I2C 주소(7비트 주소 << 1)');if(b&1)throw new Error('HAL I2C 주소는 7비트 주소를 왼쪽으로 1비트 이동하세요.');const addr=b>>1,buffer=mem?e:c,count=mem?f:d;int(count,1,65535,'I2C 길이');if(mem&&d!==1)throw new Error('I2C 메모리는 8비트 주소를 지원합니다.');
-  if(this.i2cJobs.has(id))return 2;checkRange(r,buffer,count,'I2C 버퍼');
-  const link=dma?this.check(this.linked(r,h,receive?'hdmarx':'hdmatx',id),id+(receive?'_RX':'_TX'),receive?0:0x40):null,clock=bus.wire.clock,byteUs=9e6/clock,at=r.microTime;
-  const kind=mem?(receive?'MemRx':'MemTx'):(receive?'MasterRx':'MasterTx'),cb=`HAL_I2C_${kind}CpltCallback`,errIrq=id+'_ER_IRQn',evIrq=id+'_EV_IRQn';hal.noticeIrq.add(errIrq);
-  const fail=(code,delay)=>{h.fields.ErrorCode.value=code;this.i2cJobs.set(id,{});r.event((at+delay)/1000,()=>{this.i2cJobs.delete(id);hal.queue(errIrq,function*(){yield* hal.userCall(r,'HAL_I2C_ErrorCallback',[a]);},id+':error');});bus.report(r,'I²C',`0x${addr.toString(16)} ${kind} · ${code&1?'BUS ERROR':'NACK'}`);return 0;};
-  h.fields.ErrorCode.value=0;
-  if(!receive||mem){const out=mem?[c&255,...(receive?[]:readBytes(r,buffer,0,count))]:readBytes(r,buffer,0,count),x=bus.i2cWrite(addr,out,r,at);if(!x.ok)return fail(x.busError?1:4,byteUs*2);if(!receive){bus.report(r,'I²C',`0x${addr.toString(16)} ${kind} ${count} B · ${dma?'DMA':'IT'}`);r.api.changed?.(r.microTime);}}
-  let data=[];if(receive){const x=bus.i2cRead(addr,count,r,at+(mem?3*byteUs:0));if(!x.ok)return fail(x.busError?1:4,byteUs*(mem?4:2));data=x.data;bus.report(r,'I²C',`0x${addr.toString(16)} ${kind} ${count} B · ${dma?'DMA':'IT'}`);}
-  const irq=link?link.st.irq:evIrq,job={};this.i2cJobs.set(id,job);
-  const finish=function*(){yield* hal.userCall(r,cb,[a]);};
-  if(link)return this.start(r,link,{count,itemUs:byteUs,it:true,item:i=>{if(receive)writeElement(r,buffer,i,1,data[i]);},onComplete:finish,onDone:()=>this.i2cJobs.delete(id)});
-  let i=0;const step=()=>{if(this.i2cJobs.get(id)!==job)return;if(receive)writeElement(r,buffer,i,1,data[i]);if(++i<count)r.event((r.microTime+byteUs)/1000,step);else{this.i2cJobs.delete(id);hal.queue(irq,finish,id+':'+kind);}};r.event((at+(1+(mem?2:0))*byteUs)/1000,step);return 0;
- }
+ // UART reception through DMA is fed by arriving bytes, in the engine's side (halbus.rs).
+ poll(r){if(this.hal.serials.size&&this.hal.bound===r)r._list(184,0,0);}
  timPwm(name,args,r){
   const hal=this.hal,tm=hal.timerModel,[a,b,c,d]=args,s=tm.get(a,r),ch=tm.channel(s,b),{h}=hal.requireHandle(a,r,'TIM');this.timJobs??=new Map();const key=s.id+':'+b;
   if(name==='HAL_TIM_PWM_Stop_DMA'){const job=this.timJobs.get(key);if(job){this.stop(job.st);this.timJobs.delete(key);}tm.freeze(s,r.microTime);ch.active=false;tm.syncActive(s,r);tm.pwm(s,ch,r);return 0;}
