@@ -18,6 +18,7 @@
 pub mod abi;
 pub mod bytes;
 pub mod exec;
+pub mod fsp;
 pub mod halbus;
 pub mod halcan;
 pub mod halcore;
@@ -393,6 +394,8 @@ pub struct Machine {
     /// The interrupt queue of the HAL adapter, and what its PWM DMA plays.
     pub irq: RefCell<Option<Rc<halirq::Irq>>>,
     pub playing: RefCell<Rc<halpwm::Playing>>,
+    /// The FSP adapter (an RA project).
+    pub fsp: RefCell<Option<Rc<fsp::Fsp>>>,
     /// The project's own stdin and stdout hooks.
     pub newlib: RefCell<Rc<newlib::Newlib>>,
     /// The DMA streams of the HAL adapter.
@@ -449,6 +452,7 @@ impl Machine {
             dma: RefCell::new(None),
             irq: RefCell::new(None),
             playing: RefCell::default(),
+            fsp: RefCell::new(None),
             newlib: RefCell::default(),
             buses: RefCell::default(),
             core: RefCell::new(None),

@@ -1488,6 +1488,30 @@ fn operate(m: &Rc<Machine>, op: u32, a: f64, b: f64, x: &[Item]) -> R<Vec<Item>>
             one(Value::Num(f64::from(spawn(m, run))))
         }
         214 => one(Value::Bool(m.newlib.borrow().in_hook())),
+        // ---- the FSP adapter (fsp/) ----
+        215 => {
+            // The settings and what the stacks need of them, as JSON.
+            let json = |i: usize| serde_json::from_str(&v(i).text()).unwrap_or_default();
+            *m.fsp.borrow_mut() = Some(super::fsp::Fsp::new(json(0), &json(1)));
+            Ok(Vec::new())
+        }
+        216 | 217 => {
+            let fsp = m.fsp.borrow().clone();
+            let Some(fsp) = fsp else {
+                return Ok(Vec::new());
+            };
+            if op == 217 {
+                // An event (a) of a model.
+                fsp.event(m, a as u32)?;
+                return Ok(Vec::new());
+            }
+            // A driver's call by its name: nothing for a name that is not on this side.
+            let args: Vec<Value> = x.iter().skip(1).map(|i| value_of(Some(i))).collect();
+            match fsp.start(m, &text_of(x.first()), args) {
+                Some(run) => one(Value::Num(f64::from(spawn(m, run)))),
+                None => Ok(Vec::new()),
+            }
+        }
         // ---- the interrupts (halirq.rs) and the PWM DMA (halpwm.rs) ----
         200 => {
             // The MCU settings as JSON; the NVIC model (a).
