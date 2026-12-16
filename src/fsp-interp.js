@@ -142,7 +142,7 @@ export class FspAdapter {
   const [re,example]=KINDS[kind],m=name&&re.exec(name);if(!m)throw new Error(`${fn}: 첫 인수로 인스턴스의 제어 구조체 주소(&${example} 등)를 넘기세요.`);
   if(!this.states.has(name))this.states.set(name,{open:false,name,channel:m[1]===undefined?null:Number(m[1])});return this.states.get(name);
  }
- struct(ptr,r,type,fn){let v;try{v=r.get(r.pointerCell(ptr));}catch{v=null;}if(v?.kind!=='struct'||type&&v.type!==type)throw new Error(`${fn}: ${type} 구조체의 주소가 필요합니다.`);return v;}
+ struct(ptr,r,type,fn){let v;try{v=r.get(r.pointerCell(ptr));}catch{v=null;}if(v?.kind!=='struct'||type&&v.type!==type)throw new Error(`${fn}: ${type?type+' ':''}구조체의 주소가 필요합니다.`);return v;}
  out(ptr,r,value,fn){try{r.set(r.pointerCell(ptr),value);}catch(error){throw new Error(`${fn}: 결과를 받을 변수의 주소를 넘기세요 (${error.message})`);}}
  setField(v,key,value,r){if(Object.hasOwn(v.fields,key))r.set(v.fields[key],value);}
  bytes(buffer,count,r,fn,max=256){int(count,0,max,`${fn} 길이`);if(typeof buffer==='string')return Array.from({length:count},(_,i)=>buffer.charCodeAt(i)&255);return Array.from({length:count},(_,i)=>Number(r.get(r.pointerCell(buffer,i)))&255);}
