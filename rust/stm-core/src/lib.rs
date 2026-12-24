@@ -56,6 +56,7 @@ pub mod regen;
 pub mod route;
 pub mod sdcard;
 pub mod tolerance;
+pub mod wave;
 
 use serde_json::{json, Value};
 
@@ -401,6 +402,7 @@ pub fn dispatch(name: &str, args: &Value) -> Result<Value, String> {
                     .or_else(|| emu::call(name, list))
                     .or_else(|| emu::elf::call(name, list))
                     .or_else(|| tolerance::call(name, list))
+                    .or_else(|| wave::call(name, list))
             })
             .unwrap_or_else(|| Err(format!("stm-core: 알 수 없는 함수입니다: {name}"))),
     }
