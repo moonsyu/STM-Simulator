@@ -42,6 +42,7 @@ pub mod jsmath;
 pub mod jsre;
 pub mod mcu;
 pub mod mcuconfig;
+pub mod observers;
 pub mod overrides;
 pub mod parts;
 pub mod periph;
@@ -404,6 +405,7 @@ pub fn dispatch(name: &str, args: &Value) -> Result<Value, String> {
                     .or_else(|| emu::elf::call(name, list))
                     .or_else(|| tolerance::call(name, list))
                     .or_else(|| wave::call(name, list))
+                    .or_else(|| observers::call(name, list))
             })
             .unwrap_or_else(|| Err(format!("stm-core: 알 수 없는 함수입니다: {name}"))),
     }
