@@ -784,7 +784,7 @@ thread_local! {
     /// The noise of a line without any.
     static QUIET: RefCell<Noise> = RefCell::new(Noise::default());
 }
-fn answer(fill: impl FnOnce(&mut Vec<f64>)) {
+pub(crate) fn answer(fill: impl FnOnce(&mut Vec<f64>)) {
     OUTPUT.with(|o| {
         let mut o = o.borrow_mut();
         o.clear();
@@ -795,7 +795,7 @@ fn list(out: &mut Vec<f64>, edges: &[Edge]) {
     out.push(edges.len() as f64);
     out.extend(edges.iter().flatten());
 }
-fn input<T>(read: impl FnOnce(&[f64]) -> T) -> T {
+pub(crate) fn input<T>(read: impl FnOnce(&[f64]) -> T) -> T {
     INPUT.with(|i| read(&i.borrow()))
 }
 fn input_edges(from: usize, n: usize) -> Vec<Edge> {

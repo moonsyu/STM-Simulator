@@ -5,10 +5,8 @@
 // parameters, and the addresses of what is on the Rust side.
 import {rustExports as wasm,rustExact} from './rust-core.js';
 import {owns} from './emu/core.js';
+import {input,output} from './rust-lists.js';
 
-// Numbers in the WebAssembly memory: what a call takes as a list, and what it answers in more than one number.
-function input(values){new Float64Array(wasm.memory.buffer,wasm.stm_wave_input(values.length),values.length).set(values);}
-const output=()=>new Float64Array(wasm.memory.buffer,wasm.stm_wave_output(),wasm.stm_wave_output_len());
 const pairs=(v,at,n)=>{const out=new Array(n);for(let i=0;i<n;i++)out[i]=[v[at+2*i],v[at+2*i+1]];return out;};
 const flat=edges=>{const v=new Array(edges.length*2);for(let i=0;i<edges.length;i++){v[2*i]=edges[i][0];v[2*i+1]=edges[i][1];}return v;};
 // The edge lists of an encoder's answer, from `at` on: each is its length and its pairs.
@@ -20,7 +18,7 @@ export const NOISE_DEFAULTS=Object.freeze({enabled:false,bitErrorRate:0,glitchRa
 export const validateNoise=value=>rustExact('validate_noise',value);
 // Deterministic xorshift32 so a simulation with the same seed is reproducible.
 export class NoiseModel{
- constructor(cfg,seed=0x2545f491){this._ptr=owns(this,'stm_noise_free',wasm.stm_noise_new(seed>>>0));this.set(cfg);}
+ constructor(cfg,seed=0x2545f491){Object.defineProperty(this,'_ptr',{value:owns(this,'stm_noise_free',wasm.stm_noise_new(seed>>>0))});this.set(cfg);}
  set(cfg){const c=this.cfg=validateNoise(cfg);wasm.stm_noise_set(this._ptr,c.enabled?1:0,c.bitErrorRate,c.glitchRate,c.jitterNs);return c;}
  get state(){return wasm.stm_noise_get(this._ptr,4);}
  get counts(){return {bitErrors:wasm.stm_noise_get(this._ptr,5),glitches:wasm.stm_noise_get(this._ptr,6)};}

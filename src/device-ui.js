@@ -54,13 +54,13 @@ export function updateDeviceSvg(g,p,r){
  g.querySelector('.device-knob')?.setAttribute('transform',p.type==='joystick'?`translate(${(p.axisX-50)*.16} ${(p.axisY-50)*.16})`:`rotate(${p.position*18} 0 -6)`);
  const canvas=g.querySelector('.device-screen');if(!canvas)return;
  const s=r?.device,key=`${s?.version??0}:${!!r?.visible}`;if(canvas.dataset.frame===key)return;canvas.dataset.frame=key;
- const ctx=canvas.getContext('2d'),frame=ctx.createImageData(canvas.width,canvas.height);
+ const ctx=canvas.getContext('2d'),frame=ctx.createImageData(canvas.width,canvas.height),ram=s?.ram;
  for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){
   let color=[11,23,29];
   if(s&&r.visible){
-   if(p.type==='tft'){let c=s.ram[y*128+x];if(s.invert)c^=65535;color=[(c>>11)*255/31,((c>>5)&63)*255/63,(c&31)*255/31];}
-   if(p.type==='oled'){const xx=s.remap?127-x:x,yy=((s.flip?63-y:y)+s.startLine-s.offset+64)&63;let lit=s.all||!!(s.ram[(yy>>3)*128+xx]&(1<<(yy&7)));if(s.invert)lit=!lit;if(lit)color=[110,170+s.contrast/3,185+s.contrast/4];}
-   if(p.type==='matrix'&&(s.test||(y<=s.scan&&(s.ram[y]&(128>>x)))))color=[160+s.intensity*6,49,42];
+   if(p.type==='tft'){let c=ram[y*128+x];if(s.invert)c^=65535;color=[(c>>11)*255/31,((c>>5)&63)*255/63,(c&31)*255/31];}
+   if(p.type==='oled'){const xx=s.remap?127-x:x,yy=((s.flip?63-y:y)+s.startLine-s.offset+64)&63;let lit=s.all||!!(ram[(yy>>3)*128+xx]&(1<<(yy&7)));if(s.invert)lit=!lit;if(lit)color=[110,170+s.contrast/3,185+s.contrast/4];}
+   if(p.type==='matrix'&&(s.test||(y<=s.scan&&(ram[y]&(128>>x)))))color=[160+s.intensity*6,49,42];
   }
   const i=(y*canvas.width+x)*4;frame.data.set([...color,255],i);
  }

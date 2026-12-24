@@ -22,6 +22,7 @@ pub mod csource;
 pub mod csymbols;
 pub mod devboards;
 pub mod devdefs;
+pub mod devices;
 pub mod docs_regions;
 pub mod duty;
 pub mod edit;
