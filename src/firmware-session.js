@@ -1,5 +1,3 @@
-import { rustExports as wasm, rustFn } from './rust-core.js';
-import { input, output } from './rust-lists.js';
 import { WirelessHub } from './wireless.js';
 import { PinDuty, shownResult } from './pin-duty.js';
 import { ButtonBounce } from './button-bounce.js';
@@ -10,12 +8,10 @@ import { MotionDevices } from './device-motion.js';
 import { PassiveBuzzers } from './passive-buzzer.js';
 import { CircuitSimulation } from './engine.js';
 import { UltrasonicSignals } from './sensors.js';
-import { LCDController } from './lcd.js';
 import { BusDevices } from './buses.js';
 import { CanBus } from './can-bus.js';
 import { WaveRecorder } from './trace.js';
 import { VariableRecorder } from './variable-graph.js';
-import { I2C_DEVICES, SPI_DEVICES, answersI2c } from './device-defs.js';
 import { familyProfile } from './mcu-family.js';
 import { Machine } from './emu/machine.js';
 import { BusF103 } from './emu/bus.js';
@@ -24,23 +20,22 @@ import { Stm32f103 } from './emu/stm32f103/soc.js';
 import { Ra6e1, RaBus } from './emu/ra6e1/soc.js';
 import { isRaFamily, RA6E1_PORTS, RA_IRQ_PINS, FPB_RA6E1 } from './ra-config.js';
 import { raVectors } from './ra-generator.js';
+import { Line } from './emu/stm32f446/signals.js';
+import { Camera } from './emu/stm32f446/dcmi.js';
+import { SdCard } from './emu/stm32f446/sdcard.js';
+import { openImage, listFiles, readFile as readCardFile, SD_DEFAULT_MB } from './sdcard.js';
+import { STATIC_TYPES, circuitSide } from './firmware/circuit-side.js';
+import { environment } from './firmware/environment.js';
+import { serialLines } from './firmware/serial-lines.js';
+import { busAdapters } from './firmware/bus-adapters.js';
+import { debugging } from './firmware/debugging.js';
+
 // The interrupt of each NVIC slot of an FSP project by its vector_data.h name (SCI9_TXI, ICU_IRQ1 …): the low power
 // log names what woke the core as the built-in interpreter does. (An ELF built from other settings: no names.)
 const raVectorNames = mcu => { try { return raVectors(mcu).map(v => v.vector); } catch { return undefined; } };
-import { UartReceiver, Line } from './emu/stm32f446/signals.js';
-import { Camera, frameToRgba } from './emu/stm32f446/dcmi.js';
-import { SdCard } from './emu/stm32f446/sdcard.js';
-import { openImage, listFiles, readFile as readCardFile, SD_DEFAULT_MB } from './sdcard.js';
-
-// Runs a compiled ARM ELF on the emulated NUCLEO-F446RE / NUCLEO-F103RB (by the project's MCU family) and connects its pins
-// to the same circuit engine and device models used by SimulationSession.
-// Drop-in for SimulationSession from app.js's point of view.
-const STATIC_TYPES = new Set(['resistor', 'led', 'button', 'potentiometer', 'rgb', 'sevenseg', 'diode', 'ldr', 'ntc', 'slide', 'i2c', 'spi', 'uart', 'lcd', 'sht31', 'mpu6050', 'oled', 'tft', 'matrix', 'joystick', 'relay', 'temperature', 'buzzer', 'pir', 'catalog_i2c', 'catalog_spi', 'catalog_analog', 'catalog_switch', 'breadboard', 'catalog_can', 'catalog_i2s']);
 const WALL_BUDGET_MS = 28;
 const VECTOR_TABLE_BYTES = { STM32F446RE: 452, STM32F103RB: 268 }, BOARD_OF = { STM32F446RE: 'NUCLEO-F446RE', STM32F103RB: 'NUCLEO-F103RB' };
-// An FSP project's main source is the editor's main.c, built as src/hal_entry.c (ra_gen/main.c is FSP's own).
-const RA_MAIN = 'hal_entry.c';
-const reverse8 = b => { let r = 0; for (let i = 0; i < 8; i++) r |= ((b >> i) & 1) << (7 - i); return r; };
+
 
 export class FirmwareSession {
   constructor(project, { elf, print = () => {}, trace = () => {}, uart = () => {}, warn, channels, debug, sdImage, camera, noise, clock, hostTime } = {}) {
@@ -94,110 +89,7 @@ export class FirmwareSession {
     this.receivers = this.listeners();
     this.runtime = this.createRuntime(debug);
   }
-  // ------------------------------------------------------------ environment for the SoC
-  env() {
-    return {
-      pinState: (pin, state) => this.pinChanged(pin, state),
-      digitalIn: pin => this.digitalIn(pin),
-      analogIn: pin => { this.solveIfDirty(); const v = this.result?.voltage('signal:' + pin); return v == null ? null : v; },
-      beforeInputRead: () => this.solveIfDirty(),
-      lineSources: pin => this.lineSources(pin),
-      uartEvent: e => { this.uartCb(e); if (e.direction === 'TX' && e.instance === 'USART2') this.buses.uart.baud = Math.round(this.soc?.usarts.USART2.baud() || 115200); },
-      i2cBus: (name, pins) => this.i2cBus(name, pins),
-      spiTransfer: (name, pins, byte, cfg) => this.spiTransfer(name, pins, byte, cfg),
-      usartSync: (name, pins, byte) => reverse8(this.spiTransfer(name, { sck: pins.ck, mosi: pins.tx, miso: pins.rx }, reverse8(byte), { cpol: pins.cpol, cpha: pins.cpha })),
-      camera: () => this.camera(),
-      sdCard: () => this.sdcard,
-      // The CAN bus of the circuit (feature 65): two controllers hear each other through their transceivers, and the
-      // virtual node of a bus a transceiver makes acknowledges. Not for the RA6E1 (its node is part of its CAN model).
-      ...(this.ra ? {} : { canLink: (a, b) => this.canWires.linked(a, b), canNode: (can, frame) => this.canNode(can, frame) }),
-      i2sSamples: (name, samples, rate) => this.i2sSamples(name, samples, rate),
-      chipSelect: () => null,
-      onReset: reason => { this.resets.push({ reason, us: this.soc?.nowUs() ?? 0 }); this.traceCb({ micros: this.soc?.nowUs() ?? 0, protocol: 'RESET', message: `MCU 리셋 · ${reason}` }); },
-      // Low power modes (RA6E1 lpm.js): each entry and wake-up is a run log entry, like a reset.
-      lowPower: message => this.traceCb({ micros: this.soc?.nowUs() ?? 0, protocol: 'LPM', message }),
-      warn: message => { if (this.warnings.includes(message)) return; this.warnings.push(message); this.warnOut(message); },
-      clockChanged: () => this.updateMco(),
-      routingChanged: () => this.updateMco(),
-    };
-  }
   get now() { return this.soc ? this.soc.nowUs() : 0; }
-  // ------------------------------------------------------------ circuit
-  pinChanged(pin, state) {
-    const old = this.gpio[pin];
-    this.gpio[pin] = state;
-    // Feature 57: plain writes of output pins are measured; a timer's averaged output is not.
-    if (state.mode === 'OUTPUT' && !state.pwm) this.duty.level(pin, this.now, state.value ?? 0); else this.duty.clear(pin, this.now);
-    if (state.pwm) { this.pwmMap.set(pin, state.pwm); this.pwmFrequency.set(pin, state.pwm.frequency); } else { this.pwmMap.delete(pin); this.pwmFrequency.delete(pin); }
-    if (!this.soc || !this.pins.includes(pin)) return;
-    if (old && old.mode === state.mode && old.value === state.value && old.openDrain === state.openDrain && old.pull === state.pull) return;
-    if (pin === 'PA8') this.updateMco();
-    if (!this.connected || this.connected.has(pin) || this.wave.channels.includes(pin)) {
-      this.dirty = true;
-      if (this.solves < this.solveBudget) this.changed(this.now);
-    }
-  }
-  updateMco() {
-    if (!this.soc?.rcc) return;
-    const routed = this.soc.routedPins('MCO1').includes('PA8') && this.soc.rcc.mcoHz;
-    if (routed) this.buses.clocks.set('PA8', this.soc.rcc.mcoHz); else this.buses.clocks.delete('PA8');
-  }
-  digitalIn(pin) {
-    const g = this.gpio[pin];
-    if (this.connected && !this.connected.has(pin) && g?.mode === 'OUTPUT' && !(g.openDrain && g.value > 0)) return g.value > 1.65 ? 1 : 0;
-    this.solveIfDirty();
-    const v = this.result?.voltage('signal:' + pin);
-    return v == null ? null : v >= 1.65 ? 1 : 0;
-  }
-  solveIfDirty() { if (this.dirty && this.soc && !this.solving) this.changed(this.now); }
-  computeConnected() {
-    const r = this.result; if (!r?.uf?.parent) { this.connected = null; return; }
-    const root = id => r.uf.find(id), parts = new Set();
-    for (const key of r.uf.parent.keys()) if (key.startsWith('part:')) parts.add(root(key));
-    this.connected = new Set(rustFn('connected_pins', { roots: [...parts, ...['3V3', '5V', 'GND'].map(s => root('signal:' + s))], pins: this.pins.map(p => [p, root('signal:' + p)]), board: [...this.boardPins] }));
-  }
-  enrich(micros) {
-    this.singleWire.update(this.project, this.result, micros, this.runtime);
-    this.passiveBuzzers.update(this.project, this.result, micros);
-    if (!this.result || this.result.fault) return;
-    this.sensors.update(this.project, this.result, micros);
-    for (const p of this.project.components.filter(p => p.type === 'lcd')) { if (!this.lcds.has(p.id)) this.lcds.set(p.id, new LCDController()); const lcd = this.lcds.get(p.id).update(p, this.result, micros); this.result.parts[p.id] = { ...this.result.parts[p.id], lcd }; }
-    this.motion.update(this.project, this.result, micros, this.runtime, us => this.changed(us));
-    this.buses.update(this.result); this.catalogMotion.update(this.project, this.result, micros, this.runtime); this.wave.record(micros, this.result); this.vars.record(micros, name => this.readVariable(name)); this.wireless.advance(micros, this.result, this);
-    for (const p of this.project.components) if (p.type === 'catalog_singlewire' && p.catalogState) this.singleWireDrive(p);
-    for (const d of this.circuit.drivers) d.decorate?.(this.result);
-  }
-  singleWireDrive() { /* catalog single-wire devices pull the line through catalogState; the engine reads it */ }
-  solve(next) {
-    this.solves++;
-    return this.circuit.solve(this.project, this.gpio, this.pressed, next, this.sensors.echoHigh(next * 1000), this.motion.signals);
-  }
-  advance(micros) {
-    const target = micros / 1000; if (target < this.integrated) return;
-    if (this.integrated < 0) { this.result = this.solve(0); this.integrated = 0; this.computeConnected(); this.enrich(0); }
-    let count = 0;
-    while (target - this.integrated > 1e-8) {
-      if (++count > 20000) throw new Error('회로 시간 간격이 너무 큽니다.');
-      const next = Math.min(target, this.integrated + this.stepMs);
-      this.result = this.solve(next); this.integrated = next; this.enrich(next * 1000);
-      if (this.result.fault) throw new Error(this.result.warnings[0] || '회로 해석 오류');
-    }
-    this.time = Math.max(this.time, target);
-  }
-  changed(micros = this.now) {
-    if (this.solving) { this.dirty = true; return this.result; }
-    this.solving = true;
-    try {
-      this.advance(micros);
-      this.solves++;
-      this.result = this.circuit.hold(this.project, this.gpio, this.pressed, this.sensors.echoHigh(micros), this.motion.signals);
-      this.dirty = false;
-      this.enrich(micros);
-      if (this.result.fault) throw new Error(this.result.warnings[0] || '회로 해석 오류');
-    } finally { this.solving = false; }
-    this.soc?.inputsUpdated();
-    return this.result;
-  }
   get viewResult() { return physicalResult(this.result, this.project); }
   // UI helpers for the SD card (same shape as the interpreter's session.storage).
   get storage() {
@@ -220,226 +112,7 @@ export class FirmwareSession {
     if (this.ra) return null;
     return this._canWires ??= new CanBus(this.buses, (id, role) => { const fn = `${id}_${role}`, pins = this.project.mcu?.pins ?? {}; return Object.keys(pins).find(p => pins[p].function === fn) ?? this.soc.routedPins(fn)[0]; });
   }
-  /** The controllers that hear the bus now (running, not in a test mode), for the other boards and the node. */
-  canControllers() {
-    if (this.ra) return [];
-    return [this.soc.can1, this.soc.can2].filter(can => can && can.clocked() && !can.initMode() && !(can.get(0) & 2) && !(can.get(0x1c) & (1 << 30))).map(can => ({ id: can.name, receive: frame => can.receive(frame) }));
-  }
-  canNode(can, frame) {
-    const heard = this.canWires.hear(can.name, frame);
-    // The controllers of the other STM32 boards on this bus (feature 66).
-    if (heard) this.canWires.deliver(can.name, frame);
-    this.traceCb({ micros: this.soc.nowUs(), protocol: 'CAN', message: `${can.name} TX ${this.canWires.text(frame)}${heard ? '' : ' · 트랜시버 없음 (ACK 없음)'}` });
-    return heard;
-  }
-  // Latest camera frame for UI previews.
-  cameraFrame() { const f = this.lastFrame; if (!f) return null; const rgba = this.frameRgba(); return rgba ? { width: f.width, height: f.height, format: f.format, rgba } : null; }
-  // ------------------------------------------------------------ serial lines
-  lineSources(pin) {
-    const r = this.result, out = [];
-    const root = r?.uf ? r.uf.find('signal:' + pin) : null;
-    for (const [name, line] of this.soc.signals.lines) {
-      if (line.protocol !== 'uart' || name === pin) continue;
-      let endpoint = null;
-      if (/^P(?:[A-H]\d+|\d{3})$/.test(name)) endpoint = 'signal:' + name;
-      else if (name.startsWith('uart:')) endpoint = `part:${name.slice(5)}:p3`;
-      else if (name === 'vcp') { if (pin === 'PA3') out.push(line); continue; }
-      else if (name.startsWith('peer:')) { if (line.rx === pin) out.push(line); continue; }
-      if (endpoint && root && r.uf.find(endpoint) === root) out.push(line);
-    }
-    return out;
-  }
-  listeners() {
-    const list = [];
-    const sig = this.soc.signals;
-    // ST-LINK VCP receives PA2 at the USART2 configuration (the FPB-RA6E1's J-Link OB has no virtual COM port).
-    if (!this.ra) list.push(new UartReceiver(sig, this.soc, {
-      sources: () => { const l = sig.lines.get('PA2'); return l ? [l] : []; },
-      config: () => { const u = this.soc.usarts.USART2, b = u.baud(); return b && u.txEnabled() ? { baud: b, dataBits: u.frameBits(), parity: u.parity(), stopBits: u.stopBits() } : null; },
-      // The host terminal uses the same format: the parity bit is not data (8 bits incl. parity = 7 data bits).
-      onFrame: f => { const u = this.soc.usarts.USART2, v = f.value & ((1 << Math.min(8, u.frameBits() - (u.parity() === 'none' ? 0 : 1))) - 1); this.buses.vcpOutput = ((this.buses.vcpOutput || '') + String.fromCharCode(v)).slice(-512); this.buses.uart.baud = Math.round(this.soc.usarts.USART2.baud()); this.buses.uart.ready = true; this.buses.uart.instance = 'USART2'; },
-    }));
-    for (const p of this.project.components.filter(p => p.type === 'uart')) {
-      list.push(new UartReceiver(sig, this.soc, {
-        sources: () => { const r = this.result; if (!r?.uf || !this.buses.powered(p)) return []; const root = r.uf.find(`part:${p.id}:p4`), out = []; for (const [name, line] of sig.lines) if (line.protocol === 'uart' && /^P(?:[A-H]\d+|\d{3})$/.test(name) && r.uf.find('signal:' + name) === root) out.push(line); return out; },
-        config: () => ({ baud: p.baud, dataBits: 8, parity: 'none', stopBits: 1 }),
-        onFrame: f => { if (!f.framingError) this.buses.received.set(p.id, ((this.buses.received.get(p.id) || '') + String.fromCharCode(f.value & 0xff)).slice(-512)); },
-      }));
-    }
-    // A wireless module's RXD reads the pins on its net; what it answers goes out on a line of its own (wirelessRx).
-    for (const p of this.project.components.filter(p => p.type === 'wireless')) {
-      list.push(new UartReceiver(sig, this.soc, {
-        sources: () => { const r = this.result; if (!r?.uf || !this.wireless.module(p).powered) return []; const root = r.uf.find(`part:${p.id}:p4`), out = []; for (const [name, line] of sig.lines) if (line.protocol === 'uart' && /^P(?:[A-H]\d+|\d{3})$/.test(name) && r.uf.find('signal:' + name) === root) out.push(line); return out; },
-        config: () => ({ baud: this.wireless.module(p).uartBaud, dataBits: 8, parity: 'none', stopBits: 1 }),
-        onFrame: f => { if (!f.framingError) this.wireless.transmit([{ value: f.value & 0xff, at: this.now }], this.wireless.module(p).uartBaud, id => id === p.id); },
-      }));
-    }
-    return list;
-  }
-  // ------------------------------------------------------------ other emulated boards (stm32-boards.js linkFirmwareBoards)
-  // `boardPeers`: [{session: () => FirmwareSession, view: name on that board -> name here}].
-  same(a, b) { const r = this.result; return !!r?.uf && r.uf.find(a) === r.uf.find(b); }
-  peerI2c(name, address, pins) {
-    for (const peer of this.boardPeers ?? []) {
-      const other = peer.session();
-      for (const i2c of Object.values(other.soc.i2cs ?? {})) {
-        if (!i2c.slaveListens?.(address)) continue;
-        const p = i2c.pins();
-        if (p.sda && p.scl && this.same(peer.view('signal:' + p.sda), 'signal:' + pins.sda) && this.same(peer.view('signal:' + p.scl), 'signal:' + pins.scl)) return i2c;
-      }
-    }
-    return null;
-  }
-  peerSpi(pins) {
-    for (const peer of this.boardPeers ?? []) {
-      const other = peer.session();
-      for (const spi of Object.values(other.soc.spis ?? {})) {
-        if (!spi.slaveSelected?.()) continue;
-        const p = spi.pins();
-        if (p.sck && p.mosi && p.miso && this.same(peer.view('signal:' + p.sck), 'signal:' + pins.sck) && this.same(peer.view('signal:' + p.mosi), 'signal:' + pins.mosi) && this.same(peer.view('signal:' + p.miso), 'signal:' + (pins.miso || pins.mosi))) return spi;
-      }
-    }
-    return null;
-  }
-  // Another emulated STM32 board (`target()`, its pins named by `view` here) has this USART listening on a net of this board's pins.
-  linkPeerUart(usart, key, target, view) {
-    const sig = this.soc.signals, settings = () => { const u = target().soc.usarts[usart], b = u.baud(); return b && u.rxEnabled() && u.rxPins()[0] ? { baud: b, dataBits: u.frameBits(), parity: u.parity(), stopBits: u.stopBits() } : null; };
-    this.receivers.push(new UartReceiver(sig, this.soc, {
-      sources: () => { const r = this.result, rx = target().soc.usarts[usart].rxPins()[0]; if (!r?.uf || !rx || !settings()) return []; const root = r.uf.find(view('signal:' + rx)), out = []; for (const [name, line] of sig.lines) if (line.protocol === 'uart' && /^P(?:[A-H]\d+|\d{3})$/.test(name) && r.uf.find('signal:' + name) === root) out.push(line); return out; },
-      config: settings,
-      onFrame: f => { if (!f.framingError) target().peerFrame(usart, key, f.value, settings()); },
-    }));
-  }
-  peerFrame(usart, key, value, cfg) {
-    const sig = this.soc.signals, id = `peer:${key}:${usart}`, rx = this.soc.usarts[usart].rxPins()[0], line = sig.line(id); line.protocol = 'uart'; line.rx = rx;
-    sig.channel(id, `다른 보드 → ${usart} RX`, 'uart', [{ id, label: `다른 보드 TX → ${rx}`, role: 'tx' }]);
-    sig.uartFrame(line, Math.max(this.now, line.end), value, cfg);
-  }
-  wirelessRx(module, frames, baud) {
-    const sig = this.soc.signals, id = 'uart:' + module.id, line = sig.line(id); line.protocol = 'uart';
-    sig.channel(id, `${module.name} TX`, 'uart', [{ id, label: `${module.name} TXD`, role: 'tx' }]);
-    for (const f of frames) sig.uartFrame(line, Math.max(f.at - 1e7 / baud, this.now, line.end), f.value, { baud, dataBits: 8, stopBits: 1 });
-  }
-  inject(text, target = 'Serial1') {
-    const bytes = [...String(text)].slice(0, 256).map(c => c.charCodeAt(0) & 255);
-    if (!bytes.length) return 0;
-    // The USB virtual COM port (feature 41): the PC sends the bytes to the device's bulk OUT endpoint (emu/ra6e1/usbfs.js).
-    if (target === 'usb:pcdc') return this.ra ? this.soc.usbfs.host.send(bytes) : 0;
-    // The virtual CAN node (feature 40): the line is one frame it puts on the bus (emu/ra6e1/can.js).
-    if (target === 'can:node') {
-      const line = [...String(text)].slice(0, 256).join('');
-      if (this.ra) return this.soc.can.node.send(line);
-      // An STM32 circuit: the frame goes to every controller a transceiver puts on a bus.
-      const found = this.canWires.parse(line); if (!found) return 0;
-      for (const c of this.canControllers()) if (this.canWires.transceiver(c.id)) c.receive(found.frame);
-      this.canWires.spread(found.frame);
-      return line.length;
-    }
-    const external = target.endsWith(':external'), id = external ? target.slice(0, -9) : target === 'Serial1' || target === 'Serial' ? 'USART2' : target;
-    const usart = this.soc.usarts[id]; if (!usart) return 0;
-    const sig = this.soc.signals, t0 = this.now;
-    if (!external && id === 'USART2') {
-      if (!usart.rxEnabled() || !usart.baud()) return 0;
-      const line = sig.line('vcp'); line.protocol = 'uart';
-      sig.channel('VCP_TX', 'ST-LINK VCP → USART2 RX', 'uart', [{ id: 'vcp', label: 'VCP TX → PA3', role: 'tx' }]);
-      let t = Math.max(t0, line.end); const cfg = { baud: usart.baud(), dataBits: usart.frameBits(), stopBits: usart.stopBits(), parity: usart.parity() };
-      for (const b of bytes) t = sig.uartFrame(line, t, this.parityFrame(b, cfg), cfg);
-      return bytes.length;
-    }
-    const rx = usart.rxPins()[0]; if (!rx) return 0;
-    const r = this.result, parts = this.project.components.filter(p => p.type === 'uart' && this.buses.powered(p) && r?.uf && r.uf.find(`part:${p.id}:p3`) === r.uf.find('signal:' + rx));
-    if (!parts.length) return 0;
-    for (const p of parts) {
-      const line = sig.line('uart:' + p.id); line.protocol = 'uart';
-      sig.channel('uart:' + p.id, `${p.name} TX`, 'uart', [{ id: 'uart:' + p.id, label: `${p.name} TX → ${rx}`, role: 'tx' }]);
-      let t = Math.max(t0, line.end);
-      for (const b of bytes) t = sig.uartFrame(line, t, b, { baud: p.baud, dataBits: 8, stopBits: 1 });
-    }
-    return bytes.length;
-  }
-  parityFrame(b, cfg) { return cfg.parity === 'none' ? b : wasm.stm_parity_frame(b, cfg.dataBits, cfg.parity === 'even' ? 0 : 1); }
-  // ------------------------------------------------------------ I²C / SPI adapters
-  i2cBus(name, pins) {
-    const session = this, buses = this.buses;
-    if (!pins.sda || !pins.scl) return null;
-    let part = null, writing = [], reader = null, addr = 0;
-    const report = (msg) => this.traceCb({ micros: this.now, protocol: 'I²C', message: `${name} · ${msg}` });
-    const commit = () => {
-      if (!part || !writing.length) { writing = []; return; }
-      const bytes = writing; writing = [];
-      let ok = true;
-      try {
-        if (part.type === 'i2c') buses.memory(part).write(bytes);
-        else ok = buses.devices.writeI2c(part, bytes, session.now, session.result, addr) !== false;
-      } catch (e) { ok = false; report(e.message); }
-      report(`0x${addr.toString(16)} WRITE ${bytes.length} B · ${ok ? 'ACK' : 'NACK'}`);
-    };
-    return {
-      address(a, read) {
-        commit(); session.solveIfDirty();
-        const r = session.result; addr = a; reader = null;
-        const sda = r?.voltage('signal:' + pins.sda), scl = r?.voltage('signal:' + pins.scl);
-        const candidates = session.project.components.filter(p => ['i2c', ...I2C_DEVICES].includes(p.type) && answersI2c(p, a) && buses.powered(p) && buses.same(buses.terminal(p, 3), buses.pin(pins.sda)) && buses.same(buses.terminal(p, 4), buses.pin(pins.scl)));
-        part = candidates.length === 1 && sda > 2 && scl > 2 ? candidates[0] : null;
-        // Another emulated STM32 board listening on its own address on the same SDA/SCL nets.
-        const peer = !candidates.length && sda > 2 && scl > 2 && session.peerI2c(name, a, pins);
-        if (peer) { part = { type: 'board', slave: peer }; report(`0x${a.toString(16)} ${read ? 'READ' : 'WRITE'} · ACK (다른 보드)`); return peer.slaveAddress(read); }
-        if (!part) { report(`0x${a.toString(16)} ${read ? 'READ' : 'WRITE'} · NACK`); return false; }
-        if (!read) return true;
-        if (part.type === 'i2c') { const m = buses.memory(part); reader = () => m.read(1)[0]; }
-        else if (part.type === 'sht31') { const bytes = buses.devices.readI2c(part, 6, session.now); if (!bytes) { report(`0x${a.toString(16)} READ · NACK (측정 중)`); return false; } let i = 0; reader = () => bytes[i++ % 6]; }
-        else if (part.catalogVariant === 'ads1115-10') { const bytes = buses.devices.readI2c(part, 2, session.now); if (!bytes) return false; let i = 0; reader = () => bytes[i++ % 2]; }
-        else reader = () => (buses.devices.readI2c(part, 1, session.now, a) ?? [0xff])[0];
-        report(`0x${a.toString(16)} READ · ACK`);
-        return true;
-      },
-      write(byte) { if (!part) return false; if (part.slave) return part.slave.slaveWrite(byte & 0xff); writing.push(byte & 0xff); return true; },
-      read() { if (part?.slave) return part.slave.slaveRead(); return reader ? reader() & 0xff : 0xff; },
-      nack() { part?.slave?.slaveNack(); },
-      restart() { if (part?.slave) { part.slave.slaveStop(); part = null; return; } commit(); },
-      stop() { if (part?.slave) { part.slave.slaveStop(); part = null; return; } commit(); part = null; reader = null; },
-    };
-  }
-  spiTransfer(name, pins, byte, cfg = {}) {
-    const buses = this.buses;
-    if (!pins.sck || !pins.mosi) return 0xff;
-    this.solveIfDirty();
-    const r = this.result;
-    // SPI SD module backed by the session's card image.
-    if (this.sdcard) for (const p of this.project.components.filter(p => p.catalogVariant === 'sd-storage-board')) {
-      if (!buses.powered(p) && !buses.same(buses.terminal(p, 1), 'signal:3V3')) continue;
-      const cs = r?.voltage(buses.terminal(p, 3));
-      if (buses.same(buses.terminal(p, 4), buses.pin(pins.sck)) && buses.same(buses.terminal(p, 5), buses.pin(pins.mosi))) {
-        if (cs != null && cs < .8) { this.sdSelected = true; return this.sdcard.spiByte(byte); }
-        if (this.sdSelected) { this.sdcard.deselect(); this.sdSelected = false; }
-      }
-    }
-    const slave = this.peerSpi(pins);
-    if (slave) return slave.slaveExchange(byte);
-    buses.spi = { mosi: pins.mosi, miso: pins.miso || pins.mosi, sck: pins.sck, clock: Math.round(cfg.hz || 1e6), ready: true };
-    const fake = { microTime: this.now, pin: p => p, api: {} };
-    try { return buses.call('SPI.transfer', [byte], fake) & 0xff; }
-    catch (e) { this.traceCb({ micros: this.now, protocol: 'SPI', message: `${name} · ${e.message}` }); return 0xff; }
-  }
-  camera() {
-    const part = this.project.components.find(p => p.catalogVariant === 'ov2640-camera');
-    if (part) { if (!this.buses.powered(part)) return null; return this.cameraModel ??= new Camera(); }
-    return this.cameraModel;
-  }
   get lastFrame() { return this.soc.dcmi.lastFrame; }
-  frameRgba() { return this.lastFrame ? frameToRgba(this.lastFrame) : null; }
-  i2sSamples(name, raw, rate) {
-    const p = this.project.components.find(p => p.type === 'catalog_i2s' && this.buses.powered(p)); if (!p) return;
-    input(raw); wasm.stm_i2s_heard(rate); const [frequency, rms, ...samples] = output();
-    Object.assign(p.catalogState, { samples, rate, frames: (p.catalogState.frames || 0) + samples.length, at: this.now, until: this.now + samples.length / rate * 1e6, frequency, rms });
-  }
-  // ------------------------------------------------------------ SWV ITM printf
-  itm(port, byte) {
-    if (port !== 0) return;
-    if (byte === 10) { this.print(this.itmLine.replace(/\r$/, '')); this.itmLine = ''; return; }
-    this.itmLine += String.fromCharCode(byte);
-    if (this.itmLine.length >= 512) { this.print(this.itmLine); this.itmLine = ''; }
-  }
   // ------------------------------------------------------------ execution
   tick(timeMs) {
     const rt = this.runtime, targetUs = timeMs * 1000, wallStart = performanceNow();
@@ -492,87 +165,6 @@ export class FirmwareSession {
       throw new Error('HardFault 발생: ' + message);
     }
   }
-  pause() { const rt = this.runtime; rt.debug.paused = true; rt.debug.enabled = true; this.updateLocation(); }
-  debugStep(mode) {
-    const m = this.machine;
-    let res;
-    if (mode === 'entry') {
-      const main = this.elf.findSymbol('main');
-      this.started = true;
-      // Run to main through the normal tick loop (chunked) so start-up code never blocks the UI.
-      if (main) {
-        const addr = (main.value & ~1) >>> 0; if (!m.breakpoints.has(addr)) { m.breakpoints.add(addr); this.entryBreak = addr; }
-        // An FSP project starts as in e² studio: the session first stops at the reset handler, Resume goes on to main(),
-        // and a second Resume runs the program (the course: "resume 2번 눌러서 LED를 깜빡이자"). STM32 projects stop at
-        // main() only, as CubeIDE does.
-        if (this.ra) { this.pause(); return; }
-        const rt = this.runtime; rt.debug.paused = false; rt.debug.mode = 'continue'; return;
-      }
-    } else if (mode === 'over') res = m.stepOver({ maxCycles: 40e6 });
-    else if (mode === 'out') res = m.stepOut({ maxCycles: 40e6 });
-    else res = m.stepLine({ maxCycles: 40e6 });
-    // A step that doesn't finish quickly (e.g. over a busy-wait) keeps running instead of freezing the UI.
-    if (res?.reason === 'cycles') { this.print('\n[디버그] 한 줄 실행이 길어져 계속 실행합니다. 일시정지(F6)로 멈출 수 있습니다.\n'); const rt = this.runtime; rt.debug.paused = false; rt.debug.mode = 'continue'; return; }
-    if (res && !['step', 'breakpoint', 'bkpt', 'cycles'].includes(res.reason)) this.afterRun(res);
-    this.runtime.debug.mode = 'continue';
-    this.pause();
-  }
-  syncBreakpoints() {
-    const set = this.runtime.debug.breakpoints, keys = [...(set || [])].map(b => typeof b === 'string' ? b : `${b.file}:${b.line}`), sig = keys.join('|');
-    if (sig === this.bpSignature) return;
-    this.bpSignature = sig;
-    for (const a of this.bpAddrs || []) this.machine.breakpoints.delete(a);
-    this.bpAddrs = [];
-    const lt = this.elf.lineTable;
-    for (const key of keys) {
-      const i = key.lastIndexOf(':'), file = key.slice(0, i), line = Number(key.slice(i + 1));
-      const hit = lt.resolveBreakpoint(this.ra && file === 'main.c' ? 'src/' + RA_MAIN : file, line, 20);
-      if (hit) for (const a of hit.addrs.slice(0, 1)) { this.machine.breakpoints.add(a); this.bpAddrs.push(a); }
-    }
-  }
-  updateLocation() {
-    const rt = this.runtime;
-    rt.location = this.machine.debugger.location(this.machine.cpu);
-    rt.frames = this.callStack();
-    rt.depth = rt.frames.length;
-  }
-  // The call stack, the globals, the registers and the watch list: the ELF's debugger (emu/debugger.js).
-  callStack() { return this.machine.debugger.callStack(this.machine.cpu); }
-  globalsList() { return this.machine.debugger.globals(this.machine.cpu).sort((a, b) => a.name.localeCompare(b.name)); }
-  registersList() { return this.machine.debugger.registers(this.machine.cpu); }
-  evaluate(expression) { return this.machine.debugger.evaluate(this.machine.cpu, expression); }
-  // A global as one number for the variable graph (hex text such as &x or a register is read as hex).
-  readVariable(name) { return this.machine.debugger.number(this.machine.cpu, name); }
-  createRuntime(debug) {
-    const session = this;
-    const bp = new Set((debug?.breakpoints || []).map(b => typeof b === 'string' ? b : `${b.file}:${b.line}`));
-    const globals = { cells: Object.create(null), alive: true };
-    const rt = {
-      program: { globals: [], functions: {} }, scopes: [globals], globals,
-      get gpio() { return session.gpio; },
-      get microTime() { return session.now; },
-      get time() { return session.now / 1000; },
-      debug: { enabled: !!debug, paused: false, mode: debug?.entry ? 'into' : 'continue', depth: 0, breakpoints: bp },
-      location: null, finished: false, frames: [], depth: 0,
-      pwm: session.pwmMap, pwmFrequency: session.pwmFrequency,
-      get events() { return { length: session.eventCount }; },
-      event(atMs, fn) { session.eventCount++; session.soc.atUs(atMs * 1000, () => { session.eventCount--; fn?.(); }); },
-      pollInterrupts() { session.soc.inputsUpdated(); },
-      resume(mode = 'continue') {
-        if (!['continue', 'into', 'over', 'out', undefined].includes(mode)) throw new Error('디버그 명령이 올바르지 않습니다.');
-        this.debug.mode = mode ?? 'continue'; this.debug.paused = false;
-        session.pendingStep = mode && mode !== 'continue' ? mode : null;
-      },
-      inspect() {
-        session.updateLocation();
-        return { location: rt.location, locals: [], globals: session.globalsList(), frames: rt.frames, registers: session.registersList() };
-      },
-      evaluate: expression => session.evaluate(expression),
-      memory: (address, count) => session.machine.readMemory(address >>> 0, Math.max(0, Math.min(65536, count | 0))),
-      registers: () => session.machine.registers(),
-    };
-    return rt;
-  }
   setPressed(pressed) { this.pressed = this.bounce.press(this.pressed, pressed, this.now / 1000); this.changed(this.now); this.computeConnected(); this.soc.inputsUpdated(); }
   // ------------------------------------------------------------ logic analyzer API (UI contract)
   signalsApi() {
@@ -589,6 +181,7 @@ export class FirmwareSession {
     };
   }
 }
+Object.assign(FirmwareSession.prototype,environment,circuitSide,serialLines,busAdapters,debugging);
 
 function performanceNow() { return typeof performance !== 'undefined' ? performance.now() : Date.now(); }
 export { Line };
