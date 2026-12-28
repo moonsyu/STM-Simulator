@@ -38,7 +38,8 @@ import {setupLogicAnalyzer} from './logic-analyzer.js';
 import {RaPinoutPanel} from './ra-pinout-ui.js';
 import {addUsbDescriptor} from './ra-usb-descriptor.js';
 import {setupVariableGraph} from './variable-graph-ui.js';
-import {mountIdeChrome,setupIde} from './ide-ui.js';
+import {mountIdeChrome} from './ide/chrome.js';
+import {setupIde} from './ide-ui.js';
 import {setupUpdates} from './update-ui.js';
 import {setupIdeSettings} from './ide-settings-ui.js';
 
