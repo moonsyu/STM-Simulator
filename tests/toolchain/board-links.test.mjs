@@ -25,7 +25,8 @@ async function runTogether(id,ms){
  const elfs={};for(const b of stm32Boards(project))elfs[b.id]=await elf(stm32View(project,b.id),work);
  const session=new FirmwareSession(project,{elf:await elf(project,work),print:()=>{},uart:()=>{},trace:()=>{}});
  session.circuit.drivers=createStm32Drivers(project,{emulate:true,elfs});connectStm32Drivers(session);
- for(let t=20;t<=ms;t+=20)session.tick(t);
+ // A tick ends early when the PC is busy (its wall-clock budget): go on until the simulated clock is there.
+ while(session.now<ms*1000-1)session.tick(Math.min(ms,Math.floor(session.now/20000)*20+20));
  return {main:session.buses.vcpOutput||'',other:session.circuit.drivers[0].session.buses.vcpOutput||'',session};
 }
 const skip=!available&&!process.env.CI_REQUIRE_TOOLCHAIN&&'ARM GCC / STM32CubeF1 not installed';
