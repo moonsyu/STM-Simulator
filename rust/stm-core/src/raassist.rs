@@ -5,7 +5,8 @@
 //!
 //! Moved here from `src/ra-assistance.js` (feature 62 stage 8). In the texts below `@` stands for the instance name.
 
-use crate::raconfig::{irq_of, show, truthy, without_undefined};
+use crate::jsval::{show, truthy, without_undefined};
+use crate::raconfig::irq_of;
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 

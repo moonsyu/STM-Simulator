@@ -5,6 +5,7 @@
 //! Moved here from `src/device-defs.js` (feature 62).
 
 use crate::jsmath::{exp, pow};
+use crate::jsval::{js_max, js_min};
 use serde_json::Value;
 use std::sync::LazyLock;
 
@@ -14,21 +15,6 @@ static TABLES: LazyLock<Value> = LazyLock::new(|| {
 /// DEVICE_DEFS, I2C_DEVICES, SPI_DEVICES, MODULE_DEVICES, DEVICE_RANGES and DEVICE_ADDRESSES.
 pub fn tables() -> &'static Value {
     &TABLES
-}
-/// `Math.min` / `Math.max` of two numbers: NaN when either is.
-fn js_min(a: f64, b: f64) -> f64 {
-    if a.is_nan() || b.is_nan() {
-        f64::NAN
-    } else {
-        a.min(b)
-    }
-}
-fn js_max(a: f64, b: f64) -> f64 {
-    if a.is_nan() || b.is_nan() {
-        f64::NAN
-    } else {
-        a.max(b)
-    }
 }
 /// Resistance of the photoresistor at `lux` (10 kΩ at 10 lx, gamma 0.7), kept within 100 Ω – 1 MΩ.
 pub fn ldr_resistance(lux: f64) -> f64 {

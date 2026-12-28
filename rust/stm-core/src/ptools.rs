@@ -10,11 +10,11 @@ use crate::csedit::{
     SOURCE_PATH,
 };
 use crate::js_re;
+use crate::jsval::{num, show, there, truthy};
 use crate::project::{
     as_json, blank_project, board, entries, get, raw, text, undefined, units, validate_project,
     BROKEN,
 };
-use crate::raconfig::{num, show, there, truthy};
 use serde_json::{json, Map, Value};
 use std::sync::LazyLock;
 

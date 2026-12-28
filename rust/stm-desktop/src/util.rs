@@ -74,7 +74,7 @@ fn write_json(out: &mut String, value: &Value, indent: usize, depth: usize) {
     };
     match value {
         Value::Number(n) if n.is_f64() => {
-            out.push_str(&stm_core::mcu::js_number(n.as_f64().unwrap_or(0.0)));
+            out.push_str(&stm_core::jsval::js_number(n.as_f64().unwrap_or(0.0)));
         }
         Value::Array(items) if !items.is_empty() => {
             out.push('[');

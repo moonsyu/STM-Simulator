@@ -7,7 +7,7 @@
 //! `src/l298n.js` and `src/wireless.js` (feature 62). The data files are those modules' tables as they were.
 
 use crate::devdefs;
-use crate::mcu::{js_display, number};
+use crate::jsval::{js_display, number};
 use serde_json::{json, Map, Value};
 use std::sync::LazyLock;
 

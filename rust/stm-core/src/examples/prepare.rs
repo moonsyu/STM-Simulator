@@ -5,9 +5,9 @@ use super::text;
 use crate::couple::{add_console, couple_example, ConsolePieces};
 use crate::csource::c_functions_as_javascript;
 use crate::js_re;
+use crate::jsval::truthy;
 use crate::mcuconfig::{default_mcu, validate_mcu};
 use crate::pfiles::{generate_hal, generated_sources, peripheral_files};
-use crate::raconfig::truthy;
 use serde_json::{json, Value};
 
 /// `expandC`: the text as the app's formatter leaves it.

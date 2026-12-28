@@ -279,7 +279,7 @@ pub fn duplicates(mcu: &Value, files: &[Value]) -> Vec<Value> {
 }
 /// The notice of one duplicate.
 pub fn message(d: &Value) -> String {
-    let text = |key: &str| crate::mcu::js_display(d.get(key));
+    let text = |key: &str| crate::jsval::js_display(d.get(key));
     let name = text("name");
     format!(
         "{} {}행 {name}(): 시뮬레이터에서는 동작하지만 CubeIDE는 같은 핸들러를 Core/Src/{}에 만들어 \"multiple definition\" 링크 오류가 납니다. {name}()는 지우고 {}에 처리를 쓰세요.",

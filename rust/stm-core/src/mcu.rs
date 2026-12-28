@@ -8,9 +8,10 @@
 
 use crate::canconfig::{can_irqs, is_can};
 use crate::clock;
+use crate::jsval::{js_display, js_number, js_to_number, js_truthy, number, to_num};
 use crate::periph::{
-    self, bus_irqs, f1_bus_routes, f4_bus_routes, js_truthy, serial_routes, timer_cc_irq,
-    timer_irq, timer_routes,
+    self, bus_irqs, f1_bus_routes, f4_bus_routes, serial_routes, timer_cc_irq, timer_irq,
+    timer_routes,
 };
 use serde_json::{json, Map, Value};
 
@@ -20,84 +21,11 @@ pub const DEFAULT_FAMILY: &str = F4;
 
 // ---------- JavaScript's way of printing and reading values ----------
 
-/// A JSON value as a JavaScript template prints it (`${value}`); a missing one prints `undefined`.
-pub fn js_display(value: Option<&Value>) -> String {
-    match value {
-        None => "undefined".into(),
-        Some(Value::Null) => "null".into(),
-        Some(Value::Bool(b)) => b.to_string(),
-        Some(Value::String(s)) => s.clone(),
-        Some(Value::Number(n)) => js_number(n.as_f64().unwrap_or(f64::NAN)),
-        Some(Value::Array(items)) => items
-            .iter()
-            .map(|item| {
-                if item.is_null() {
-                    String::new()
-                } else {
-                    js_display(Some(item))
-                }
-            })
-            .collect::<Vec<_>>()
-            .join(","),
-        Some(Value::Object(_)) => "[object Object]".into(),
-    }
-}
-/// A number as JavaScript prints it (`Number::toString`): the shortest digits that read back as the same number,
-/// written out for exponents from -7 to 20 and with `e` beyond.
-pub fn js_number(v: f64) -> String {
-    if v.is_nan() {
-        return "NaN".into();
-    }
-    if v.is_infinite() {
-        return if v > 0.0 { "Infinity" } else { "-Infinity" }.into();
-    }
-    if v == 0.0 {
-        return "0".into();
-    }
-    // Rust's `{:e}` gives those shortest digits: "d.ddde-7".
-    let text = format!("{:e}", v.abs());
-    let (mantissa, exponent) = text.split_once('e').unwrap_or((&text, "0"));
-    let digits: String = mantissa.chars().filter(char::is_ascii_digit).collect();
-    let point = exponent.parse::<i32>().unwrap_or(0) + 1;
-    let count = digits.len() as i32;
-    let body = if count <= point && point <= 21 {
-        format!("{digits}{}", "0".repeat((point - count) as usize))
-    } else if 0 < point && point <= 21 {
-        format!(
-            "{}.{}",
-            &digits[..point as usize],
-            &digits[point as usize..]
-        )
-    } else if -6 < point && point <= 0 {
-        format!("0.{}{digits}", "0".repeat((-point) as usize))
-    } else {
-        let e = point - 1;
-        let sign = if e < 0 { "-" } else { "+" };
-        if count == 1 {
-            format!("{digits}e{sign}{}", e.abs())
-        } else {
-            format!("{}.{}e{sign}{}", &digits[..1], &digits[1..], e.abs())
-        }
-    };
-    if v < 0.0 {
-        format!("-{body}")
-    } else {
-        body
-    }
-}
 /// A JSON number that is a whole one (`Number.isInteger`).
 fn integer(value: Option<&Value>) -> Option<f64> {
     value
         .and_then(Value::as_f64)
         .filter(|v| v.is_finite() && v.fract() == 0.0)
-}
-/// A number as JSON: a whole one without a fraction; NaN and the infinities become null.
-pub fn number(v: f64) -> Value {
-    if v.is_finite() && v.fract() == 0.0 && v.abs() < 9e15 {
-        json!(v as i64)
-    } else {
-        json!(v)
-    }
 }
 /// `value ?? default`: the value unless it is missing or null.
 fn or<'a>(value: Option<&'a Value>, default: &'a Value) -> &'a Value {
@@ -650,15 +578,6 @@ fn dma_uses(config: &Value, irq: &str) -> bool {
         .flatten()
         .any(|(_, d)| format!("{}_IRQn", js_display(d.get("stream"))) == irq)
 }
-/// `Number(text)` for the digits after a pin's port (`PA13` → 13).
-fn js_number_of(text: &str) -> f64 {
-    let text = text.trim();
-    if text.is_empty() {
-        0.0
-    } else {
-        text.parse().unwrap_or(f64::NAN)
-    }
-}
 /// CubeMX "available interrupts": enabled ones, and those of configured EXTI pins, enabled peripherals and used DMA
 /// streams.
 pub fn irq_available(config: &Value, irq: &str) -> Result<bool, String> {
@@ -671,7 +590,7 @@ pub fn irq_available(config: &Value, irq: &str) -> Result<bool, String> {
     if let Some(lines) = exti_lines(irq) {
         return Ok(pins_of(config).any(|(pin, p)| {
             function_of(p) == "GPIO_EXTI"
-                && lines.contains(&js_number_of(pin.get(2..).unwrap_or("")))
+                && lines.contains(&js_to_number(pin.get(2..).unwrap_or("")))
         }));
     }
     if dma_irq(irq).is_some() {
@@ -1013,7 +932,7 @@ fn clock_number(text: &str, value: Option<&Value>) -> f64 {
     if value.is_none() {
         return f64::NAN;
     }
-    js_number_of(text)
+    js_to_number(text)
 }
 
 // ---------- DAC (dac-config.js) ----------
@@ -1373,26 +1292,15 @@ pub fn validate_wwdg(p: &Value) -> Result<Value, String> {
     }
     Ok(out)
 }
-/// JavaScript's `Number(value)`: 0 for null and an empty text, NaN for a missing value or a text that is not a number.
-fn js_to_number(value: Option<&Value>) -> f64 {
-    match value {
-        None => f64::NAN,
-        Some(Value::Null) => 0.0,
-        Some(Value::Bool(b)) => f64::from(u8::from(*b)),
-        Some(Value::Number(n)) => n.as_f64().unwrap_or(f64::NAN),
-        Some(Value::String(s)) => js_number_of(s),
-        Some(_) => f64::NAN,
-    }
-}
 fn num(value: &Value, key: &str) -> f64 {
-    js_to_number(value.get(key))
+    to_num(value.get(key))
 }
 /// IWDG timeout in ms: (Reload + 1) × Prescaler / LSI.
 pub fn iwdg_timeout_ms(p: &Value, family: &str) -> f64 {
     // `reload + 1` of a text joins the two (the settings are numbers once they are checked).
     let reload_plus_one = match p.get("reload") {
-        Some(Value::String(s)) => js_number_of(&format!("{s}1")),
-        other => js_to_number(other) + 1.0,
+        Some(Value::String(s)) => js_to_number(&format!("{s}1")),
+        other => to_num(other) + 1.0,
     };
     reload_plus_one * num(p, "prescaler") / lsi_hz(family) * 1000.0
 }

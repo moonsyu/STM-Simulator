@@ -8,8 +8,7 @@
 //! buttons, the settings of the parts.
 
 use crate::devdefs::{ldr_resistance, ntc_resistance};
-use crate::mcu::js_number;
-use crate::raconfig::{num, out, show, there, to_num, truthy, NF};
+use crate::jsval::{js_number, num, out, show, there, to_num, truthy, NF};
 use serde_json::{json, Map, Value};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};

@@ -10,7 +10,7 @@ use super::exec::{invoke, stop, Run};
 use super::haldma::{Source, Stream};
 use super::halwdg::field;
 use super::{abi, fail, CellRef, Machine, Request, Value, R};
-use crate::mcu::js_number;
+use crate::jsval::js_number;
 use std::cell::RefCell;
 use std::rc::Rc;
 

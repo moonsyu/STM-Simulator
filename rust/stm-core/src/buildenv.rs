@@ -7,8 +7,9 @@
 use crate::csedit::irq_handlers;
 use crate::explorer::{cube_header, hal_msp, it_header};
 use crate::jsre::{is_space, is_word, trim};
-use crate::mcu::{js_display, F1};
-use crate::periph::{is_serial, is_timer, js_truthy, serial_handle};
+use crate::jsval::{js_display, js_truthy};
+use crate::mcu::F1;
+use crate::periph::{is_serial, is_timer, serial_handle};
 use serde_json::{json, Value};
 
 pub fn prefix_of(family: &str) -> &'static str {

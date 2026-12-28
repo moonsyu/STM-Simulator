@@ -165,7 +165,7 @@ impl Machine {
         if self.buffer_byte_length(ptr)? < bytes {
             return fail(format!(
                 "{label}: 버퍼가 전송 길이({}바이트)보다 작습니다.",
-                crate::mcu::js_number(bytes)
+                crate::jsval::js_number(bytes)
             ));
         }
         Ok(())

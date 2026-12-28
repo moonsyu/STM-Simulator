@@ -9,7 +9,7 @@ use super::exec::{invoke, stop, Run};
 use super::{abi, fail, Fault, Machine, NativeJob, Request, Value, R};
 use crate::cparse::to_int32;
 use crate::halnvic::{self, Nvic, SYSTICK};
-use crate::mcu::js_number;
+use crate::jsval::js_number;
 use crate::{mcuconfig, periph};
 use serde_json::Value as Json;
 use std::cell::{Cell, RefCell};

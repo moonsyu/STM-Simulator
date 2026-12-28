@@ -6,7 +6,7 @@
 //! to give answers the first and keeps the others for `stm_geom_1` … `stm_geom_3`, asked right after it.
 
 use crate::jsmath::{atan, atan2, cos, hypot, sin, tan};
-use crate::raconfig::{num, out, there};
+use crate::jsval::{num, out, there};
 use serde_json::{json, Value};
 use std::cell::Cell;
 use std::f64::consts::PI;
@@ -290,7 +290,7 @@ pub fn call(name: &str, args: &[Value]) -> Option<Result<Value, String>> {
         "valid_scale" => valid_scale(a(0)).map(out),
         "scale_fields" => scale_fields(a(0), a(1)),
         "matrix_fields" => {
-            let field = |key: &str| crate::raconfig::to_num(a(0).and_then(|m| m.get(key)));
+            let field = |key: &str| crate::jsval::to_num(a(0).and_then(|m| m.get(key)));
             match a(0) {
                 Some(m) if !m.is_null() => {
                     matrix_fields((field("a"), field("b"), field("c"), field("d")))
@@ -328,7 +328,7 @@ mod tests {
 
     #[test]
     fn numbers_print_as_javascript_prints_them() {
-        use crate::mcu::js_number;
+        use crate::jsval::js_number;
         for (v, text) in [
             (0.0, "0"),
             (-0.0, "0"),

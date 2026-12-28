@@ -3,17 +3,18 @@
 //! Moved here from `src/hal-generator.js` (feature 62); that file now only calls these functions.
 //!
 //! The configuration is the JSON a project stores as `mcu`, checked by `validateMcu` before it comes here. Values are
-//! written into the text as JavaScript's templates wrote them (`mcu::js_display`): a setting that is missing prints
+//! written into the text as JavaScript's templates wrote them (`crate::jsval::js_display`): a setting that is missing prints
 //! `undefined`, as it did.
 
 use crate::canconfig::{self, is_can};
 use crate::clock;
 use crate::csedit::{dma_handle, handler_text, irq_handlers};
-use crate::mcu::{self, js_display, js_number};
+use crate::jsval::{js_display, js_number, js_truthy};
+use crate::mcu;
 use crate::periph::{
-    self, bus_af, bus_handle, default_speed, gpio_mode, has_speed, is_advanced_timer,
-    is_basic_timer, is_i2c, is_serial, is_spi, is_timer, js_truthy, serial_af, serial_function,
-    serial_handle, timer_af, timer_cc_irq, timer_irq,
+    bus_af, bus_handle, default_speed, gpio_mode, has_speed, is_advanced_timer,
+    is_basic_timer, is_i2c, is_serial, is_spi, is_timer, serial_af, serial_function, serial_handle,
+    timer_af, timer_cc_irq, timer_irq,
 };
 use serde_json::{json, Map, Value};
 
@@ -77,7 +78,7 @@ pub fn clock_plan(hz: f64) -> Result<Value, String> {
         let n = hz * divider / 1e6;
         if hz <= 90e6 && n.is_finite() && n.fract() == 0.0 && (100.0..=432.0).contains(&n) {
             return Ok(
-                json!({"source": "PLLCLK", "apb1": 2, "n": mcu::number(n), "divider": mcu::number(divider), "latency": mcu::number((hz / 30e6).ceil() - 1.0)}),
+                json!({"source": "PLLCLK", "apb1": 2, "n": crate::jsval::number(n), "divider": crate::jsval::number(divider), "latency": crate::jsval::number((hz / 30e6).ceil() - 1.0)}),
             );
         }
     }
@@ -99,7 +100,7 @@ pub fn clock_plan_f1(hz: f64) -> Result<Value, String> {
     let mul = hz / 4e6;
     if mul.is_finite() && mul.fract() == 0.0 && (2.0..=16.0).contains(&mul) {
         return Ok(
-            json!({"source": "PLLCLK", "apb1": if hz > 36e6 { 2 } else { 1 }, "mul": mcu::number(mul), "latency": latency}),
+            json!({"source": "PLLCLK", "apb1": if hz > 36e6 { 2 } else { 1 }, "mul": crate::jsval::number(mul), "latency": latency}),
         );
     }
     Err("main.c 생성: STM32F103은 HSI 8 MHz 또는 HSI/2 PLL로 만들 수 있는 8~64 MHz(4 MHz 단위) 타이머 클록을 사용하세요.".into())
@@ -139,7 +140,7 @@ fn adc_sampling_of(config: &Value) -> Option<Value> {
         Some(v) if !v.is_null() => Some(v.clone()),
         _ => adc_sampling(text(config.get("family")))
             .and_then(|list| list.last())
-            .map(|c| mcu::number(*c)),
+            .map(|c| crate::jsval::number(*c)),
     }
 }
 
@@ -1563,8 +1564,12 @@ pub fn call(name: &str, args: &[Value]) -> Option<Result<Value, String>> {
         "clock_plan" => clock_plan(f(0)),
         "clock_plan_f1" => clock_plan_f1(f(0)),
         // [config, minimal, legacyGpio] → text
-        "generate_main" => generate_main(v(0), periph::js_truthy(v(1)), periph::js_truthy(v(2)))
-            .map(|text| json!(text)),
+        "generate_main" => generate_main(
+            v(0),
+            crate::jsval::js_truthy(v(1)),
+            crate::jsval::js_truthy(v(2)),
+        )
+        .map(|text| json!(text)),
         "adc_sampling_macro" => Ok(json!(adc_sampling_macro(args.first()))),
         _ => return None,
     })

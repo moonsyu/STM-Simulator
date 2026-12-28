@@ -10,7 +10,7 @@ use super::haldma::Stream;
 use super::halwdg::field;
 use super::{abi, fail, CellRef, Machine, Value, R};
 use crate::cparse::to_int32;
-use crate::mcu::js_number;
+use crate::jsval::js_number;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 

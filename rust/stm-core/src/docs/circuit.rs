@@ -7,10 +7,9 @@ use crate::cedit::assign_attachments;
 use crate::circuit::{wiring_topology, Nets};
 use crate::js_re;
 use crate::jsre::utf16_prefix;
-use crate::mcu::{js_display, number};
+use crate::jsval::{js_display, js_round, number, to_num, truthy};
 use crate::parts::terminal_keys;
 use crate::place::attachments;
-use crate::raconfig::{js_round, to_num, truthy};
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
 

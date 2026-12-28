@@ -8,8 +8,8 @@ pub mod prepare;
 pub mod recipe;
 
 use crate::js_re;
+use crate::jsval::without_undefined;
 use crate::layout::{arrange::arrange, circuit_of};
-use crate::raconfig::without_undefined;
 use serde_json::{json, Value};
 
 type R<T> = Result<T, String>;
@@ -129,8 +129,7 @@ fn opened_boards(id: &str, board: &str) -> R<Value> {
             continue;
         }
         indent(part);
-        if part["firmware"]["mode"] == "hal" && part.get("mcu").is_some_and(crate::raconfig::truthy)
-        {
+        if part["firmware"]["mode"] == "hal" && part.get("mcu").is_some_and(crate::jsval::truthy) {
             let own = prepared(
                 json!({"firmware": part["firmware"], "mcu": part["mcu"], "code": part["code"]}),
             );

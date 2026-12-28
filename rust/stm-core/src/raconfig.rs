@@ -7,184 +7,15 @@
 
 use crate::js_re;
 use crate::jsre::trim;
-use crate::mcu::{js_display, js_number, number};
-use crate::periph::js_truthy;
+use crate::jsval::{
+    fixed3, js_number, js_round, marker, num, number, out, show, there, to_num, truthy,
+    without_undefined,
+};
 use serde_json::{json, Map, Value};
 use std::sync::LazyLock;
 
 // ---------- values as JavaScript sees them ----------
 
-/// A number JSON cannot carry (NaN, the infinities) and `undefined` as an argument travel as `{"\u{1}nf": "NaN"}`
-/// (`src/rust-core.js` `exact`), so a setting that is not a number is refused with the same message as before.
-pub const NF: &str = "\u{1}nf";
-fn marker(v: &Value) -> Option<&str> {
-    v.as_object()
-        .filter(|o| o.len() == 1)
-        .and_then(|o| o.get(NF))
-        .and_then(Value::as_str)
-}
-/// `typeof v === 'number'`: the number.
-pub(crate) fn num(v: &Value) -> Option<f64> {
-    match marker(v) {
-        Some("NaN") => Some(f64::NAN),
-        Some("Infinity") => Some(f64::INFINITY),
-        Some("-Infinity") => Some(f64::NEG_INFINITY),
-        Some(_) => None,
-        None => v.as_f64(),
-    }
-}
-/// Whether JavaScript takes the value as true (a NaN or an `undefined` that came as a marker is not).
-pub(crate) fn truthy(v: &Value) -> bool {
-    match marker(v) {
-        Some("Infinity" | "-Infinity") => true,
-        Some(_) => false,
-        None => js_truthy(v),
-    }
-}
-/// The value as JSON would have carried it: without the properties that are `undefined`.
-pub(crate) fn without_undefined(v: &Value) -> Value {
-    match v {
-        Value::Object(o) if marker(v).is_none() => Value::Object(
-            o.iter()
-                .filter(|(_, x)| marker(x) != Some("undefined"))
-                .map(|(k, x)| (k.clone(), without_undefined(x)))
-                .collect(),
-        ),
-        Value::Array(items) => Value::Array(items.iter().map(without_undefined).collect()),
-        other => other.clone(),
-    }
-}
-/// A number for the answer: one JSON cannot carry goes as the marker.
-pub(crate) fn out(v: f64) -> Value {
-    if v.is_nan() {
-        json!({NF: "NaN"})
-    } else if v.is_infinite() {
-        json!({NF: if v > 0.0 { "Infinity" } else { "-Infinity" }})
-    } else {
-        number(v)
-    }
-}
-/// An argument or a property that is there (`undefined` is not).
-pub(crate) fn there(v: Option<&Value>) -> Option<&Value> {
-    v.filter(|x| marker(x) != Some("undefined"))
-}
-/// `${v}`.
-pub(crate) fn show(v: Option<&Value>) -> String {
-    match there(v) {
-        None => "undefined".into(),
-        Some(x) => match num(x) {
-            Some(n) => js_number(n),
-            None => js_display(Some(x)),
-        },
-    }
-}
-/// A text as `Number(text)` reads it.
-fn text_number(text: &str) -> f64 {
-    let t = trim(text);
-    if t.is_empty() {
-        return 0.0;
-    }
-    let (sign, body) = match t.as_bytes()[0] {
-        b'-' => (-1.0, &t[1..]),
-        b'+' => (1.0, &t[1..]),
-        _ => (1.0, t),
-    };
-    if body == "Infinity" {
-        return sign * f64::INFINITY;
-    }
-    if sign == 1.0 && t.len() == body.len() {
-        for (prefix, radix) in [
-            ("0x", 16),
-            ("0X", 16),
-            ("0o", 8),
-            ("0O", 8),
-            ("0b", 2),
-            ("0B", 2),
-        ] {
-            if let Some(digits) = body.strip_prefix(prefix) {
-                return if digits.is_empty() {
-                    f64::NAN
-                } else {
-                    u128::from_str_radix(digits, radix).map_or(f64::NAN, |n| n as f64)
-                };
-            }
-        }
-    }
-    let bytes = body.as_bytes();
-    let digits = |from: usize| {
-        bytes[from..]
-            .iter()
-            .take_while(|b| b.is_ascii_digit())
-            .count()
-    };
-    let whole = digits(0);
-    let mut at = whole;
-    let mut fraction = 0;
-    if bytes.get(at) == Some(&b'.') {
-        fraction = digits(at + 1);
-        at += 1 + fraction;
-    }
-    if whole + fraction == 0 {
-        return f64::NAN;
-    }
-    if matches!(bytes.get(at), Some(b'e' | b'E')) {
-        let mut e = at + 1;
-        if matches!(bytes.get(e), Some(b'+' | b'-')) {
-            e += 1;
-        }
-        let n = digits(e);
-        if n == 0 {
-            return f64::NAN;
-        }
-        at = e + n;
-    }
-    if at != bytes.len() {
-        return f64::NAN;
-    }
-    sign * body.parse::<f64>().unwrap_or(f64::NAN)
-}
-/// `Number(v)`: what arithmetic makes of a value.
-pub(crate) fn to_num(v: Option<&Value>) -> f64 {
-    match there(v) {
-        None => f64::NAN,
-        Some(x) => match x {
-            Value::Null => 0.0,
-            Value::Bool(b) => f64::from(u8::from(*b)),
-            Value::String(s) => text_number(s),
-            Value::Array(items) => match items.len() {
-                0 => 0.0,
-                1 => text_number(&js_display(Some(x))),
-                _ => f64::NAN,
-            },
-            _ => num(x).unwrap_or(f64::NAN),
-        },
-    }
-}
-/// `Math.round`: halves go up.
-pub(crate) fn js_round(v: f64) -> f64 {
-    if v.fract() == -0.5 {
-        v.ceil()
-    } else {
-        v.round()
-    }
-}
-/// `+v.toFixed(3)` printed: three decimals, halves up, without trailing zeros.
-pub(crate) fn fixed3(v: f64) -> String {
-    js_number(to_fixed3(v).parse::<f64>().unwrap_or(f64::NAN))
-}
-/// `v.toFixed(3)`: three decimals, halves up.
-pub(crate) fn to_fixed3(v: f64) -> String {
-    if !v.is_finite() {
-        return js_number(v);
-    }
-    // A double is exactly half-way between two thousandths only when it is an odd number of sixteenths.
-    let sixteenths = v * 16.0;
-    if sixteenths.fract() == 0.0 && (sixteenths.abs() % 2.0) == 1.0 {
-        format!("{:.3}", ((v * 1000.0).floor() + 1.0) / 1000.0)
-    } else {
-        format!("{v:.3}")
-    }
-}
 /// `Number.isInteger(v)`.
 fn int(v: &Value) -> Option<f64> {
     v.as_f64().filter(|x| x.is_finite() && x.fract() == 0.0)
@@ -2678,8 +2509,8 @@ mod tests {
         assert_eq!(irq_name("P205"), "IRQ1-DS");
         assert_eq!(irq_name("P104"), "IRQ1");
         assert_eq!(irq_name("P003"), "");
-        assert_eq!(text_number(" 0x10 "), 16.0);
-        assert!(text_number("1e").is_nan());
+        assert_eq!(crate::jsval::js_to_number(" 0x10 "), 16.0);
+        assert!(crate::jsval::js_to_number("1e").is_nan());
         assert_eq!(fixed3(3.9375), "3.938");
         assert_eq!(fixed3(0.0625), "0.063");
         assert_eq!(fixed3(133.333_333_333_333_34), "133.333");

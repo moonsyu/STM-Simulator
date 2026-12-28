@@ -6,10 +6,11 @@ use crate::canconfig::{self, is_can};
 use crate::clock;
 use crate::halgen::{adc_sampling, dma_owner};
 use crate::js_re;
-use crate::mcu::{self, js_display, js_number, F1};
+use crate::jsval::{js_display, js_number, js_round, js_truthy};
+use crate::mcu::{self, F1};
 use crate::periph::{
-    self, is_advanced_timer, is_basic_timer, is_i2c, is_serial, is_spi, is_timer, js_truthy,
-    serial_function, timer_of_irq,
+    self, is_advanced_timer, is_basic_timer, is_i2c, is_serial, is_spi, is_timer, serial_function,
+    timer_of_irq,
 };
 use serde_json::{json, Map, Value};
 
@@ -184,10 +185,6 @@ fn entries(value: Option<&Value>) -> Vec<(&String, &Value)> {
 fn or_value(value: Option<&Value>, default: Value) -> Value {
     present(value).cloned().unwrap_or(default)
 }
-/// JavaScript's `Math.round`.
-fn js_round(v: f64) -> f64 {
-    (v + 0.5).floor()
-}
 
 /// A clean copy of a project's Pinout settings, or the first thing that is wrong with them.
 pub fn validate_mcu(value: &Value) -> Result<Value, String> {
@@ -218,7 +215,7 @@ pub fn validate_mcu(value: &Value) -> Result<Value, String> {
         let tree = clock::validate(family_id, tree)?;
         let tim1 = clock::frequencies(family_id, &tree).tim1;
         out.insert("clock".into(), Value::Object(tree));
-        out.insert("timerClockHz".into(), mcu::number(js_round(tim1)));
+        out.insert("timerClockHz".into(), crate::jsval::number(js_round(tim1)));
     } else if !timer_clock
         .as_f64()
         .is_some_and(|hz| mcu::clock_valid(family_id, hz))
@@ -394,7 +391,7 @@ pub fn validate_mcu(value: &Value) -> Result<Value, String> {
             vec![]
         };
         for (key, default, min, max) in fields {
-            let v = or_value(p.get(key), mcu::number(default));
+            let v = or_value(p.get(key), crate::jsval::number(default));
             if !integer(&v).is_some_and(|n| n >= min && n <= max) {
                 return Err(format!("{id}.{key}: 범위를 확인하세요."));
             }
@@ -535,7 +532,7 @@ pub fn validate_mcu(value: &Value) -> Result<Value, String> {
             let list: Vec<Value> = adc_sampling(family_id)
                 .unwrap_or(&[])
                 .iter()
-                .map(|c| mcu::number(*c))
+                .map(|c| crate::jsval::number(*c))
                 .collect();
             if let Some(v) = p.get("samplingTime") {
                 if !list.contains(v) {

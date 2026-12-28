@@ -6,6 +6,7 @@
 //! nested loops without returning from main.
 
 use crate::chal::{compile_hal, Refused, HAL_STRUCTS};
+use crate::jsval::js_truthy;
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
 
@@ -14,6 +15,10 @@ type R<T> = Result<T, String>;
 struct Part {
     code: String,
     before: String,
+}
+/// Whether the property is there and JavaScript takes it as true.
+fn truthy(v: Option<&Value>) -> bool {
+    v.is_some_and(js_truthy)
 }
 fn part(code: impl Into<String>, before: impl Into<String>) -> Part {
     Part {
@@ -36,16 +41,6 @@ struct Inliner<'a> {
 }
 fn text<'a>(n: &'a Value, key: &str) -> &'a str {
     n.get(key).and_then(Value::as_str).unwrap_or("")
-}
-/// A value as JavaScript takes it for true.
-fn truthy(v: Option<&Value>) -> bool {
-    match v {
-        None | Some(Value::Null) => false,
-        Some(Value::Bool(b)) => *b,
-        Some(Value::Number(n)) => n.as_f64().is_some_and(|x| x != 0.0 && !x.is_nan()),
-        Some(Value::String(s)) => !s.is_empty(),
-        Some(_) => true,
-    }
 }
 fn list<'a>(n: &'a Value, key: &str) -> &'a [Value] {
     n.get(key)
@@ -145,7 +140,7 @@ impl Inliner<'_> {
             }
             "literal" => {
                 if let Some(raw) = n.get("raw").filter(|r| !r.is_null()) {
-                    return Ok(part(crate::mcu::js_display(Some(raw)), ""));
+                    return Ok(part(crate::jsval::js_display(Some(raw)), ""));
                 }
                 let code = match n.get("value") {
                     Some(Value::String(s)) => serde_json::to_string(s).unwrap_or_default(),
@@ -161,7 +156,7 @@ impl Inliner<'_> {
                         } else {
                             ""
                         };
-                        format!("{}{tail}", crate::mcu::js_display(value))
+                        format!("{}{tail}", crate::jsval::js_display(value))
                     }
                 };
                 Ok(part(code, ""))

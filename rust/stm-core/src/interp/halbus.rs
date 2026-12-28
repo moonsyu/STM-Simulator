@@ -9,7 +9,7 @@ use super::haldma::{Dma, Source, Stream, Widths};
 use super::{abi, fail, CellRef, Machine, Request, Value, R};
 use crate::bus::Bus;
 use crate::cparse::to_int32;
-use crate::mcu::js_number;
+use crate::jsval::js_number;
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::rc::Rc;

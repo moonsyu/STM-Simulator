@@ -16,9 +16,8 @@
 use crate::buildenv::{build_environment, prefix_of};
 use crate::cformat::format_code;
 use crate::jsre::{is_word, trim};
-use crate::mcu::js_display;
+use crate::jsval::{js_display, js_truthy};
 use crate::mcuconfig::validate_mcu;
-use crate::periph::js_truthy;
 use crate::pfiles::{generate_hal, peripheral_files};
 use crate::regen::keep_user_code;
 use serde_json::{json, Value};

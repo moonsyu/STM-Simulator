@@ -530,7 +530,7 @@ impl Fsp {
         let Some(event) = self.vector_event(irq) else {
             return fail(format!(
                 "{function}: activation_source {}은(는) 이 프로젝트의 벡터가 아닙니다.",
-                crate::mcu::js_number(irq)
+                crate::jsval::js_number(irq)
             ));
         };
         let taken =

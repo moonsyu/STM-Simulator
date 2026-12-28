@@ -156,7 +156,7 @@ fn loose(v: &Value) -> f64 {
         Value::Num(n) => *n,
         Value::Bool(b) => flag(*b),
         Value::Null => 0.0,
-        Value::Str(s) => crate::jsre::js_to_number(s),
+        Value::Str(s) => crate::jsval::js_to_number(s),
         _ => f64::NAN,
     }
 }
@@ -195,7 +195,7 @@ fn js_round(v: f64) -> f64 {
 /// `Math.trunc(value).toString(base).toUpperCase()`.
 fn in_base(value: f64, base: u32) -> String {
     if base == 10 {
-        return crate::mcu::js_number(value).to_uppercase();
+        return crate::jsval::js_number(value).to_uppercase();
     }
     let mut left = value.abs();
     let mut digits = Vec::new();

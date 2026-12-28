@@ -4,7 +4,7 @@
 //! the sources define themselves, UART bytes as text, and the samples an I2S part hears.
 
 use crate::devboards::{self, STM32_COMMON};
-use crate::mcu::js_display;
+use crate::jsval::js_display;
 use crate::wave;
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
@@ -121,7 +121,7 @@ fn new_board(asked: &Value) -> Result<Value, String> {
     let right = asked["right"].as_f64().unwrap_or(0.0);
     Ok(
         json!({"type": "devboard", "model": model["id"], "name": devboards::next_name(list(&asked["names"]), text(&model["short"])),
-            "x": crate::raconfig::out(right + 60.0 + half("w")), "y": crate::raconfig::out(48.0 + half("h")), "rotation": 0,
+            "x": crate::jsval::out(right + 60.0 + half("w")), "y": crate::jsval::out(48.0 + half("h")), "rotation": 0,
             "code": blank["code"], "mcu": blank["mcu"], "firmware": blank["firmware"]}),
     )
 }

@@ -391,7 +391,7 @@ pub fn set_grouping(args: &Value) -> Result<Value, String> {
 pub fn set_priority(args: &Value) -> Result<Value, String> {
     let handle = args.get(0).and_then(Value::as_u64).unwrap_or(0) as u32;
     let id = args.get(1).and_then(Value::as_f64).unwrap_or(-1.0);
-    let shown = crate::mcu::js_display(args.get(2));
+    let shown = crate::jsval::js_display(args.get(2));
     let whole = |v: Option<&Value>, label: &str| -> Result<f64, String> {
         match v.and_then(Value::as_f64) {
             Some(n) if n.fract() == 0.0 && (0.0..=15.0).contains(&n) => Ok(n),

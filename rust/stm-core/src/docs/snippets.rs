@@ -9,8 +9,7 @@ use crate::csource::{c_functions_as_javascript, Function};
 use crate::docs_regions::statements;
 use crate::js_re;
 use crate::jsre;
-use crate::mcu::js_display;
-use crate::raconfig::{js_round, truthy};
+use crate::jsval::{js_display, js_round, truthy};
 use regex_lite::Captures;
 use serde_json::{json, Map, Value};
 use std::collections::HashSet;
@@ -552,7 +551,7 @@ pub fn register_setup(config: &Value) -> String {
                 1
             };
             let baud = s.get("baud").and_then(Value::as_f64).unwrap_or(f64::NAN);
-            let half = crate::mcu::js_number((baud / 2.0).floor());
+            let half = crate::jsval::js_number((baud / 2.0).floor());
             let (apb2, baud) = (u8::from(bus == 2), js_display(s.get("baud")));
             lines.push(format!("RCC->APB{bus}ENR|=RCC_APB{bus}ENR_{id}EN;(void)RCC->APB{bus}ENR;{id}->CR1=0;{id}->CR2=0;{id}->CR3=0;{id}->BRR=(BM_pclk({apb2})+{half}U)/{baud}U;{id}->CR1=USART_CR1_UE|USART_CR1_TE|USART_CR1_RE;"));
         }
@@ -642,7 +641,7 @@ pub fn register_cards(config: &Value, kind: &str, sample: &Value) -> Vec<Value> 
                         / (num(setting.get("prescaler")) + 1.0)
                         * 0.0015;
                     (
-                        crate::mcu::js_number(js_round(us)) + "U",
+                        crate::jsval::js_number(js_round(us)) + "U",
                         "서보 채널의 펄스 폭을 1.5 ms(중앙 위치)로 설정합니다.",
                     )
                 } else {

@@ -9,7 +9,7 @@
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 
 use crate::jsmath;
-use crate::mcu::js_number;
+use crate::jsval::js_number;
 use crate::wave::{answer, input};
 use serde_json::{json, Value};
 

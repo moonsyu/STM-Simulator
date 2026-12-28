@@ -4,7 +4,7 @@
 use super::cpu::Cpu;
 use super::{host, Bus};
 use crate::jsre;
-use crate::mcu::js_number;
+use crate::jsval::js_number;
 use regex_lite::Regex;
 use serde_json::{json, Value};
 use std::cell::{Cell, RefCell};
@@ -397,7 +397,7 @@ impl Image {
                 () => 4,
             };
             let addr = if place.starts_with(|c: char| c.is_ascii_digit()) {
-                let n = jsre::js_to_number(place);
+                let n = crate::jsval::js_to_number(place);
                 // `>>> 0` of the number.
                 Some(if n.is_finite() {
                     n.rem_euclid(4_294_967_296.0) as u32

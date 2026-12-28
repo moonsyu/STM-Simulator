@@ -12,8 +12,8 @@
 //! list, the lookups by a project's parts) stays on the JavaScript side.
 
 use crate::geom::{matrix_of, vector};
-use crate::mcu::number;
-use crate::raconfig::{out, PORTS};
+use crate::jsval::{number, out};
+use crate::raconfig::PORTS;
 use serde_json::{json, Map, Value};
 
 pub(crate) const ALIASES: [(&str, &str); 24] = [
@@ -457,11 +457,11 @@ pub fn breadboard_places(
 
 /// One of this module's functions by name, with its arguments in order (`src/rust-core.js` `rustExact`).
 pub fn call(name: &str, args: &[Value]) -> Option<Result<Value, String>> {
-    let n = |i: usize| crate::raconfig::to_num(args.get(i));
+    let n = |i: usize| crate::jsval::to_num(args.get(i));
     Some(match name {
         "pin_tables" => Ok(tables()),
         "breadboard_places" => Ok(breadboard_places(
-            args.first().is_some_and(crate::raconfig::truthy),
+            args.first().is_some_and(crate::jsval::truthy),
             n(1),
             n(2),
             n(3),

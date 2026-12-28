@@ -6,8 +6,7 @@
 use crate::catalog::{self, catalog_type, is_wired_contact};
 use crate::devdefs;
 use crate::jsmath::{cos, sin, tan};
-use crate::mcu::js_display;
-use crate::raconfig::{out, to_num, without_undefined};
+use crate::jsval::{js_display, out, to_num, without_undefined};
 use serde_json::{json, Map, Value};
 use std::f64::consts::PI;
 use std::sync::LazyLock;

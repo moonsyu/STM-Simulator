@@ -10,7 +10,7 @@
 //! priorities and the order the wires are tried in are those of the JavaScript, so the bends are the same numbers.
 
 use crate::jsmath::hypot_fast;
-use crate::raconfig::{js_round, to_num};
+use crate::jsval::{js_round, to_num};
 use serde_json::{json, Value};
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};

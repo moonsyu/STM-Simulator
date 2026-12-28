@@ -5,6 +5,7 @@
 //! A Pinout configuration is the JSON object a project stores as `mcu` (`pins`, `peripherals`, `nvic`, …): the
 //! functions that change one take and return JSON, and keep the order of its keys.
 
+use crate::jsval::js_truthy;
 use serde_json::{json, Map, Value};
 
 // ---------- timers (timer-config.js) ----------
@@ -383,16 +384,6 @@ pub fn set_serial_enabled(
         }
     }
     Ok(next)
-}
-/// JavaScript's truthiness of a JSON value.
-pub fn js_truthy(value: &Value) -> bool {
-    match value {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64().is_some_and(|v| v != 0.0 && !v.is_nan()),
-        Value::String(s) => !s.is_empty(),
-        _ => true,
-    }
 }
 
 // ---------- I2C / SPI instances (bus-config.js) ----------

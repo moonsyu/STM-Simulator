@@ -4,8 +4,7 @@
 //! The answer is tables: the JavaScript side lays the byte ranges over the file it gave and looks addresses up in
 //! them. A read past the end of the file is the error JavaScript's DataView raised (`Truncated`).
 
-use crate::mcu::js_number;
-use crate::raconfig::out;
+use crate::jsval::{js_number, out};
 use serde_json::{json, Value};
 
 const PT_LOAD: u32 = 1;
@@ -203,7 +202,7 @@ impl Form {
     /// `Number(v)`.
     fn number(&self) -> f64 {
         match self {
-            Form::Text(s) => crate::raconfig::to_num(Some(&json!(s))),
+            Form::Text(s) => crate::jsval::to_num(Some(&json!(s))),
             Form::Number(n) => *n,
             Form::Bytes(b) => match b.len() {
                 0 => 0.0,

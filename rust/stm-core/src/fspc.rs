@@ -9,7 +9,7 @@
 use crate::chal::{compile_prepared, failed, Refused};
 use crate::cparse::Options;
 use crate::csedit::base_name;
-use crate::mcu::js_display;
+use crate::jsval::{js_display, js_truthy};
 use crate::{cprep, raconfig, ragen};
 use serde_json::{json, Map, Value};
 use std::collections::HashSet;
@@ -56,15 +56,6 @@ const C_HEADERS: [&str; 10] = [
 const FSP_FOLDERS: [&str; 4] = ["ra/", "ra_gen/", "ra_cfg/", "script/"];
 
 type T<V> = Result<V, String>;
-fn truthy(v: &Value) -> bool {
-    match v {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64().is_some_and(|n| n != 0.0),
-        Value::String(s) => !s.is_empty(),
-        _ => true,
-    }
-}
 fn list(v: &Value) -> &[Value] {
     v.as_array().map_or(&[], Vec::as_slice)
 }
@@ -129,7 +120,7 @@ pub fn prelude(mcu: &Value) -> T<String> {
     let mut pins: Vec<(&String, &Value)> = mcu["pins"].as_object().into_iter().flatten().collect();
     pins.sort_by_key(|(pin, _)| raconfig::pin_name(Some(&json!(pin))));
     let io_name = |pin: &str| ragen::io_name(Some(&json!(pin)));
-    for (pin, p) in pins.iter().filter(|(_, p)| truthy(&p["label"])) {
+    for (pin, p) in pins.iter().filter(|(_, p)| js_truthy(&p["label"])) {
         put(format!("#define {} ({})", s(p, "label"), io_name(pin)?));
     }
     put("ioport_instance_ctrl_t g_ioport_ctrl;".into());
@@ -167,7 +158,7 @@ pub fn prelude(mcu: &Value) -> T<String> {
         put(format!("icu_instance_ctrl_t {name}_ctrl;"));
         put(format!(
             "const external_irq_cfg_t {name}_cfg = {{ .channel = {channel}, .trigger = EXTERNAL_IRQ_TRIGGER_{trigger}, .filter_enable = {}, .clock_source_div = EXTERNAL_IRQ_CLOCK_SOURCE_DIV_64, .p_context = NULL, .p_extend = NULL, .ipl = ({}), .irq = {} }};",
-            choose(truthy(&i["filter"]), "true", "false"),
+            choose(js_truthy(&i["filter"]), "true", "false"),
             s(i, "priority"),
             vec.get(&format!("ICU_IRQ{}", s(i, "channel"))),
             channel = s(i, "channel"),
@@ -219,9 +210,9 @@ pub fn prelude(mcu: &Value) -> T<String> {
             &mut put,
         );
     }
-    if truthy(&inst["adc"]) {
+    if js_truthy(&inst["adc"]) {
         let adc = &inst["adc"];
-        let on = truthy(&adc["callback"]);
+        let on = js_truthy(&adc["callback"]);
         let masks: Vec<String> = list(&adc["channels"])
             .iter()
             .map(|c| format!("ADC_MASK_CHANNEL_{}", js_display(Some(c))))
@@ -295,17 +286,17 @@ pub fn prelude(mcu: &Value) -> T<String> {
             s(w, "windowStart"),
             s(w, "windowEnd"),
             s(w, "reset"),
-            choose(truthy(&w["stopInSleep"]), "ENABLE", "DISABLE"),
+            choose(js_truthy(&w["stopInSleep"]), "ENABLE", "DISABLE"),
         ));
         put(format!("const wdt_instance_t {name} = {{ .p_ctrl = &{name}_ctrl, .p_cfg = &{name}_cfg, .p_api = NULL }};"));
-        if truthy(&w["callback"]) {
+        if js_truthy(&w["callback"]) {
             put(format!(
                 "void {}(wdt_callback_args_t * p_args);",
                 s(w, "callback")
             ));
         }
     }
-    if truthy(&inst["rtc"]) {
+    if js_truthy(&inst["rtc"]) {
         let rtc = &inst["rtc"];
         let part = |key: &str, what: &str| {
             let p = &rtc[key];
@@ -326,14 +317,14 @@ pub fn prelude(mcu: &Value) -> T<String> {
             s(rtc, "freqCompare"),
         ));
         put("const rtc_instance_t g_rtc0 = { .p_ctrl = &g_rtc0_ctrl, .p_cfg = &g_rtc0_cfg, .p_api = NULL };".into());
-        if truthy(&rtc["callback"]) {
+        if js_truthy(&rtc["callback"]) {
             put(format!(
                 "void {}(rtc_callback_args_t * p_args);",
                 s(rtc, "callback")
             ));
         }
     }
-    if truthy(&inst["lpm"]) {
+    if js_truthy(&inst["lpm"]) {
         let lpm = &inst["lpm"];
         let bits = raconfig::tables();
         let mask = |key: &str, table: &str| raconfig::lpm_mask(lpm.get(key), &bits[table]);
@@ -349,7 +340,7 @@ pub fn prelude(mcu: &Value) -> T<String> {
             s(lpm, "mode"),
             hex(&wake[0], 8),
             js_display(wake.get(1)),
-            choose(truthy(&lpm["ioKeep"]), "LPM_IO_PORT_NO_CHANGE", "LPM_IO_PORT_RESET"),
+            choose(js_truthy(&lpm["ioKeep"]), "LPM_IO_PORT_NO_CHANGE", "LPM_IO_PORT_RESET"),
             s(lpm, "power"),
             hex(&cancel[0], 8),
             hex(&edge[0], 8),
@@ -372,15 +363,15 @@ pub fn prelude(mcu: &Value) -> T<String> {
         ));
     }
     // The types of the data flash, the USB and the CAN are there only with the stack, as hal_data.h includes them then.
-    if truthy(&inst["flash"]) {
+    if js_truthy(&inst["flash"]) {
         put(FLASH_TYPES.into());
         flash(&inst["flash"], &vec, &mut put);
     }
-    if truthy(&inst["usb"]) {
+    if js_truthy(&inst["usb"]) {
         put(USB_TYPES.into());
         usb(&inst["usb"], &vec, &mut put);
     }
-    if truthy(&inst["can"]) {
+    if js_truthy(&inst["can"]) {
         put(CAN_TYPES.into());
         can(&inst["can"], &vec, &mut put);
     }
@@ -422,7 +413,7 @@ fn timer(
     vec: &Vectors,
     put: &mut impl FnMut(String),
 ) {
-    let (name, on) = (s(t, "name"), truthy(&t["callback"]));
+    let (name, on) = (s(t, "name"), js_truthy(&t["callback"]));
     put(format!("{ctrl} {name}_ctrl;"));
     put(format!(
         "const timer_cfg_t {name}_cfg = {{ .mode = {mode}, .period_counts = (uint32_t) {}, .duty_cycle_counts = {}, .source_div = (timer_source_div_t) {}, .channel = {}, .p_context = NULL, .p_extend = NULL, .cycle_end_ipl = {}, .cycle_end_irq = {} }};",
@@ -446,8 +437,8 @@ fn spi_config(t: &Value, event: &str, extend: &str, vec: &Vectors, put: &mut imp
     put(format!(
         "const spi_cfg_t {name}_cfg = {{ .channel = {channel}, {}, .rxi_ipl = ({p}), .txi_ipl = ({p}), .tei_ipl = ({p}), .eri_ipl = ({p}), .operating_mode = SPI_MODE_MASTER, .clk_phase = {}, .clk_polarity = {}, .mode_fault = SPI_MODE_FAULT_ERROR_DISABLE, .bit_order = {}, .p_transfer_tx = NULL, .p_transfer_rx = NULL, .p_context = NULL, .p_extend = &{extend} }};",
         four(vec, &format!("{event}{channel}")),
-        choose(truthy(&t["cpha"]), "SPI_CLK_PHASE_EDGE_EVEN", "SPI_CLK_PHASE_EDGE_ODD"),
-        choose(truthy(&t["cpol"]), "SPI_CLK_POLARITY_HIGH", "SPI_CLK_POLARITY_LOW"),
+        choose(js_truthy(&t["cpha"]), "SPI_CLK_PHASE_EDGE_EVEN", "SPI_CLK_PHASE_EDGE_ODD"),
+        choose(js_truthy(&t["cpol"]), "SPI_CLK_POLARITY_HIGH", "SPI_CLK_POLARITY_LOW"),
         choose(t["bitOrder"] == "LSB", "SPI_BIT_ORDER_LSB_FIRST", "SPI_BIT_ORDER_MSB_FIRST"),
     ));
     put(format!("const spi_instance_t {name} = {{ .p_ctrl = &{name}_ctrl, .p_cfg = &{name}_cfg, .p_api = NULL }};"));
@@ -460,8 +451,8 @@ fn transfers(inst: &Value, vec: &Vectors, put: &mut impl FnMut(String)) {
     for t in list(&inst["transfers"]) {
         let (name, dtc) = (s(t, "name"), t["driver"] == "DTC");
         // A UART's own transfer (r_sci_uart fills it in).
-        let own = truthy(&t["own"]);
-        let tx = truthy(&t["own"]["tx"]);
+        let own = js_truthy(&t["own"]);
+        let tx = js_truthy(&t["own"]["tx"]);
         let mode = |key: &str, of_uart: &str| if own { of_uart.to_string() } else { s(t, key) };
         let size = match if own { Some(1.0) } else { t["size"].as_f64() } {
             Some(1.0) => "TRANSFER_SIZE_1_BYTE",
@@ -483,7 +474,7 @@ fn transfers(inst: &Value, vec: &Vectors, put: &mut impl FnMut(String)) {
             mode("blocks", "0"),
             mode("length", "0"),
         ));
-        let on = truthy(&t["callback"]);
+        let on = js_truthy(&t["callback"]);
         if dtc {
             put(format!(
                 "const dtc_extended_cfg_t {name}_cfg_extend = {{ .activation_source = {} }};",
@@ -507,7 +498,7 @@ fn transfers(inst: &Value, vec: &Vectors, put: &mut impl FnMut(String)) {
             ));
         }
     }
-    if truthy(&inst["elc"]) {
+    if js_truthy(&inst["elc"]) {
         let number = |name: &str| {
             raconfig::ELC_PERIPHERALS
                 .iter()
@@ -533,7 +524,7 @@ fn transfers(inst: &Value, vec: &Vectors, put: &mut impl FnMut(String)) {
     }
 }
 fn flash(t: &Value, vec: &Vectors, put: &mut impl FnMut(String)) {
-    let on = truthy(&t["bgo"]);
+    let on = js_truthy(&t["bgo"]);
     put("flash_hp_instance_ctrl_t g_flash0_ctrl;".into());
     put(format!(
         "const flash_cfg_t g_flash0_cfg = {{ .data_flash_bgo = {}, .p_context = NULL, .p_extend = NULL, .irq = {}, .err_irq = {}, .err_ipl = {}, .ipl = {} }};",
@@ -544,7 +535,7 @@ fn flash(t: &Value, vec: &Vectors, put: &mut impl FnMut(String)) {
         level(on, &t["readyPriority"]),
     ));
     put("const flash_instance_t g_flash0 = { .p_ctrl = &g_flash0_ctrl, .p_cfg = &g_flash0_cfg, .p_api = NULL };".into());
-    if truthy(&t["callback"]) {
+    if js_truthy(&t["callback"]) {
         put(format!(
             "void {}(flash_callback_args_t * p_args);",
             s(t, "callback")
@@ -552,7 +543,7 @@ fn flash(t: &Value, vec: &Vectors, put: &mut impl FnMut(String)) {
     }
 }
 fn usb(t: &Value, vec: &Vectors, put: &mut impl FnMut(String)) {
-    let on = truthy(&t["callback"]);
+    let on = js_truthy(&t["callback"]);
     if on {
         put(format!(
             "void {}(usb_callback_args_t * p_args);",

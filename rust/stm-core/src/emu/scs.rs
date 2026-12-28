@@ -3,7 +3,7 @@
 
 use super::cpu::Cpu;
 use super::{host, Flag};
-use crate::raconfig::js_round;
+use crate::jsval::js_round;
 use serde_json::{json, Value};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;

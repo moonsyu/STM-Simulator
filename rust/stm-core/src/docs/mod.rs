@@ -8,7 +8,7 @@ pub mod legacy;
 pub mod recipe;
 pub mod snippets;
 
-use crate::raconfig::{there, without_undefined};
+use crate::jsval::{there, without_undefined};
 use serde_json::{json, Value};
 
 /// The MCU family of a project's board; the default board's when it names none.
@@ -61,7 +61,7 @@ pub fn call(name: &str, args: &[Value]) -> Option<Result<Value, String>> {
         // [project, target, {api, mode}, active board, wiring board]
         "device_apply" => apply::apply(v(0), v(1), v(2), &context(3)),
         // [project, target, with the circuit, active board, wiring board]
-        "device_remove" => apply::remove(v(0), v(1), crate::raconfig::truthy(v(2)), &context(3)),
+        "device_remove" => apply::remove(v(0), v(1), crate::jsval::truthy(v(2)), &context(3)),
         // [Pinout settings, type, HAL function, applied example, I2C address, active board, wiring board]
         "device_preview" => {
             apply::preview(v(0), s(1), s(2), given(3), given(4), &context(5)).map(Value::String)

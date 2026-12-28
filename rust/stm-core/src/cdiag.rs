@@ -8,9 +8,8 @@
 use crate::ends::board_pins;
 use crate::examples::board_pin;
 use crate::jsre;
-use crate::mcu::js_display;
+use crate::jsval::{js_display, num, there, truthy, NF};
 use crate::parts::{terminal_keys, terminal_label, PART_DEFS};
-use crate::raconfig::{num, there, truthy, NF};
 use crate::{irqdup, mcuconfig, tolerance};
 use serde_json::{json, Value};
 use std::collections::HashSet;

@@ -11,7 +11,7 @@ use super::exec::invoke;
 use super::halwdg::field;
 use super::{abi, fail, Machine, NativeEvent, Value, R};
 use crate::cparse::to_int32;
-use crate::mcu::js_number;
+use crate::jsval::js_number;
 use crate::periph::{is_advanced_timer, is_basic_timer, is_timer, timer_cc_irq, timer_irq};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;

@@ -6,9 +6,8 @@
 
 use crate::geom::{least, matrix_of, most, surface_point, vector};
 use crate::jsmath::hypot_fast;
-use crate::mcu::js_display;
+use crate::jsval::{js_display, out, to_num, truthy, without_undefined};
 use crate::parts::{part_shape, rotate_point};
-use crate::raconfig::{out, to_num, truthy, without_undefined};
 use serde_json::{json, Map, Value};
 use std::sync::LazyLock;
 
@@ -550,7 +549,7 @@ pub fn remove_breadboard(project: &Value, id: &Value) -> Result<Value, String> {
 fn has_undefined(v: &Value) -> bool {
     match v {
         Value::Object(o) => {
-            o.get(crate::raconfig::NF).is_some_and(|m| m == "undefined")
+            o.get(crate::jsval::NF).is_some_and(|m| m == "undefined")
                 || o.values().any(has_undefined)
         }
         Value::Array(items) => items.iter().any(has_undefined),
@@ -582,7 +581,7 @@ pub fn call(name: &str, given: &[Value]) -> Option<Result<Value, String>> {
     let null = Value::Null;
     let v = |i: usize| {
         args.get(i)
-            .filter(|x| x.get(crate::raconfig::NF) != Some(&json!("undefined")))
+            .filter(|x| x.get(crate::jsval::NF) != Some(&json!("undefined")))
             .unwrap_or(&null)
     };
     let items = |i: usize| v(i).as_array().map_or(&[][..], Vec::as_slice);
@@ -612,7 +611,7 @@ pub fn call(name: &str, given: &[Value]) -> Option<Result<Value, String>> {
             let mut used: Vec<Value> = Vec::new();
             let except = args
                 .get(1)
-                .filter(|x| x.get(crate::raconfig::NF) != Some(&json!("undefined")));
+                .filter(|x| x.get(crate::jsval::NF) != Some(&json!("undefined")));
             for other in items(0).iter().filter(|c| other_than(c, except)) {
                 for (_, anchor) in attachments(other) {
                     if is_hole(&js_display(Some(&anchor)), items(0)) && !used.contains(&anchor) {

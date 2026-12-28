@@ -9,8 +9,8 @@
 //! for the F446 and carried over to the F103). Only the `.ioc` uses CubeMX's F103 name.
 
 use crate::clock;
-use crate::mcu::{js_display, number, F1, F4};
-use crate::periph::js_truthy;
+use crate::jsval::{js_display, js_truthy, number};
+use crate::mcu::{F1, F4};
 use serde_json::{json, Map, Value};
 
 pub const CAN_IDS: [&str; 2] = ["CAN1", "CAN2"];
@@ -177,11 +177,14 @@ pub fn timing_of(config: &Value, id: &str) -> Value {
 }
 fn rate_text(hz: f64) -> String {
     if hz >= 1e6 {
-        format!("{} Mbit/s", crate::mcu::js_number((hz / 1e3).round() / 1e3))
+        format!(
+            "{} Mbit/s",
+            crate::jsval::js_number((hz / 1e3).round() / 1e3)
+        )
     } else {
         format!(
             "{} kbit/s",
-            crate::mcu::js_number((hz / 10.0).round() / 100.0)
+            crate::jsval::js_number((hz / 10.0).round() / 100.0)
         )
     }
 }
@@ -217,7 +220,7 @@ pub fn problems(config: &Value) -> Vec<String> {
 /// The body of `MX_CANx_Init` after `hcan.Instance = CANx;` (CubeMX's order).
 pub fn init_lines(family: &str, id: &str, p: &Value) -> Vec<String> {
     let name = can_handle(family, id);
-    let int = |key: &str| crate::mcu::js_number(field(p, key));
+    let int = |key: &str| crate::jsval::js_number(field(p, key));
     let mut lines: Vec<String> = [
         ("Prescaler", int("prescaler")),
         (
@@ -299,7 +302,7 @@ pub fn ioc_values(config: &Value, family: &str, id: &str) -> Vec<(String, String
         .and_then(|list| list.get(id))
         .unwrap_or(&empty);
     let ip = can_ioc_name(family, id);
-    let int = |key: &str| crate::mcu::js_number(field(p, key));
+    let int = |key: &str| crate::jsval::js_number(field(p, key));
     let pclk1 = pclk1_hz(config);
     let quantum_ns = field(p, "prescaler") / pclk1 * 1e9;
     let mut out = vec![
@@ -307,15 +310,15 @@ pub fn ioc_values(config: &Value, family: &str, id: &str) -> Vec<(String, String
         (format!("{ip}.BS2"), format!("CAN_BS2_{}TQ", int("bs2"))),
         (
             format!("{ip}.CalculateBaudRate"),
-            crate::mcu::js_number(bit_rate(pclk1, p).round()),
+            crate::jsval::js_number(bit_rate(pclk1, p).round()),
         ),
         (
             format!("{ip}.CalculateTimeBit"),
-            crate::mcu::js_number((quantum_ns * quanta(p)).round()),
+            crate::jsval::js_number((quantum_ns * quanta(p)).round()),
         ),
         (
             format!("{ip}.CalculateTimeQuantum"),
-            crate::mcu::js_number((quantum_ns * 1e6).round() / 1e6),
+            crate::jsval::js_number((quantum_ns * 1e6).round() / 1e6),
         ),
         (
             format!("{ip}.IPParameters"),

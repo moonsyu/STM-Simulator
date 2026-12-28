@@ -8,9 +8,9 @@ use super::{board_pin, header_signal, text};
 use crate::csource::c_functions_as_javascript;
 use crate::js_re;
 use crate::jsre::re;
-use crate::mcu::{js_display, js_number, number, profile, routes_of};
+use crate::jsval::{js_display, js_number, number, to_num, truthy};
+use crate::mcu::{profile, routes_of};
 use crate::pfiles::generate_hal;
-use crate::raconfig::{to_num, truthy};
 use regex_lite::Captures;
 use serde_json::{json, Map, Value};
 

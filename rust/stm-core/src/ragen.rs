@@ -6,8 +6,8 @@
 //!
 //! Moved here from `src/ra-generator.js` (feature 62). The texts are in `ragen_text.rs`.
 
-use crate::mcu::js_number;
-use crate::raconfig::{self as rc, js_round, or, out, show, there, to_num, truthy};
+use crate::jsval::{js_number, js_round, out, show, there, to_num, truthy};
+use crate::raconfig::{self as rc, or};
 use crate::ragen_text::*;
 use serde_json::{json, Map, Value};
 
@@ -64,7 +64,7 @@ fn base16(v: Option<&Value>) -> Result<String, String> {
     if let Some(flag) = v.and_then(Value::as_bool) {
         return Ok(flag.to_string());
     }
-    let Some(n) = there(v).and_then(rc::num) else {
+    let Some(n) = there(v).and_then(crate::jsval::num) else {
         return Err(BROKEN.into());
     };
     Ok(if n.is_finite() && n.fract() == 0.0 {
@@ -751,7 +751,7 @@ fn adc_instance(a: &Value) -> String {
 fn agt_instance(t: &Value) -> Result<String, String> {
     let counts = t["counts"].get("counts");
     let half = there(counts)
-        .and_then(rc::num)
+        .and_then(crate::jsval::num)
         .map(|n| out((n / 2.0).floor()));
     Ok(fill(
         T_AGT_INSTANCE,
@@ -1938,7 +1938,7 @@ fn hal_data_c(mcu: &Value) -> Result<String, String> {
             T_HAL_DATA_C_BODY_2,
             &[("u", &u), ("b", &b)],
             &[
-                hole("#0", rc::to_fixed3(error)),
+                hole("#0", crate::jsval::to_fixed3(error)),
                 hole("#1", refs[0].clone()),
                 hole("#2", refs[1].clone()),
                 hole("#3", four_irqs(T_HAL_DATA_C_BODY_IRQ, &[("u", &u)], &[])),

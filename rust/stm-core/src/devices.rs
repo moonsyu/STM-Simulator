@@ -9,7 +9,7 @@
 // The exports take the addresses the JavaScript classes keep; the caller is JavaScript.
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 
-use crate::raconfig::js_round;
+use crate::jsval::js_round;
 use crate::sdcard::with_card;
 use crate::wave::{answer, input};
 use std::cell::RefCell;

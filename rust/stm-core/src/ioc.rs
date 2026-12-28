@@ -6,11 +6,12 @@
 use crate::clock;
 use crate::halgen::adc_sampling;
 use crate::js_re;
-use crate::mcu::{self, js_number, F1, F4};
+use crate::jsval::{js_number, js_round, js_to_number, js_truthy};
+use crate::mcu::{self, F1, F4};
 use crate::mcuconfig::{
     config_problems, default_mcu, dma_requests_of, pin_functions, validate_mcu,
 };
-use crate::periph::{self, is_advanced_timer, is_basic_timer, is_i2c, is_spi, js_truthy};
+use crate::periph::{self, is_advanced_timer, is_basic_timer, is_i2c, is_spi};
 use serde_json::{json, Map, Value};
 
 /// CubeMX keeps parameter expressions as typed ("84-1", "1000*2"): + - * / and parentheses on integers only.
@@ -172,20 +173,6 @@ fn channel_settings(channels: &mut Map<String, Value>, n: char) -> &mut Map<Stri
         .as_object_mut()
         .unwrap()
 }
-/// JavaScript's `Number(text)` of a .ioc value.
-fn js_num(text: &str) -> f64 {
-    let t = crate::jsre::trim(text);
-    if t.is_empty() {
-        return 0.0;
-    }
-    if let Some(hex) = t.strip_prefix("0x").or_else(|| t.strip_prefix("0X")) {
-        return i64::from_str_radix(hex, 16).map_or(f64::NAN, |v| v as f64);
-    }
-    t.parse().unwrap_or(f64::NAN)
-}
-fn js_round(v: f64) -> f64 {
-    (v + 0.5).floor()
-}
 
 /// The settings a CubeMX .ioc describes: `{config, warnings}`.
 pub fn import_ioc(text: &str) -> Result<Value, String> {
@@ -266,7 +253,7 @@ pub fn import_ioc(text: &str) -> Result<Value, String> {
             Value::Object(map) => {
                 if let Some(place) = map.get(mcu::NUMBER).and_then(Value::as_array) {
                     let fallback = place.get(1).and_then(Value::as_f64).unwrap_or(f64::NAN);
-                    return mcu::number(number(
+                    return crate::jsval::number(number(
                         place.first().and_then(Value::as_str),
                         fallback,
                         warnings,
@@ -456,7 +443,7 @@ pub fn import_ioc(text: &str) -> Result<Value, String> {
         let has = |key: &str, needle: &str| text_of(&format!("{id}.{key}")).contains(needle);
         let clock_pin = any_pin(&pins, &|fun| fun == format!("{id}_CK"));
         let p = peripherals[&id].as_object_mut().unwrap();
-        p.insert("baud".into(), mcu::number(baud));
+        p.insert("baud".into(), crate::jsval::number(baud));
         if has("WordLength", "9B") {
             p.insert("wordLength".into(), json!(9));
         }
@@ -498,9 +485,9 @@ pub fn import_ioc(text: &str) -> Result<Value, String> {
         }
         let clock_hz = number(value(&format!("{id}.ClockSpeed")), 100_000.0, &mut warnings);
         let c = peripherals[id].as_object_mut().unwrap();
-        c.insert("clock".into(), mcu::number(clock_hz));
+        c.insert("clock".into(), crate::jsval::number(clock_hz));
         // The value CubeMX writes to OwnAddress1 (address << 1).
-        let own = value(&format!("{id}.OwnAddress")).map_or(f64::NAN, js_num);
+        let own = value(&format!("{id}.OwnAddress")).map_or(f64::NAN, js_to_number);
         if own.is_finite() && own.fract() == 0.0 && own > 0.0 {
             c.insert(
                 "ownAddress".into(),
@@ -646,7 +633,7 @@ pub fn import_ioc(text: &str) -> Result<Value, String> {
             .or(list.first().copied())
             .unwrap_or(f64::NAN);
         if list.contains(&cycles) && list.last() != Some(&cycles) {
-            peripherals["ADC1"]["samplingTime"] = mcu::number(cycles);
+            peripherals["ADC1"]["samplingTime"] = crate::jsval::number(cycles);
         }
     }
     // SPI speed: CubeMX stores the computed rate ("5.25 MBits/s") next to the prescaler.
@@ -683,13 +670,13 @@ pub fn import_ioc(text: &str) -> Result<Value, String> {
                 "M" => 1e6,
                 _ => 1.0,
             };
-            let rate = js_round(js_num(&m[1]) * scale);
+            let rate = js_round(js_to_number(&m[1]) * scale);
             let clock_hz = if rate.is_nan() {
                 f64::NAN
             } else {
                 rate.clamp(1000.0, 20_000_000.0)
             };
-            s.insert("clock".into(), mcu::number(clock_hz));
+            s.insert("clock".into(), crate::jsval::number(clock_hz));
         }
     }
     let timer_ids = section_keys("timers");
@@ -746,10 +733,10 @@ pub fn import_ioc(text: &str) -> Result<Value, String> {
             (0.0, 0.0)
         };
         let p = peripherals[id].as_object_mut().unwrap();
-        p.insert("prescaler".into(), mcu::number(prescaler));
-        p.insert("period".into(), mcu::number(period));
+        p.insert("prescaler".into(), crate::jsval::number(prescaler));
+        p.insert("period".into(), crate::jsval::number(period));
         if let Some(pulse) = pulse {
-            p.insert("pulse".into(), mcu::number(pulse));
+            p.insert("pulse".into(), crate::jsval::number(pulse));
         }
         p.insert("mode".into(), json!(mode));
         if let Some(counter) = counter {
@@ -763,10 +750,10 @@ pub fn import_ioc(text: &str) -> Result<Value, String> {
         }
         if is_advanced_timer(id) {
             if rep > 0.0 && rep <= 255.0 {
-                p.insert("repetition".into(), mcu::number(rep));
+                p.insert("repetition".into(), crate::jsval::number(rep));
             }
             if dead > 0.0 && dead <= 255.0 {
-                p.insert("deadTime".into(), mcu::number(dead));
+                p.insert("deadTime".into(), crate::jsval::number(dead));
             }
         }
         // TIM6/TIM7: the basic timers have only the time base.
@@ -853,7 +840,7 @@ pub fn import_ioc(text: &str) -> Result<Value, String> {
                     if pulse.is_nan() {
                         timer_pulse.clone().unwrap_or(Value::Null)
                     } else {
-                        mcu::number(pulse)
+                        crate::jsval::number(pulse)
                     },
                 );
                 continue;
@@ -902,7 +889,7 @@ pub fn import_ioc(text: &str) -> Result<Value, String> {
         .collect();
     let tree = clock::tree_from_ioc(family, &rcc)?;
     let hse = match value("RCC.HSE_VALUE") {
-        Some(v) if !v.is_empty() => js_num(v),
+        Some(v) if !v.is_empty() => js_to_number(v),
         _ => 8_000_000.0,
     };
     let valid = |hz: f64| mcu::clock_valid(family, hz);
@@ -990,7 +977,7 @@ pub fn import_ioc(text: &str) -> Result<Value, String> {
             };
             json!({
                 "stream": if values.contains_key(&format!("{base}.Instance")) { json!(stream) } else { Value::Null },
-                "channel": mcu::number(channel),
+                "channel": crate::jsval::number(channel),
                 "mode": if value(&format!("{base}.Mode")) == Some("DMA_CIRCULAR") { "circular" } else { "normal" },
                 "priority": priority.replacen("DMA_PRIORITY_", "", 1).to_lowercase(),
             })
@@ -1021,11 +1008,11 @@ pub fn import_ioc(text: &str) -> Result<Value, String> {
         };
         let mut parts = raw.split(':');
         let enabled = parts.next() == Some("true");
-        let priority = parts.next().map_or(f64::NAN, js_num);
-        let sub = parts.next().map_or(f64::NAN, js_num);
-        let mut line = json!({"enabled": enabled, "priority": mcu::number(priority)});
+        let priority = parts.next().map_or(f64::NAN, js_to_number);
+        let sub = parts.next().map_or(f64::NAN, js_to_number);
+        let mut line = json!({"enabled": enabled, "priority": crate::jsval::number(priority)});
         if sub != 0.0 && !sub.is_nan() {
-            line["sub"] = mcu::number(sub);
+            line["sub"] = crate::jsval::number(sub);
         }
         nvic.insert(irq, line);
     }
@@ -1043,7 +1030,7 @@ pub fn import_ioc(text: &str) -> Result<Value, String> {
         c.insert("pins".into(), Value::Object(pins));
         c.insert("peripherals".into(), Value::Object(peripherals));
         c.insert("nvic".into(), Value::Object(nvic));
-        c.insert("timerClockHz".into(), mcu::number(timer_clock));
+        c.insert("timerClockHz".into(), crate::jsval::number(timer_clock));
         if let Some(tree) = kept_tree {
             c.insert("clock".into(), Value::Object(tree));
         }
@@ -1057,9 +1044,9 @@ pub fn import_ioc(text: &str) -> Result<Value, String> {
             c.insert("nvicGroup".into(), json!(m[1].parse::<i64>().unwrap_or(0)));
         }
         if let Some(tick) = value("NVIC.SysTick_IRQn") {
-            let priority = tick.split(':').nth(1).map_or(f64::NAN, js_num);
+            let priority = tick.split(':').nth(1).map_or(f64::NAN, js_to_number);
             if priority.is_finite() && priority.fract() == 0.0 {
-                c.insert("tickPriority".into(), mcu::number(priority));
+                c.insert("tickPriority".into(), crate::jsval::number(priority));
             }
         }
     }
@@ -1203,7 +1190,7 @@ pub fn console_uart(mcu_settings: &Value) -> Result<Option<Value>, String> {
     }
     let family = match mcu_settings.get("family") {
         Some(Value::String(f)) => f.clone(),
-        Some(other) if !other.is_null() => mcu::js_display(Some(other)),
+        Some(other) if !other.is_null() => crate::jsval::js_display(Some(other)),
         _ => mcu::DEFAULT_FAMILY.to_string(),
     };
     let profile = mcu::profile(&family)?;
@@ -1242,7 +1229,7 @@ pub fn call(name: &str, args: &[Value]) -> Option<Result<Value, String>> {
         "eval_ioc_number" => Ok(v(0)
             .as_str()
             .and_then(eval_ioc_number)
-            .map_or(Value::Null, mcu::number)),
+            .map_or(Value::Null, crate::jsval::number)),
         "import_ioc" => match v(0).as_str() {
             Some(text) => import_ioc(text),
             None => Err(".ioc 파일은 500 KB 이하로 선택하세요.".into()),

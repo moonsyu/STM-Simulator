@@ -10,7 +10,7 @@ use super::halcore::Core;
 use super::halwdg::field;
 use super::{abi, fail, Machine, Request, Value, R};
 use crate::cparse::to_int32;
-use crate::mcu::js_number;
+use crate::jsval::js_number;
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;

@@ -6,7 +6,8 @@
 //! STM32F103RB (DS5319, LQFP64): PA0-PA7, PB0, PB1, PB5, PC0-PC5 and PC13-PC15 are not FT. A pin below VSS - 0.3 V is
 //! over its rating on either part. (Written from the datasheet tables; see docs/WORKLOG.md.)
 
-use crate::raconfig::{num, out, show, there, truthy, FAMILY_ID};
+use crate::jsval::{num, out, show, there, truthy};
+use crate::raconfig::FAMILY_ID;
 use serde_json::{json, Value};
 
 pub const VDD: f64 = 3.3;
@@ -89,7 +90,7 @@ pub fn pin_limit(
 /// `v.toFixed(2)`: two decimals, halves away from zero.
 fn to_fixed2(v: f64) -> String {
     if !v.is_finite() || v.abs() >= 1e21 {
-        return crate::mcu::js_number(v);
+        return crate::jsval::js_number(v);
     }
     // A double is exactly half-way between two hundredths only when it is an odd number of eighths.
     let eighths = v * 8.0;

@@ -7,10 +7,9 @@
 use crate::devboards::{next_name, MAX_DEVBOARDS};
 use crate::ends::{free_equivalent, occupied, Ends};
 use crate::jsmath::hypot_fast;
-use crate::mcu::js_display;
+use crate::jsval::{js_display, num, there, to_num, truthy, without_undefined};
 use crate::parts::terminal_keys;
 use crate::place::{attachments, kind, two_pin_keys};
-use crate::raconfig::{num, there, to_num, truthy, without_undefined};
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
 
@@ -337,7 +336,7 @@ pub fn paste_selection(
             if let Some(points) = w.get("points").filter(|p| truthy(p)).and_then(Value::as_array) {
                 let shifted: Vec<Value> = points
                     .iter()
-                    .map(|p| json!({"x": crate::raconfig::out(to_num(p.get("x")) + offset), "y": crate::raconfig::out(to_num(p.get("y")) + offset)}))
+                    .map(|p| json!({"x": crate::jsval::out(to_num(p.get("x")) + offset), "y": crate::jsval::out(to_num(p.get("y")) + offset)}))
                     .collect();
                 q.insert("points".to_string(), Value::Array(shifted));
             }

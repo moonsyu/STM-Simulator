@@ -301,7 +301,7 @@ impl Value {
             Value::Undefined => "undefined".into(),
             Value::Null => "null".into(),
             Value::Bool(b) => b.to_string(),
-            Value::Num(n) => crate::mcu::js_number(*n),
+            Value::Num(n) => crate::jsval::js_number(*n),
             Value::Str(s) => s.to_string(),
             Value::Init(values) => values.iter().map(Value::text).collect::<Vec<_>>().join(","),
             _ => "[object Object]".into(),
@@ -719,7 +719,7 @@ impl Machine {
         if values.len() as f64 > self.max_array.get() {
             return fail(format!(
                 "배열은 {}개 이하로 선언하세요.",
-                crate::mcu::js_number(self.max_array.get())
+                crate::jsval::js_number(self.max_array.get())
             ));
         }
         self.allocations

@@ -5,8 +5,7 @@
 //! Moved here from `src/camera.js` and the `Camera` of `src/emu/stm32f446/dcmi.js` (feature 62 stage 8). The pictures are
 //! read from this side's memory: read an answer before the next call.
 
-use crate::mcu::js_number;
-use crate::raconfig::js_round;
+use crate::jsval::{js_number, js_round};
 use std::cell::RefCell;
 
 const BARS: [[u8; 3]; 8] = [

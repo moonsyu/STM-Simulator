@@ -21,12 +21,11 @@ use crate::docs_regions::{
 use crate::examples::Boards;
 use crate::js_re;
 use crate::jsre;
-use crate::mcu::js_display;
+use crate::jsval::{js_display, to_num, truthy};
 use crate::mcuconfig::{irq_for_pin, validate_mcu};
 use crate::parts::{terminal_keys, terminal_label};
 use crate::pfiles::{generate_hal, generated_sources, peripheral_files};
 use crate::place::attachments;
-use crate::raconfig::{to_num, truthy};
 use regex_lite::Captures;
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
@@ -931,7 +930,7 @@ pub fn apply(original: &Value, target: &Value, options: &Value, context: &Contex
         }
     };
     let waveform = |p: &Value| has(&p["simulation"], "pwmWaveform");
-    project["simulation"] = json!({"stepMs": crate::mcu::number(step(&project).min(step(&sample))),
+    project["simulation"] = json!({"stepMs": crate::jsval::number(step(&project).min(step(&sample))),
         "pwmWaveform": waveform(&project) || waveform(&sample)});
     let tag = tag_of(&binding);
     let migrated = migrate_legacy(&mut project, &binding, context)?;

@@ -784,7 +784,7 @@ fn mount_part(c: &mut Circuit, i: usize, state: &mut State, preferred: Option<&s
     let Some(place) = found else {
         return Err(format!(
             "{}: 다른 부품의 접점을 가리지 않는 빵판 위치를 찾지 못했습니다.",
-            crate::mcu::js_display(p.get("name"))
+            crate::jsval::js_display(p.get("name"))
         ));
     };
     let p = &mut c.components[i];
@@ -925,7 +925,7 @@ impl Jumpers<'_> {
         let Some(h) = choices.first() else {
             return Err(format!(
                 "{} 접점 옆에 점퍼를 꽂을 빈 구멍이 없습니다.",
-                crate::mcu::js_display(self.c.components[part].get("name"))
+                crate::jsval::js_display(self.c.components[part].get("name"))
             ));
         };
         let id = self.holes[*h].id.clone();

@@ -10,8 +10,8 @@ use crate::csedit::{name_clash, normalize_text, MAX_SOURCE_BYTES, MAX_SOURCE_FIL
 use crate::devboards::MAX_DEVBOARDS;
 use crate::js_re;
 use crate::jsre::trim;
-use crate::mcu::{js_number, DEFAULT_FAMILY};
-use crate::raconfig::{num, out, show, there, to_num, truthy, NF};
+use crate::jsval::{js_number, num, out, show, there, to_num, truthy, NF};
+use crate::mcu::DEFAULT_FAMILY;
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;

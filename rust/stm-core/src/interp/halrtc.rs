@@ -276,8 +276,8 @@ impl Rtc {
             return fail(format!(
                 "RTC {label}: {}{}~{} 범위를 확인하세요.",
                 if bcd { "BCD " } else { "" },
-                crate::mcu::js_number(min),
-                crate::mcu::js_number(max)
+                crate::jsval::js_number(min),
+                crate::jsval::js_number(max)
             ));
         }
         Ok(n)
@@ -321,7 +321,7 @@ impl Rtc {
                 &[text(&format!(
                     "[RTC] 프리스케일러가 {} {} Hz에서 1 Hz를 만들지 않아 달력이 {}배 빠르기로 갑니다.",
                     self.clock_source,
-                    crate::mcu::js_number(clock),
+                    crate::jsval::js_number(clock),
                     super::stdio::js_fixed(rate, 4)
                 ))],
             )?;

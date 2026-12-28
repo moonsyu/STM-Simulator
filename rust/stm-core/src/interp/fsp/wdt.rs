@@ -202,8 +202,8 @@ impl Fsp {
         outside.then(|| {
             format!(
                 "허용 창(남은 카운트 {}~{} %) 밖에서 R_{}_Refresh를 불렀습니다(남은 {} %)",
-                crate::mcu::js_number(end),
-                crate::mcu::js_number(start),
+                crate::jsval::js_number(end),
+                crate::jsval::js_number(start),
                 st.id(),
                 crate::interp::stdio::js_fixed(left, 1)
             )
@@ -306,7 +306,7 @@ impl Fsp {
                 let list: Vec<String> = dividers
                     .iter()
                     .filter(|d| **d != 0.0)
-                    .map(|d| format!("/{}", crate::mcu::js_number(*d)))
+                    .map(|d| format!("/{}", crate::jsval::js_number(*d)))
                     .collect();
                 return fail(format!(
                     "{function}: {id}의 클록 분주는 {}입니다.",

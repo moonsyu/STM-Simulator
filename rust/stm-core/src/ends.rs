@@ -7,10 +7,9 @@
 
 use crate::geom::surface_point;
 use crate::jsmath::hypot_fast;
-use crate::mcu::js_display;
+use crate::jsval::{js_display, there, to_num, truthy, without_undefined};
 use crate::parts::{part_shape, terminal_keys};
 use crate::place::{attachments, frame_of, holes, kind};
-use crate::raconfig::{there, to_num, truthy, without_undefined};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 
@@ -501,8 +500,8 @@ pub fn call(name: &str, given: &[Value]) -> Option<Result<Value, String>> {
                 .map(|e| {
                     json!([
                         e.id,
-                        crate::raconfig::out(e.x),
-                        crate::raconfig::out(e.y),
+                        crate::jsval::out(e.x),
+                        crate::jsval::out(e.y),
                         e.bus,
                         e.signal
                     ])

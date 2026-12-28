@@ -8,6 +8,7 @@
 //! these functions. A tree is a JSON object as the project stores it: a stored value can be anything, so the fields
 //! are read as JSON values and checked by `validate`.
 
+use crate::jsval::number;
 use serde_json::{json, Map, Value};
 
 pub const HSE_HZ: f64 = 8e6;
@@ -136,15 +137,6 @@ pub fn default_tree(family: &str) -> Map<String, Value> {
             ("apb2", json!(1)),
             ("adcPrescaler", json!(4)),
         ])
-    }
-}
-
-/// A number as JSON: a whole one without a fraction (`72` rather than `72.0`), as the project files have them.
-fn number(v: f64) -> Value {
-    if v.is_finite() && v.fract() == 0.0 && v.abs() < 9e15 {
-        json!(v as i64)
-    } else {
-        json!(v)
     }
 }
 

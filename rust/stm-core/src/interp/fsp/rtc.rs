@@ -427,7 +427,7 @@ impl Fsp {
                 let Some(at) = (0..PERIODS.len()).find(|i| *i as f64 + 6.0 == rate) else {
                     let long = (0..4).find(|i| *i as f64 + 16.0 == rate);
                     let shown = long.map_or_else(
-                        || crate::mcu::js_number(rate),
+                        || crate::jsval::js_number(rate),
                         |i| format!("RTC_PERIODIC_IRQ_SELECT_{}", LONG_PERIODS[i]),
                     );
                     return fail(format!("{name}: {shown}: RA6E1의 RTC는 주기 인터럽트를 1/256초~2초만 냅니다(RCR1.PES 6~15). 실제 FSP는 이 값에서 끝없이 기다립니다. 1분 간격은 1초 주기를 세거나 알람으로 만드세요."));

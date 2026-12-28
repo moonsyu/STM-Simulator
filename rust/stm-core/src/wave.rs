@@ -9,7 +9,7 @@
 // The exports take the addresses the JavaScript classes keep; the caller is JavaScript.
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 
-use crate::raconfig::{num, out, there, to_num, truthy};
+use crate::jsval::{js_max, num, out, there, to_num, truthy};
 use serde_json::{json, Map, Value};
 use std::cell::RefCell;
 
@@ -26,13 +26,6 @@ fn to_int32(v: f64) -> i32 {
         return 0;
     }
     v.trunc().rem_euclid(4_294_967_296.0) as u32 as i32
-}
-fn js_max(a: f64, b: f64) -> f64 {
-    if a.is_nan() || b.is_nan() {
-        f64::NAN
-    } else {
-        a.max(b)
-    }
 }
 
 // ---------- noise ----------

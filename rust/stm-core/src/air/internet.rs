@@ -2,8 +2,8 @@
 //! opened.
 
 use super::{fact_of, keep_last, Air, Timer, AIR_WIFI, INTERNET_US, OUTPUT};
-use crate::jsre::{is_space, js_to_number, trim, utf16_prefix};
-use crate::mcu::js_number;
+use crate::jsre::{is_space, trim, utf16_prefix};
+use crate::jsval::{js_number, js_to_number};
 use crate::project::units;
 use serde_json::json;
 

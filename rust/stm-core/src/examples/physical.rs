@@ -4,9 +4,9 @@
 use super::{board_pin, text};
 use crate::catalog::{all, catalog_map, entry};
 use crate::js_re;
+use crate::jsval::truthy;
 use crate::model::physical_type;
 use crate::place::attachments;
-use crate::raconfig::truthy;
 use serde_json::{json, Value};
 
 const GROUND: &str = "#4e647b";
@@ -58,7 +58,7 @@ fn move_wires(p: &mut Value, old: &str, to: &Value) {
         for end in ["from", "to"] {
             let key = w[end].as_str().and_then(|id| id.strip_prefix(&prefix));
             if let Some(key) = key.map(|k| k.split(':').next().unwrap_or("")) {
-                let key = crate::mcu::js_display(to.get(key));
+                let key = crate::jsval::js_display(to.get(key));
                 w[end] = json!(format!("{prefix}{key}"));
             }
         }
@@ -109,7 +109,7 @@ pub fn become_physical(p: &mut Value, i: usize, kind: &str, board: &str) {
     let mut mapped: Vec<(String, Value)> = Vec::new();
     let mut extra = Vec::new();
     for (key, hole) in mounts {
-        let contact = crate::mcu::js_display(map.get(&key));
+        let contact = crate::jsval::js_display(map.get(&key));
         match mapped.iter_mut().find(|(own, _)| *own == contact) {
             Some((_, own)) if truthy(own) && *own != hole => extra.push(
                 json!({"id": format!("catalogMount{key}"), "from": format!("part:{old}:{contact}"), "to": hole, "color": SIGNAL}),
@@ -183,7 +183,7 @@ fn split_physical(p: &mut Value, i: usize, board: &str) {
     part["type"] = json!(kind);
     part["name"] = json!(name);
     set_holes(part, Vec::new());
-    let place = |key: &str, by: f64| crate::raconfig::out(super::num(part, key) + by);
+    let place = |key: &str, by: f64| crate::jsval::out(super::num(part, key) + by);
     let (x, y) = (part["x"].clone(), part["y"].clone());
     let (right, above) = (place("x", 160.0), place("y", -160.0));
     let motor = format!("{old}Motor");

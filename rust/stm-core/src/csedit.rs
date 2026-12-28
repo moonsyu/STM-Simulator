@@ -6,7 +6,8 @@
 use crate::csource;
 use crate::js_re;
 use crate::jsre::{trim, Text};
-use crate::periph::{is_serial, is_timer, js_truthy, serial_handle, timer_of_irq};
+use crate::jsval::js_truthy;
+use crate::periph::{is_serial, is_timer, serial_handle, timer_of_irq};
 use regex_lite::Captures;
 use serde_json::{json, Map, Value};
 
@@ -132,7 +133,7 @@ pub fn replace_identifiers(source: &str, mapping: &Value) -> String {
             let token = &m[0];
             match mapping.get(token).filter(|to| js_truthy(to)) {
                 Some(Value::String(to)) => to.clone(),
-                Some(other) => crate::mcu::js_display(Some(other)),
+                Some(other) => crate::jsval::js_display(Some(other)),
                 None => token.to_string(),
             }
         })
@@ -348,7 +349,7 @@ pub fn change_source_file(
         let main_folder = firmware
             .get("mainFolder")
             .filter(|f| js_truthy(f))
-            .map(|f| crate::mcu::js_display(Some(f)));
+            .map(|f| crate::jsval::js_display(Some(f)));
         let main = main_folder.map_or("main.c".to_string(), |folder| format!("{folder}/main.c"));
         let text_of = |f: &Value| {
             f.get("text")
@@ -436,7 +437,7 @@ pub fn irq_handlers(mcu: &Value) -> Vec<Value> {
         let Some(stream) = d.get("stream").filter(|s| js_truthy(s)) else {
             continue;
         };
-        let stream = crate::mcu::js_display(Some(stream));
+        let stream = crate::jsval::js_display(Some(stream));
         if streams.contains(&stream) {
             continue;
         }
@@ -605,7 +606,7 @@ pub fn irq_handlers(mcu: &Value) -> Vec<Value> {
 }
 /// CubeMX-style handler text for main.c, with its two user sections.
 pub fn handler_text(h: &Value) -> Vec<String> {
-    let field = |key: &str| crate::mcu::js_display(h.get(key));
+    let field = |key: &str| crate::jsval::js_display(h.get(key));
     let (name, irq) = (field("name"), field("irq"));
     let body = h.get("body").and_then(Value::as_str).unwrap_or("");
     let mut lines = vec![

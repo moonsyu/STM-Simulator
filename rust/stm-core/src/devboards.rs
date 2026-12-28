@@ -6,8 +6,7 @@
 //! Moved here from `src/devboards.js` (feature 62). What draws (the LD2 of each board) stays on the JavaScript side.
 
 use crate::geom::{least, matrix_of, most, vector};
-use crate::mcu::js_display;
-use crate::raconfig::{out, to_num};
+use crate::jsval::{js_display, out, to_num};
 use serde_json::{json, Value};
 
 pub const MAX_DEVBOARDS: usize = 8;

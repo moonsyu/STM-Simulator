@@ -6,6 +6,7 @@
 //! name; the order of the keys is kept so a tree compares equal as text). Messages are the same texts. A source is
 //! read as UTF-16 code units, as JavaScript strings are: the size limit and a character constant count in them.
 
+use crate::jsval::{js_truthy, number};
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 
@@ -676,25 +677,12 @@ fn set(node: &mut Value, key: &str, value: Value) {
         map.insert(key.to_string(), value);
     }
 }
+/// Whether the property is there and JavaScript takes it as true.
 fn truthy(v: Option<&Value>) -> bool {
-    match v {
-        Some(Value::Bool(b)) => *b,
-        Some(Value::Number(n)) => n.as_f64().is_some_and(|x| x != 0.0),
-        Some(Value::String(s)) => !s.is_empty(),
-        Some(Value::Null) | None => false,
-        Some(_) => true,
-    }
+    v.is_some_and(js_truthy)
 }
 fn str_of<'v>(node: &'v Value, key: &str) -> &'v str {
     node.get(key).and_then(Value::as_str).unwrap_or("")
-}
-/// A number as the tree keeps it: an integer where it is one (as the JavaScript side prints it).
-fn number(v: f64) -> Value {
-    if v.fract() == 0.0 && v.abs() < 9.0e15 {
-        json!(v as i64)
-    } else {
-        json!(v)
-    }
 }
 impl Parser<'_> {
     fn peek(&self, n: usize) -> &str {

@@ -48,6 +48,7 @@ pub mod iocout;
 pub mod irqdup;
 pub mod jsmath;
 pub mod jsre;
+pub mod jsval;
 pub mod layout;
 pub mod mcu;
 pub mod mcuconfig;

@@ -8,7 +8,7 @@ use super::haldma::Stream;
 use super::halwdg::field;
 use super::{abi, fail, CellRef, Machine, Pointer, Request, StructObj, Value, R};
 use crate::cparse::to_int32;
-use crate::mcu::js_number;
+use crate::jsval::js_number;
 use crate::sdcard::{self, fat, CardError, Entry, Fat32, C};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;

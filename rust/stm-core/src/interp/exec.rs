@@ -100,7 +100,7 @@ pub fn interval(value: &Value, min: f64) -> R<f64> {
     if v < min || v > 3_600_000.0 {
         return fail(format!(
             "시간 범위: {}~3600000 ms",
-            crate::mcu::js_number(min)
+            crate::jsval::js_number(min)
         ));
     }
     Ok(v)

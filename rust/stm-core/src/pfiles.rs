@@ -13,8 +13,8 @@ use crate::explorer::cube_header;
 use crate::halgen::generate_main;
 use crate::js_re;
 use crate::jsre::re;
+use crate::jsval::js_truthy;
 use crate::mcuconfig::{config_problems, validate_mcu};
-use crate::periph::js_truthy;
 use serde_json::{json, Value};
 
 js_re!(HANDLE, r"^(\w+)_HandleTypeDef (\w+);$");

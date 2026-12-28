@@ -9,7 +9,7 @@ use super::exec::{invoke, stop, Run};
 use super::halwdg::field;
 use super::{fail, CellRef, Machine, Request, Value, R};
 use crate::cparse::to_int32;
-use crate::mcu::js_number;
+use crate::jsval::js_number;
 use serde_json::{json, Map, Value as Json};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;

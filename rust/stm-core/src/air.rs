@@ -14,8 +14,8 @@
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 
 use crate::catalog::WIRELESS;
-use crate::jsre::{js_to_number, trim as trimmed};
-use crate::mcu::js_number;
+use crate::jsre::trim as trimmed;
+use crate::jsval::{js_number, js_to_number};
 use crate::record::to_fixed;
 use crate::wave::{answer, input};
 use serde_json::{json, Value};

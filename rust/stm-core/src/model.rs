@@ -3,9 +3,9 @@
 //! side; the example layout (`exlayout.rs`) reads the same boxes.
 
 use crate::catalog::{self, catalog_type, UNITS_PER_MM};
+use crate::jsval::{out, to_num};
 use crate::parts::part_shape;
 use crate::place::kind;
-use crate::raconfig::{out, to_num};
 use serde_json::{json, Value};
 
 /// Longest visible lead between a package edge and its pin: two thirds of an OLED module's header lead (14).
@@ -149,7 +149,7 @@ pub fn datasheet_scale(kind: &str) -> Option<(f64, f64)> {
     let b = body_bounds(kind)?;
     let (w, h) = (b.right - b.left, b.bottom - b.top);
     let (long, short) = (sw.max(sh) * UNITS_PER_MM, sw.min(sh) * UNITS_PER_MM);
-    if size.get("xy").is_some_and(crate::raconfig::truthy) || w.max(h) / w.min(h) < 1.1 {
+    if size.get("xy").is_some_and(crate::jsval::truthy) || w.max(h) / w.min(h) < 1.1 {
         return Some((sw * UNITS_PER_MM / w, sh * UNITS_PER_MM / h));
     }
     Some(if w >= h {

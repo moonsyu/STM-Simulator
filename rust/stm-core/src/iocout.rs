@@ -9,11 +9,10 @@
 
 use crate::halgen::adc_sampling;
 use crate::js_re;
-use crate::mcu::{self, js_display, js_number, F1};
+use crate::jsval::{js_display, js_number, js_truthy};
+use crate::mcu::{self, F1};
 use crate::mcuconfig::validate_mcu;
-use crate::periph::{
-    is_advanced_timer, is_basic_timer, is_i2c, is_serial, is_spi, is_timer, js_truthy,
-};
+use crate::periph::{is_advanced_timer, is_basic_timer, is_i2c, is_serial, is_spi, is_timer};
 use serde_json::{json, Value};
 
 js_re!(TIMER_CHANNEL, r"^TIM\d+_CH\dN?$");

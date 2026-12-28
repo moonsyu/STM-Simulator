@@ -9,11 +9,11 @@ pub mod wires;
 use crate::circuit::{wiring_topology, Nets};
 use crate::ends::{End, Ends};
 use crate::geom::{matrix_of, surface_point, vector};
+use crate::jsval::{out, to_num, truthy, without_undefined};
 use crate::model::display_model;
 use crate::parts::part_shape;
 pub(crate) use crate::place::BB;
 use crate::place::{attachments, frame_of, holes, kind};
-use crate::raconfig::{out, to_num, truthy, without_undefined};
 use serde_json::{json, Value};
 use std::cmp::Ordering;
 use std::collections::HashMap;
@@ -142,7 +142,7 @@ pub(crate) fn contacts(p: &Value) -> (Vec<String>, Vec<String>) {
 pub(crate) fn mounted(p: &Value) -> Vec<(String, String)> {
     attachments(p)
         .into_iter()
-        .map(|(key, hole)| (key, crate::mcu::js_display(Some(&hole))))
+        .map(|(key, hole)| (key, crate::jsval::js_display(Some(&hole))))
         .collect()
 }
 pub(crate) fn attach(p: &mut Value, holes: Vec<(String, String)>) {

@@ -26,7 +26,7 @@ use super::{
     abi, fail, new_cell, Fault, Machine, NativeJob, Pointer, Request, StructObj, Value, R,
 };
 use crate::cparse::to_int32;
-use crate::mcu::js_number;
+use crate::jsval::js_number;
 use serde_json::Value as Json;
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
