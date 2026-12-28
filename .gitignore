@@ -6,6 +6,8 @@ test-results/
 work/
 outputs/
 *.log
+# A test's data: the storage of an Electron version of the app.
+!rust/stm-desktop/tests/fixtures/electron-storage/*.log
 
 # Local reference media have no verified redistribution permission.
 assets/

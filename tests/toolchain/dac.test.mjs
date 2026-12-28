@@ -11,7 +11,7 @@ import {FirmwareSession} from '../../src/firmware-session.js';
 import {blankProject} from '../../src/project.js';
 import {generateHal} from '../../src/mcu-config.js';
 
-const require=createRequire(import.meta.url),{prepareBuild,build,detectTools}=require('../../desktop/native-build.cjs');
+const require=createRequire(import.meta.url),{prepareBuild,build,detectTools}=require('../../scripts/desktop.cjs');
 const tools=await detectTools({armGcc:process.env.ARM_GCC||''});
 const skip=!(tools.armGcc&&tools.cube)&&!process.env.CI_REQUIRE_TOOLCHAIN&&'ARM GCC / STM32CubeF4 not installed';
 const pin=fn=>({function:fn,pull:'NOPULL',edge:'FALLING',label:'',initial:0});

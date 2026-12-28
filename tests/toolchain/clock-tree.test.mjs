@@ -14,7 +14,7 @@ import {generateHal} from '../../src/mcu-config.js';
 import {CLOCK_PRESETS} from '../../src/clock-ui.js';
 import {clockFrequencies} from '../../src/clock-tree.js';
 
-const require=createRequire(import.meta.url),{prepareBuild,build,detectTools}=require('../../desktop/native-build.cjs');
+const require=createRequire(import.meta.url),{prepareBuild,build,detectTools}=require('../../scripts/desktop.cjs');
 const tools=await detectTools({armGcc:process.env.ARM_GCC||''});
 const skip=!(tools.armGcc&&tools.cube&&tools.cubeF1)&&!process.env.CI_REQUIRE_TOOLCHAIN&&'ARM GCC / STM32CubeF4·F1 not installed';
 

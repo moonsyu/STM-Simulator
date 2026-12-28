@@ -136,7 +136,7 @@ describe('STM32 boards: running together',()=>{
 describe('STM32 boards: real boards',()=>{
  const links=list=>async()=>list;
  test('each board gets its own ST-LINK: set, matched by board kind, or the only unknown one',async()=>{
-  const {assignStlinks}=require('../../desktop/native-ide.cjs');
+  const {assignStlinks}=require('../../scripts/desktop.cjs');
   const f1={serial:'0668FF544949878667173544',board:'NUCLEO-F103RB'},f4={serial:'0672FF485775495067192757',board:'NUCLEO-F446RE'},unknown={serial:'0670FF000000000000000001',board:''};
   const item=(name,boardName,serial='')=>({name,boardName,serial});
   assert.deepEqual(await assignStlinks([item('STM32-1','NUCLEO-F103RB'),item('STM32-2','NUCLEO-F446RE')],links([f4,f1])),[f1.serial,f4.serial]);

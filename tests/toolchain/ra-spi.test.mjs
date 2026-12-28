@@ -12,7 +12,7 @@ import {FirmwareSession} from '../../src/firmware-session.js';
 import {projectForBoard,validateProject} from '../../src/project.js';
 import {raDefaultMcu} from '../../src/ra-config.js';
 
-const require=createRequire(import.meta.url),{prepareBuild,build,detectTools}=require('../../desktop/native-build.cjs');
+const require=createRequire(import.meta.url),{prepareBuild,build,detectTools}=require('../../scripts/desktop.cjs');
 const tools=await detectTools({armGcc:process.env.ARM_GCC||''});
 const fspSpi=!!tools.fsp&&await fs.access(path.join(tools.fsp,'ra/fsp/src/r_sci_spi/r_sci_spi.c')).then(()=>true,()=>false);
 const skip=!(tools.armGcc&&fspSpi)&&!process.env.CI_REQUIRE_TOOLCHAIN&&'ARM GCC / Renesas FSP (r_spi, r_sci_spi) not installed';

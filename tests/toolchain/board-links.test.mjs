@@ -13,7 +13,7 @@ import {FirmwareSession} from '../../src/firmware-session.js';
 
 const require=createRequire(import.meta.url);
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
-const {prepareBuild,build}=require(path.join(root,'desktop/native-build.cjs'));
+const {prepareBuild,build}=require(path.join(root,'scripts/desktop.cjs'));
 const exists=p=>fs.access(p).then(()=>true,()=>false);
 const gcc=process.env.ARM_GCC||'',cubeF1=process.env.STM32CUBE_F1_ROOT||'';
 const available=!!gcc&&await exists(gcc)&&await exists(path.join(cubeF1,'Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h'));

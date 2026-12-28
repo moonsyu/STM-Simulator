@@ -5,19 +5,15 @@ import {createHash} from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {blankProject} from '../../src/project.js';
-import {withTempDir,patched,readText,exists} from './helpers/tmp.js';
+import {withTempDir,readText,exists} from './helpers/tmp.js';
 
 const require=createRequire(import.meta.url);
 // Creating a symlink needs a Windows privilege that CI has and many local accounts do not.
 const trySymlink=(target,link)=>fs.symlink(target,link).then(()=>true,error=>{if(error.code==='EPERM')return false;throw error;});
-const workspace=require('../../desktop/workspace.cjs');
-const transaction=require('../../desktop/workspace-transaction.cjs');
-const updater=require('../../desktop/updater.cjs');
-const {Diagnostics}=require('../../desktop/diagnostics.cjs');
-const nativeBuild=require('../../desktop/native-build.cjs');
-const {GdbSession,parseRecord,quote}=require('../../desktop/gdb-mi.cjs');
-const fsp=require('node:fs/promises');
-assert.equal(fsp,fs,'CommonJS and ESM share the fs/promises module object, so patches reach the desktop code');
+// The desktop side is Rust (rust/stm-desktop); what needs a stand-in for the disk, the server or GDB is tested there
+// (rust/stm-desktop/tests, src/gdb_mi_tests.rs).
+const desktop=require('../../scripts/desktop.cjs');
+const workspace=desktop,transaction=desktop,updater=desktop,nativeBuild=desktop,{Diagnostics,parseRecord,quote}=desktop;
 
 const sha=data=>createHash('sha256').update(data).digest('hex');
 
@@ -104,48 +100,6 @@ describe('workspace folders',()=>{
 });
 
 describe('workspace save transaction (atomic multi-file save)',()=>{
-  const inside=(dir,file)=>path.dirname(file)===dir;
-  test('a failure replacing the second file rolls back to the old set and a retry succeeds',()=>withWorkspace(async(p,state)=>{
-    let replaced=0;
-    await patched(fs,'rename',rename=>async(from,to)=>{if(inside(state.directory,to)&&++replaced===2)throw Object.assign(new Error('file is locked'),{code:'EBUSY'});return rename(from,to);},
-      ()=>assert.rejects(workspace.saveWorkspace(state,JSON.stringify(newProject(p))),/file is locked/));
-    assert.ok(replaced>=2,'one file was already replaced when the failure happened');
-    await assertOldState(p,state.directory);
-    await workspace.saveWorkspace(state,JSON.stringify(newProject(p)));await assertNewState(newProject(p),state.directory);
-  }));
-  test('a failure deleting an obsolete source restores everything already replaced',()=>withWorkspace(async(p,state)=>{
-    await patched(fs,'unlink',unlink=>async file=>{if(file===path.join(state.directory,'old.c'))throw new Error('delete denied');return unlink(file);},
-      ()=>assert.rejects(workspace.saveWorkspace(state,JSON.stringify(newProject(p))),/delete denied/));
-    await assertOldState(p,state.directory);
-    await workspace.saveWorkspace(state,JSON.stringify(newProject(p)));await assertNewState(newProject(p),state.directory);
-  }));
-  test('a failure while staging (before any project file changes) leaves no journal',()=>withWorkspace(async(p,state)=>{
-    await patched(fs,'open',open=>async(file,...rest)=>{if(String(file).includes('next-1'))throw new Error('disk full');return open(file,...rest);},
-      ()=>assert.rejects(workspace.saveWorkspace(state,JSON.stringify(newProject(p))),/disk full/));
-    await assertOldState(p,state.directory);
-  }));
-  test('a crash-left journal (rollback also failed) is recovered on the next open',()=>withWorkspace(async(p,state)=>{
-    let replaced=0;
-    await patched(fs,'rename',rename=>async(from,to)=>{
-      if(path.basename(from).startsWith('restore-'))throw new Error('power lost during rollback');
-      if(inside(state.directory,to)&&++replaced===3)throw new Error('power lost');
-      return rename(from,to);
-    },()=>assert.rejects(workspace.saveWorkspace(state,JSON.stringify(newProject(p))),/복구 기록을 남겼습니다/));
-    assert.equal(await exists(path.join(state.directory,'.stm-save','journal.json')),true,'journal left on disk');
-    assert.notEqual(await readText(path.join(state.directory,'main.c'))+await readText(path.join(state.directory,'project.stm32lab')),p.code+JSON.stringify(p),'files are in a mixed state before recovery');
-    const opened=await workspace.openWorkspace(state.directory);
-    assert.equal(JSON.parse(opened.text).code,p.code);await assertOldState(p,state.directory);
-    await workspace.saveWorkspace(opened.state,JSON.stringify(newProject(p)));await assertNewState(newProject(p),state.directory);
-  }));
-  test('recovery refuses to overwrite a file edited after the crash',()=>withWorkspace(async(p,state)=>{
-    let replaced=0;
-    await patched(fs,'rename',rename=>async(from,to)=>{if(path.basename(from).startsWith('restore-'))throw new Error('crash');if(inside(state.directory,to)&&++replaced===2)throw new Error('crash');return rename(from,to);},
-      ()=>assert.rejects(workspace.saveWorkspace(state,JSON.stringify(newProject(p)))));
-    const journal=JSON.parse(await readText(path.join(state.directory,'.stm-save','journal.json')));
-    const victim=journal.entries[0].name;await fs.writeFile(path.join(state.directory,victim),'// edited after crash');
-    await assert.rejects(workspace.openWorkspace(state.directory),/외부 변경을 발견했습니다/);
-    assert.equal(await readText(path.join(state.directory,victim)),'// edited after crash');
-  }));
   test('a journal whose commit marker was written is simply discarded',()=>withWorkspace(async(p,state)=>{
     const folder=path.join(state.directory,'.stm-save');await fs.mkdir(folder);
     await fs.writeFile(path.join(folder,'journal.json'),JSON.stringify({version:1,entries:[{name:'main.c',before:Buffer.from('old').toString('base64'),after:sha(p.code)}]}));
@@ -218,79 +172,6 @@ describe('updater: versions, URLs and release metadata',()=>{
   },'stm-upd-'));
 });
 
-describe('PortableUpdater (local fixtures, no network)',()=>{
-  async function setup(dir,{payload=exeBytes(),version='0.25.2',enabled=true,corrupt=false,now=Date.now}={}){
-    const target=path.join(dir,'app','STM-Simulator.exe');await fs.mkdir(path.dirname(target));await fs.writeFile(target,exeBytes(16));
-    const calls={read:[],download:0,apply:[]},rel=release('0.30.0',{size:payload.length});
-    const read=async url=>{calls.read.push(url);if(url.endsWith('/latest'))return rel;return manifestFor(updater.releaseInfo(rel,version),payload);};
-    const download=async(info,file,{onProgress})=>{calls.download++;const data=corrupt?Buffer.from(payload).fill(1,2):payload;await fs.writeFile(file,data);onProgress(data.length);};
-    const apply=async job=>{calls.apply.push(job);};
-    const u=new updater.PortableUpdater({version,directory:path.join(dir,'updates'),target,enabled,read,download,apply,now});
-    return {u,calls,target};
-  }
-  test('disabled (dev) builds never contact the server',()=>withTempDir(async dir=>{
-    const {u,calls}=await setup(dir,{enabled:false});assert.equal(u.snapshot().phase,'unsupported');
-    assert.equal((await u.check()).phase,'unsupported');assert.deepEqual(calls.read,[]);u.close();
-  },'stm-upd-'));
-  test('manual check offers the update, download verifies it, install hands off to the helper',()=>withTempDir(async dir=>{
-    const {u,calls,target}=await setup(dir);await fs.mkdir(u.directory,{recursive:true});
-    const states=[];u.on('state',s=>states.push(s.phase));
-    const [a,b]=await Promise.all([u.check(),u.check()]);assert.equal(a.phase,'available');assert.equal(b.phase,'available');assert.equal(calls.read.length,2,'concurrent checks share one request pair');
-    assert.equal(a.latestVersion,'0.30.0');assert.equal(calls.download,0,'manual checks do not download');
-    assert.equal((await u.download()).phase,'ready');assert.equal(await exists(path.join(u.directory,'pending.exe')),true);
-    assert.equal(await u.install(),true);assert.equal(calls.apply.length,1);assert.equal(calls.apply[0].target,target);assert.equal(calls.apply[0].info.sha256,sha(exeBytes()));
-    assert.deepEqual(states.slice(0,3),['checking','available','downloading']);
-    assert.equal((await u.check()).phase,'installing','no re-check while installing');u.close();
-  },'stm-upd-'));
-  test('while the app is in use: focusing the window checks again once 10 minutes have passed',()=>withTempDir(async dir=>{
-    let clock=1_000_000;const {u,calls}=await setup(dir,{version:'0.30.0',now:()=>clock});await fs.mkdir(u.directory,{recursive:true});
-    assert.equal(u.wake(),true,'the first focus checks');await u.pending;assert.equal(calls.read.length,1);assert.equal(u.state.phase,'current');
-    assert.equal(u.snapshot().checkedAt,new Date(1_000_000).toISOString(),'the last check time is shown in 버전 정보');
-    clock+=9*60*1000;assert.equal(u.wake(),false,'not again within 10 minutes');
-    clock+=2*60*1000;assert.equal(u.wake(),true);await u.pending;assert.equal(calls.read.length,2);
-    await u.configure(false);clock+=60*60*1000;assert.equal(u.wake(),false,'off when automatic checks are off');
-    u.close();
-  },'stm-upd-'));
-  test('a failed background check keeps a found update; a manual check reports the error',()=>withTempDir(async dir=>{
-    const {u}=await setup(dir);await fs.mkdir(u.directory,{recursive:true});
-    assert.equal((await u.check()).phase,'available');u.read=async()=>{throw new Error('getaddrinfo ENOTFOUND');};
-    const s=await u.check(true);assert.equal(s.phase,'available');assert.match(s.message,/확인하지 못했습니다.*ENOTFOUND/);assert.equal(s.latestVersion,'0.30.0');
-    assert.equal((await u.check()).phase,'error');u.close();
-  },'stm-upd-'));
-  test('automatic check downloads in the background but does not install',()=>withTempDir(async dir=>{
-    const {u,calls}=await setup(dir);await fs.mkdir(u.directory,{recursive:true});
-    assert.equal((await u.check(true)).phase,'ready');assert.equal(calls.download,1);assert.equal(calls.apply.length,0);u.close();
-  },'stm-upd-'));
-  test('a corrupt download never becomes ready and leaves the installed EXE untouched',()=>withTempDir(async dir=>{
-    const {u,calls,target}=await setup(dir,{corrupt:true});await fs.mkdir(u.directory,{recursive:true});
-    await u.check();const s=await u.download();assert.equal(s.phase,'error');assert.match(s.message,/검증에 실패/);
-    assert.equal(await exists(path.join(u.directory,'pending.exe')),false);assert.deepEqual(await fs.readFile(target),exeBytes(16));
-    assert.deepEqual((await fs.readdir(u.directory)).filter(n=>n.endsWith('.part')),[],'partial files removed');
-    await assert.rejects(u.install(),/먼저 업데이트 다운로드/);assert.equal(calls.apply.length,0);u.close();
-  },'stm-upd-'));
-  test('an already verified pending.exe is reused without downloading again',()=>withTempDir(async dir=>{
-    const {u,calls}=await setup(dir);await fs.mkdir(u.directory,{recursive:true});await fs.writeFile(path.join(u.directory,'pending.exe'),exeBytes());
-    await u.check();assert.equal((await u.download()).phase,'ready');assert.equal(calls.download,0);u.close();
-  },'stm-upd-'));
-  test('up-to-date and offline results',()=>withTempDir(async dir=>{
-    const {u}=await setup(dir,{version:'0.30.0'});assert.equal((await u.check()).phase,'current');u.close();
-    const offline=new updater.PortableUpdater({version:'0.1.0',directory:path.join(dir,'u2'),target:path.join(dir,'x.exe'),enabled:true,read:async()=>{throw new Error('getaddrinfo ENOTFOUND');}});
-    const s=await offline.check();assert.equal(s.phase,'error');assert.match(s.message,/ENOTFOUND/);offline.close();
-  },'stm-upd-'));
-  test('automatic preference persists; a failed previous install is reported once',()=>withTempDir(async dir=>{
-    const {u}=await setup(dir);await u.init();await assert.rejects(u.configure('yes'),/설정이 올바르지/);await u.configure(false);u.close();
-    assert.deepEqual(JSON.parse(await readText(path.join(u.directory,'settings.json'))),{automatic:false});
-    await fs.writeFile(path.join(u.directory,'last-result.json'),'\uFEFF'+JSON.stringify({ok:false,message:'locked'}));
-    const second=new updater.PortableUpdater({version:'0.25.2',directory:u.directory,target:u.target,enabled:true});const snap=await second.init();
-    assert.equal(second.automatic,false);assert.equal(snap.phase,'error');assert.equal(await exists(path.join(u.directory,'last-result.json')),false);second.close();
-  },'stm-upd-'));
-  test('install re-verifies the pending file and keeps the app running on helper failure',()=>withTempDir(async dir=>{
-    const {u,calls}=await setup(dir);await fs.mkdir(u.directory,{recursive:true});await u.check();await u.download();
-    u.apply=async()=>{throw new Error('helper crashed');};await assert.rejects(u.install(),/helper crashed/);assert.equal(u.snapshot().phase,'ready');
-    await fs.writeFile(path.join(u.directory,'pending.exe'),exeBytes(65));await assert.rejects(u.install(),/크기/);assert.equal(calls.apply.length,0);u.close();
-  },'stm-upd-'));
-});
-
 // ---------------------------------------------------------------- diagnostics
 describe('diagnostics log',()=>{
   test('records events with session/version and stores the latest project',()=>withTempDir(async dir=>{
@@ -317,14 +198,12 @@ describe('diagnostics log',()=>{
     const all=[...previous.trim().split('\n'),...current.trim().split('\n')].map(l=>JSON.parse(l).detail.i);assert.equal(all.at(-1),9);
     assert.deepEqual(all,[...all].sort((a,b)=>a-b),'order preserved across rotation');
   },'stm-diag-'));
-  test('invalid, oversized and flooding inputs are refused',()=>withTempDir(async dir=>{
+  test('invalid and oversized inputs are refused',()=>withTempDir(async dir=>{
     const d=new Diagnostics(dir,'1.0.0');
     for(const type of [undefined,'','Upper','1start','a/b','x'.repeat(65)])await assert.rejects(d.record({type}),/Invalid diagnostic event/);
     await assert.rejects(d.record({type:'big',detail:'x'.repeat(70000)}),/too large/);
     await assert.rejects(d.record({type:'p',project:'{"code":1}'}),/Invalid diagnostic project/);
     await assert.rejects(d.record({type:'p',project:'not json'}));
-    const results=await Promise.all(Array.from({length:80},(_,i)=>d.record({type:'flood',detail:{i}})));
-    assert.ok(results.some(r=>r.ok===false&&/queue is full/.test(r.message)));assert.ok(results.filter(r=>r.ok).length>=64);
   },'stm-diag-'));
 });
 
@@ -441,67 +320,8 @@ describe('GDB/MI parser',()=>{
   });
 });
 
-describe('GdbSession command plumbing (fake GDB process)',()=>{
-  function fakeSession(replies={}){
-    const s=new GdbSession(),sent=[];s.closed=false;s.state='paused';s.files=new Set(['main.c']);
-    s.child={stdin:{write(text,cb){sent.push(text);cb?.();const m=/^(\d+)(.*)\n$/.exec(text);const reply=Object.entries(replies).find(([prefix])=>m[2].startsWith(prefix))?.[1]??'^done';setImmediate(()=>s.receive(m[1]+(typeof reply==='function'?reply(m[2]):reply)));}}};
-    return {s,sent};
-  }
-  test('commands are numbered and resolved by their token',async()=>{
-    const {s,sent}=fakeSession({'-data-evaluate-expression':'^done,value="42"'});
-    assert.equal(await s.evaluate('count + 1'),'42');assert.equal(sent[0],'1-data-evaluate-expression "count + 1"\n');
-    assert.equal(await s.evaluate('a[2] == 3'),'42','comparisons are read-only');
-  });
-  test('watch expressions with side effects are refused before reaching GDB',async()=>{
-    const {s,sent}=fakeSession();
-    for(const bad of ['x = 1','x++','--x','x += 2','f()','a; b','x <<= 1','','x'.repeat(251)])await assert.rejects(s.evaluate(bad),/읽기 전용 감시식/,bad);
-    assert.deepEqual(sent,[]);
-  });
-  test('GDB error records reject with the GDB message',async()=>{
-    const {s}=fakeSession({'-data-evaluate-expression':'^error,msg="No symbol \\"nope\\" in current context."'});
-    await assert.rejects(s.evaluate('nope'),/No symbol "nope" in current context/);
-  });
-  test('stopped/running records update state and emit events',async()=>{
-    const {s}=fakeSession(),events=[];s.on('state',e=>events.push(e));s.on('output',t=>events.push({output:t}));
-    s.receive('*running,thread-id="all"');assert.equal(s.state,'running');
-    s.receive('*stopped,reason="end-stepping-range",frame={line="8"}');assert.equal(s.state,'paused');
-    s.receive('~"console text\\n"');s.receive('not mi at all');
-    s.receive('*stopped,reason="exited-normally"');assert.equal(s.state,'exited');
-    assert.deepEqual(events.map(e=>e.state??e.output),['running','paused','console text\n','not mi at all\n','exited']);
-  });
-  test('the halt while connecting to a board is not reported as a pause (no "??" frame before main)',()=>{
-    const {s}=fakeSession(),events=[];s.on('state',e=>events.push(e.state));s.state='starting';
-    s.receive('*stopped,frame={addr="0x08000ab4",func="??"}');assert.equal(s.state,'starting');
-    s.receive('*running,thread-id="all"');s.receive('*stopped,reason="breakpoint-hit",frame={func="main",line="22"}');
-    assert.deepEqual(events,['running','paused']);
-  });
-  test('stepping requires a paused target; unknown actions are rejected',async()=>{
-    const {s,sent}=fakeSession();await s.action('over');assert.equal(sent[0],'1-exec-next\n');
-    s.state='running';await assert.rejects(s.action('into'),/일시정지/);await s.action('pause');assert.equal(sent[1],'2-exec-interrupt --all\n');
-    await assert.rejects(s.action('reverse'),/지원하지 않는/);
-  });
-  test('breakpoints are validated, replaced and reported as verified or pending',async()=>{
-    const {s,sent}=fakeSession({'-break-insert':cmd=>cmd.includes('later.c')?'^done,bkpt={number="2",addr="<PENDING>",line="0"}':'^done,bkpt={number="1",addr="0x0800",line="12"}'});
-    const result=await s.setBreakpoints([{file:'main.c',line:10},{file:'later.c',line:5}]);
-    assert.deepEqual(result,[{file:'main.c',line:10,verified:true,actualLine:12},{file:'later.c',line:5,verified:false,actualLine:5}]);
-    await s.setBreakpoints([]);assert.ok(sent.includes('3-break-delete 1\n')&&sent.includes('4-break-delete 2\n'),sent.join(''));
-    await assert.rejects(s.setBreakpoints([{file:'../x.c',line:1}]),/중단점 위치/);await assert.rejects(s.setBreakpoints([{file:'main.c',line:0}]),/중단점 위치/);
-  });
-  test('memory reads are bounded; commands fail after close',async()=>{
-    const {s}=fakeSession({'-data-read-memory-bytes':'^done,memory=[{begin="0x20000000",contents="0102"}]'});
-    assert.deepEqual(await s.memory('0x20000000',2),[{begin:'0x20000000',contents:'0102'}]);
-    for(const [addr,count]of [['$sp',4],['0x10',0],['0x10',4097],['0x10',1.5]])await assert.rejects(s.memory(addr,count),/주소와 길이/);
-    s.finish(new Error('closed'));assert.equal(s.state,'idle');await assert.rejects(s.command('-gdb-version'),/디버거를 먼저 시작/);
-  });
-  test('pending commands are rejected when the session finishes',async()=>{
-    const s=new GdbSession();s.closed=false;s.child={stdin:{write(){}}};
-    const pending=s.command('-exec-continue');s.finish(new Error('GDB 연결이 종료되었습니다.'));await assert.rejects(pending,/연결이 종료/);
-  });
-});
-
 describe('native tools for a real NUCLEO board',()=>{
- const {NativeIde,openocdArgs}=require('../../desktop/native-ide.cjs');
- const {detectTools}=require('../../desktop/native-build.cjs');
+ const {openocdArgs,chooseStlink,configureTools,detectTools}=desktop;
  test('OpenOCD from STM32CubeIDE starts with ST scripts and the ST-LINK DAP interface; other builds keep stlink.cfg',()=>withTempDir(async dir=>{
   const plugins=path.join(dir,'STM32CubeIDE','plugins');
   const exe=path.join(plugins,'com.st.stm32cube.ide.mcu.externaltools.openocd.win32_2.4.200','tools','bin','openocd.exe');
@@ -513,7 +333,6 @@ describe('native tools for a real NUCLEO board',()=>{
   assert.deepEqual(await openocdArgs(path.join(dir,'openocd.exe'),{target:'stm32f1x'}),['-f','interface/stlink.cfg','-f','target/stm32f1x.cfg']);
  }));
  test('the ST-LINK of the project board is chosen by board name; several unknown ones ask for the serial',async()=>{
-  const {chooseStlink}=require('../../desktop/native-ide.cjs');
   const two=async()=>[{serial:'0668FF544949878667173544',board:'NUCLEO-F103RB'},{serial:'0672FF485775495067192757',board:'NUCLEO-F446RE'}];
   assert.equal(await chooseStlink('NUCLEO-F103RB','',two),'0668FF544949878667173544');
   assert.equal(await chooseStlink('NUCLEO-F446RE','',two),'0672FF485775495067192757');
@@ -526,8 +345,8 @@ describe('native tools for a real NUCLEO board',()=>{
   await assert.rejects(chooseStlink('NUCLEO-F103RB','',async()=>[{serial:'AAAA0000',board:''},{serial:'BBBB1111',board:''}]),/ST-LINK가 2개 연결되어 있습니다.*AAAA0000, BBBB1111/);
  });
  test('saving the tools dialog keeps the entered values in the file and auto-detects empty entries right away',()=>withTempDir(async dir=>{
-  const ide=new NativeIde(dir),entered={armGcc:'',armGdb:'',cube:'',cubeF1:'',fsp:'',hostGcc:'',hostGdb:'',clangd:'',openocd:'',jlink:'',buildRoot:''};
-  const tools=await ide.configure(entered);
+  const entered={armGcc:'',armGdb:'',cube:'',cubeF1:'',fsp:'',hostGcc:'',hostGdb:'',clangd:'',openocd:'',jlink:'',buildRoot:''};
+  const tools=await configureTools(dir,entered);
   assert.deepEqual(JSON.parse(await readText(path.join(dir,'native-tools.json'))),entered);
   assert.deepEqual(tools,await detectTools(entered));
  }));

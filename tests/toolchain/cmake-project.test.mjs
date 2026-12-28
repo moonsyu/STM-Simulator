@@ -11,7 +11,7 @@ import {execFileSync} from 'node:child_process';
 import {blankProject,validateProject} from '../../src/project.js';
 import {applyHalExample} from '../../src/hal-examples.js';
 
-const require=createRequire(import.meta.url),workspace=require('../../desktop/workspace.cjs');
+const require=createRequire(import.meta.url),workspace=require('../../scripts/desktop.cjs');
 const cmake=process.env.STM_CMAKE,ninja=process.env.STM_NINJA,tools=path.join(process.env.LOCALAPPDATA||'','STM-Simulator-Tools');
 const ready=!!cmake&&!!ninja&&await fs.stat(path.join(tools,'STM32CubeF4')).then(()=>true,()=>false)&&await fs.stat(path.join(tools,'STM32CubeF1')).then(()=>true,()=>false);
 

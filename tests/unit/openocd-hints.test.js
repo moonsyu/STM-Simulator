@@ -1,8 +1,8 @@
-// What an OpenOCD failure tells the person at the board (desktop/native-ide.cjs openocdHint).
+// What an OpenOCD failure tells the person at the board (rust/stm-desktop/src/stlink.rs openocd_hint).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-const {openocdHint}=createRequire(import.meta.url)('../../desktop/native-ide.cjs');
+const {openocdHint}=createRequire(import.meta.url)('../../scripts/desktop.cjs');
 
 // The log of a NUCLEO-F103RB whose ST-LINK debug interface has no Windows driver (2026-11-04, this repository's PC).
 const NO_DRIVER=`xPack Open On-Chip Debugger 0.12.0+dev-02228-ge5888bda3-dirty (2025-10-04-22:44)

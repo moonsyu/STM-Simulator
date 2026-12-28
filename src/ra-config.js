@@ -1,5 +1,5 @@
 // Renesas RA MCU profiles and the FPB-RA6E1 board's pin facts, shared by the project model, the code generator
-// (ra-generator.js), the build (desktop/ra-build.cjs) and the emulator (src/emu/ra6e1).
+// (ra-generator.js), the build (rust/stm-desktop ra_build.rs) and the emulator (src/emu/ra6e1).
 // Sources: RA6E1 Group User's Manual: Hardware R01UH0930EJ0140 Rev.1.40 (Table 1.16 Pin list, LQFP100) and
 // FPB-RA6E1 v1 User's Manual R20UT4960EG0100 Rev.1.00 (Tables 5-9).
 // The tables and the work are in Rust (rust/stm-core/src/raconfig.rs, feature 62); this file is the JavaScript side.

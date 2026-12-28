@@ -12,7 +12,7 @@ import {blankProject,projectForBoard,validateProject} from '../../src/project.js
 import {generateHal,validateMcu} from '../../src/mcu-config.js';
 import {raDefaultMcu} from '../../src/ra-config.js';
 
-const require=createRequire(import.meta.url),{prepareBuild,build,detectTools}=require('../../desktop/native-build.cjs');
+const require=createRequire(import.meta.url),{prepareBuild,build,detectTools}=require('../../scripts/desktop.cjs');
 const tools=await detectTools({armGcc:process.env.ARM_GCC||''});
 const skip=!(tools.armGcc&&tools.cube&&tools.fsp)&&!process.env.CI_REQUIRE_TOOLCHAIN&&'ARM GCC / STM32CubeF4 / Renesas FSP not installed';
 

@@ -13,7 +13,7 @@ import {SimulationSession} from '../../src/session.js';
 import {projectForBoard,validateProject} from '../../src/project.js';
 import {LPM_ERRORS,LPM_STANDBY,LPM_DEEP_RTC,LPM_STUCK,LPM_REVIEW} from '../fixtures/ra-lpm-programs.js';
 
-const require=createRequire(import.meta.url),{prepareBuild,build,detectTools}=require('../../desktop/native-build.cjs');
+const require=createRequire(import.meta.url),{prepareBuild,build,detectTools}=require('../../scripts/desktop.cjs');
 const tools=await detectTools({armGcc:process.env.ARM_GCC||''});
 const skip=!(tools.armGcc&&tools.fsp)&&!process.env.CI_REQUIRE_TOOLCHAIN&&'ARM GCC / Renesas FSP not installed';
 const HOST_TIME=Date.UTC(2026,0,1,9,0,0),LEDS=['P408','P407'];

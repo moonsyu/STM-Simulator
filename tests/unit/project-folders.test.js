@@ -1,5 +1,5 @@
 // Feature 68: where projects are made, the list of the ones opened lately, what another program changed in an open
-// folder and writing over it — the main process's side (desktop/projects.cjs, desktop/workspace.cjs) and the start
+// folder and writing over it — the desktop side (rust/stm-desktop projects.rs, workspace.rs) and the start
 // screen's two text helpers.
 import {test,describe} from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,8 +12,8 @@ import {agoText,folderName,fileStem} from '../../src/project-folder-ui.js';
 import {withTempDir,readText} from './helpers/tmp.js';
 
 const require=createRequire(import.meta.url);
-const {Projects,FOLDER}=require('../../desktop/projects.cjs');
-const workspace=require('../../desktop/workspace.cjs');
+const {Projects,FOLDER}=require('../../scripts/desktop.cjs');
+const workspace=require('../../scripts/desktop.cjs');
 
 describe('project folders',()=>{
  test('the default parent is <home>/STMSimulatorProjects; a picked one is remembered; the first free projectN is offered',()=>withTempDir(async dir=>{

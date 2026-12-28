@@ -10,7 +10,7 @@ import {FirmwareSession} from '../../src/firmware-session.js';
 import {projectForBoard,validateProject} from '../../src/project.js';
 import {RA_EXAMPLES,raExample} from '../../src/ra-examples.js';
 
-const require=createRequire(import.meta.url),{prepareBuild,build,detectTools}=require('../../desktop/native-build.cjs');
+const require=createRequire(import.meta.url),{prepareBuild,build,detectTools}=require('../../scripts/desktop.cjs');
 const tools=await detectTools({armGcc:process.env.ARM_GCC||''});
 const ready=!!tools.armGcc&&!!tools.fsp;
 const skip=!ready&&!process.env.CI_REQUIRE_TOOLCHAIN&&'ARM GCC / Renesas FSP not installed';

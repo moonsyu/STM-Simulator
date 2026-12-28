@@ -14,7 +14,7 @@ import {generateHal,validateMcu} from '../../src/mcu-config.js';
 import {expandC} from '../../src/c-format.js';
 import {RA_EXAMPLES} from '../../src/ra-examples.js';
 
-const require=createRequire(import.meta.url),{prepareBuild,build,detectTools}=require('../../desktop/native-build.cjs');
+const require=createRequire(import.meta.url),{prepareBuild,build,detectTools}=require('../../scripts/desktop.cjs');
 const tools=await detectTools({armGcc:process.env.ARM_GCC||''});
 const skip=!(tools.armGcc&&tools.cube&&tools.cubeF1)&&!process.env.CI_REQUIRE_TOOLCHAIN&&'ARM GCC / STM32CubeF4·F1 not installed';
 const pin=(fn,extra={})=>({function:fn,pull:'NOPULL',edge:'RISING',label:'',initial:0,...extra});

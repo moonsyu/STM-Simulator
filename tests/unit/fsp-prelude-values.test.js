@@ -14,7 +14,7 @@ import {RA_EXAMPLES} from '../../src/ra-examples.js';
 import {raDefaultMcu,validateRaMcu} from '../../src/ra-config.js';
 import {projectForBoard} from '../../src/project.js';
 
-const require=createRequire(import.meta.url),{detectTools}=require('../../desktop/native-build.cjs'),{prepareRa}=require('../../desktop/ra-build.cjs');
+const require=createRequire(import.meta.url),{detectTools}=require('../../scripts/desktop.cjs'),{prepareRa}=require('../../scripts/desktop.cjs');
 const tools=await detectTools({armGcc:process.env.ARM_GCC||''});
 const skip=!(tools.armGcc&&tools.fsp)&&'ARM GCC / Renesas FSP not installed';
 

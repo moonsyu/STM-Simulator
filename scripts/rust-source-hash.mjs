@@ -1,4 +1,4 @@
-// SHA-256 of the Rust sources the app's WebAssembly is built from (rust/**: *.rs, *.h, Cargo.toml, Cargo.lock,
+// SHA-256 of the Rust sources the app's WebAssembly is built from (rust/stm-core/**: *.rs, *.h, Cargo.toml, Cargo.lock,
 // rust-toolchain.toml; line endings normalised). scripts/build-rust.mjs records it in src/rust/stm-core.wasm.js and
 // tests/unit/rust-core.test.js compares the two, so a Rust change without a rebuild fails the tests.
 import {createHash} from 'node:crypto';
@@ -11,7 +11,8 @@ const TRACKED=/\.rs$|\.h$|^Cargo\.toml$|^Cargo\.lock$|^rust-toolchain\.toml$/;
 
 function files(directory,found=[]){
  for(const name of readdirSync(directory).sort()){
-  if(name==='target')continue;
+  // The desktop side (stm-desktop, app) is no part of the WebAssembly.
+  if(name==='target'||directory===RUST_ROOT&&['stm-desktop','app'].includes(name))continue;
   const full=path.join(directory,name);
   if(statSync(full).isDirectory())files(full,found);else if(TRACKED.test(name))found.push(full);
  }

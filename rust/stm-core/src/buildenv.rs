@@ -536,8 +536,7 @@ pub fn build_environment(project: &Value) -> Result<Value, String> {
 /// Feature 72: an STM32 HAL project folder as a CMake project (CLion and other CMake tools open the folder).
 /// The answer is `{cmake, files}`: the text of `CMakeLists.txt`, and the files it needs beside the project's own, to be
 /// written under `stm-simulator/` (the handlers and system calls the app's build adds, the linker script, `main.h` and
-/// CubeMX's per-peripheral pairs when the project has none of its own). It follows the app's own ARM build
-/// (`desktop/native-build.cjs` `prepareBuild`): the same sources of the HAL, the same flags, the same linker options.
+/// CubeMX's per-peripheral pairs when the project has none of its own). It follows the app's own ARM build: the same sources of the HAL, the same flags, the same linker options.
 /// The HAL and the compiler are taken from the tools the app installs (`%LOCALAPPDATA%/STM-Simulator-Tools`).
 /// `project`: `{target, code, mcu, firmware: {mode, files, mainFolder}, optimization}`.
 pub fn project_cmake(project: &Value) -> Result<Value, String> {

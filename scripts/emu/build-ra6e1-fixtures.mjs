@@ -13,7 +13,7 @@ import {fileURLToPath} from 'node:url';
 
 const require=createRequire(import.meta.url);
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
-const {prepareBuild,build,detectTools}=require(path.join(root,'desktop/native-build.cjs'));
+const {prepareBuild,build,detectTools}=require(path.join(root,'scripts/desktop.cjs'));
 const {projectForBoard,validateProject}=await import('../../src/project.js');
 const {RA_EXAMPLES}=await import('../../src/ra-examples.js');
 const out=path.join(root,'tests/fixtures/firmware-ra6e1');

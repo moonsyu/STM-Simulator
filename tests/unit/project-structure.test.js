@@ -13,7 +13,7 @@ import {buildEnvironment,linkerScript,linkerName,mainHeader,HAL_MODULES} from '.
 import {generateHal} from '../../src/mcu-config.js';
 import {SimulationSession} from '../../src/session.js';
 
-const nativeBuild=createRequire(import.meta.url)('../../desktop/native-build.cjs');
+const nativeBuild=createRequire(import.meta.url)('../../scripts/desktop.cjs');
 const hal=()=>{const p=blankProject();p.mcu.pins.PA5={function:'GPIO_Output',pull:'NOPULL',edge:'FALLING',label:'LD2',initial:0};p.code=generateHal(p.mcu,{minimal:true});p.firmware={mode:'hal',files:[]};return p;};
 
 test('a project can hold .s and .ld files; they are validated like the other sources',()=>{

@@ -1,16 +1,14 @@
-// SEGGER J-Link for the FPB-RA6E1 (desktop/jlink.cjs): the Commander script that writes firmware.hex, the arguments of
+// SEGGER J-Link for the FPB-RA6E1 (rust/stm-desktop/src/jlink.rs): the Commander script that writes firmware.hex, the arguments of
 // J-Link Commander and the GDB server, which probe is used, and how a failed write is reported.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {EventEmitter} from 'node:events';
-import {PassThrough} from 'node:stream';
 import {createRequire} from 'node:module';
 
 const require=createRequire(import.meta.url);
-const jlink=require('../../desktop/jlink.cjs');
+const {jlink}=require('../../scripts/desktop.cjs');
 
 test('J-Link Commander script and arguments: SWD 4 MHz on the R7FA6E10F, load firmware.hex, reset and run',()=>{
  assert.equal(jlink.programScript('C:\\b\\firmware.hex'),'r\nh\nloadfile "C:/b/firmware.hex"\nr\ng\nqc\n');
@@ -30,19 +28,17 @@ test('the J-Link is the one picked, else the only one connected; none or several
  await assert.rejects(jlink.chooseJlink('',two),/2개 연결/);
 });
 
-function fakeChild(code,text){
- const child=new EventEmitter();child.stdout=new PassThrough();child.stderr=new PassThrough();
- setImmediate(()=>{child.stdout.end(text);child.stderr.end();setImmediate(()=>child.emit('close',code));});
- return child;
-}
-test('programJlink writes the command file, runs JLink.exe and turns failures into a hint',async()=>{
+// A stand-in for JLink.exe: says what it was called with and `text`, and ends with `code`.
+async function fakeJlink(dir,name,code,text){const file=path.join(dir,name+'.cmd');await fs.writeFile(file,`@echo off\r\necho args %*\r\necho ${text}\r\nexit /b ${code}\r\n`);return file;}
+test('programJlink writes the command file, runs JLink.exe and turns failures into a hint',{skip:process.platform!=='win32'&&'Windows only'},async()=>{
  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'jlink-'));
  try{
-  let call=null,out='';
-  await jlink.programJlink({jlink:'C:/SEGGER/JLink.exe',hex:path.join(dir,'firmware.hex'),serial:'831363305',device:'R7FA6E10F',directory:dir,onOutput:t=>out+=t,launcher:(exe,args)=>{call={exe,args};return fakeChild(0,'Downloading file...\nO.K.\n');}});
-  assert.equal(call.exe,'C:/SEGGER/JLink.exe');assert.equal(call.args.at(-2),'-CommandFile');assert.match(await fs.readFile(call.args.at(-1),'utf8'),/^r\nh\nloadfile ".*firmware\.hex"\nr\ng\nqc\n$/);
+  let out='';
+  await jlink.programJlink({jlink:await fakeJlink(dir,'good',0,'O.K.'),hex:path.join(dir,'firmware.hex'),serial:'831363305',device:'R7FA6E10F',directory:dir,onOutput:t=>out+=t});
+  const args=out.split(/\r?\n/)[0].split(' ');
+  assert.equal(args.at(-2),'-CommandFile');assert.match(await fs.readFile(args.at(-1).replaceAll('"',''),'utf8'),/^r\nh\nloadfile ".*firmware\.hex"\nr\ng\nqc\n$/);
   assert.match(out,/O\.K\./);
-  await assert.rejects(jlink.programJlink({jlink:'C:/SEGGER/JLink.exe',hex:'x.hex',serial:'1',device:'R7FA6E10F',directory:dir,launcher:()=>fakeChild(1,'Connecting to J-Link via USB...FAILED')}),/J-Link 기록 실패 \(종료 코드 1\)\. J-Link에 연결하지 못했습니다/);
+  await assert.rejects(jlink.programJlink({jlink:await fakeJlink(dir,'bad',1,'Connecting to J-Link via USB...FAILED'),hex:'x.hex',serial:'1',device:'R7FA6E10F',directory:dir}),/J-Link 기록 실패 \(종료 코드 1\)\. J-Link에 연결하지 못했습니다/);
   await assert.rejects(jlink.programJlink({jlink:'',hex:'x.hex',device:'R7FA6E10F',directory:dir}),/SEGGER J-Link 소프트웨어/);
   assert.match(jlink.jlinkHint('Cannot connect to target.'),/타깃 MCU/);
  }finally{await fs.rm(dir,{recursive:true,force:true});}

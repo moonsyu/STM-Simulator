@@ -1,4 +1,4 @@
-// Builds every HAL example with the app's real ARM GCC pipeline (desktop/native-build.cjs) and runs the ELF on the
+// Builds every HAL example with the app's real ARM GCC pipeline (rust/stm-desktop native_build.rs) and runs the ELF on the
 // firmware emulator: for NUCLEO-F446RE (STM32CubeF4, Cortex-M4) and, ported, for NUCLEO-F103RB (STM32CubeF1,
 // Cortex-M3). Each board is skipped when ARM GCC or its STM32Cube drivers are absent.
 import {applyLectureExample} from '../../src/lecture-examples.js';
@@ -13,7 +13,7 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 const require=createRequire(import.meta.url);
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
-const {prepareBuild,build}=require(path.join(root,'desktop/native-build.cjs'));
+const {prepareBuild,build}=require(path.join(root,'scripts/desktop.cjs'));
 const {blankProject}=await import('../../src/project.js');
 const {allHalExamples,applyHalExample,SIMULATOR_ONLY_EXAMPLES}=await import('../../src/hal-examples.js');
 const {searchHalExamples}=await import('../../src/hal-example-search.js');

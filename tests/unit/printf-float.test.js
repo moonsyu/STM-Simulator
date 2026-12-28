@@ -10,7 +10,7 @@ import {blankProject,validateProject} from '../../src/project.js';
 import {SimulationSession} from '../../src/session.js';
 import {consoleSink} from './helpers/console.js';
 
-const require=createRequire(import.meta.url),nativeBuild=require('../../desktop/native-build.cjs');
+const require=createRequire(import.meta.url),nativeBuild=require('../../scripts/desktop.cjs');
 const saved=()=>({...blankProject(),build:{printfFloat:false}});
 
 test('a project saved with the old printf float switch off loads without it and the interpreter prints %f',()=>{

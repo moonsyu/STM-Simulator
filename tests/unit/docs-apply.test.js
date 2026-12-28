@@ -170,7 +170,7 @@ const cube=process.env.STM32CUBE_F4_ROOT||'/home/claude/tools/cubef4';
 const toolchain=fs.existsSync(gcc)&&fs.existsSync(path.join(cube,'Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h'));
 describe('Docs output builds with ARM GCC and runs on the emulator',{skip:!toolchain&&'ARM GCC / STM32CubeF4 not installed'},()=>{
   async function runArm(project,ms=1200){
-    const {prepareBuild,build}=require(path.join(root,'desktop/native-build.cjs')),{FirmwareSession}=await import('../../src/firmware-session.js');
+    const {prepareBuild,build}=require(path.join(root,'scripts/desktop.cjs')),{FirmwareSession}=await import('../../src/firmware-session.js');
     const work=fs.mkdtempSync(path.join(os.tmpdir(),'docs-arm-'));
     try{
       const plan=await prepareBuild({project,tools:{armGcc:gcc,cube,armGdb:'',hostGcc:'',hostGdb:'',clangd:'',openocd:'',buildRoot:''},root:work,target:'arm',configuration:'Debug'});

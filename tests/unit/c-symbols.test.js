@@ -1,11 +1,11 @@
-// Symbols for go to definition and the Outline (src/c-symbols.js) and the STM32Cube SDK index (desktop/sdk-index.cjs).
+// Symbols for go to definition and the Outline (src/c-symbols.js) and the STM32Cube SDK index (rust/stm-desktop/src/sdk_index.rs).
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {cSymbols,outlineLabel,pickDefinitions} from '../../src/c-symbols.js';
-const require=createRequire(import.meta.url),{SdkIndex}=require('../../desktop/sdk-index.cjs');
+const require=createRequire(import.meta.url),{SdkIndex}=require('../../scripts/desktop.cjs');
 
 const MAIN=`#include "main.h"
 #include <stdio.h>

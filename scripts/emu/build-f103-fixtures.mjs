@@ -1,5 +1,5 @@
 // Builds the NUCLEO-F103RB firmware emulator fixtures: HAL examples ported to the F103RB, compiled with the
-// app's own ARM GCC pipeline (desktop/native-build.cjs → STM32CubeF1 HAL + CMSIS startup).
+// app's own ARM GCC pipeline (rust/stm-desktop native_build.rs → STM32CubeF1 HAL + CMSIS startup).
 //
 //   node scripts/emu/build-f103-fixtures.mjs [exampleId ...]
 //
@@ -18,7 +18,7 @@ export const F103_FIXTURES = ['blink', 'exti', 'uart', 'adc', 'pwm', 'i2c', 'spi
 
 const require = createRequire(import.meta.url);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const { prepareBuild, build, detectTools } = require(path.join(root, 'desktop/native-build.cjs'));
+const { prepareBuild, build, detectTools } = require(path.join(root,'scripts/desktop.cjs'));
 const { blankProject } = await import('../../src/project.js');
 const { applyHalExample } = await import('../../src/hal-examples.js');
 const out = path.join(root, 'tests/fixtures/firmware-f103');

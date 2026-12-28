@@ -12,7 +12,7 @@ import {SimulationSession} from '../../src/session.js';
 import {projectForBoard,validateProject} from '../../src/project.js';
 import {raDefaultMcu} from '../../src/ra-config.js';
 
-const require=createRequire(import.meta.url),{prepareBuild,build,detectTools}=require('../../desktop/native-build.cjs');
+const require=createRequire(import.meta.url),{prepareBuild,build,detectTools}=require('../../scripts/desktop.cjs');
 const tools=await detectTools({armGcc:process.env.ARM_GCC||''});
 const skip=!(tools.armGcc&&tools.fsp)&&!process.env.CI_REQUIRE_TOOLCHAIN&&'ARM GCC / Renesas FSP not installed';
 const HEAD='#include "hal_data.h"\n#include <string.h>\nvoid R_BSP_WarmStart(bsp_warm_start_event_t event);\nvoid R_BSP_WarmStart(bsp_warm_start_event_t event)\n{\n    if (BSP_WARM_START_POST_C == event)\n    {\n        R_IOPORT_Open(&IOPORT_CFG_CTRL, &IOPORT_CFG_NAME);\n    }\n}\nvoid external_irq1_callback(external_irq_callback_args_t *p_args) { (void) p_args; }\n';

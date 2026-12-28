@@ -1,5 +1,5 @@
 // Builds the firmware emulator test fixtures with the app's own ARM GCC
-// pipeline (desktop/native-build.cjs → STM32CubeF4 HAL + CMSIS startup).
+// pipeline (rust/stm-desktop native_build.rs → STM32CubeF4 HAL + CMSIS startup).
 //
 //   node scripts/emu/build-firmware-fixtures.mjs [name ...]
 //
@@ -19,7 +19,7 @@ import { FIXTURES } from '../../tests/fixtures/firmware/fixtures.mjs';
 
 const require = createRequire(import.meta.url);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const { prepareBuild, build } = require(path.join(root, 'desktop/native-build.cjs'));
+const { prepareBuild, build } = require(path.join(root,'scripts/desktop.cjs'));
 const out = path.join(root, 'tests/fixtures/firmware');
 const tools = {
   armGcc: process.env.ARM_GCC || '/home/claude/tools/xpack-arm-none-eabi-gcc-14.2.1-1.1/bin/arm-none-eabi-gcc',

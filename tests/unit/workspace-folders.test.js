@@ -9,7 +9,7 @@ import path from 'node:path';
 import {blankProject} from '../../src/project.js';
 import {withTempDir,readText} from './helpers/tmp.js';
 
-const require=createRequire(import.meta.url),workspace=require('../../desktop/workspace.cjs');
+const require=createRequire(import.meta.url),workspace=require('../../scripts/desktop.cjs');
 
 test('create, save and open a workspace whose sources are in folders',()=>withTempDir(async parent=>{
  const p=blankProject();p.firmware.files=[{name:'Core/Inc/app.h',text:'#pragma once\n'},{name:'Core/Src/app.c',text:'#include "app.h"\n'},{name:'top.c',text:'int top;\n'}];p.firmware.mainFolder='Core/Src';

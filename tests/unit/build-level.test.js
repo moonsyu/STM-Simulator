@@ -7,7 +7,7 @@ import {createRequire} from 'node:module';
 import {BUILD_LEVELS,BUILD_CONFIGURATIONS,DEFAULT_BUILD_LEVEL,buildLevelSettings,buildLevelFlag,withBuildLevel} from '../../src/build-level.js';
 import {blankProject,projectForBoard,validateProject} from '../../src/project.js';
 
-const {optimizationFlag}=createRequire(import.meta.url)('../../desktop/native-build.cjs');
+const {optimizationFlag}=createRequire(import.meta.url)('../../scripts/desktop.cjs');
 const native=(optimization,configuration='Release')=>({target:'simulator',configuration,...(optimization===undefined?{}:{optimization})});
 const withNative=(p,n)=>({...p,ide:{breakpoints:[],watches:[],native:n}});
 

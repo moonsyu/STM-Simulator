@@ -15,7 +15,7 @@ import {projectForBoard,validateProject} from '../../src/project.js';
 import {raDefaultMcu} from '../../src/ra-config.js';
 import {RA_USB_DESCRIPTOR_FILE,RA_USB_DESCRIPTOR_C} from '../../src/ra-usb-descriptor.js';
 
-const require=createRequire(import.meta.url),{prepareBuild,build,detectTools}=require('../../desktop/native-build.cjs');
+const require=createRequire(import.meta.url),{prepareBuild,build,detectTools}=require('../../scripts/desktop.cjs');
 const tools=await detectTools({armGcc:process.env.ARM_GCC||''});
 const skip=!(tools.armGcc&&tools.fsp)&&!process.env.CI_REQUIRE_TOOLCHAIN&&'ARM GCC / Renesas FSP not installed';
 const HEAD=`#include "hal_data.h"

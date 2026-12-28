@@ -1,0 +1,20 @@
+[package]
+name = "stm-desktop"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.92"
+description = "The desktop side of STM-Simulator without its window: builds, debuggers, project folders, tools and updates"
+license = "UNLICENSED"
+publish = false
+
+[dependencies]
+stm-core = { path = "../stm-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+regex-lite = "0.1"
+sha2 = "0.10"
+base64 = "0.22"
+uuid = { version = "1", features = ["v4"] }
+# HTTPS through Windows' own TLS (schannel): no certificate store of its own.
+ureq = { version = "3", default-features = false, features = ["native-tls"] }
+rusty-leveldb = { version = "4", default-features = false, features = ["fs"] }
