@@ -5,6 +5,7 @@ import {physicalToModel,physicalResult} from './catalog-model.js';
 import {MotionDevices} from './device-motion.js';
 import {PassiveBuzzers} from './passive-buzzer.js';
 import {CircuitSimulation,digitalRead} from './engine.js';
+import {rustFn} from './rust-core.js';
 import {Runtime} from './runtime.js';
 import {compile} from './parser.js';
 import {UltrasonicSignals} from './sensors.js';
@@ -20,7 +21,6 @@ import {FspAdapter,compileFsp,fspConstants} from './fsp-interp.js';
 import {SignalRecorder,NoiseModel,signalsApi,validateNoise} from './signals.js';
 import {WirelessHub,deliverToBuses} from './wireless.js';
 
-const definedLabel=(project,label)=>[project.code||'',...(project.firmware?.files||[]).map(f=>f.text||'')].some(text=>new RegExp(`^[ \\t]*#[ \\t]*define[ \\t]+${label}_(?:Pin|GPIO_Port)\\b`,'m').test(text));
 export class SimulationSession {
   constructor(project,{print=()=>{},trace=()=>{},uart=()=>{},warn,channels,debug,program,storage,hostTime}={}){
     // The PC time an RTC with the start time "PC 시각" starts from (an FSP project; tests give a fixed one).
@@ -40,7 +40,7 @@ export class SimulationSession {
       debug,preciseTiming:project.components.some(p=>p.type==='catalog_singlewire'),
       // Pinout labels give CubeMX-style LABEL_Pin / LABEL_GPIO_Port names, as main.h does in an ARM build,
       // unless the sources (an imported CubeMX main.h) already #define them.
-      constants:this.fsp?fspConstants(program):this.hal?{...halConstantsFor(project.mcu?.family),...(project.mcu?.timerClockHz?{SystemCoreClock:coreClockHz(project.mcu)}:{}),...Object.fromEntries(Object.entries(project.mcu?.pins||{}).filter(([,p])=>p.label&&!definedLabel(project,p.label)).flatMap(([pin,p])=>[[p.label+'_Pin',1<<Number(pin.slice(2))],[p.label+'_GPIO_Port','GPIO'+pin[1]]]))}:undefined,
+      constants:this.fsp?fspConstants(program):this.hal?{...halConstantsFor(project.mcu?.family),...(project.mcu?.timerClockHz?{SystemCoreClock:coreClockHz(project.mcu)}:{}),...rustFn('hal_label_constants',project.mcu?.pins??{},[project.code||'',...(project.firmware?.files||[]).map(f=>f.text||'')])}:undefined,
       invoke:(name,args,runtime)=>this.hal?.invoke(name,args,runtime),poll:runtime=>this.hal?.poll(runtime),
       preempt:runtime=>this.hal?.preempt(runtime)??false,declareGlobals:runtime=>this.hal?.declareGlobals?.(runtime),register:(object,key,runtime)=>this.hal?.register?.(object,key,runtime)??null,memory:(address,type,runtime)=>this.hal?.memory?.(address,type,runtime)??null,
       warn:message=>{this.warnings.push(message);if(this.warnings.length>50)this.warnings.shift();warnOut(message);},reset:runtime=>{if(this.hal){const old=this.hal;this.hal=this.createHal();this.hal.inheritReset(old,runtime);if(this.hal.nvicModel)this.hal.nvicModel.tick.lost=Math.floor(runtime.microTime/1000);}},

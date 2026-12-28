@@ -11,7 +11,6 @@ export const RTC_CONSTANTS=TABLES.constants;
 // STM32F1 HAL values that differ (stm32f1xx_hal_rtc.h / _ex.h): no hour format, output select, one alarm, DR1-DR10.
 // The F1 HAL numbers Sunday 0 (F4: 7) and works the weekday out from the date itself (RTC_WeekDayNum).
 export const RTC_F1_CONSTANTS=TABLES.f1;
-export const RTC_F4_ONLY=/^RTC_(HOURFORMAT|OUTPUT_|DAYLIGHT|STOREOP|ALARMMASK|ALARMSUBSECOND|ALARMDATEWEEKDAYSEL|WAKEUPCLOCK|ALARM_B$|BKP_DR(0|1[1-9])$)/;
 const HANDLERS=new Set(['HAL_RTC_AlarmIRQHandler','HAL_RTCEx_WakeUpTimerIRQHandler','HAL_RTCEx_RTCIRQHandler']);
 const OTHER=new Set(['__HAL_RCC_RTC_ENABLE','__HAL_RCC_RTC_DISABLE','__HAL_RCC_BKP_CLK_ENABLE','HAL_PWR_EnableBkUpAccess','HAL_PWR_DisableBkUpAccess']);
 export class HalRtc{

@@ -1,10 +1,5 @@
 // Transaction models for the board's CAN and I2S routes used by catalog examples.
 // CAN normal mode reports missing ACK; only explicit loopback returns a sent frame.
-export const CATALOG_HAL_CONSTANTS={CAN1:'CAN1',SPI2:'SPI2',GPIO_AF9_CAN1:9,GPIO_AF5_SPI2:5,
- CAN_MODE_NORMAL:0,CAN_MODE_LOOPBACK:0x40000000,CAN_SJW_1TQ:0,CAN_BS1_13TQ:0xc0000,CAN_BS2_2TQ:0x100000,
- CAN_FILTERMODE_IDMASK:0,CAN_FILTERSCALE_32BIT:1,CAN_RX_FIFO0:0,CAN_ID_STD:0,CAN_RTR_DATA:0,HAL_CAN_ERROR_ACK:32,
- I2S_MODE_MASTER_TX:512,I2S_STANDARD_PHILIPS:0,I2S_DATAFORMAT_16B:0,I2S_MCLKOUTPUT_DISABLE:0,I2S_CPOL_LOW:0,I2S_CLOCK_PLL:0,I2S_FULLDUPLEXMODE_DISABLE:0,I2S_AUDIOFREQ_16K:16000,
- RCC_PERIPHCLK_I2S_APB1:1,RCC_I2SAPB1CLKSOURCE_PLLI2S:0,RCC_MCO1:0,RCC_MCO1SOURCE_HSI:0,RCC_MCODIV_1:0};
 const PARTS={catalog_can:[[3,'PB9'],[4,'PB8']],catalog_i2s:[[3,'PB15'],[4,'PB13'],[5,'PB12']]},SD=p=>`part:${p.id}:p7`;
 /** The HAL calls and the checks are in Rust (rust/stm-core/src/interp/halroutes.rs, feature 62 stage 7) and run beside the
  *  program there; here is the part on the pins and what it shows. */

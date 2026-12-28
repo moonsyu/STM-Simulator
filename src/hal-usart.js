@@ -6,9 +6,6 @@ import {isSerial} from './serial-config.js';
 // The handles and the transfers (blocking, interrupt, DMA) are in Rust (rust/stm-core/src/interp/halusart.rs; feature
 // 62) and run beside the program there. This side keeps the wires of a port: its pins, the edges of a frame and the
 // devices that latch them, which reach the buses and the part models.
-export const USART_CONSTANTS={USART_WORDLENGTH_8B:0,USART_WORDLENGTH_9B:0x1000,USART_STOPBITS_1:0,USART_STOPBITS_0_5:0x1000,USART_STOPBITS_2:0x2000,USART_STOPBITS_1_5:0x3000,USART_PARITY_NONE:0,USART_PARITY_EVEN:0x400,USART_PARITY_ODD:0x600,
- USART_MODE_RX:4,USART_MODE_TX:8,USART_MODE_TX_RX:12,USART_POLARITY_LOW:0,USART_POLARITY_HIGH:0x400,USART_PHASE_1EDGE:0,USART_PHASE_2EDGE:0x200,USART_LASTBIT_DISABLE:0,USART_LASTBIT_ENABLE:0x100,
- USART_CLOCK_DISABLE:0,USART_CLOCK_ENABLE:0x800,HAL_USART_STATE_RESET:0,HAL_USART_STATE_READY:1,HAL_USART_STATE_BUSY:2,HAL_USART_STATE_BUSY_TX:0x12,HAL_USART_STATE_BUSY_RX:0x22,HAL_USART_STATE_BUSY_TX_RX:0x32,HAL_USART_ERROR_NONE:0};
 const reverse8=v=>{let o=0;for(let i=0;i<8;i++)o|=((v>>i)&1)<<(7-i);return o;};
 export class HalUsart{
  constructor(hal){this.hal=hal;this.bound=null;this.ports=[];}

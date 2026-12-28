@@ -1,3 +1,5 @@
+import { rustExports as wasm, rustFn } from './rust-core.js';
+import { input, output } from './rust-lists.js';
 import { WirelessHub } from './wireless.js';
 import { PinDuty, shownResult } from './pin-duty.js';
 import { ButtonBounce } from './button-bounce.js';
@@ -150,11 +152,9 @@ export class FirmwareSession {
   solveIfDirty() { if (this.dirty && this.soc && !this.solving) this.changed(this.now); }
   computeConnected() {
     const r = this.result; if (!r?.uf?.parent) { this.connected = null; return; }
-    const roots = new Set(), count = new Map();
-    for (const key of r.uf.parent.keys()) if (key.startsWith('part:')) roots.add(r.uf.find(key));
-    for (const s of ['3V3', '5V', 'GND']) roots.add(r.uf.find('signal:' + s));
-    for (const p of this.pins) { const root = r.uf.find('signal:' + p); count.set(root, (count.get(root) || 0) + 1); }
-    this.connected = new Set(this.pins.filter(p => { const root = r.uf.find('signal:' + p); return roots.has(root) || count.get(root) > 1 || this.boardPins.has(p); }));
+    const root = id => r.uf.find(id), parts = new Set();
+    for (const key of r.uf.parent.keys()) if (key.startsWith('part:')) parts.add(root(key));
+    this.connected = new Set(rustFn('connected_pins', { roots: [...parts, ...['3V3', '5V', 'GND'].map(s => root('signal:' + s))], pins: this.pins.map(p => [p, root('signal:' + p)]), board: [...this.boardPins] }));
   }
   enrich(micros) {
     this.singleWire.update(this.project, this.result, micros, this.runtime);
@@ -357,11 +357,7 @@ export class FirmwareSession {
     }
     return bytes.length;
   }
-  parityFrame(b, cfg) {
-    if (cfg.parity === 'none') return b;
-    const n = cfg.dataBits - 1, payload = b & ((1 << n) - 1); let ones = 0; for (let i = 0; i < n; i++) ones += (payload >> i) & 1;
-    return payload | (((cfg.parity === 'even' ? ones & 1 : (ones & 1) ^ 1)) << n);
-  }
+  parityFrame(b, cfg) { return cfg.parity === 'none' ? b : wasm.stm_parity_frame(b, cfg.dataBits, cfg.parity === 'even' ? 0 : 1); }
   // ------------------------------------------------------------ I²C / SPI adapters
   i2cBus(name, pins) {
     const session = this, buses = this.buses;
@@ -434,10 +430,8 @@ export class FirmwareSession {
   frameRgba() { return this.lastFrame ? frameToRgba(this.lastFrame) : null; }
   i2sSamples(name, raw, rate) {
     const p = this.project.components.find(p => p.type === 'catalog_i2s' && this.buses.powered(p)); if (!p) return;
-    const signed = n => (n & 0x8000 ? n - 65536 : n), samples = [];
-    for (let i = 0; i + 1 < raw.length; i += 2) samples.push(Math.round((signed(raw[i]) + signed(raw[i + 1])) / 2));
-    const crossings = samples.reduce((n, v, i) => n + (i > 0 && Math.sign(v) !== Math.sign(samples[i - 1]) ? 1 : 0), 0);
-    Object.assign(p.catalogState, { samples, rate, frames: (p.catalogState.frames || 0) + samples.length, at: this.now, until: this.now + samples.length / rate * 1e6, frequency: rate * crossings / 2 / samples.length, rms: Math.sqrt(samples.reduce((s, n) => s + n * n, 0) / samples.length) / 32768 });
+    input(raw); wasm.stm_i2s_heard(rate); const [frequency, rms, ...samples] = output();
+    Object.assign(p.catalogState, { samples, rate, frames: (p.catalogState.frames || 0) + samples.length, at: this.now, until: this.now + samples.length / rate * 1e6, frequency, rms });
   }
   // ------------------------------------------------------------ SWV ITM printf
   itm(port, byte) {

@@ -5,10 +5,6 @@ import {writeBytes} from './hal-memory.js';
 // be powered, clocked from MCO (PA8) and out of reset/power-down, and SCCB configures size/format.
 // The handle, the capture and its timing are in Rust (rust/stm-core/src/interp/haldcmi.rs; feature 62). This side is the
 // camera: the part on the circuit, its settings and image, and the bytes of the frame the sensor sees at a moment.
-export const DCMI_CONSTANTS={DCMI:'DCMI',DCMI_MODE_CONTINUOUS:0,DCMI_MODE_SNAPSHOT:2,DCMI_SYNCHRO_HARDWARE:0,DCMI_SYNCHRO_EMBEDDED:0x10,DCMI_PCKPOLARITY_FALLING:0,DCMI_PCKPOLARITY_RISING:0x20,
- DCMI_VSPOLARITY_LOW:0,DCMI_VSPOLARITY_HIGH:0x80,DCMI_HSPOLARITY_LOW:0,DCMI_HSPOLARITY_HIGH:0x40,DCMI_CR_ALL_FRAME:0,DCMI_CR_ALTERNATE_2_FRAME:0x100,DCMI_CR_ALTERNATE_4_FRAME:0x200,
- DCMI_EXTEND_DATA_8B:0,DCMI_JPEG_DISABLE:0,DCMI_JPEG_ENABLE:8,DCMI_BSM_ALL:0,DCMI_OEBS_ODD:0,DCMI_LSM_ALL:0,DCMI_OELS_ODD:0,
- DCMI_IT_FRAME:1,DCMI_IT_OVR:2,DCMI_IT_ERR:4,DCMI_IT_VSYNC:8,DCMI_IT_LINE:16,HAL_DCMI_STATE_RESET:0,HAL_DCMI_STATE_READY:1,HAL_DCMI_STATE_BUSY:2,HAL_DCMI_STATE_SUSPENDED:4,HAL_DCMI_ERROR_NONE:0,HAL_DCMI_ERROR_OVR:1,HAL_DCMI_ERROR_SYNC:2,HAL_DCMI_ERROR_TIMEOUT:0x20};
 export class HalDcmi{
  constructor(hal){this.hal=hal;this.images=new Map();this.frames=new Map();this.bound=null;this.shot=null;this.api=this.publicApi();}
  publicApi(){return {setImage:(partId,image)=>{if(!image||!Number.isInteger(image.width)||!Number.isInteger(image.height)||!(image.rgba?.length>=image.width*image.height*4))throw new Error('카메라 이미지 형식을 확인하세요.');this.images.set(partId,image);},frame:partId=>this.frames.get(partId)??null,cameras:()=>this.cameras().map(p=>p.id)};}

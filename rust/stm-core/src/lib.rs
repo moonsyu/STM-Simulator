@@ -62,6 +62,7 @@ pub mod record;
 pub mod regen;
 pub mod route;
 pub mod sdcard;
+pub mod stmboards;
 pub mod tolerance;
 pub mod wave;
 
@@ -415,6 +416,7 @@ pub fn dispatch(name: &str, args: &Value) -> Result<Value, String> {
                     .or_else(|| air::call(name, list))
                     .or_else(|| canline::call(name, list))
                     .or_else(|| catmodel::call(name, list))
+                    .or_else(|| stmboards::call(name, list))
             })
             .unwrap_or_else(|| Err(format!("stm-core: 알 수 없는 함수입니다: {name}"))),
     }

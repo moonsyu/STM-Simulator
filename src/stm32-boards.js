@@ -1,9 +1,9 @@
 import {BOARD,surfaceCentre,matrixOf,vector} from './geometry.js';
 import {DEFAULT_BOARD_ID,getBoard} from './boards.js';
 import {attachments,assignAttachments,terminalKeys} from './components.js';
-import {DEVBOARD_MODELS,devboardModel,devboardPrefix,devboardBounds,nextDevboardName,removeDevboard,MAX_DEVBOARDS,STM32_COMMON} from './devboards.js';
+import {DEVBOARD_MODELS,devboardModel,devboardBounds,removeDevboard,STM32_COMMON} from './devboards.js';
 import {familyProfile} from './mcu-family.js';
-import {blankProject} from './project.js';
+import {rustFn} from './rust-core.js';
 import {SimulationSession} from './session.js';
 import {FirmwareSession} from './firmware-session.js';
 import {uartLineText} from './uart-text.js';
@@ -29,21 +29,16 @@ export function stm32BoardList(project){
 
 /** Fields of a new STM32 board: the empty HAL project of its MCU (generated main.c, default pin settings). */
 export function newStm32Fields(project,modelId,right=430){
- const model=DEVBOARD_MODELS[modelId];if(model?.kind!=='stm32')throw new Error('지원하지 않는 STM32 보드입니다.');
- if(project.surfaces?.board?.hidden)throw new Error('먼저 STM32 보드를 회로에 놓으세요. 보드 보기의 보드 목록에서 고릅니다.');
- if(project.components.filter(p=>p.type==='devboard').length>=MAX_DEVBOARDS)throw new Error(`보드는 ${MAX_DEVBOARDS}개까지 추가할 수 있습니다.`);
- if(stm32Boards(project).length+1>=MAX_STM32_BOARDS)throw new Error(`STM32 보드는 한 회로에 ${MAX_STM32_BOARDS}개까지 놓을 수 있습니다.`);
- const blank=blankProject(model.mcuFamily),names={components:[...project.components,{name:mainBoardName(project)}]};
- return {type:'devboard',model:modelId,name:nextDevboardName(names,model),x:right+60+model.w/2,y:48+model.h/2,rotation:0,code:blank.code,mcu:blank.mcu,firmware:blank.firmware};
+ return rustFn('stm32_new_board',{model:DEVBOARD_MODELS[modelId]??null,right,hidden:!!project.surfaces?.board?.hidden,boards:project.components.filter(p=>p.type==='devboard').length,stm32:stm32Boards(project).length,names:[...project.components.map(p=>p.name),mainBoardName(project)]});
 }
 
 // ---------------------------------------------------------------- swap
 /** `board:` ↔ `devboard:<id>:` for wire ends, part attachments and catalog ties. */
 function relabel(project,id){
- const prefix=devboardPrefix(id),swap=s=>typeof s!=='string'?s:s.startsWith('board:')?prefix+s.slice(6):s.startsWith(prefix)?'board:'+s.slice(prefix.length):s;
- for(const w of project.wires){w.from=swap(w.from);w.to=swap(w.to);}
- for(const p of project.components){if(p.type==='devboard')continue;const map=attachments(p);if(Object.values(map).some(v=>swap(v)!==v))assignAttachments(p,Object.fromEntries(Object.entries(map).map(([k,v])=>[k,swap(v)])));}
- if(project.catalogTies)project.catalogTies=project.catalogTies.map(t=>t.map(swap));
+ const {wires,parts,ties}=rustFn('stm32_relabel',{wires:project.wires.map(w=>[w.from,w.to]),parts:project.components.map(p=>p.type==='devboard'?null:attachments(p)),ties:project.catalogTies??[]},id);
+ project.wires.forEach((w,i)=>{const [from,to]=wires[i];w.from=from??w.from;w.to=to??w.to;});
+ project.components.forEach((p,i)=>{if(parts[i])assignAttachments(p,parts[i]);});
+ if(project.catalogTies)project.catalogTies=project.catalogTies.map((t,i)=>t.map((end,k)=>ties[i][k]??end));
 }
 const SCALE_FIELDS=['scale','scaleX','scaleY'];
 const setField=(object,key,value)=>{if(value===undefined)delete object[key];else object[key]=value;};
@@ -71,13 +66,8 @@ export function swapStm32(project,id){
 export function stm32View(project,id){return swapStm32(structuredClone(project),id);}
 /** Renames ids between the shared circuit and `stm32View(project, id)` (the same mapping both ways). */
 export function viewMapper(id){
- const prefix=devboardPrefix(id),dot=id+'.';
- return s=>{
-  if(s.startsWith('board:'))return prefix+s.slice(6);
-  if(s.startsWith(prefix))return 'board:'+s.slice(prefix.length);
-  for(const kind of ['signal:','drive:'])if(s.startsWith(kind)){const rest=s.slice(kind.length);if(rest.startsWith(dot))return kind+rest.slice(dot.length);if(!rest.includes('.')&&!STM32_COMMON.has(rest))return kind+dot+rest;return s;}
-  return s;
- };
+ const names=new Map();
+ return s=>{let name=names.get(s);if(name===undefined){name=rustFn('stm32_view_name',s,id);names.set(s,name);}return name;};
 }
 /** Remove the main board while other STM32 boards remain: the first of them becomes the main board. */
 export function promoteStm32(project){const next=stm32Boards(project)[0];if(!next)return false;swapStm32(project,next.id);removeDevboard(project,next.id);return true;}
@@ -148,11 +138,9 @@ export class Stm32Driver{
   * Their device state (OLED text, motor speed from the board's PWM …) comes from this board's session.
   */
  ownedParts(result){
-  const find=id=>result.uf.find(id),supplies=new Set([...STM32_COMMON].map(s=>find('signal:'+s)));
-  const parts=this.session.project.components.filter(p=>p.type!=='devboard').map(p=>({id:p.id,nets:terminalKeys(p).map(k=>find(`part:${p.id}:${k}`)).filter(n=>!supplies.has(n))}));
-  const reach=pins=>{const nets=new Set(pins.map(p=>find('signal:'+p))),seen=new Set();let grew=true;while(grew){grew=false;for(const p of parts)if(!seen.has(p.id)&&p.nets.some(n=>nets.has(n))){seen.add(p.id);for(const n of p.nets)nets.add(n);grew=true;}}return seen;};
-  const own=reach(this.pins.map(p=>`${this.part.id}.${p}`)),other=reach([...this.pins,...this.others.flatMap(id=>this.pins.map(p=>`${id}.${p}`))]);
-  return new Set([...own].filter(id=>!other.has(id)));
+  const find=id=>result.uf.find(id),pins=owner=>this.pins.map(p=>find('signal:'+(owner?owner+'.':'')+p));
+  return new Set(rustFn('stm32_owned',{supplies:[...STM32_COMMON].map(s=>find('signal:'+s)),own:pins(this.part.id),other:['',...this.others].flatMap(pins),
+   parts:this.session.project.components.filter(p=>p.type!=='devboard').map(p=>[p.id,terminalKeys(p).map(k=>find(`part:${p.id}:${k}`))])}));
  }
  /** Shared result (after the main board's own update): parts this board drives show this board's device state. */
  decorate(result){if(!this.enriched||!this.owned)return;for(const id of this.owned){const mine=this.enriched.parts?.[id];if(mine)result.parts[id]={...result.parts[id],...mine,voltage:result.parts[id]?.voltage??mine.voltage,current:result.parts[id]?.current??mine.current};}}

@@ -12,7 +12,7 @@ use serde_json::{json, Value};
 
 pub const MAX_DEVBOARDS: usize = 8;
 /// Main-board nets every STM32 board shares (fixed supplies); the rest of a board's signals are its own.
-const STM32_COMMON: [&str; 7] = ["3V3", "5V", "GND", "VDD", "AVDD", "IOREF", "U5V"];
+pub(crate) const STM32_COMMON: [&str; 7] = ["3V3", "5V", "GND", "VDD", "AVDD", "IOREF", "U5V"];
 const POWER: [&str; 3] = ["3V3", "5V", "GND"];
 const NOTES: [(&str, &str); 6] = [
     ("PA5", "LD2 사용자 LED (보드 내장)"),

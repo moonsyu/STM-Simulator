@@ -10,7 +10,6 @@ import {rustTable} from './rust-core.js';
 // events and its interrupt job itself, and asks this side only for what hal.js keeps (below).
 const TABLES=rustTable('hal_wdg_tables');
 export const WDG_CONSTANTS=TABLES.constants;
-export const WDG_F4_ONLY=/^RCC_FLAG_BORRST$/;
 // RCC_CSR bits: 25 BOR (F4), 26 PIN, 27 POR, 28 SFT, 29 IWDG, 30 WWDG.
 export const RESET_BITS=TABLES.resetBits;
 export const powerOnFlags=f1=>new Set(f1?TABLES.powerOn.f1:TABLES.powerOn.f4);
