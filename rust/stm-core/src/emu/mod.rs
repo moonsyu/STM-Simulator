@@ -15,6 +15,7 @@
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 
 pub mod cpu;
+pub mod debugger;
 pub mod elf;
 mod exec;
 mod fp;
@@ -59,6 +60,7 @@ pub mod host {
             pub fn hclk() -> f64;
             pub fn sync();
             pub fn tick();
+            pub fn peek(addr: u32, size: u32) -> f64;
         }
     }
     thread_local! {
@@ -112,6 +114,18 @@ pub mod host {
             Some(fault) => Err(fault),
             None => Ok(value),
         }
+    }
+    /// `bus.peek(addr, size, {allowSideEffects: false})`: what a debugger sees there without changing it.
+    pub fn peek(addr: u32, size: u32) -> Option<u32> {
+        #[cfg(target_arch = "wasm32")]
+        // SAFETY: as for `read`.
+        let value = unsafe { imp::peek(addr, size) };
+        #[cfg(not(target_arch = "wasm32"))]
+        let value = {
+            let _ = (addr, size);
+            -1.0
+        };
+        (value >= 0.0).then_some(value as u32)
     }
     /// `bus.slowWrite(addr, value, size)`.
     pub fn write(addr: u32, value: u32, size: u32) -> Result<(), Fault> {
@@ -540,6 +554,28 @@ impl Bus {
         }
         let _ = size;
         Ok(None)
+    }
+    /// The bytes of flash and SRAM as they are (None: the address is of neither), for a debugger.
+    pub fn peek_memory(&self, a: u32, size: u32) -> Option<u32> {
+        let place = if self.kind == KIND_RA6E1 {
+            self.place(a, false, size).ok().flatten()?
+        } else if (a >> 17) == 0x1000 {
+            // SAFETY: the offset is masked to the block's length.
+            unsafe { self.sram.add((a & 0x1ffff) as usize) }
+        } else if (a >> 19) == 0x100 || (a >> 19) == 0 {
+            // SAFETY: the offset is masked to the block's length.
+            unsafe { self.flash.add((a & 0x7ffff) as usize) }
+        } else {
+            return None;
+        };
+        // SAFETY: up to four bytes from a place inside a block (its 8 spare bytes cover the end).
+        Some(unsafe {
+            match size {
+                4 => place.cast::<u32>().read_unaligned(),
+                2 => u32::from(place.cast::<u16>().read_unaligned()),
+                _ => u32::from(place.read()),
+            }
+        })
     }
     /// `bus.read32(a)`: an int32.
     #[inline]

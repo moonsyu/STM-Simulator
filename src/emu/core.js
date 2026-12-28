@@ -55,6 +55,8 @@ export function faulted(e){
 }
 emuHost.read=(a,size)=>{try{return current.bus.slowRead(a,size)>>>0;}catch(e){faulted(e);return 0;}};
 emuHost.write=(a,v,size)=>{try{current.bus.slowWrite(a,v,size);}catch(e){faulted(e);}};
+// What a debugger reads outside flash and SRAM, without changing anything (-1: nothing can be read there).
+emuHost.peek=(a,size)=>current?.bus?.peek(a,size,{allowSideEffects:false})??-1;
 emuHost.bkpt=imm=>{const cpu=current?.cpu;return cpu&&cpu.onBkpt&&cpu.onBkpt(imm)?1:0;};
 emuHost.wake=n=>{const cpu=current?.cpu;if(cpu&&cpu.onWake)cpu.onWake(n);};
 emuHost.itm=(port,byte)=>{const m=current?.machine;if(m&&typeof m.onItm==='function')m.onItm(port,byte);};

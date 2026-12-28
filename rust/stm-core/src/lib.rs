@@ -11,6 +11,7 @@ pub mod bus;
 pub mod canconfig;
 pub mod canline;
 pub mod catalog;
+pub mod catmodel;
 pub mod cedit;
 pub mod cformat;
 pub mod chal;
@@ -413,6 +414,7 @@ pub fn dispatch(name: &str, args: &Value) -> Result<Value, String> {
                     .or_else(|| record::call(name, list))
                     .or_else(|| air::call(name, list))
                     .or_else(|| canline::call(name, list))
+                    .or_else(|| catmodel::call(name, list))
             })
             .unwrap_or_else(|| Err(format!("stm-core: 알 수 없는 함수입니다: {name}"))),
     }

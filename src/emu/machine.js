@@ -1,9 +1,10 @@
 // bus + scs + cpu 조립, 사이클 기반 실행 루프, 주변장치 tick, 이벤트 예약, 디버그 기능.
 
 import { Bus } from './bus.js';
-import { Scs, CFSR, EXC_HARDFAULT, EXC_MEMMANAGE, EXC_BUSFAULT, EXC_USAGEFAULT } from './scs.js';
+import { Scs } from './scs.js';
 import { Cpu, STOP } from './cpu.js';
 import { parseElf } from './elf.js';
+import { ElfDebugger, faultText, callReturn } from './debugger.js';
 
 export { STOP };
 
@@ -17,18 +18,6 @@ const REASONS = {
   [STOP.RESET]: 'reset',
   [STOP.HALT]: 'halt',
 };
-
-const EXC_NAMES = {
-  1: 'Reset', 2: 'NMI', 3: 'HardFault', 4: 'MemManage', 5: 'BusFault', 6: 'UsageFault',
-  11: 'SVCall', 12: 'DebugMonitor', 14: 'PendSV', 15: 'SysTick',
-};
-
-export function exceptionName(n) {
-  if (n >= 16) return `IRQ${n - 16}`;
-  return EXC_NAMES[n] || `Exception${n}`;
-}
-
-const hex = (v) => '0x' + (v >>> 0).toString(16).toUpperCase().padStart(8, '0');
 
 export class Machine {
   constructor({ sysclk = 16e6, semihosting = false, swv = false, sliceCycles = 64, bus = null } = {}) {
@@ -52,6 +41,7 @@ export class Machine {
     this.onResetRequest = null;
     this.exitCode = null;
     this.elf = null;
+    this.debugger = null; // the ELF as a debugger reads it (debugger.js)
     this._bkptPc = -1;
     this._resetPending = null;
     this.cpu.onBkpt = (imm) => this._onBkpt(imm);
@@ -145,6 +135,7 @@ export class Machine {
       if (seg.filesz > 0) this.bus.loadBytes(seg.paddr, seg.data);
     }
     this.elf = elf;
+    this.debugger = new ElfDebugger(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
     this.reset();
     return elf;
   }
@@ -153,6 +144,7 @@ export class Machine {
     this.bus.resetMemory({ keepFlash: false });
     this.bus.loadBytes(addr, bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
     this.elf = null;
+    this.debugger = null;
     this.reset();
   }
 
@@ -292,23 +284,10 @@ export class Machine {
   }
 
   // ---- 소스 수준 단계 실행 ----
-  _isCallAt(pc) {
-    try {
-      const hw = this.bus.fetch16(pc);
-      if ((hw & 0xff87) === 0x4780) return pc + 2; // BLX Rm
-      if ((hw & 0xf800) === 0xf000) {
-        const hw2 = this.bus.fetch16((pc + 2) >>> 0);
-        if ((hw2 & 0xd000) === 0xd000) return pc + 4; // BL
-      }
-    } catch { /* 무시 */ }
-    return 0;
-  }
-
   // 호출(BL/BLX)은 건너뛰며 명령어 하나 실행
   _stepInsnOver(budget) {
     const cpu = this.cpu;
-    const pc = cpu.pc >>> 0;
-    const ret = this._isCallAt(pc);
+    const ret = callReturn(cpu);
     const sp = cpu.r[13] >>> 0;
     const ipsr = cpu.ipsr;
     let res = this.step();
@@ -330,59 +309,23 @@ export class Machine {
     }
   }
 
-  _lineInfo(pc) {
-    return this.elf && this.elf.lineTable ? this.elf.lineTable.addrToLine(pc) : null;
-  }
-
-  _stepSource(over, maxCycles) {
-    const cpu = this.cpu;
-    const lt = this.elf && this.elf.lineTable;
-    if (!lt || !lt.ranges || lt.ranges.length === 0) return this.step();
-    const start = this._lineInfo(cpu.pc);
-    const sp0 = cpu.r[13] >>> 0;
-    const ipsr0 = cpu.ipsr;
-    const end = cpu.cycles + maxCycles;
-    let res = this._result('step');
-    while (cpu.cycles < end) {
-      res = over ? this._stepInsnOver(end - cpu.cycles) : this.step();
-      if (res.reason !== 'step') return res;
-      if (this.breakpoints.has(cpu.pc)) return { ...this._result('breakpoint') };
-      const L = this._lineInfo(cpu.pc);
-      if (!L || !L.isStmt || L.address !== cpu.pc) continue;
-      if (over && (cpu.ipsr !== ipsr0 || (cpu.r[13] >>> 0) < sp0)) continue;
-      if (start && L.line === start.line && L.file === start.file && (cpu.r[13] >>> 0) === sp0) continue;
-      // Stepping into a call: skip the prologue (the function's own declaration line) like GDB, so the
-      // stop is on the first body line with the frame already set up (step over then stays in the function).
-      if (!over && this.elf.functionAt && this.elf.functionAt(cpu.pc)?.start === cpu.pc) continue;
-      return this._result('step');
-    }
-    return this._result('cycles');
-  }
-
-  stepLine({ maxCycles = 50e6 } = {}) { return this._stepSource(false, maxCycles); }
-  stepOver({ maxCycles = 500e6 } = {}) { return this._stepSource(true, maxCycles); }
-
-  stepOut({ maxCycles = 500e6 } = {}) {
-    const cpu = this.cpu;
-    const fn = this.elf ? this.elf.functionAt(cpu.pc) : null;
-    const sp0 = cpu.r[13] >>> 0;
-    const ipsr0 = cpu.ipsr;
+  // One line of source at a time: which instruction ends the step is worked out in Rust (debugger.js).
+  _stepSource(kind, maxCycles) {
+    const cpu = this.cpu, elf = this.debugger;
+    if (!elf?.stepBegin(cpu, kind)) return this.step();
     const end = cpu.cycles + maxCycles;
     while (cpu.cycles < end) {
-      const res = this._stepInsnOver(end - cpu.cycles);
+      const res = kind ? this._stepInsnOver(end - cpu.cycles) : this.step();
       if (res.reason !== 'step') return res;
       if (this.breakpoints.has(cpu.pc)) return this._result('breakpoint');
-      if (cpu.ipsr !== ipsr0) {
-        if (ipsr0 !== 0 && cpu.nvic.active[ipsr0] === 0) return this._result('step'); // 핸들러 종료
-        continue;
-      }
-      const sp = cpu.r[13] >>> 0;
-      const here = this.elf ? this.elf.functionAt(cpu.pc) : null;
-      if (sp > sp0 && (!fn || here !== fn)) return this._result('step');
-      if (sp >= sp0 && fn && here && here !== fn) return this._result('step');
+      if (elf.stepDone(cpu)) return this._result('step');
     }
     return this._result('cycles');
   }
+
+  stepLine({ maxCycles = 50e6 } = {}) { return this._stepSource(0, maxCycles); }
+  stepOver({ maxCycles = 500e6 } = {}) { return this._stepSource(1, maxCycles); }
+  stepOut({ maxCycles = 500e6 } = {}) { return this._stepSource(2, maxCycles); }
 
   // ---- 상태 조회 ----
   registers() {
@@ -568,51 +511,6 @@ export class Machine {
     };
   }
 
-  describeFault() {
-    const scs = this.scs;
-    const cpu = this.cpu;
-    const cfsr = scs.cfsr >>> 0;
-    const hfsr = scs.hfsr >>> 0;
-    const lf = cpu.lastFault;
-    if (!cfsr && !hfsr && !cpu.lockedUp && !lf) return '';
-    const msgs = [];
-    if (cfsr & CFSR.IACCVIOL) msgs.push('실행할 수 없는 영역에서 명령어를 가져오려 했습니다');
-    if (cfsr & CFSR.DACCVIOL) msgs.push(`접근 권한이 없는 메모리에 접근했습니다${cfsr & CFSR.MMARVALID ? ' ' + hex(scs.mmfar) : ''}`);
-    if (cfsr & CFSR.MSTKERR) msgs.push('예외 진입 중 스택 저장 실패(MemManage)');
-    if (cfsr & CFSR.MUNSTKERR) msgs.push('예외 복귀 중 스택 복원 실패(MemManage)');
-    if (cfsr & CFSR.IBUSERR) msgs.push('명령어를 가져오는 중 버스 오류가 발생했습니다');
-    // The SoC names what lives at the address (a peripheral this emulator does not have, memory past the chip's size).
-    if (cfsr & CFSR.PRECISERR) { const hint = cfsr & CFSR.BFARVALID ? this.describeAddress?.(scs.bfar >>> 0) : null; msgs.push(`잘못된 메모리 접근 ${cfsr & CFSR.BFARVALID ? hex(scs.bfar) : ''}`.trim() + (hint ? ` (${hint})` : '')); }
-    if (cfsr & CFSR.IMPRECISERR) msgs.push('부정확한(imprecise) 버스 오류: 쓰기 주소를 확인하세요');
-    if (cfsr & CFSR.STKERR) msgs.push('예외 진입 중 스택 저장 실패(스택 오버플로 가능성)');
-    if (cfsr & CFSR.UNSTKERR) msgs.push('예외 복귀 중 스택 복원 실패');
-    if (cfsr & CFSR.UNDEFINSTR) msgs.push('정의되지 않은 명령어를 실행했습니다');
-    if (cfsr & CFSR.INVSTATE) msgs.push('잘못된 실행 상태(Thumb 비트 0): 함수 포인터를 확인하세요');
-    if (cfsr & CFSR.INVPC) msgs.push('잘못된 예외 복귀 값(EXC_RETURN)');
-    if (cfsr & CFSR.NOCP) msgs.push('FPU가 꺼져 있는데 부동소수점 명령을 실행했습니다(CPACR 확인)');
-    if (cfsr & CFSR.UNALIGNED) msgs.push('정렬되지 않은 메모리 접근');
-    if (cfsr & CFSR.DIVBYZERO) msgs.push('0으로 나누었습니다');
-    if (hfsr & 2) msgs.push('벡터 테이블을 읽는 중 오류가 발생했습니다');
-    if (cpu.lockup && cpu.lockup.message) msgs.push(cpu.lockup.message);
-    let kind = 'HardFault';
-    if (lf) {
-      if (lf.target === EXC_HARDFAULT || lf.exc === EXC_HARDFAULT) kind = 'HardFault';
-      else kind = exceptionName(lf.exc);
-    } else if (cfsr & 0xffff0000) kind = 'UsageFault';
-    else if (cfsr & 0xff00) kind = 'BusFault';
-    else if (cfsr & 0xff) kind = 'MemManage';
-    const sub = lf && lf.target === EXC_HARDFAULT && lf.exc !== EXC_HARDFAULT &&
-      [EXC_MEMMANAGE, EXC_BUSFAULT, EXC_USAGEFAULT].includes(lf.exc) ? ` (${exceptionName(lf.exc)}에서 승격)` : '';
-    let text = `${kind}${sub}: ${msgs.length ? msgs.join(', ') : '알 수 없는 폴트'}`;
-    if (lf) {
-      text += ` (PC=${hex(lf.pc)}`;
-      const sym = this.elf ? this.elf.symbolize(lf.pc) : null;
-      if (sym) text += ` ${sym.text}`;
-      const line = this._lineInfo(lf.pc);
-      if (line) text += ` ${line.file.split('/').pop()}:${line.line}`;
-      text += ')';
-    }
-    if (cpu.lockedUp) text += ' — 코어가 잠금(lockup) 상태로 멈췄습니다';
-    return text;
-  }
+  /** What stopped the program; the SoC names what lives at the address of a bus error. */
+  describeFault() { return faultText(this.cpu, this.debugger, this.describeAddress?.(this.scs.bfar >>> 0)); }
 }

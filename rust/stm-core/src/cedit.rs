@@ -159,7 +159,7 @@ fn first_units(name: &str, count: usize) -> String {
     String::from_utf16_lossy(&units)
 }
 /// `assignAttachments(part, map)`: the part detached, then attached as the map says.
-fn assign_attachments(part: &mut Map<String, Value>, map: Vec<(String, Value)>) {
+pub(crate) fn assign_attachments(part: &mut Map<String, Value>, map: Vec<(String, Value)>) {
     for key in ["attachA", "attachB", "attachments"] {
         part.shift_remove(key);
     }

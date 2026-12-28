@@ -36,10 +36,8 @@ import { openImage, listFiles, readFile as readCardFile, SD_DEFAULT_MB } from '.
 const STATIC_TYPES = new Set(['resistor', 'led', 'button', 'potentiometer', 'rgb', 'sevenseg', 'diode', 'ldr', 'ntc', 'slide', 'i2c', 'spi', 'uart', 'lcd', 'sht31', 'mpu6050', 'oled', 'tft', 'matrix', 'joystick', 'relay', 'temperature', 'buzzer', 'pir', 'catalog_i2c', 'catalog_spi', 'catalog_analog', 'catalog_switch', 'breadboard', 'catalog_can', 'catalog_i2s']);
 const WALL_BUDGET_MS = 28;
 const VECTOR_TABLE_BYTES = { STM32F446RE: 452, STM32F103RB: 268 }, BOARD_OF = { STM32F446RE: 'NUCLEO-F446RE', STM32F103RB: 'NUCLEO-F103RB' };
-const basename = f => String(f || '').split(/[\\/]/).pop();
 // An FSP project's main source is the editor's main.c, built as src/hal_entry.c (ra_gen/main.c is FSP's own).
 const RA_MAIN = 'hal_entry.c';
-const hex = v => '0x' + (v >>> 0).toString(16).toUpperCase().padStart(8, '0');
 const reverse8 = b => { let r = 0; for (let i = 0; i < 8; i++) r |= ((b >> i) & 1) << (7 - i); return r; };
 
 export class FirmwareSession {
@@ -53,7 +51,7 @@ export class FirmwareSession {
     this.pressed = {}; this.result = null; this.time = 0; this.integrated = -1; this.stepMs = project.simulation?.stepMs ?? 1;
     this.circuit = new CircuitSimulation(); this.motion = new MotionDevices(); this.catalogMotion = new CatalogMotion(); this.singleWire = new CatalogSingleWire();
     this.sensors = new UltrasonicSignals(); this.lcds = new Map(); this.passiveBuzzers = new PassiveBuzzers(); this.wave = new WaveRecorder(channels);
-    this.vars = new VariableRecorder(project.ide?.plots || []); this.typeCache = new Map();
+    this.vars = new VariableRecorder(project.ide?.plots || []);
     this.duty = new PinDuty();
     this.serial = []; this.gpio = {}; this.dirty = true; this.solves = 0; this.solveBudget = 4000; this.realtimeRatio = 1; this.resets = [];
     this.buses = new BusDevices(project, () => this.result, trace);
@@ -78,6 +76,8 @@ export class FirmwareSession {
     this.signals = this.signalsApi();
     this.machine.onItm = (port, byte) => this.itm(port, byte);
     this.elf = this.machine.loadElf(elf instanceof Uint8Array ? elf : new Uint8Array(elf));
+    // The ELF has no type info: a global's C type comes from its declaration in the sources.
+    this.machine.debugger.sources([project.code || '', ...(project.firmware?.files || []).map(f => f.text || '')], this.ra);
     // The RA data flash as earlier runs left it (project.dataFlash); what the ELF itself places there (.data_flash) stays.
     if (this.ra) this.soc.dataFlash.apply(project.dataFlash, { keep: true });
     // The vector table size tells the STM32 startup file the ELF was linked with; an ELF for the other board would
@@ -523,8 +523,6 @@ export class FirmwareSession {
     this.runtime.debug.mode = 'continue';
     this.pause();
   }
-  /** The editor's name of a source file in the line table (an FSP project's src/hal_entry.c is main.c). */
-  sourceName(file) { const name = basename(file); return this.ra && name === RA_MAIN && /[\\/]src[\\/]hal_entry\.c$/.test(file) ? 'main.c' : name; }
   syncBreakpoints() {
     const set = this.runtime.debug.breakpoints, keys = [...(set || [])].map(b => typeof b === 'string' ? b : `${b.file}:${b.line}`), sig = keys.join('|');
     if (sig === this.bpSignature) return;
@@ -539,130 +537,18 @@ export class FirmwareSession {
     }
   }
   updateLocation() {
-    const rt = this.runtime, pc = this.machine.pc, line = this.elf.lineTable.addrToLine(pc);
-    rt.location = line ? { file: this.sourceName(line.file), line: line.line } : null;
+    const rt = this.runtime;
+    rt.location = this.machine.debugger.location(this.machine.cpu);
     rt.frames = this.callStack();
     rt.depth = rt.frames.length;
   }
-  // Frame-pointer-less unwinding: current function, LR, then return addresses found on the stack.
-  callStack() {
-    const m = this.machine, elf = this.elf, lt = elf.lineTable, frames = [];
-    const push = (pc) => { const f = elf.functionAt(pc), l = lt.addrToLine(pc); if (!f) return false; if (frames.length && frames.at(-1).name === f.name && frames.at(-1).pc === pc) return false; frames.push({ name: f.name, pc, loc: l ? { file: this.sourceName(l.file), line: l.line } : null }); return true; };
-    const peek = (a, n) => m.bus.peek(a >>> 0, n, { allowSideEffects: false });
-    // A stack word is a return address only if the instruction before it is a call to the frame found so far:
-    // BL is decoded and must target that function; BLX <reg> (function pointers) cannot be checked.
-    const callTarget = ra => {
-      const h1 = peek(ra - 4, 2), h2 = peek(ra - 2, 2);
-      if (h1 != null && h2 != null && (h1 & 0xf800) === 0xf000 && (h2 & 0xd000) === 0xd000) {
-        const S = (h1 >> 10) & 1, I1 = 1 - (((h2 >> 13) & 1) ^ S), I2 = 1 - (((h2 >> 11) & 1) ^ S);
-        let off = (S << 24) | (I1 << 23) | (I2 << 22) | ((h1 & 0x3ff) << 12) | ((h2 & 0x7ff) << 1); if (S) off -= 1 << 25;
-        return { kind: 'bl', target: (ra + off) >>> 0 };
-      }
-      return h2 != null && (h2 & 0xff87) === 0x4780 ? { kind: 'blx' } : null;
-    };
-    const returnsInto = (w, callee) => {
-      if (!(w & 1)) return false; const ra = (w & ~1) >>> 0; if (!elf.functionAt(ra)) return false;
-      const call = callTarget(ra); if (!call) return false;
-      return call.kind === 'blx' || !callee || elf.functionAt(call.target)?.name === callee;
-    };
-    const isExcReturn = w => (w >>> 0) >= 0xffffffe0;
-    let sp = m.cpu.r[13] >>> 0;
-    // An exception frame (r0-r3, r12, lr, pc, xpsr; 26 words with FP state) sits where EXC_RETURN was pushed.
-    const exception = (frame, exc) => {
-      const pc = peek(frame + 24, 4), lr = peek(frame + 20, 4), xpsr = peek(frame + 28, 4);
-      if (pc == null) return frame;
-      push(pc & ~1); if (returnsInto(lr, frames.at(-1)?.name)) push(((lr & ~1) - 2) >>> 0);
-      return frame + ((exc & 0x10) ? 32 : 104) + ((xpsr >>> 9) & 1) * 4;
-    };
-    push(m.pc);
-    const lr = m.cpu.r[14] >>> 0;
-    if (isExcReturn(lr)) sp = exception(sp, lr);
-    else if (returnsInto(lr, frames.at(-1)?.name)) push(((lr & ~1) - 2) >>> 0);
-    for (let i = 0; i < 512 && frames.length < 16; i++, sp += 4) {
-      const w = peek(sp, 4); if (w == null) break;
-      if (isExcReturn(w)) { sp = exception(sp + 4, w) - 4; continue; }
-      if (returnsInto(w, frames.at(-1)?.name)) { const f = elf.functionAt((w & ~1) >>> 0); if (frames.at(-1)?.name !== f?.name) push(((w & ~1) - 2) >>> 0); }
-      if (frames.at(-1)?.name === 'main') break;
-    }
-    return frames.filter((f, i) => i === 0 || f.name !== frames[i - 1].name).map(f => ({ name: f.name, loc: f.loc }));
-  }
-  globalsList() {
-    const out = [];
-    for (const s of this.elf.symbols) {
-      if (s.type !== 'OBJECT' || !s.name || s.value < 0x20000000 || s.value >= 0x20020000 || s.name.startsWith('_') || s.name.includes('.')) continue;
-      out.push({ name: s.name, type: s.size <= 4 ? `${s.size * 8}-bit` : `${s.size} B`, value: this.formatSymbol(s) });
-      if (out.length >= 200) break;
-    }
-    return out.sort((a, b) => a.name.localeCompare(b.name));
-  }
-  // The ELF has no type info: a global's C type (and whether it is an array) comes from its declaration in the sources.
+  // The call stack, the globals, the registers and the watch list: the ELF's debugger (emu/debugger.js).
+  callStack() { return this.machine.debugger.callStack(this.machine.cpu); }
+  globalsList() { return this.machine.debugger.globals(this.machine.cpu).sort((a, b) => a.name.localeCompare(b.name)); }
+  registersList() { return this.machine.debugger.registers(this.machine.cpu); }
+  evaluate(expression) { return this.machine.debugger.evaluate(this.machine.cpu, expression); }
   // A global as one number for the variable graph (hex text such as &x or a register is read as hex).
-  readVariable(name) {
-    const text = String(this.evaluate(name)).trim();
-    if (/^0x[0-9a-f]+$/i.test(text)) return parseInt(text, 16);
-    if (!/^[-+]?(\d|\.\d|inf|nan)/i.test(text)) throw new Error('숫자 하나로 읽을 수 없는 값입니다(배열은 [0]처럼 요소를 고르세요).');
-    return Number.parseFloat(text);
-  }
-  declaredType(name) {
-    if (this.typeCache?.has(name)) return this.typeCache.get(name);
-    const type = this.scanDeclaredType(name); this.typeCache?.set(name, type); return type;
-  }
-  scanDeclaredType(name) {
-    const sources = [this.project.code || '', ...(this.project.firmware?.files || []).map(f => f.text || '')].join('\n');
-    const m = new RegExp(`\\b(u?int(?:8|16|32|64)_t|(?:unsigned\\s+|signed\\s+)?(?:char|short|int|long)|unsigned|float|double)\\s+(?:\\w+\\s*(?:\\[[^\\]]*\\])?\\s*(?:=[^,;]*)?,\\s*)*${name}\\s*(\\[)?`).exec(sources);
-    if (!m) return null;
-    const type = m[1], size = /64|double/.test(type) ? 8 : /8_t|char/.test(type) ? 1 : /16|short/.test(type) ? 2 : 4;
-    return { size, array: !!m[2], float: /float|double/.test(type), signed: !/^u|unsigned/.test(type) && type !== 'char' /* char is unsigned on ARM */ };
-  }
-  elementSize(name) { return this.declaredType(name)?.size ?? null; }
-  // One value of `type` (from declaredType) read at `addr`, as the C program sees it.
-  formatValue(addr, type) {
-    const m = this.machine, size = type.size;
-    if (size === 8) { const bytes = m.readMemory(addr, 8); if (type.float) return String(new Float64Array(new Uint8Array(bytes).buffer)[0]); const n = [...bytes].reduceRight((v, b) => v * 256n + BigInt(b), 0n); return String(type.signed ? BigInt.asIntN(64, n) : n); }
-    const v = m.bus.peek(addr, size, { allowSideEffects: false });
-    if (v == null) return '읽을 수 없음';
-    if (type.float) return String(new Float32Array(new Uint32Array([v]).buffer)[0]);
-    return String(type.signed ? (size === 4 ? v | 0 : v >= 1 << (size * 8 - 1) ? v - (1 << (size * 8)) : v) : v >>> 0);
-  }
-  formatSymbol(s) {
-    const size = s.size, m = this.machine, type = this.declaredType(s.name);
-    if (type && (type.array || size !== type.size) && size % type.size === 0) { const n = size / type.size, shown = Math.min(n, 16); return '{' + Array.from({ length: shown }, (_, i) => this.formatValue(s.value + i * type.size, type)).join(', ') + (n > shown ? ', …' : '') + '}'; }
-    if (type && size === type.size) { const text = this.formatValue(s.value, type); if (type.float) return text; const raw = m.bus.peek(s.value, size, { allowSideEffects: false }) ?? 0; return `${text} (0x${(raw >>> 0).toString(16)})`; }
-    if ([1, 2, 4].includes(size)) { const v = m.bus.peek(s.value, size, { allowSideEffects: false }) ?? 0, signed = size === 4 ? v | 0 : v >= 1 << (size * 8 - 1) ? v - (1 << (size * 8)) : v; return `${v >>> 0} (${signed}, ${'0x' + (v >>> 0).toString(16)})`; }
-    const bytes = m.readMemory(s.value, Math.min(size, 16));
-    return '[' + [...bytes].map(b => b.toString(16).padStart(2, '0')).join(' ') + (size > 16 ? ' …' : '') + ']';
-  }
-  registersList() {
-    const r = this.machine.registers();
-    return [...r.r.map((v, i) => ({ name: 'r' + i, value: hex(v) })), { name: 'sp', value: hex(r.sp) }, { name: 'lr', value: hex(r.lr) }, { name: 'pc', value: hex(r.pc) }, { name: 'xpsr', value: hex(r.xpsr) }, { name: 'primask', value: String(r.primask) }, { name: 'basepri', value: hex(r.basepri) }, { name: 'cycles', value: String(r.cycles) }];
-  }
-  evaluate(expression) {
-    const text = String(expression).trim(), m = this.machine, regs = m.registers();
-    const reg = { sp: regs.sp, lr: regs.lr, pc: regs.pc, xpsr: regs.xpsr, msp: regs.msp, psp: regs.psp }; regs.r.forEach((v, i) => { reg['r' + i] = v; });
-    if (Object.hasOwn(reg, text.toLowerCase())) return hex(reg[text.toLowerCase()]);
-    const deref = /^\*\s*\(\s*(volatile\s+)?(u?int(8|16|32)_t|float|char|unsigned|int|short)\s*\*\s*\)\s*(0x[0-9a-f]+|\d+|&?\w+)\s*$/i.exec(text);
-    if (deref) {
-      const type = deref[2].toLowerCase(), size = /8|char/.test(type) ? 1 : /16|short/.test(type) ? 2 : 4;
-      let addr = /^0x|^\d/i.test(deref[4]) ? Number(deref[4]) : this.elf.findSymbol(deref[4].replace('&', ''))?.value;
-      if (addr == null) throw new Error('주소를 찾을 수 없습니다: ' + deref[4]);
-      const v = m.bus.peek(addr >>> 0, size, { allowSideEffects: false });
-      if (v == null) throw new Error('읽을 수 없는 주소: ' + hex(addr));
-      if (type === 'float') return String(new Float32Array(new Uint32Array([v]).buffer)[0]);
-      const signed = !type.startsWith('u') && type !== 'unsigned' ? (size === 4 ? v | 0 : v >= 1 << (size * 8 - 1) ? v - (1 << (size * 8)) : v) : v >>> 0;
-      return `${signed} (0x${(v >>> 0).toString(16)})`;
-    }
-    const idx = /^(\w+)\s*\[\s*(\d+)\s*\]$/.exec(text);
-    const sym = this.elf.findSymbol(idx ? idx[1] : text.replace(/^&/, ''));
-    if (sym && text.startsWith('&')) return hex(sym.value);
-    if (sym && idx) {
-      // The ELF has no type info: the element size comes from the array's declaration in the project sources.
-      const total = sym.size, i = Number(idx[2]), elem = this.elementSize(idx[1]) ?? ([4, 2, 1].find(e => total % e === 0) ?? 1);
-      if (i * elem + elem > total) throw new Error(`${idx[1]}의 범위를 벗어난 인덱스입니다 (요소 ${total / elem}개).`);
-      return this.formatValue(sym.value + i * elem, this.declaredType(idx[1]) ?? { size: elem, signed: false, float: false });
-    }
-    if (sym) return this.formatSymbol(sym);
-    throw new Error('알 수 없는 식: ' + text);
-  }
+  readVariable(name) { return this.machine.debugger.number(this.machine.cpu, name); }
   createRuntime(debug) {
     const session = this;
     const bp = new Set((debug?.breakpoints || []).map(b => typeof b === 'string' ? b : `${b.file}:${b.line}`));
