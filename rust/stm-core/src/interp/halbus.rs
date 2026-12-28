@@ -151,7 +151,7 @@ fn nothing() -> Rc<dyn Fn()> {
     Rc::new(|| {})
 }
 /// The bytes of a buffer a transfer sends, each checked.
-fn bytes(m: &Machine, buffer: &Value, count: &Value) -> R<Vec<f64>> {
+pub(super) fn bytes(m: &Machine, buffer: &Value, count: &Value) -> R<Vec<f64>> {
     let count = int(count, 1.0, 256.0, "전송 길이")? as usize;
     if let Value::Str(s) = buffer {
         let units: Vec<u16> = s.encode_utf16().collect();

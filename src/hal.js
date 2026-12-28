@@ -68,7 +68,7 @@ export function halConstantsFor(family){
 
 const int=(value,min,max,label)=>{if(!Number.isInteger(value)||value<min||value>max)throw new Error(`${label}: ${min}~${max} 범위의 정수가 필요합니다.`);return value;};
 export class HalAdapter {
-  constructor(config,buses,{session}={}){this.config=validateMcu(config);/* Clock Configuration: bus clocks from the tree (null: the single APB1 timer clock). */this.clocks=this.config.clock?clockFrequencies(this.config.family,this.config.clock):null;this.family=familyProfile(this.config.family);this.f1=this.family.pinMux==='remap';this.remaps=new Set();this.bound=null;const errors=configProblems(this.config);if(errors.length)throw new Error(errors.join('\n'));this.buses=buses;this.serials=new Map();this.timerModel=new HalTimers(this);this.catalog=new CatalogPeripherals(this);this.nvicModel=new Nvic(this);this.session=session;this.dma=new HalDma(this);this.usart=new HalUsart(this);this.camera=new HalDcmi(this);this.storage=new HalStorage(this);this.rtc=new HalRtc(this);this.dac=new HalDac(this);this.wdg=new HalWdg(this);this.can=new HalCan(this);this.extensions=[this.dma,this.usart,this.camera,this.storage,this.rtc,this.dac,this.wdg,this.can];/* RCC_CSR reset flags (power-on until a reset passes them on: inheritReset). */this.resetFlags=powerOnFlags(this.f1);this.resetCause=null;this.listening=false;}
+  constructor(config,buses,{session}={}){this.config=validateMcu(config);/* Clock Configuration: bus clocks from the tree (null: the single APB1 timer clock). */this.clocks=this.config.clock?clockFrequencies(this.config.family,this.config.clock):null;this.family=familyProfile(this.config.family);this.f1=this.family.pinMux==='remap';this.bound=null;const errors=configProblems(this.config);if(errors.length)throw new Error(errors.join('\n'));this.buses=buses;this.serials=new Map();this.timerModel=new HalTimers(this);this.catalog=new CatalogPeripherals(this);this.nvicModel=new Nvic(this);this.session=session;this.dma=new HalDma(this);this.usart=new HalUsart(this);this.camera=new HalDcmi(this);this.storage=new HalStorage(this);this.rtc=new HalRtc(this);this.dac=new HalDac(this);this.wdg=new HalWdg(this);this.can=new HalCan(this);this.extensions=[this.dma,this.usart,this.camera,this.storage,this.rtc,this.dac,this.wdg,this.can];/* RCC_CSR reset flags (power-on until a reset passes them on: inheritReset). */this.resetFlags=powerOnFlags(this.f1);this.resetCause=null;this.listening=false;}
   // After a reset the new HAL keeps the flags not cleared yet, plus PIN and the reset's own cause (software unless a watchdog).
   inheritReset(old){this.resetFlags=new Set([...old.resetFlags,26,old.resetCause??28]);}
   get active(){return this.nvicModel.active;}
@@ -124,7 +124,7 @@ export class HalAdapter {
   bind(r){
     if(this.bound===r)return;this.bound=r;const c=this.clocks;
     Object.assign(r._hostFns,{'hal.callback':(name,...args)=>{this.callback(r,name,args);},'hal.print':text=>{r.api.print(text);},'hal.hung':irq=>{this.hung={irq,at:r.microTime};},
-      'gpio.catalog':(pin,mode,af)=>Number(!!this.catalog.configurePin(pin,mode,af,r)),'gpio.analog':pin=>{r.setPinMode(pin,'ANALOG');},'gpio.release':pin=>{r.interrupts.delete(pin);},
+      'gpio.analog':pin=>{r.setPinMode(pin,'ANALOG');},'gpio.release':pin=>{r.interrupts.delete(pin);},
       'gpio.output':(pin,openDrain,pull,level)=>{r.call('pinMode',[pin,'OUTPUT']);r.gpio[pin].openDrain=!!openDrain;r.gpio[pin].pull=pull;r.call('digitalWrite',[pin,level]);},
       'gpio.write':(pin,level)=>{const value=level??Number(!(r.gpio[pin]?.value));if(r.gpio[pin]?.mode==='OUTPUT')r.call('digitalWrite',[pin,value]);return value;},
       'gpio.exti':(pin,edge)=>{r.interrupts.set(pin,{mode:edge,previous:Number(!!r.api.read(pin)),pending:false,callback:{host:()=>{r._list(206,0,0,pin);}}});}});
@@ -143,7 +143,7 @@ export class HalAdapter {
       'bus.report':(protocol,text)=>{bus.report(r,protocol,text);},'bus.changed':()=>{r.api.changed?.(r.microTime);}});
     r._list(180,0,0);const config=JSON.stringify(this.config);
     this.hook=stdoutHook(r.program);r._list(212,this.hook,0);
-    r._list(200,this.nvicModel._h,0,config);this.timerModel.bind(r);this.dma.bind(r);
+    r._list(200,this.nvicModel._h,0,config);this.timerModel.bind(r);this.dma.bind(r);this.catalog.bind(r);
     r._list(170,0,0,config,...(c?[c.hclk,c.sysclk,c.pclk1,c.pclk2]:[]));
   }
   declareGlobals(r){for(const ext of this.extensions)ext.declareGlobals?.(r);}
@@ -175,9 +175,8 @@ export class HalAdapter {
     parts.forEach((p,k)=>{const b=bits.slice(k*24,k*24+24);if(b.length<24)return;const grb=b.reduce((v,x)=>v*2+x,0),s=bus.devices.state(p);receiveWs2812(s,grb);bus.devices.touch(s);});
   }
   bytes(buffer,count,r){int(count,1,256,'전송 길이');if(typeof buffer==='string'){if(count>buffer.length+1)throw new Error('문자열 범위를 벗어난 전송');return Array.from({length:count},(_,i)=>buffer.charCodeAt(i)||0);}return Array.from({length:count},(_,i)=>int(r.get(r.pointerCell(buffer,i)),0,255,'전송 바이트'));}
-  // What only the F1 has: the AFIO clock and remaps, the ADC clock prescaler and calibration. The older CAN example asks
-  // which remaps were called.
-  callF1(name,args,r){const answer=r._list(172,0,0,name,args[0]);if(answer.length&&name.startsWith('__HAL_AFIO_REMAP_'))this.remaps.add(name);return answer.length?answer[0]:undefined;}
+  // What only the F1 has: the AFIO clock and remaps, the ADC clock prescaler and calibration.
+  callF1(name,args,r){const answer=r._list(172,0,0,name,args[0]);return answer.length?answer[0]:undefined;}
   call(name,args,r){
     // UNUSED(x) (stm32*xx_hal_def.h) only silences a compiler warning.
     if(name==='UNUSED')return 0;

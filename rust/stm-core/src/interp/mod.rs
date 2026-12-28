@@ -27,6 +27,7 @@ pub mod haldcmi;
 pub mod haldma;
 pub mod halirq;
 pub mod halpwm;
+pub mod halroutes;
 pub mod halrtc;
 pub mod halsd;
 pub mod haltim;
@@ -388,6 +389,8 @@ pub struct Machine {
     pub usart: RefCell<Rc<halusart::Usart>>,
     /// The camera interface of the HAL adapter.
     pub dcmi: RefCell<Option<Rc<haldcmi::Dcmi>>>,
+    /// The CAN and I2S of the catalog's examples on Reserved pins.
+    pub routes: RefCell<Rc<halroutes::Routes>>,
     /// The SD card (SDIO and FatFs) of the HAL adapter.
     pub storage: RefCell<Rc<halsd::Storage>>,
     /// The GPIO, the clocks and the ADC of the HAL adapter.
@@ -461,6 +464,7 @@ impl Machine {
             core: RefCell::new(None),
             storage: RefCell::default(),
             dcmi: RefCell::new(None),
+            routes: RefCell::default(),
             can: RefCell::new(None),
             usart: RefCell::default(),
             dac: RefCell::new(None),

@@ -35,7 +35,7 @@ describe('internet hosts behind the router',()=>{
   assert.throws(()=>e.hub.outsideInput('broker','nospace'),/토픽 메시지/);
  });
  test('without joining the router the internet is not there',()=>{
-  const session={project:{components:[{id:'w',type:'wireless',catalogVariant:'esp01-wifi-8',name:'w',baud:115200}]},buses:{trace(){}},wirelessRx(){}};
-  const hub=new WirelessHub(session);hub.module(session.project.components[0]).joined=null;assert.equal(hub.module(session.project.components[0]).resolve(INTERNET.web.name),null);
+  const e=esp01();assert.match(e.at('AT+CIPDOMAIN="'+INTERNET.web.name+'"'),/203\.0\.113\.20/);e.at('AT+CWQAP');
+  assert.match(e.at('AT+CIPDOMAIN="'+INTERNET.web.name+'"'),/ERROR/);assert.match(e.at('AT+CIPSTART="TCP","'+INTERNET.web.ip+'",80'),/ERROR/);
  });
 });

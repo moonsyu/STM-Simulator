@@ -375,6 +375,21 @@ impl Core {
             _ => fail(format!("{pin}: Pinout에서 핀을 활성화하세요.")),
         }
     }
+    /// Whether the Pinout has a CAN controller on (halcan.rs answers its HAL then).
+    pub fn can_enabled(&self) -> bool {
+        ["CAN1", "CAN2"]
+            .iter()
+            .any(|id| self.peripherals[*id]["enabled"].as_bool() == Some(true))
+    }
+    /// PCLK1 of an F4.
+    pub fn pclk1(&self) -> f64 {
+        let timer = self.clocks.timer;
+        match self.clocks.tree {
+            Some(tree) => round(tree[2]),
+            None if timer > 42e6 => timer / 2.0,
+            None => timer,
+        }
+    }
     // ---- STM32F1 specifics: AFIO clock and remaps, JTAG release, ADC clock prescaler and calibration.
     fn has_called(&self, name: &str) -> bool {
         self.called.borrow().contains(name)
@@ -517,7 +532,10 @@ impl Core {
                 } else {
                     field(&init, "Alternate")?
                 };
-                if abi::host_fn(m, "gpio.catalog", &[text(&pin), num(mode), af])?.truthy() {
+                let remapped = self.f1.then(|| self.has_called("__HAL_AFIO_REMAP_CAN1_2"));
+                let routes = m.routes.borrow().clone();
+                if routes.configure(remapped, &pin, mode, raw(&af)) {
+                    runtime(m, "pinMode", &[text(&pin), text("INPUT")])?;
                     continue;
                 }
             }

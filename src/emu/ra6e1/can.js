@@ -40,6 +40,7 @@
 // The module does nothing in the module-stop state (MSTPCRB bit 2): reads 0, writes are ignored, the node's frames are lost.
 
 import { wasm, viewOf } from '../core.js';
+import { rustFn } from '../../rust-core.js';
 import { RaModel, KIND } from './rust.js';
 
 export const CAN_EVENT = Object.freeze({ ERROR: 0xa1, FIFO_RX: 0xa2, FIFO_TX: 0xa3, MAILBOX_RX: 0xa4, MAILBOX_TX: 0xa5 });
@@ -60,26 +61,9 @@ export const canFrameBits = f => (f.extended ? 67 : 47) + (f.remote ? 0 : 8 * Ma
 /** A line the serial monitor sends to the virtual CAN node as a frame, or null when it is not one: hexadecimal tokens —
  *  the ID (an extended 29-bit ID when written with 4 or more digits or above 0x7FF), then 0-8 data bytes, or R and the
  *  DLC (0-8) for a remote frame. A 0x prefix is allowed, letters in either case; the line's CR / LF are ignored. */
-export function parseCanLine(text) {
-  const tokens = String(text).replace(/[\r\n]+/g, ' ').trim().split(/\s+/).filter(Boolean);
-  const hexOf = t => { const m = /^(?:0x)?([0-9a-f]+)$/i.exec(t); return m ? { digits: m[1].length, value: parseInt(m[1], 16) } : null; };
-  if (!tokens.length) return null;
-  const id = hexOf(tokens[0]); if (!id || id.digits > 8 || id.value > 0x1fffffff) return null;
-  const extended = id.digits >= 4 || id.value > 0x7ff, rest = tokens.slice(1);
-  if (rest.length && /^r$/i.test(rest[0])) {
-    if (rest.length !== 2 || !/^[0-8]$/.test(rest[1])) return null;
-    return { id: id.value, extended, remote: true, dlc: Number(rest[1]), data: [] };
-  }
-  if (rest.length > 8) return null;
-  const data = [];
-  for (const t of rest) { const b = hexOf(t); if (!b || b.digits > 2) return null; data.push(b.value); }
-  return { id: id.value, extended, remote: false, dlc: data.length, data };
-}
+export const parseCanLine = text => rustFn('can_parse_line', String(text));
 /** A frame as the virtual node shows it: "123 [3] 01 02 03", "1ABCDEF0 [0]", "123 [4] R". */
-export function formatCanFrame(f) {
-  const id = f.id.toString(16).toUpperCase().padStart(f.extended ? 8 : 3, '0');
-  return `${id} [${f.dlc}]${f.remote ? ' R' : f.data.slice(0, Math.min(8, f.dlc)).map(b => ' ' + b.toString(16).toUpperCase().padStart(2, '0')).join('')}`;
-}
+export const formatCanFrame = f => rustFn('can_format_frame', f);
 
 // The registers, the mailboxes and the bus (arbitration, frame times, reception) are on the Rust side
 // (rust/stm-core/src/emu/ra6e1/can.rs, feature 62 stage 5 ③). This class is the model's face; the lines the virtual node

@@ -1381,6 +1381,21 @@ fn operate(m: &Rc<Machine>, op: u32, a: f64, b: f64, x: &[Item]) -> R<Vec<Item>>
                 _ => one(Value::Bool(dcmi.capturing())),
             }
         }
+        // ---- the CAN and I2S of the catalog's examples (halroutes.rs) ----
+        156 | 157 => {
+            let core = m.core.borrow().clone();
+            let Some(core) = core else {
+                return Ok(Vec::new());
+            };
+            let routes = m.routes.borrow().clone();
+            let args: Vec<Value> = x.iter().skip(1).map(|i| value_of(Some(i))).collect();
+            if op == 157 {
+                return one(Value::Num(f64::from(spawn(m, routes.transmit(m, args)))));
+            }
+            let modern = core.can_enabled();
+            let answer = routes.call(m, &core, &text_of(x.first()), &args, modern)?;
+            Ok(answer.map_or_else(Vec::new, |v| vec![Item::V(v)]))
+        }
         // ---- the SD card: SDIO and FatFs (halsd.rs) ----
         160 => {
             *m.storage.borrow_mut() = super::halsd::Storage::new(v(0).truthy());
@@ -1418,6 +1433,7 @@ fn operate(m: &Rc<Machine>, op: u32, a: f64, b: f64, x: &[Item]) -> R<Vec<Item>>
             let n = |i: usize| v(i).num().unwrap_or(f64::NAN);
             let tree = (x.len() > 1).then(|| [n(1), n(2), n(3), n(4)]);
             *m.core.borrow_mut() = Some(super::halcore::Core::new(&config, tree)?);
+            *m.routes.borrow_mut() = Rc::default();
             Ok(Vec::new())
         }
         171..=174 => {

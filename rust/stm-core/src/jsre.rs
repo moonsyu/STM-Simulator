@@ -116,6 +116,43 @@ macro_rules! js_re {
     };
 }
 
+/// `Number(text)`: 0 for nothing but white space, NaN for what is no number.
+pub fn js_to_number(text: &str) -> f64 {
+    let t = trim(text);
+    if t.is_empty() {
+        return 0.0;
+    }
+    for (prefix, radix) in [("0x", 16), ("0o", 8), ("0b", 2)] {
+        if let Some(digits) = t
+            .get(..2)
+            .filter(|p| p.eq_ignore_ascii_case(prefix))
+            .map(|_| &t[2..])
+        {
+            return digits
+                .chars()
+                .try_fold(0.0, |v, c| {
+                    Some(v * f64::from(radix) + f64::from(c.to_digit(radix)?))
+                })
+                .filter(|_| !digits.is_empty())
+                .unwrap_or(f64::NAN);
+        }
+    }
+    match t.strip_prefix(['+', '-']).unwrap_or(t) {
+        "Infinity" => {
+            if t.starts_with('-') {
+                f64::NEG_INFINITY
+            } else {
+                f64::INFINITY
+            }
+        }
+        // Rust also reads `inf` and `nan`.
+        n if n.starts_with(|c: char| c.is_ascii_digit() || c == '.') => {
+            t.parse().unwrap_or(f64::NAN)
+        }
+        _ => f64::NAN,
+    }
+}
+
 /// The first `units` UTF-16 code units of `text` (`text.slice(0, units)` in JavaScript, for a position an editor
 /// gives).
 pub fn utf16_prefix(text: &str, units: usize) -> &str {

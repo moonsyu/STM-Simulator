@@ -3,11 +3,13 @@
 //! one entry point with JSON: `{"fn": name, "args": value}` in, `{"ok": value}` or `{"error": message}` out.
 //! New and changed features are written here (the user's decision of 2026-11-25); the screens stay in JavaScript.
 
+pub mod air;
 pub mod boards;
 pub mod build_level;
 pub mod buildenv;
 pub mod bus;
 pub mod canconfig;
+pub mod canline;
 pub mod catalog;
 pub mod cedit;
 pub mod cformat;
@@ -409,6 +411,8 @@ pub fn dispatch(name: &str, args: &Value) -> Result<Value, String> {
                     .or_else(|| wave::call(name, list))
                     .or_else(|| observers::call(name, list))
                     .or_else(|| record::call(name, list))
+                    .or_else(|| air::call(name, list))
+                    .or_else(|| canline::call(name, list))
             })
             .unwrap_or_else(|| Err(format!("stm-core: 알 수 없는 함수입니다: {name}"))),
     }

@@ -27,7 +27,7 @@ static DATASHEETS: LazyLock<Value> = LazyLock::new(|| {
     )
 });
 static L298: LazyLock<Value> = LazyLock::new(|| parse(include_str!("data/l298.json"), "l298.json"));
-static WIRELESS: LazyLock<Value> =
+pub(crate) static WIRELESS: LazyLock<Value> =
     LazyLock::new(|| parse(include_str!("data/wireless.json"), "wireless.json"));
 static OWN: LazyLock<Value> = LazyLock::new(|| {
     parse(
