@@ -1908,3 +1908,10 @@
 - `3d047c0` Rust 이전(62번) 7단계 ④: 파형·변수 그래프 기록기와 디버그 도구의 값 읽기를 Rust로 — rust:interp/abi.rs, rust:interp/inspect.rs, rust:interp/mod.rs, rust:interp/tree.rs, rust:jsmath.rs 외 12
 - `330670c` Rust 이전(62번) 7단계 ⑤: UART·I2C·SPI 선과 256바이트 메모리(buses)를 Rust로 — rust:bus.rs, rust:devices.rs, rust:interp/halbus.rs, rust:lib.rs, rust:wave.rs 외 9
 - `e9730e9` Rust 이전(62번) 7단계 ⑥: 무선 모듈·CAN 줄·예전 CAN/I2S 예제의 HAL을 Rust로 — rust:air.rs, rust:air/internet.rs, rust:canline.rs, rust:catalog.rs, rust:interp/abi.rs 외 14
+- `e06929a` 1.63.79: 문서·버전 — Rust 이전 7단계 ④~⑥(기록기·버스·무선 모듈) — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.63.80 (2026-12-28)
+
+- `c318ff2` Rust 이전(62번) 7단계 ⑦-1: 부품 카탈로그의 시뮬레이터 모델과 ELF 디버거를 Rust로 — rust:catmodel.rs, rust:cedit.rs, rust:emu, rust:lib.rs, catalog-model.js 외 6
+- `5f9d34b` Rust 이전(62번) 7단계 ⑦-2: 내장 해석기의 보드 함수·예약 이벤트·핀 인터럽트를 Rust로 — rust:interp/abi.rs, rust:interp/board.rs, rust:interp/fsp/adc.rs, rust:interp/fsp/lpm.rs, rust:interp/fsp/ports.rs 외 15
+- `e63544b` Rust 이전(62번) 7단계 ⑦-3: 보드 여러 개의 이름·교환, HAL 상수, 세션의 계산을 Rust로 — rust:data/hal_constants.json, rust:devboards.rs, rust:lib.rs, rust:stmboards.rs, catalog-peripherals.js 외 12

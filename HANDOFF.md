@@ -1,6 +1,15 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.79**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.80**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.80 Rust 이전(62번) 7단계 ⑦: 부품 모델·보드·세션, 7단계 완료
+
+- **catmodel.rs**: 카탈로그 부품이 핀과 회로에서 하는 일(표시·모터·센서·메모리). `src/catalog-model.js`가 부른다.
+- **emu/debugger.rs**: ELF 디버거의 중단점·한 단계 실행·호출 스택·변수 값. `src/emu/debugger.js`는 화면이 부르는 얇은 층이다.
+- **interp/board.rs**: 내장 해석기의 아두이노 함수, 예약 이벤트, 핀 인터럽트. `src/runtime.js`에는 실행 흐름(제너레이터)과 `gpio` 객체가 남았다.
+- **stmboards.rs · data/hal_constants.json**: 보드 여러 개의 이름 바꾸기와 맞바꾸기, 이어진 핀, HAL 상수 표, UART 글 표시, 패리티 프레임. `src/stm32-boards.js`·`session.js`·`firmware-session.js`·`uart-text.js`·`hal.js`가 부른다.
+- **정한 경계**: 계산하는 것은 Rust로 옮기고, Rust 부분끼리 또는 화면과 이어 주는 콜백·객체는 JavaScript에 둔다. 그래서 `runtime.js`의 실행 흐름, 세션의 반복 실행, `stm32-boards.js`의 드라이버 연결, 화면(`logic-analyzer`, `buzzer-audio`, 그래프 SVG)은 JavaScript로 남는다.
+- **다음**: 8단계(예제 배치 → F103 이식 → 예제 조립 → Docs 도구). 이어서 59 → 60 → 61번.
 
 ## 1.63.79 Rust 이전(62번) 7단계 ④~⑥: 기록기·버스·무선 모듈
 

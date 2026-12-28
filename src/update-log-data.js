@@ -1,5 +1,6 @@
 // User-facing update log shown in 도움말 → 업데이트 로그: one entry per released version (date = the release tag's commit date).
 export const UPDATE_LOG=Object.freeze([
+ {version:'1.63.80',date:'2026-12-28',items:['내부: 카탈로그 부품의 동작, 내장 해석기의 보드 함수와 인터럽트, 보드 여러 개의 연결, ELF 디버거의 계산을 Rust로 옮김(결과는 같음). 7단계 완료']},
  {version:'1.63.79',date:'2026-12-28',items:['내부: 파형·변수 그래프 기록, UART·I²C·SPI 버스, 무선 모듈과 CAN·I2S 예제의 계산을 Rust로 옮김(결과는 같음)']},
  {version:'1.63.78',date:'2026-12-28',items:['내부: 신호 기록기·디코더, I²C·SPI 부품, 센서·모터·부저 같은 부품 모델과 버튼 튐을 Rust로 옮김(결과는 같음)']},
  {version:'1.63.77',date:'2026-12-16',items:['내부: RA(FSP) 내장 해석기의 나머지 드라이버와 인터럽트·저전력 처리를 Rust로 옮김(결과는 같음). 내장 해석기의 이전 완료']},
