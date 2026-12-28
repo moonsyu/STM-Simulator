@@ -16,7 +16,7 @@ static BASIC: LazyLock<Value> = LazyLock::new(|| {
     serde_json::from_str(include_str!("data/basic_parts.json")).expect("basic_parts.json")
 });
 /// Every part definition: the catalog's, the modules', the L298N set's and the basic parts' own.
-static PART_DEFS: LazyLock<Value> = LazyLock::new(|| {
+pub(crate) static PART_DEFS: LazyLock<Value> = LazyLock::new(|| {
     let mut all = Map::new();
     for table in [
         &catalog::all()["CATALOG_DEFS"],

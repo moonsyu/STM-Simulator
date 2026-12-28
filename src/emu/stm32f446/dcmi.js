@@ -1,5 +1,6 @@
 import { wasm } from '../core.js';
 import { RustPeripheral, KIND } from './rust.js';
+import { cameraLine } from '../../camera.js';
 
 // OV2640/OV7670-like parallel camera: generates RGB565 frames (moving color
 // bars, or an RGBA image supplied by the UI) for the DCMI.
@@ -8,24 +9,8 @@ export class Camera {
     this.width = width; this.height = height; this.fps = fps; this.pattern = pattern; this.frame = 0; this.image = null;
   }
   setImage(rgba, width, height) { this.image = rgba ? { rgba, width, height } : null; }
-  rgb565(r, g, b) { return ((r & 0xf8) << 8) | ((g & 0xfc) << 3) | (b >> 3); }
-  pixel(x, y) {
-    if (this.image) {
-      const { rgba, width, height } = this.image, sx = Math.floor(x * width / this.width), sy = Math.floor(y * height / this.height), i = (sy * width + sx) * 4;
-      return this.rgb565(rgba[i], rgba[i + 1], rgba[i + 2]);
-    }
-    const bars = [[255, 255, 255], [255, 255, 0], [0, 255, 255], [0, 255, 0], [255, 0, 255], [255, 0, 0], [0, 0, 255], [0, 0, 0]];
-    const shift = (this.frame * 4) % this.width;
-    const [r, g, b] = bars[Math.floor(((x + shift) % this.width) * 8 / this.width)];
-    const shade = y * 255 / Math.max(1, this.height - 1);
-    return this.rgb565(Math.min(255, r * 0.75 + shade * 0.25), Math.min(255, g * 0.75 + shade * 0.25), Math.min(255, b * 0.75 + shade * 0.25));
-  }
-  // One line as bytes in sensor output order (RGB565, high byte first).
-  line(y) {
-    const out = new Uint8Array(this.width * 2);
-    for (let x = 0; x < this.width; x++) { const p = this.pixel(x, y); out[x * 2] = p >> 8; out[x * 2 + 1] = p & 0xff; }
-    return out;
-  }
+  // One line as bytes in sensor output order (RGB565, high byte first): rust/stm-core/src/camera.rs.
+  line(y) { return cameraLine(this.width, this.height, this.frame, y, this.image); }
 }
 
 // DCMI (RM0390 section 15): 8-bit embedded / hardware sync capture, snapshot

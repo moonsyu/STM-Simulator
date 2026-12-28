@@ -8,10 +8,12 @@ pub mod boards;
 pub mod build_level;
 pub mod buildenv;
 pub mod bus;
+pub mod camera;
 pub mod canconfig;
 pub mod canline;
 pub mod catalog;
 pub mod catmodel;
+pub mod cdiag;
 pub mod cedit;
 pub mod cformat;
 pub mod chal;
@@ -427,6 +429,7 @@ pub fn dispatch(name: &str, args: &Value) -> Result<Value, String> {
                     .or_else(|| examples::call(name, list))
                     .or_else(|| docs::call(name, list))
                     .or_else(|| raassist::call(name, list))
+                    .or_else(|| cdiag::call(name, list))
             })
             .unwrap_or_else(|| Err(format!("stm-core: 알 수 없는 함수입니다: {name}"))),
     }

@@ -20,7 +20,7 @@ const F103_NOT_FT: [&str; 20] = [
 ];
 
 /// `isRaFamily(family)`.
-fn is_ra(family: &Value) -> bool {
+pub(crate) fn is_ra(family: &Value) -> bool {
     truthy(family) && show(Some(family)) == FAMILY_ID
 }
 /// `/^P[A-H]\d+$/`.
