@@ -20,7 +20,7 @@
 | 부품 사진 (1.3.0) | 2026-10-26 Figma AI 이미지 생성(gpt-image)으로 부품 78종의 윗면 사진을 새로 만듦. 실제 사진·판매 페이지 이미지는 입력으로 쓰지 않고 부품 외형을 글로 설명한 프롬프트만 사용 | `src/part-images.js`에 WebP로 포함. 생성 결과에 제조사 로고·상표·인증 마크(ST, Microchip, Adafruit, Waveshare, DFRobot, Seeed/Grove, SONGLE, UL/CQC 등)가 그려진 22종은 로고 없이 다시 생성. 부품 번호(24LC02B, L298N 등)는 제품 식별용으로만 남김 |
 | 무선 모듈 사진 (1.10.0) | 2026-11-02 Figma AI 이미지 생성(gpt-image-2.5-flare)으로 HC-05·HC-06·ESP-01의 윗면 사진 3장을 새로 만듦. 실제 사진·판매 페이지 이미지는 입력으로 쓰지 않았고, 프롬프트에서 글자·로고를 뺐다. | 앱에 포함 |
 | 앱 아이콘 | 2026-09-22 참고 이미지 없이 내장 image_gen으로 제작한 칩·신호 모양 | desktop/icons의 PNG·ICO만 포함. 제작 프롬프트는 [APP-ICON.md](APP-ICON.md)에 기록 |
-| Electron 런타임 | Electron MIT 및 Chromium 구성요소별 고지가 있음 | 원문 라이선스가 패키지에 보존되는지 빌드에서 바이트 비교. 다운로드에도 별도 첨부 |
+| Tauri와 Rust crate | crate마다 라이선스가 있음(MIT·Apache-2.0·BSD·MPL-2.0 등) | 실행 파일에 든 crate의 목록과 라이선스 원문을 빌드가 모아 다운로드의 `RUST-LICENSES.txt`로 첨부. WebView2 런타임은 배포하지 않음 |
 
 ## 판단 근거
 
@@ -28,7 +28,7 @@
 - [ST 로고·브랜드 자료 이용 조건](https://www.st.com/content/dam/st-crew/media-library/STMicroelectronics%20Media%20Resources.%20Terms%20and%20Conditions%20of%20use.pdf): 언론 목적의 제한된 허용을 설명하며, 일반 앱 배포에 대한 허락으로 해석할 근거는 확인하지 못했습니다. 이 조건이 이 프로젝트에 실제로 적용되는 범위와 별도로, 로고 사용 허락이 있다는 증거도 없습니다.
 - [ST 상표 목록](https://www.st.com/content/st_com/en/about/st-trademark-list.html): ST 및 STM32 관련 상표 권리는 ST에 있습니다. 제품 식별과 로고 사용은 구분해서 검토해야 합니다.
 - [UM1724 공식 매뉴얼](https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf): 핀 기능 대조 출처입니다. 매뉴얼 PDF·표 이미지 자체는 저장소에 복제하지 않았습니다.
-- Electron 및 빌드 도구의 고지는 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)에 정리했습니다. 제3자 라이선스를 이 프로젝트 전체에 적용하지 않습니다.
+- Tauri·Rust crate와 빌드 도구의 고지는 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)에 정리했습니다. 제3자 라이선스를 이 프로젝트 전체에 적용하지 않습니다.
 
 ## 남은 권리 확인
 

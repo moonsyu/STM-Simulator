@@ -9,9 +9,8 @@ const rules={
  'no-unreachable':'error','no-self-assign':'error','no-unsafe-finally':'error','no-unsafe-negation':'error','use-isnan':'error','valid-typeof':'error'
 };
 export default [
- {ignores:['docs/audits/**','node_modules/**','src/generated/**','work/**','outputs/**','dist/**','.cache/**','test-results/**']},
- {files:['src/**/*.js'],languageOptions:{ecmaVersion:'latest',sourceType:'module',globals:{...globals.browser}},rules},
+ {ignores:['docs/audits/**','rust/**/target/**','node_modules/**','src/generated/**','work/**','outputs/**','dist/**','.cache/**','test-results/**']},
+ {files:['src/**/*.js','rust/app/src/*.js'],languageOptions:{ecmaVersion:'latest',sourceType:'module',globals:{...globals.browser}},rules},
  {files:['**/*.mjs','eslint.config.js','tests/**/*.js'],languageOptions:{ecmaVersion:'latest',sourceType:'module',globals:{...globals.node,...globals.browser}},rules},
- {files:['**/*.cjs'],languageOptions:{ecmaVersion:'latest',sourceType:'commonjs',globals:{...globals.node}},rules},
- {files:['desktop/preload.cjs','desktop/*-window.cjs'],languageOptions:{globals:{...globals.node,...globals.browser}}}
+ {files:['**/*.cjs'],languageOptions:{ecmaVersion:'latest',sourceType:'commonjs',globals:{...globals.node}},rules}
 ];

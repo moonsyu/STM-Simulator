@@ -8,7 +8,7 @@ const node=(x,y,w,h,title,lines=[],kind='node')=>{rect(x,y,w,h,kind);text(x+18,y
 const arrow=(d,kind='')=>out.push(`<path d="${d}" class="arrow ${kind}" marker-end="url(#${kind==='error'?'error-arrow':'arrow'})"/>`);
 const panel=(y,h,n,title)=>{rect(20,y,1400,h,'panel');text(44,y+38,n,'number');text(92,y+38,title,'panel-title');};
 out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1370" viewBox="0 0 1440 1370" role="img" aria-labelledby="title desc">
-<title id="title">STM Simulator 시스템·UI·저장 흐름</title><desc id="desc">검증된 Electron 프로세스 경계, 기존 UI 모듈의 의존 방향, 회로 편집과 저장 오류 처리 흐름을 보여 주는 세 패널 구조도입니다.</desc>
+<title id="title">STM Simulator 시스템·UI·저장 흐름</title><desc id="desc">검증된 Tauri 창과 Rust 데스크톱의 경계, 기존 UI 모듈의 의존 방향, 회로 편집과 저장 오류 처리 흐름을 보여 주는 세 패널 구조도입니다.</desc>
 <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#356b9d"/></marker><marker id="error-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#a13232"/></marker></defs>
 <style>text{font-family:'Segoe UI Variable','Segoe UI','Malgun Gothic',sans-serif;fill:#202020}.body{font-size:18px}.caption{font-size:17px;fill:#515151}.heading{font-size:30px;font-weight:650}.panel-title{font-size:24px;font-weight:600}.number{font-size:23px;font-weight:700;fill:#005a9e}.node-title{font-size:20px;font-weight:650}.small{font-size:16px;fill:#515151}.panel{fill:#fff;stroke:#c7c7c7;stroke-width:1.4}.node{fill:#f5f5f5;stroke:#949494;stroke-width:1.5}.boundary{fill:#f4f8fc;stroke:#6a87a5;stroke-width:1.6;stroke-dasharray:7 5}.primary{fill:#e9f3fc;stroke:#005a9e;stroke-width:1.7}.failure{fill:#fff4f4;stroke:#a13232;stroke-width:1.5}.arrow{fill:none;stroke:#356b9d;stroke-width:2.3;stroke-linejoin:round}.arrow.error{stroke:#a13232}.divider{stroke:#d8d8d8;stroke-width:1}</style>
 <rect width="1440" height="1370" fill="#f3f3f3"/>`);
@@ -16,12 +16,12 @@ text(28,43,'STM Simulator · 시스템 / UI / 저장 흐름','heading');
 text(1412,42,'2026-10-19 · 저장소 구현 기준','caption','end');
 
 panel(70,385,'01','시스템 경계와 배포');
-rect(44,132,866,186,'boundary');text(60,160,'Windows · Electron 앱','node-title');
-node(64,178,236,116,'Renderer',['편집 · 회로 / HAL 실행','ES module · Monaco']);
-node(355,178,180,116,'Preload',['제한된 IPC','Node API 비공개']);
-node(590,178,294,116,'Main',['파일 · 네이티브 도구','진단 JSONL · 업데이트']);
+rect(44,132,866,186,'boundary');text(60,160,'Windows · Tauri 앱','node-title');
+node(64,178,236,116,'화면(WebView2)',['편집 · 회로 / HAL 실행','ES module · Monaco']);
+node(355,178,180,116,'page.js',['정해진 요청만','시스템 API 비공개']);
+node(590,178,294,116,'Rust 데스크톱',['파일 · 네이티브 도구','진단 JSONL · 업데이트']);
 arrow('M300 236H348');arrow('M535 236H583');
-text(62,342,'renderer: contextIsolation / sandbox 활성화 · Node 직접 실행 비활성화','caption');
+text(62,342,'화면은 파일·프로그램을 직접 다루지 않고 요청 이름으로만 부탁','caption');
 node(1000,144,390,80,'사용자 선택 로컬 자원',['프로젝트 파일·폴더 / 빌드·디버그 도구']);
 node(1000,257,390,80,'GitHub 공개 Release',['기존 공개 업데이트 경로']);
 arrow('M884 209H942V184H993');arrow('M884 268H942V297H993');

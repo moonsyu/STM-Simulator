@@ -12,7 +12,7 @@ async function readResult(directory,timeout=25000){const end=Date.now()+timeout;
 async function started(target,tries=150){for(let i=0;i<tries;i++){try{return await fs.readFile(target+'.started','utf8');}catch{}await wait(100);}return null;}
 
 test('update helper waits for a locked EXE, replaces it, relaunches, and rolls back an invalid one',{skip:!windows&&'Windows only',timeout:180000},async()=>{
- const {launchHelper}=require(path.join(root,'desktop/updater.cjs'));
+ const {launchHelper}=require(path.join(root,'scripts/desktop.cjs'));
  const temp=await specialTemp('update helper');const children=[];
  try{
   const template=path.join(temp.dir,'fixture.exe');compileFixture(template,{hold:true});const valid=await fs.readFile(template);
@@ -30,7 +30,7 @@ test('update helper waits for a locked EXE, replaces it, relaunches, and rolls b
   const directory=path.join(temp.dir,'parent-exit');await fs.mkdir(directory);
   const target=path.join(directory,'STM after parent.exe'),incoming=path.join(directory,'pending.exe');await fs.copyFile(template,target);await fs.copyFile(template,incoming);
   const runner=path.join(temp.dir,'runner.cjs');
-  await fs.writeFile(runner,`const {launchHelper}=require(${JSON.stringify(path.join(root,'desktop/updater.cjs'))});launchHelper(JSON.parse(process.argv[2])).then(()=>process.exit(0)).catch(e=>{console.error(e);process.exit(1);});`);
+  await fs.writeFile(runner,`const {launchHelper}=require(${JSON.stringify(path.join(root,'scripts/desktop.cjs'))});launchHelper(JSON.parse(process.argv[2])).then(()=>process.exit(0)).catch(e=>{console.error(e);process.exit(1);});`);
   const parent=spawn(process.execPath,[runner,JSON.stringify({directory,source:incoming,target,info:{sha256:sha(valid),bytes:valid.length}})],{stdio:['ignore','pipe','pipe'],windowsHide:true});children.push(parent);
   let log='';parent.stderr.on('data',c=>log+=c);assert.equal(await new Promise(resolve=>parent.on('exit',resolve)),0,log);
   assert.equal(await started(target),'updated');

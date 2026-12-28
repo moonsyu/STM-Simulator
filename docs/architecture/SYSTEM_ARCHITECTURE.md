@@ -1,6 +1,6 @@
 # 시스템 경계
 
-Windows 사용자는 하나의 Electron 앱에서 코드·회로를 편집합니다. renderer는 로컬 정적 코드와 Monaco를 실행하고, sandbox/contextIsolation이 켜진 preload의 제한된 IPC를 통해 main 프로세스의 파일·도구·업데이트 기능을 사용합니다.
+Windows 사용자는 하나의 Tauri 앱에서 코드·회로를 편집합니다. 화면(WebView2)은 실행 파일에 든 정적 코드와 Monaco를 실행하고, `page.js`가 여는 정해진 요청만으로 Rust 데스크톱(`rust/stm-desktop`)의 파일·도구·업데이트 기능을 사용합니다. 창과 요청의 구조는 [Tauri 전환](../TAURI-PLAN.md)에 적습니다.
 
 [시스템·UI·저장 흐름 그림](diagrams/rendered/architecture-overview.svg)에서 프로세스 경계와 배포 경로를 확인할 수 있습니다. [편집 가능한 원본](diagrams/src/architecture-overview.cjs)은 외부 의존성 없이 SVG를 생성합니다.
 
@@ -11,4 +11,4 @@ Windows 사용자는 하나의 Electron 앱에서 코드·회로를 편집합니
 - 배포: 고정 파일명 STM-Simulator.exe, ZIP, 해시/빌드/업데이트 메타데이터. CI 성공 후 새 버전을 게시하고 공개 자산 및 실제 EXE/ZIP·업데이트 경로를 확인합니다.
 - 장애 확인: 사용자 동작/회로 상태는 기존 진단 JSONL에 남습니다. UI는 실패를 화면에 표시하며 현재 작업 보존과 재시도를 제공합니다.
 
-renderer 모듈과 상태 흐름은 [애플리케이션 구조](APPLICATION_ARCHITECTURE.md)에 기록합니다. 검증은 사용자 앱의 실제 프로필을 변경하지 않는 독립 프로필에서 수행합니다.
+화면 모듈과 상태 흐름은 [애플리케이션 구조](APPLICATION_ARCHITECTURE.md)에 기록합니다. 검증은 사용자 앱의 실제 프로필을 변경하지 않는 독립 프로필에서 수행합니다.

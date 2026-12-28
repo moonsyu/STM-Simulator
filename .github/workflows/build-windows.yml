@@ -14,13 +14,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The checks run as parallel jobs; the release job publishes only when every one of them passed.
+  # The package job builds the app (rust/app) and the program the JavaScript tests ask the desktop side through
+  # (rust/stm-desktop), and gives both to the checks. Those run as parallel jobs; the release job publishes only when
+  # every one of them passed.
   # The jobs that run at once (checks 2 + firmware 7 + E2E 7 + package 1) stay at 20: the account runs 20 jobs
   # at a time, and at 1.48.0 the 21st waited 70 s for a runner and set the length of the whole run
   # (tests/unit/toolchain-shards.test.js counts them). The lighter half of the unit tests carries lint, audit and the
   # update helper test.
   checks:
     name: Static checks and unit tests ${{ matrix.shard }}/2
+    needs: package
     runs-on: windows-latest
     timeout-minutes: 20
     strategy:
@@ -28,7 +31,8 @@ jobs:
       matrix:
         shard: [1, 2]
     env:
-      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      STM_DESKTOP_RPC: ${{ github.workspace }}\work\programs\stm-desktop-rpc.exe
+      CARGO_TARGET_DIR: ${{ github.workspace }}\.cache\cargo
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -41,6 +45,11 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
+      - name: Programs of the package job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: desktop-programs
+          path: work/programs
       # Only what ships in the app (2026-11-18, the user's decision): an advisory with no fixed version in a build tool
       # (picomatch under electron-builder, GHSA-fc5q-39xc-vjpf) had stopped the release of 1.57.1.
       - name: Reject vulnerable locked dependencies
@@ -52,12 +61,20 @@ jobs:
         run: |
           $releaseVersion = (Get-Content package.json -Raw | ConvertFrom-Json).version
           if ($env:GITHUB_REF_NAME -cne "v$releaseVersion" -or $releaseVersion -notmatch '^\d+\.\d+\.\d+$') { throw 'Release tag must match the stable package version.' }
-      # The app's Rust code (rust/stm-core): format, lints and tests on the host, then the WebAssembly is built again
+      # The app's Rust code (rust/stm-core, stm-desktop, app): format, lints and tests, then the WebAssembly is built again
       # from the sources, so the unit tests of this job run on what the sources make (the other job runs on the committed
       # src/rust/stm-core.wasm.js; a unit test compares its recorded source hash with the tree).
       - name: Rust toolchain of rust/rust-toolchain.toml
         if: matrix.shard == 1
         run: rustup toolchain install 1.100.0 --profile minimal --component clippy --component rustfmt --target wasm32-unknown-unknown
+      - name: Restore the Rust build
+        if: matrix.shard == 1
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~\.cargo\registry
+            .cache\cargo
+          key: rust-checks-${{ runner.os }}-${{ hashFiles('rust/rust-toolchain.toml', 'rust/*/Cargo.lock') }}
       - name: Rust format, lints, tests and the WebAssembly build
         if: matrix.shard == 1
         run: npm run test:rust
@@ -74,6 +91,7 @@ jobs:
   # and set how long a release takes. scripts/toolchain-shard.mjs holds the groups, balanced by measured time.
   firmware:
     name: ST HAL on ARM GCC and the emulator ${{ matrix.shard }}/7
+    needs: package
     runs-on: windows-latest
     timeout-minutes: 30
     strategy:
@@ -81,7 +99,7 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7]
     env:
-      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      STM_DESKTOP_RPC: ${{ github.workspace }}\work\programs\stm-desktop-rpc.exe
       CI_REQUIRE_TOOLCHAIN: '1'
       ARM_GCC: ${{ github.workspace }}\.cache\toolchain\xpack-arm-none-eabi-gcc-14.2.1-1.1\bin\arm-none-eabi-gcc.exe
       STM32CUBE_F4_ROOT: ${{ github.workspace }}\.cache\toolchain\cubef4
@@ -99,9 +117,14 @@ jobs:
           node-version: '24'
           cache: npm
       - name: Install locked dependencies
-        # These tests use neither Electron nor the bundled editor, so the install scripts (the editor build, about 10 s) are
+        # These tests use neither the app's window nor the bundled editor, so the install scripts (the editor build, about 10 s) are
         # skipped. (1.46.2 took this back on the suspicion that it slowed the tests; the cause was the uneven groups.)
         run: npm ci --ignore-scripts
+      - name: Programs of the package job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: desktop-programs
+          path: work/programs
       - name: Install ARM GCC, STM32CubeF4 / STM32CubeF1 drivers and Renesas FSP
         uses: ./.github/actions/arm-toolchain
       - name: Build examples with ST HAL and run them on the emulator
@@ -121,7 +144,8 @@ jobs:
           retention-days: 14
 
   e2e:
-    name: Electron end-to-end tests ${{ matrix.shard }}/7
+    name: App window end-to-end tests ${{ matrix.shard }}/7
+    needs: package
     runs-on: windows-latest
     timeout-minutes: 30
     strategy:
@@ -129,6 +153,8 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7]
     env:
+      STM_DESKTOP_RPC: ${{ github.workspace }}\work\programs\stm-desktop-rpc.exe
+      STM_SIMULATOR_EXE: ${{ github.workspace }}\work\programs\stm-simulator.exe
       CI_REQUIRE_TOOLCHAIN: '1'
       ARM_GCC: ${{ github.workspace }}\.cache\toolchain\xpack-arm-none-eabi-gcc-14.2.1-1.1\bin\arm-none-eabi-gcc.exe
       STM32CUBE_F4_ROOT: ${{ github.workspace }}\.cache\toolchain\cubef4
@@ -144,22 +170,19 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-      - name: Restore the Electron download
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~\AppData\Local\electron\Cache
-          key: electron-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install locked dependencies
         run: npm ci
-      - name: Ensure Electron runtime is installed
+      - name: Programs of the package job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: desktop-programs
+          path: work/programs
+      - name: WebView2 runtime
         shell: pwsh
-        run: |
-          # The Electron zip comes from GitHub releases; retry a temporary 502/503/504 (1.28.1 CI lost a job to one).
-          for ($try = 1; $try -le 4; $try++) { node node_modules/electron/install.js; if ($LASTEXITCODE -eq 0) { exit 0 }; Write-Output "Electron download failed; retry $try in $(15 * $try) s."; Start-Sleep -Seconds (15 * $try) }
-          exit 1
+        run: ./scripts/ensure-webview2.ps1
       - name: Install ARM GCC, STM32CubeF4 / STM32CubeF1 drivers and Renesas FSP
         uses: ./.github/actions/arm-toolchain
-      - name: Electron end-to-end tests (a seventh of the files)
+      - name: End-to-end tests (a seventh of the files)
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force work/test-results | Out-Null
@@ -179,7 +202,9 @@ jobs:
   package:
     name: Windows x64 portable
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}\.cache\cargo
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -190,39 +215,38 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-      - name: Restore the Electron download
+      - name: Rust toolchain of rust/rust-toolchain.toml
+        run: rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
+      # The crates the app is built from take most of the build; the app's own are compiled every time.
+      - name: Restore the Rust build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~\AppData\Local\electron\Cache
-          key: electron-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      # electron-builder downloads 7-Zip and NSIS from GitHub on every build; a 504 there failed the 1.28.0 package job.
-      - name: Restore the electron-builder tools
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~\AppData\Local\electron-builder\Cache
-          key: electron-builder-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          path: |
+            ~\.cargo\registry
+            .cache\cargo
+          key: rust-package-${{ runner.os }}-${{ hashFiles('rust/rust-toolchain.toml', 'rust/*/Cargo.lock') }}
       - name: Install locked dependencies
         run: npm ci
-      - name: Ensure Electron runtime is installed
+      - name: WebView2 runtime
         shell: pwsh
-        run: |
-          # The Electron zip comes from GitHub releases; retry a temporary 502/503/504 (1.28.1 CI lost a job to one).
-          for ($try = 1; $try -le 4; $try++) { node node_modules/electron/install.js; if ($LASTEXITCODE -eq 0) { exit 0 }; Write-Output "Electron download failed; retry $try in $(15 * $try) s."; Start-Sleep -Seconds (15 * $try) }
-          exit 1
-      - name: Build portable executable
-        shell: pwsh
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: |
-          # One retry: the tool downloads above can time out (HTTP 504) while the build itself is fine.
-          # npm ci already built the editor (postinstall), so only the package is built here.
-          npm run build:package
-          if ($LASTEXITCODE -ne 0) { Write-Output 'Build failed; retrying once.'; Remove-Item -Recurse -Force work/build -ErrorAction SilentlyContinue; npm run build:package }
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        run: ./scripts/ensure-webview2.ps1
+      # npm ci already built the editor (postinstall).
+      - name: Build the app
+        run: npm run build:app
       - name: Verify package and prepare download
         run: npm run build:artifact
-      - name: Verify the packaged app, its update helper and the portable EXE
+      - name: Verify the packaged app, its files, its update helper and the portable EXE
         run: node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./tests/github-reporter.mjs --test-reporter-destination=stdout tests/release/packaged.test.mjs
+      - name: Collect the programs for the other jobs
+        shell: pwsh
+        run: New-Item -ItemType Directory -Force work/programs | Out-Null; Copy-Item .cache/cargo/release/stm-desktop-rpc.exe, .cache/cargo/release/stm-simulator.exe work/programs
+      - name: Give the programs to the other jobs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-programs
+          path: work/programs/
+          if-no-files-found: error
+          retention-days: 3
       - name: Upload Windows download
         id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

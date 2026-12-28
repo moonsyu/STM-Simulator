@@ -5,7 +5,7 @@
 - 원본 PNG: `desktop/icons/stm-simulator.png`
 - Windows ICO: `desktop/icons/stm-simulator.ico` (16/20/24/32/40/48/64/128/256px)
 - 적용 위치: 앱 창·작업 표시줄, portable EXE·내부 EXE, 웹 파비콘
-- PNG에서 ICO 재생성: `npm run build:icon`. Electron nativeImage로 크기를 변환하고 투명도를 보존해 ICO로 묶습니다.
+- PNG에서 ICO 재생성: `npm run build:icon`. PC의 Edge 화면에서 크기를 변환하고 투명도를 보존해 ICO로 묶습니다.
 - 빌드에서는 `signExecutable: false`로 코드 서명을 생략하면서 아이콘·제품명 리소스 편집을 적용합니다. `signAndEditExecutable: false`는 아이콘 편집도 막으므로 사용하지 않습니다.
 - 패키지 검사는 실제 portable EXE와 내부 EXE의 기본 아이콘 리소스가 원본 ICO와 일치하는지 확인합니다.
 

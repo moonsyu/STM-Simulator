@@ -1,6 +1,6 @@
 # 애플리케이션 구조
 
-2026-10-19 작업 화면 개선 기준. 기존 Electron/정적 ES module 구조를 유지합니다. 프레임워크나 프로세스 경계는 변경하지 않습니다.
+2026-10-19 작업 화면 개선 기준. 화면은 정적 ES module 구조이고, 창은 Tauri(WebView2)입니다(1.64.0).
 
 [시스템·UI·저장 흐름 그림](diagrams/rendered/architecture-overview.svg)에서 모듈 연결과 오류 복구 흐름을 함께 확인할 수 있습니다. [편집 가능한 원본](diagrams/src/architecture-overview.cjs)은 외부 의존성 없이 SVG를 생성합니다.
 
@@ -15,7 +15,7 @@
 | tab-accessibility | active 상태와 ARIA 동기화, 방향키·focus | 기존 탭 click 흐름 사용 |
 | ui-feedback | 실패 지속 표시·닫기·로그 접근 | app/IDE에서 오류 scope 전달 |
 | ide-preferences | Windows 참고 UI 모드와 별도 코드 theme 적용 | 기존 저장 설정 검증 |
-| desktop/preload/main | 제한된 IPC, 파일/폴더 트랜잭션, 네이티브 도구·업데이트 | renderer에서 임의 Node 실행 불가 |
+| rust/app, rust/stm-desktop | 제한된 IPC, 파일/폴더 트랜잭션, 네이티브 도구·업데이트 | 화면은 정해진 요청만 부를 수 있음 |
 
 회로 구조 변경은 실행·drag·작성 중 배선 가드를 확인한 후 draft 검증 → checkpoint → 반영 → autosave/렌더 순서를 따릅니다. 키보드 이동도 같은 프로젝트 모델을 사용합니다. 실행 중에는 기존 측정/출력 패치를 유지하고 배선 경유점 편집을 숨깁니다.
 

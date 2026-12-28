@@ -6,7 +6,7 @@
 
 web
 
-Electron 기반 Windows 데스크톱 앱입니다. 네트워크 없이 로컬에서 사용합니다.
+Tauri 기반 Windows 데스크톱 앱입니다. 네트워크 없이 로컬에서 사용합니다.
 
 ## Product Purpose
 

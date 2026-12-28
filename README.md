@@ -84,10 +84,10 @@ flowchart LR
 flowchart TB
     USER(["사용자"]) --> APP
 
-    subgraph APP["STM-Simulator.exe · Electron"]
+    subgraph APP["STM-Simulator.exe · Tauri"]
         direction LR
-        R["Renderer<br/>화면 · 편집기 · 시뮬레이터"] <-->|"제한된 IPC<br/>contextIsolation · sandbox"| PRE["Preload"]
-        PRE <--> M["Main 프로세스<br/>파일 · 빌드 · 디버그 · 업데이트"]
+        R["화면(WebView2)<br/>편집기 · 시뮬레이터"] <-->|"정해진 요청만"| PRE["page.js"]
+        PRE <--> M["Rust 데스크톱<br/>파일 · 빌드 · 디버그 · 업데이트"]
     end
 
     subgraph LOCAL["이 PC"]
@@ -157,11 +157,11 @@ flowchart TB
         DEV["장치 모델<br/>LCD · OLED · 센서 · 모터 · 통신 모듈"]
     end
 
-    subgraph MAIN["Main 프로세스 (desktop)"]
-        NB["native-build · ra-build<br/>ARM GCC 빌드"]
-        NI["native-ide · gdb-mi · jlink<br/>실물 보드 디버그"]
-        WS["workspace · workspace-transaction<br/>원자적 저장"]
-        UP["updater · tool-installer"]
+    subgraph MAIN["데스크톱 (rust/stm-desktop)"]
+        NB["native_build · ra_build<br/>ARM GCC 빌드"]
+        NI["native_ide · gdb_mi · jlink<br/>실물 보드 디버그"]
+        WS["workspace · transaction<br/>원자적 저장"]
+        UP["updater · installer"]
     end
 
     UI --> MODEL
