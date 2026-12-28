@@ -1,4 +1,4 @@
-//! The C language server of the editor (`desktop/clangd.cjs`).
+//! The C language server of the editor.
 
 use crate::native_build::Plan;
 use crate::process::{Output, Process, Utf8};
@@ -7,8 +7,8 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::mpsc::{channel, Sender};
-use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::Duration;
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
 
 const METHODS: [&str; 7] = [
     "textDocument/completion",
@@ -53,6 +53,8 @@ struct Document {
     name: String,
     text: String,
     version: u64,
+    /// clangd has read the file with its headers once (it told what it found in it).
+    read: bool,
 }
 #[derive(Default)]
 struct Kept {
@@ -62,16 +64,21 @@ struct Kept {
     open: bool,
     process: Option<Process>,
     directory: String,
+    /// A function every project of the target gets from the SDK's headers, until the server's index holds it.
+    landmark: Option<&'static str>,
 }
 #[derive(Clone)]
 pub struct LanguageServer {
     kept: Arc<Mutex<Kept>>,
+    /// A document was read, or the server ended.
+    changed: Arc<Condvar>,
     listener: Listener,
 }
 impl LanguageServer {
     pub fn new(listener: Listener) -> Self {
         LanguageServer {
             kept: Arc::default(),
+            changed: Arc::default(),
             listener,
         }
     }
@@ -101,6 +108,11 @@ impl LanguageServer {
             kept.open = true;
             kept.process = Some(process);
             kept.directory = plan.directory.clone();
+            kept.landmark = match plan.target.as_str() {
+                _ if plan.ra => Some("R_BSP_SoftwareDelay"),
+                "arm" => Some("HAL_Init"),
+                _ => None,
+            };
         }
         let server = self.clone();
         std::thread::spawn(move || {
@@ -204,9 +216,13 @@ impl LanguageServer {
             let current = self
                 .kept()
                 .documents
-                .iter()
+                .iter_mut()
                 .find(|d| d.name == file)
-                .map(|d| d.version);
+                .map(|d| {
+                    d.read = true;
+                    d.version
+                });
+            self.changed.notify_all();
             let given = params["version"].as_u64();
             if current.is_some() && (given.is_none() || given == current) {
                 self.emit(
@@ -260,6 +276,7 @@ impl LanguageServer {
                             name: name.into(),
                             text: text.into(),
                             version: 1,
+                            read: false,
                         });
                         1
                     }
@@ -292,7 +309,41 @@ impl LanguageServer {
         if method == "textDocument/formatting" {
             params["options"] = json!({"tabSize": 2, "insertSpaces": true});
         }
+        if method == "textDocument/completion" {
+            self.wait_until_read(file);
+            self.wait_until_indexed();
+        }
         self.request(method, params)
+    }
+    /// Until its headers are read and their names are in its index, clangd completes with the names of the file alone
+    /// and calls that list complete: a name typed in the first second after the start stayed without its suggestions.
+    fn wait_until_read(&self, file: &str) {
+        let unread =
+            |kept: &mut Kept| kept.open && kept.documents.iter().any(|d| d.name == file && !d.read);
+        let _ = self
+            .changed
+            .wait_timeout_while(self.kept(), Duration::from_secs(10), unread);
+    }
+    /// The index is filled after the file was read, and the server does not tell when: it is asked for the landmark.
+    fn wait_until_indexed(&self) {
+        let end = Instant::now() + Duration::from_secs(5);
+        while Instant::now() < end {
+            let Some(name) = self.kept().landmark else {
+                return;
+            };
+            let Ok(found) = self.request("workspace/symbol", json!({"query": name})) else {
+                return;
+            };
+            let holds = found
+                .as_array()
+                .is_some_and(|l| l.iter().any(|s| s["name"] == name));
+            if holds {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(30));
+        }
+        // Not there after all this time: the project does not include the SDK, and the next request need not wait.
+        self.kept().landmark = None;
     }
     fn fail(&self, message: &str) {
         let pending = {
@@ -305,6 +356,7 @@ impl LanguageServer {
             kept.process = None;
             std::mem::take(&mut kept.pending)
         };
+        self.changed.notify_all();
         for waiting in pending.into_values() {
             let _ = waiting.send(Err(message.to_string()));
         }
