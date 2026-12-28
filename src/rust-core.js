@@ -4,7 +4,9 @@
 // in the renderer and in Node alike (the page's CSP allows it with 'wasm-unsafe-eval').
 import {WASM_BASE64} from './rust/stm-core.wasm.js';
 
-const bytes=Uint8Array.from(atob(WASM_BASE64),c=>c.charCodeAt(0));
+// A plain loop: `Uint8Array.from` with a function for each of these six million characters takes 40 times as long.
+const text=atob(WASM_BASE64),bytes=new Uint8Array(text.length);
+for(let i=0;i<text.length;i++)bytes[i]=text.charCodeAt(i);
 // The module takes Math's transcendental functions from here (rust/stm-core/src/jsmath.rs): the numbers of code moved
 // from JavaScript stay the same to the last digit.
 // The emulator core (rust/stm-core/src/emu) asks the JavaScript side for memory outside its own and for the machine's
