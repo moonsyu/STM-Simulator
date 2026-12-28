@@ -1,6 +1,15 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.78**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.79**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.79 Rust 이전(62번) 7단계 ④~⑥: 기록기·버스·무선 모듈
+
+- **record.rs · interp/inspect.rs**: 파형·변수 그래프의 기록과 디버그 도구의 값 읽기. `src/trace.js`·`variable-graph.js`·`debug-tools.js`가 부른다.
+- **bus.rs**: UART·I²C·SPI 선의 바이트와 시간, 256바이트 메모리. `src/buses.js`는 배선(핀과 부품이 이어졌는지)만 본다. `halbus.rs`는 그 상태를 주소로 바로 쓴다.
+- **air.rs · air/internet.rs**: HC-05·HC-06·ESP-01, 스마트폰, 공유기의 PC·MQTT 브로커·웹 서버. `src/wireless.js`는 핀 전압을 넘기고, 일어난 일(보낸 바이트·추적 줄)을 받아 보드에 전한다. 모듈의 속성은 getter라 밖에서 값을 바꿀 수 없다.
+- **canline.rs · interp/halroutes.rs**: 가상 CAN 노드의 줄과 프레임 변환, Reserved 핀을 쓰는 예전 CAN 예제와 I2S 앰프 예제의 HAL(연산 156·157).
+- **동작이 달라진 곳**: 무선 모듈이 AP를 닫은 상대에 접속해 있거나, 값 없이 `AT+CWJAP`를 보내거나, 공유기 망에서 192.168.4.1로 UDP를 보내면 실행이 멈추던 것이 AT 오류 답으로 끝난다.
+- **다음**: ⑦ `catalog-model` → 세션(`session`·`firmware-session`·`stm32-boards`)과 `runtime`의 일정·아두이노 함수 → `machine.js`의 나머지. 이어서 8단계.
 
 ## 1.63.78 Rust 이전(62번) 7단계 ①~③: 신호 기록기와 부품 모델
 

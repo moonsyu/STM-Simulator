@@ -1900,5 +1900,11 @@
 - `60f116c` Rust 이전(62번) 7단계 ①: 신호 기록기·파형 인코더·디코더·잡음(signals)을 Rust로 — rust:lib.rs, rust:wave.rs, signals.js, tests/fixtures, tests/interp
 - `3c2dd98` Rust 이전(62번) 7단계 ②: I2C·SPI 부품 모델(device-buses, catalog-buses, lcd, ds3231)을 Rust로 — rust:devices.rs, rust:lib.rs, rust:wave.rs, catalog-buses.js, device-buses.js 외 7
 - `e7d1ff2` Rust 이전(62번) 7단계 ③: 시간을 두고 회로를 보는 부품(초음파·부저·모터·인코더·표시기·단선 센서)과 버튼 튐을 Rust로 — rust:lib.rs, rust:observers.rs, button-bounce.js, catalog-motion.js, catalog-singlewire.js 외 6
-- `3b9c65d` 1.63.78: 문서·버전 — Rust 이전 7단계 ①~③(신호 기록기와 부품 모델) — scripts/build-codemap.mjs, update-log-data.js
+- `d7c7c33` 1.63.78: 문서·버전 — Rust 이전 7단계 ①~③(신호 기록기와 부품 모델) — scripts/build-codemap.mjs, update-log-data.js
 - 문서만 바꾼 커밋 4개: `02d86da` `52cb41a` `51a30f6` `103589d`
+
+## 1.63.79 (2026-12-28)
+
+- `3d047c0` Rust 이전(62번) 7단계 ④: 파형·변수 그래프 기록기와 디버그 도구의 값 읽기를 Rust로 — rust:interp/abi.rs, rust:interp/inspect.rs, rust:interp/mod.rs, rust:interp/tree.rs, rust:jsmath.rs 외 12
+- `330670c` Rust 이전(62번) 7단계 ⑤: UART·I2C·SPI 선과 256바이트 메모리(buses)를 Rust로 — rust:bus.rs, rust:devices.rs, rust:interp/halbus.rs, rust:lib.rs, rust:wave.rs 외 9
+- `e9730e9` Rust 이전(62번) 7단계 ⑥: 무선 모듈·CAN 줄·예전 CAN/I2S 예제의 HAL을 Rust로 — rust:air.rs, rust:air/internet.rs, rust:canline.rs, rust:catalog.rs, rust:interp/abi.rs 외 14
