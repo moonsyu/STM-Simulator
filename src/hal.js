@@ -80,12 +80,12 @@ export class HalAdapter {
     if(!this.serials.has(id)){const bus=id==='USART2'?this.buses:new BusDevices(this.buses.project,this.buses.getResult,this.buses.trace);bus.uart.instance=id;bus.received=this.buses.received;bus.signals=this.buses.signals;bus.noise=this.buses.noise;if(bus!==this.buses){bus.peers=(...a)=>this.buses.peers?.(...a);bus.wireless=this.buses.wireless;}this.serials.set(id,{bus});}
     return this.serials.get(id);
   }
-  uartWrite(channel,bytes,r){const before=channel.bus.uart.queue.length;channel.bus.call('Serial1.write',[r.array(bytes),bytes.length],r);r.api.uart?.({instance:channel.bus.uart.instance,direction:'TX',bytes,micros:r.microTime});for(const byte of channel.bus.uart.queue.slice(before))r.event(byte.at/1000,()=>{});}
-  // Reads one received byte through the RX wire model: channel.rxError holds FE/PE/NE of that frame.
+  uartWrite(channel,bytes,r){const before=channel.bus.waiting;channel.bus.call('Serial1.write',[r.array(bytes),bytes.length],r);r.api.uart?.({instance:channel.bus.uart.instance,direction:'TX',bytes,micros:r.microTime});for(const at of channel.bus.arrivals(channel.bus.waiting-before))r.event(at/1000,()=>{});}
+  // Reads one received byte through the RX wire model: [value, FE/PE/NE of that frame, when it came]; value -1 without one.
   uartRead(channel,r){
-    const u=channel.bus.uart,item=u.queue.find(x=>x.at<=r.microTime+1e-6),raw=channel.bus.call('Serial1.read',[],r);channel.rxError=0;if(raw<0)return raw;
-    const f=channel.bus.uartRx(raw,item.at-1e7/u.baud),value=f.value;channel.rxError=(f.pe?1:0)|(f.ne?2:0)|(f.fe?4:0);
-    r.api.uart?.({instance:u.instance,direction:'RX',bytes:[value],micros:r.microTime,...(channel.rxError?{error:channel.rxError}:{})});return value;
+    if(!channel.bus.uart.ready)channel.bus.call('Serial1.read',[],r);const got=channel.bus.receive(r.microTime);if(!got)return [-1,0,0];
+    const {value,error,at}=got;
+    r.api.uart?.({instance:channel.bus.uart.instance,direction:'RX',bytes:[value],micros:r.microTime,...(error?{error}:{})});return [value,error,at];
   }
   field(object,key){if(object?.kind!=='struct'||!Object.hasOwn(object.fields,key))throw new Error(`HAL 구조체 필드 오류: ${key}`);return object.fields[key].value;}
   // The circuit has one I2C and one SPI engine: which instance it plays is chosen in Rust (halcore.rs) and set here.
@@ -133,10 +133,8 @@ export class HalAdapter {
       'bus.useI2c':(id,clock)=>{this.useI2c(id,clock,r);},'bus.useSpi':(id,clock,slave)=>{this.useSpi(id,clock,!!slave,r);},'bus.ownAddress':own=>{this.i2cOwn=own;},
       // The PWM DMA: its line of the logic analyzer, and the LEDs a fast sequence is for.
       'pwm.line':(id,n,pin)=>{bus.signals?.define(`${id}.CH${n}`,{label:`${id} CH${n} PWM`,pins:[pin],protocol:'gpio'});},'pwm.edge':(line,at,level)=>{bus.signals?.edge(line,at,level);},'pwm.leds':(pin,bits)=>{this.leds(pin,of(bits));}});
-    Object.assign(r._hostFns,{'bus.uartAvailable':id=>this.uart(id).bus.call('Serial1.available',[],r),'bus.uartWrite':(id,bytes)=>{this.uartWrite(this.uart(id),of(bytes),r);},
-      'bus.uartRead':id=>{const ch=this.uart(id),at=ch.bus.uart.queue.find(x=>x.at<=r.microTime+1e-6)?.at,value=this.uartRead(ch,r);return {kind:'initializer',values:[value,ch.rxError??0,at??0]};},
-      // Nobody reads while two bytes have come: the first stays in RDR, the others are lost.
-      'bus.uartOverrun':id=>{const u=this.uart(id).bus.uart;if(!u.ready)return 0;const avail=u.queue.filter(x=>x.at<=r.microTime+1e-6);if(avail.length<2)return 0;u.queue=u.queue.filter(x=>x===avail[0]||!avail.includes(x));return 1;},
+    Object.assign(r._hostFns,{'bus.line':id=>this.uart(id).bus._ptr,'bus.uartWrite':(id,bytes)=>{this.uartWrite(this.uart(id),of(bytes),r);},
+      'bus.uartRead':id=>({kind:'initializer',values:this.uartRead(this.uart(id),r)}),
       'bus.i2cClock':()=>bus.wire.clock,'bus.i2cReady':addr=>{bus.call('Wire.beginTransmission',[addr],r);return Number(bus.call('Wire.endTransmission',[],r)===0);},
       'bus.i2cSend':(addr,bytes)=>{bus.call('Wire.beginTransmission',[addr],r);for(const byte of of(bytes))bus.call('Wire.write',[byte],r);return Number(bus.call('Wire.endTransmission',[],r)===0);},
       'bus.i2cTake':(addr,count)=>({kind:'initializer',values:bus.call('Wire.requestFrom',[addr,count],r)===count?Array.from({length:count},()=>bus.call('Wire.read',[],r)):[]}),

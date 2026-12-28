@@ -7,6 +7,7 @@
 use super::exec::{invoke, stop, Run};
 use super::haldma::{Dma, Source, Stream, Widths};
 use super::{abi, fail, CellRef, Machine, Request, Value, R};
+use crate::bus::Bus;
 use crate::cparse::to_int32;
 use crate::mcu::js_number;
 use std::cell::{Cell, RefCell};
@@ -42,6 +43,8 @@ struct Uart {
     tx_dma: RefCell<Option<Rc<Stream>>>,
     /// Bytes were lost (with the wire error model).
     overrun: Cell<bool>,
+    /// Its line to the circuit.
+    line: std::cell::OnceCell<Rc<Bus>>,
 }
 #[derive(Clone, Copy, PartialEq)]
 enum Slot {
@@ -222,8 +225,21 @@ impl Uart {
     fn byte_us(&self) -> f64 {
         1e7 / self.baud.get()
     }
+    fn line(&self, m: &Machine) -> R<Option<&Rc<Bus>>> {
+        if self.line.get().is_none() {
+            let at = raw(&host(m, "bus.line", &[text(&self.id)])?);
+            if let Some(bus) = crate::bus::shared(at as usize) {
+                let _ = self.line.set(bus);
+            }
+        }
+        Ok(self.line.get())
+    }
     fn available(&self, m: &Machine) -> R<bool> {
-        Ok(raw(&host(m, "bus.uartAvailable", &[text(&self.id)])?) > 0.0)
+        let line = self.line(m)?;
+        match line.and_then(|l| l.waits(m.micro_time.get())) {
+            Some(waits) => Ok(waits),
+            None => fail("Serial1.begin(baud)를 먼저 호출하세요."),
+        }
     }
     /// The next received byte, its error bits and when it came.
     fn read(&self, m: &Machine) -> R<[f64; 3]> {
@@ -464,7 +480,7 @@ impl Buses {
             // in the background reports HAL_UART_ERROR_ORE and is aborted like the real HAL.
             if noisy {
                 let waits = u.rx.borrow().is_some() || u.rx_dma.borrow().is_some();
-                if !waits && host(m, "bus.uartOverrun", &[text(&u.id)])?.truthy() {
+                if !waits && u.line(m)?.is_some_and(|l| l.overrun(now)) {
                     u.overrun.set(true);
                 }
                 if waits && u.overrun.replace(false) {

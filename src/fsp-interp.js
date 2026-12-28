@@ -122,9 +122,9 @@ export class FspAdapter {
    'uart.write':(channel,byte)=>{const {id,bus}=line(channel);bus.call('Serial1.write',[r.array([byte]),1],r);r.api.uart?.({instance:id,direction:'TX',bytes:[byte],micros:r.microTime});},
    // The next byte that has come through the RX wire, with its errors (parity 8, framing 16).
    'uart.take':channel=>{
-    const {id,bus}=line(channel),u=bus.uart;if(!(bus.call('Serial1.available',[],r)>0))return 0;
-    const item=u.queue.find(x=>x.at<=r.microTime+1e-6),raw=bus.call('Serial1.read',[],r);if(raw<0)return 0;
-    const f=bus.uartRx(raw,item.at-1e7/u.baud);r.api.uart?.({instance:id,direction:'RX',bytes:[f.value],micros:r.microTime});return list([f.value,(f.pe?8:0)|(f.fe?16:0)]);},
+    const {id,bus}=line(channel);if(!(bus.call('Serial1.available',[],r)>0))return 0;
+    const f=bus.receive(r.microTime);
+    r.api.uart?.({instance:id,direction:'RX',bytes:[f.value],micros:r.microTime});return list([f.value,(f.error&1?8:0)|(f.error&4?16:0)]);},
    'iic.select':(id,sda,scl,rate)=>{bus.i2cId=id;bus.call('Wire.begin',[sda,scl],r);bus.call('Wire.setClock',[rate],r);for(const p of [sda,scl])if(r.gpio[p])r.gpio[p].openDrain=true;},
    'iic.write':(address,bytes)=>{bus.call('Wire.beginTransmission',[address],r);for(const byte of bytes.values)bus.call('Wire.write',[byte],r);return bus.call('Wire.endTransmission',[],r)===0;},
    'iic.read':(address,count)=>bus.call('Wire.requestFrom',[address,count],r)===count?list(Array.from({length:count},()=>bus.call('Wire.read',[],r))):0,

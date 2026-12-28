@@ -436,7 +436,7 @@ export function deliverToBuses(session,module,frames,baud){
  for(const bus of buses){
   const u=bus.uart;if(!u.ready||!bus.same(bus.pin(u.rx),`part:${module.id}:p3`))continue;
   if(u.baud!==baud){bus.report(session.runtime,'UART',`RX 무시 · ${module.name}은 ${baud} baud인데 받는 쪽은 ${u.baud} baud`);continue;}
-  if(u.queue.length+frames.length>4096)throw new Error('UART 수신 버퍼가 가득 찼습니다.');
-  for(const f of frames){u.queue.push({at:f.at,value:f.value});session.runtime.event(f.at/1000,()=>{});}
+  if(!bus.deliver(frames))throw new Error('UART 수신 버퍼가 가득 찼습니다.');
+  for(const f of frames)session.runtime.event(f.at/1000,()=>{});
  }
 }

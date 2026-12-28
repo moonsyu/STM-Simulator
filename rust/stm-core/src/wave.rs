@@ -821,6 +821,72 @@ macro_rules! at {
         unsafe { &mut *$p }
     };
 }
+/// Writes a UART byte (8N1) on a wire and reads it as its receiver does: (value, framing error, parity error, noise).
+pub(crate) fn draw_uart(
+    trace: *mut Trace,
+    noise: *mut Noise,
+    start: f64,
+    value: f64,
+    baud: f64,
+) -> (f64, bool, bool, bool) {
+    let (edges, _) = noisy(noise, |n| encode_uart(n, start, value, baud, 8, 0, 1));
+    draw(trace, &edges);
+    let (seen, fe, pe, ne) = sample_uart(&edges, start, baud, 8, 0);
+    (f64::from(seen), fe, pe, ne)
+}
+/// Adds edges to a wire (null: one that is not recorded).
+fn draw(trace: *mut Trace, edges: &[Edge]) {
+    // SAFETY: see `at!`, or null.
+    if let Some(trace) = unsafe { trace.as_mut() } {
+        for [us, level] in edges {
+            trace.edge(*us, *level);
+        }
+    }
+}
+/// One phase of an I2C transaction as it went over the wires.
+pub(crate) struct Drawn {
+    pub seen: Vec<f64>,
+    pub acks: Vec<bool>,
+    pub bus_error: bool,
+    pub end: f64,
+}
+/// Draws the bytes of one phase on SCL and SDA. `answers`: the bytes come from the device, and it goes on without an
+/// ACK; `ack` is the receiver's answer to byte `i` as it saw it; `ends`: whether the phase begins with START, whether
+/// it ends with STOP.
+pub(crate) fn draw_i2c(
+    (scl, sda): (*mut Trace, *mut Trace),
+    noise: *mut Noise,
+    (start, clock): (f64, f64),
+    bytes: &[f64],
+    answers: bool,
+    ack: impl Fn(usize, i32) -> bool,
+    ends: (bool, bool),
+) -> Drawn {
+    let mut e = I2c::new(start, clock, ends.0);
+    let (mut seen, mut acks) = (Vec::new(), Vec::new());
+    noisy(noise, |n| {
+        for (i, value) in bytes.iter().enumerate() {
+            let Some(v) = e.byte(n, *value) else {
+                break;
+            };
+            seen.push(f64::from(v));
+            let taken = e.ack(n, ack(i, v), 0.0);
+            acks.push(taken);
+            if !taken && !answers {
+                break;
+            }
+        }
+    });
+    e.end(ends.1);
+    draw(scl, &e.scl);
+    draw(sda, &e.sda);
+    Drawn {
+        seen,
+        acks,
+        bus_error: e.bus_error,
+        end: e.t,
+    }
+}
 /// Room for `len` numbers of input; the answer is where to write them.
 #[no_mangle]
 pub extern "C" fn stm_wave_input(len: u32) -> *mut f64 {

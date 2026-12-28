@@ -127,6 +127,6 @@ export class SimulationSession {
     const external=target.endsWith(':external'),id=external?target.slice(0,-9):target,bus=this.hal?this.hal.serials.get(id==='Serial1'?'USART2':id)?.bus:this.buses;
     if(!bus)return 0;
     const count=bus.inject(text,this.runtime.microTime,external?'external':this.hal&&['USART2','Serial1'].includes(id)?'vcp':'external');
-    if(this.hal&&count)for(const byte of bus.uart.queue.slice(-count))this.runtime.event(byte.at/1000,()=>{});return count;
+    if(this.hal&&count)for(const at of bus.arrivals(count))this.runtime.event(at/1000,()=>{});return count;
   }
 }

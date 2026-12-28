@@ -373,7 +373,7 @@ export class FirmwareSession {
       const bytes = writing; writing = [];
       let ok = true;
       try {
-        if (part.type === 'i2c') { const m = buses.memory(part); m.address = bytes[0]; for (const v of bytes.slice(1)) { m.data[m.address] = v; m.address = (m.address + 1) & 255; } }
+        if (part.type === 'i2c') buses.memory(part).write(bytes);
         else ok = buses.devices.writeI2c(part, bytes, session.now, session.result, addr) !== false;
       } catch (e) { ok = false; report(e.message); }
       report(`0x${addr.toString(16)} WRITE ${bytes.length} B · ${ok ? 'ACK' : 'NACK'}`);
@@ -390,7 +390,7 @@ export class FirmwareSession {
         if (peer) { part = { type: 'board', slave: peer }; report(`0x${a.toString(16)} ${read ? 'READ' : 'WRITE'} · ACK (다른 보드)`); return peer.slaveAddress(read); }
         if (!part) { report(`0x${a.toString(16)} ${read ? 'READ' : 'WRITE'} · NACK`); return false; }
         if (!read) return true;
-        if (part.type === 'i2c') { const m = buses.memory(part); reader = () => { const v = m.data[m.address]; m.address = (m.address + 1) & 255; return v; }; }
+        if (part.type === 'i2c') { const m = buses.memory(part); reader = () => m.read(1)[0]; }
         else if (part.type === 'sht31') { const bytes = buses.devices.readI2c(part, 6, session.now); if (!bytes) { report(`0x${a.toString(16)} READ · NACK (측정 중)`); return false; } let i = 0; reader = () => bytes[i++ % 6]; }
         else if (part.catalogVariant === 'ads1115-10') { const bytes = buses.devices.readI2c(part, 2, session.now); if (!bytes) return false; let i = 0; reader = () => bytes[i++ % 2]; }
         else reader = () => (buses.devices.readI2c(part, 1, session.now, a) ?? [0xff])[0];

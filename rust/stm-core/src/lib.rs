@@ -6,6 +6,7 @@
 pub mod boards;
 pub mod build_level;
 pub mod buildenv;
+pub mod bus;
 pub mod canconfig;
 pub mod catalog;
 pub mod cedit;

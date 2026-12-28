@@ -15,7 +15,7 @@ use crate::wave::{answer, input};
 use std::cell::RefCell;
 use std::collections::VecDeque;
 
-type R<T> = Result<T, String>;
+pub(crate) type R<T> = Result<T, String>;
 
 fn to_int32(v: f64) -> i32 {
     if !v.is_finite() {
@@ -1189,13 +1189,13 @@ pub struct Eeprom {
 thread_local! {
     static ERROR: RefCell<String> = const { RefCell::new(String::new()) };
 }
-fn result(r: R<i32>) -> i32 {
+pub(crate) fn result(r: R<i32>) -> i32 {
     r.unwrap_or_else(|message| {
         ERROR.with(|e| *e.borrow_mut() = message);
         FAILED
     })
 }
-fn bytes(n: u32) -> Vec<u8> {
+pub(crate) fn bytes(n: u32) -> Vec<u8> {
     input(|i| {
         i.iter()
             .take(n as usize)
