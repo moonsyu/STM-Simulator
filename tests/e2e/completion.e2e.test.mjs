@@ -35,6 +35,8 @@ test('simulator target: typing HAL_ADC_St lists HAL_ADC_Start / Stop without Ctr
   await expectRows(win,['HAL_ADC_Start','HAL_ADC_Stop'],'HAL_ADC_St');
   await win.keyboard.type('art_I');
   await expectRows(win,['HAL_ADC_Start_IT'],'HAL_ADC_Start_I');
+  // The name is in the list of the shorter prefix too, below HAL_ADC_Start: Tab waits for the list of what was typed.
+  await win.waitForFunction(()=>/^HAL_ADC_Start_IT\b/.test(document.querySelector('#group-code .suggest-widget .monaco-list-row.focused')?.getAttribute('aria-label')||''),null,{timeout:20000});
   await win.keyboard.press('Tab');
   await win.waitForFunction(()=>/HAL_ADC_Start_IT\b/.test(document.getElementById('code').value));
   assert.deepEqual(s.errors,[]);
