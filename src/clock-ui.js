@@ -2,9 +2,9 @@
 // the frequencies they give and CubeMX's limits. Off, the project keeps the single APB1 timer clock (HSI only).
 import {AHB_DIVIDERS,APB_DIVIDERS,ADC_PRESCALERS,PLLP_VALUES,LIMITS,isF1Clock,clockFrequencies,clockTreeProblems,adcClockProblem,flashLatency,needsOverDrive,treeFromTimerHz,solveClockTree} from './clock-tree.js';
 import {familyProfile} from './mcu-family.js';
+import {esc} from './common.js';
 
 const mhz=hz=>hz==null?'—':`${Number((hz/1e6).toFixed(3))} MHz`;
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 // Ready-made trees: CubeMX's NUCLEO board defaults (HSI PLL) and the fastest clock from the ST-LINK 8 MHz (HSE BYPASS).
 export const CLOCK_PRESETS={
  STM32F446RE:[{id:'board',label:'NUCLEO 보드 기본 · HSI PLL 84 MHz',tree:{sysclkSource:'PLLCLK',pllSource:'HSI',pllM:16,pllN:336,pllP:4,pllQ:7,ahb:1,apb1:2,apb2:1,adcPrescaler:4}},
