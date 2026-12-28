@@ -19,7 +19,7 @@ test('.ioc import alone sets the Pinout and regenerates main.c, keeping USER COD
  try{
   const {win,app}=s,code=()=>win.evaluate(()=>document.getElementById('code').value);
   await win.evaluate(()=>{const c=document.getElementById('code');c.value=c.value.replace(/\/\* USER CODE BEGIN 3 \*\/\n/,m=>m+'        my_loop_work();\n').replace('/* USER CODE END 0 */','/* USER CODE END 0 */\nvoid outsideHelper(void) { }');c.dispatchEvent(new Event('input',{bubbles:true}));});
-  await app.evaluate(({dialog},p)=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:[p]});},file);
+  await app.answerOpen(file);
   await win.evaluate(()=>document.getElementById('firmware-import').click());
   await win.waitForFunction(()=>/Pinout 설정과 main\.c를 \.ioc대로 만들었습니다/.test(document.getElementById('console-output').textContent),null,{timeout:10000});
   const c=await code();

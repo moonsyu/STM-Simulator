@@ -11,10 +11,10 @@ const exists=p=>fs.access(p).then(()=>true,()=>false);
 const toolchain=await exists(gcc)&&await exists(path.join(cube,'Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h'));
 
 async function openFixture(s,name){
- await s.app.evaluate(({dialog},file)=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:[file]});},fixture(name+'.json'));
+ await s.app.answerOpen(fixture(name+'.json'));
  await s.win.evaluate(()=>document.getElementById('open').click());
  await s.win.waitForFunction(()=>/회로를 열었습니다/.test(document.getElementById('console-output').textContent));
- await s.app.evaluate(({dialog},file)=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:[file]});},fixture(name+'.elf'));
+ await s.app.answerOpen(fixture(name+'.elf'));
  await s.win.keyboard.press('Control+Shift+P');await s.win.keyboard.type('펌웨어 ELF 열기');await s.win.keyboard.press('Enter');
  await s.win.waitForFunction(()=>/펌웨어 ELF를 열었습니다/.test(document.getElementById('console-output').textContent));
 }

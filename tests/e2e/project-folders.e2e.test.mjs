@@ -28,7 +28,7 @@ test('the start screen makes a project in the default folder; changes reach the 
   assert.equal(await win.evaluate(()=>document.querySelector('html[data-shell] body > :not(dialog):not(#start-screen):not(script)').inert),true);
   // The titles and buttons are on the right, the list on the left (feature 70). (The window's own start size is the
   // test at the end of this file: the harness gives this window its size.)
-  const size=()=>s.app.evaluate(({BrowserWindow})=>{const b=BrowserWindow.getAllWindows()[0].getBounds();return [b.width,b.height];});
+  const size=()=>s.app.size();
   assert.ok(await win.evaluate(()=>document.querySelector('.start-side').getBoundingClientRect().left>document.querySelector('.start-main').getBoundingClientRect().left));
   // "프로젝트 만들기": the default folder (not there yet), the first free name, and the path the project will have.
   await win.click('#start-create');await win.waitForSelector('#project-dialog[open]');
@@ -149,8 +149,8 @@ test('the work an older version kept without a folder is offered once and saved 
 test('circuit files are taken in several at once, from the folder used last',{timeout:180000},async()=>{
  const profile=await mkdtemp(path.join(tmpdir(),'stm-e2e-')),base=await mkdtemp(path.join(tmpdir(),'stm-projects-')),projects=path.join(base,'STMSimulatorProjects'),saved=path.join(base,'saved circuits');
  // The operating system's file window is answered by the test: it keeps what it was asked and gives these files.
- const answer=(s,files)=>s.app.evaluate(({dialog},paths)=>{globalThis.__asked=[];dialog.showOpenDialog=async(_win,options)=>{globalThis.__asked.push(options);return {canceled:!paths.length,filePaths:paths};};},files);
- const asked=s=>s.app.evaluate(()=>globalThis.__asked);
+ const answer=(s,files)=>s.app.answerOpen(...files);
+ const asked=s=>s.app.asked();
  let s=await launch({profile});
  try{
   // Three circuits an older version saved (two with the same name), one file that is no circuit.
@@ -230,11 +230,11 @@ test('the window opens at the start size, 1280×960, and a project gives it the 
  // The harness leaves the size alone here.
  const s=await launch({profile,size:null,env:{STM_SIMULATOR_WELCOME:'1',STM_SIMULATOR_PROJECTS_DIR:projects}});
  try{
-  const {win}=s,size=()=>s.app.evaluate(({BrowserWindow})=>{const b=BrowserWindow.getAllWindows()[0].getBounds();return [b.width,b.height];});
+  const {win}=s,size=()=>s.app.size();
   await win.waitForSelector('#start-screen:not([hidden])');
   // A display smaller than the start size (the CI runner's 1024×768) gives a new window what fits: the size is exact
   // only where it fits, and never above it.
-  const area=await s.app.evaluate(({screen})=>screen.getPrimaryDisplay().workAreaSize),fits=area.width>=1280&&area.height>=960,start=await size();
+  const area=await s.app.workArea(),fits=area.width>=1280&&area.height>=960,start=await size();
   if(fits)assert.deepEqual(start,[1280,960],'the start screen');else assert.ok(start[0]<=1280&&start[1]<=960&&start[0]<=area.width,`the start screen on a ${area.width}×${area.height} display: ${start}`);
   await win.click('#start-create');await win.waitForSelector('#project-dialog[open]');
   assert.deepEqual(await size(),start,'the page that makes a project is in the same window');

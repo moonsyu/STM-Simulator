@@ -18,7 +18,7 @@ test('importing a CubeIDE project folder keeps its tree and runs',{timeout:12000
   await write('Core/Src/main.c',main);await write('Core/Inc/app.h','#pragma once\nint app_add(int a, int b);\n');
   await write('Core/Src/app.c','#include "app.h"\n#include "board.h"\nint app_add(int a, int b) { return a + b + BOARD_OFFSET; }\n');await write('USER/board.h','#pragma once\n#define BOARD_OFFSET 10\n');
   await write('Drivers/STM32F1xx_HAL_Driver/Src/skipped.c','#error "the SDK folder is not imported"\n');await write('Debug/out.c','#error "build output is not imported"\n');await write('Core/Src/syscalls.c','#error "the app provides syscalls"\n');
-  await app.evaluate(({dialog},p)=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:[p]});},dir);
+  await app.answerOpen(dir);
   await win.evaluate(()=>document.getElementById('firmware-folder').click());
   await win.waitForFunction(()=>document.querySelectorAll('#file-tree [data-source]').length===4,null,{timeout:10000}).catch(async e=>{throw new Error(e.message+'\n'+await win.textContent('#console-output')+'\n'+await win.evaluate(()=>[...document.querySelectorAll('#file-tree [data-source]')].map(b=>b.dataset.source).join(',')));});
   // Each file sits under its folder in the tree (feature 28): the folder it is in is the nearest folder row above it.

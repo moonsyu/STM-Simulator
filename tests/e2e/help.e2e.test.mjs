@@ -48,12 +48,12 @@ test('the run target menu closes on its button, on a click elsewhere, on Esc and
   assert.deepEqual(await win.evaluate(()=>[...document.querySelectorAll('[popover]')].filter(p=>!p.matches(':popover-open')&&getComputedStyle(p).display!=='none').map(p=>p.id||p.className)),[]);
   await win.click('#run-target-toggle');await win.click('#statusbar');assert.equal(await open(),false,'a click elsewhere closes it');
   await win.click('#run-target-toggle');await win.keyboard.press('Escape');assert.equal(await open(),false,'Esc closes it');
-  await win.click('#run-target-toggle');await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].webContents.executeJavaScript('dispatchEvent(new Event("blur"))'));
+  await win.click('#run-target-toggle');await win.evaluate(()=>{dispatchEvent(new Event('blur'));});
   assert.equal(await open(),false,'another window taking the focus closes it');
   // A double click on ▾ (a quick second press or a chattering mouse) toggles once: its second click used to reopen the
-  // menu the first one closed. Sent through Electron's input path like a real mouse.
+  // menu the first one closed.
   const b=await win.locator('#run-target-toggle').boundingBox(),x=Math.round(b.x+b.width/2),y=Math.round(b.y+b.height/2);
-  const double=()=>app.evaluate(({BrowserWindow},[x,y])=>{const w=BrowserWindow.getAllWindows()[0].webContents;w.sendInputEvent({type:'mouseMove',x,y});for(const n of [1,2]){w.sendInputEvent({type:'mouseDown',x,y,button:'left',clickCount:n});w.sendInputEvent({type:'mouseUp',x,y,button:'left',clickCount:n});}},[x,y]);
+  const double=()=>win.mouse.dblclick(x,y);
   await double();await win.waitForFunction(()=>document.getElementById('run-target-menu').matches(':popover-open'));
   await double();await win.waitForFunction(()=>!document.getElementById('run-target-menu').matches(':popover-open'));
   assert.deepEqual(s.errors,[]);

@@ -105,12 +105,12 @@ test('New Stack → Connectivity → CAN (r_can): the g_can0 card without a hint
   await win.click('#undo');await win.waitForFunction(()=>![...document.querySelectorAll('#serial-target option')].some(o=>o.value==='can:node'));
   await win.click('#redo');await win.waitForFunction(()=>[...document.querySelectorAll('#serial-target option')].some(o=>o.value==='can:node'));
   const file=path.join(await fs.mkdtemp(path.join(os.tmpdir(),'stm-can-')),'can.stm32lab');
-  await s.app.evaluate(({dialog},p)=>{dialog.showSaveDialog=async()=>({canceled:false,filePath:p});},file);
+  await s.app.answerSave(file);
   await win.click('#save');await win.waitForFunction(()=>document.getElementById('save-state').textContent.includes('파일 저장됨'));
   const saved=JSON.parse(await fs.readFile(file,'utf8'));
   assert.equal(saved.mcu.peripherals.CAN0.enabled,true);assert.equal(saved.mcu.peripherals.CAN0.mailboxes[2].id,0x1a0);
   await newRaProject(win);assert.deepEqual(await targets(),[['','Pins에서 SCI UART 핀을 정하세요']]);
-  await s.app.evaluate(({dialog},p)=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:[p]});},file);
+  await s.app.answerOpen(file);
   await win.evaluate(()=>document.getElementById('open').click());
   // The line "회로를 열었습니다" may be an earlier one, so the opened project itself is waited for.
   await win.waitForFunction(()=>/회로를 열었습니다/.test(document.getElementById('console-output').textContent)&&[...document.querySelectorAll('#serial-target option')].some(o=>o.value==='can:node'));

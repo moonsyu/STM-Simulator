@@ -7,11 +7,11 @@ import {launch} from './harness.mjs';
 test('Ctrl+C copies text selected in 문제 and 출력; Ctrl+A selects the panel; without text the circuit keeps Ctrl+C',{timeout:120000},async()=>{
  const s=await launch();
  try{
-  const {win,app}=s,clipboard=()=>app.evaluate(({clipboard})=>clipboard.readText());
+  const {win,app}=s,clipboard=()=>app.clipboard();
   const drag=async selector=>{const b=await win.locator(selector).first().boundingBox();await win.mouse.move(b.x+2,b.y+b.height/2);await win.mouse.down();await win.mouse.move(b.x+b.width-4,b.y+b.height/2,{steps:8});await win.mouse.up();return win.evaluate(()=>window.getSelection().toString());};
   for(const [tab,selector] of [['log','#console-output .log-line'],['issues','#circuit-issues p']]){
    await win.click(`[data-monitor="${tab}"]`);
-   await app.evaluate(({clipboard})=>clipboard.writeText('before'));
+   await app.setClipboard('before');
    const picked=await drag(selector);assert.ok(picked.trim().length>5,tab+' selection');
    await win.keyboard.press('Control+C');
    await win.waitForFunction(async()=>true);assert.equal((await clipboard()).trim(),picked.trim(),tab+' copied');

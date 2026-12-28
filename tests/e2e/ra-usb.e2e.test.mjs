@@ -72,12 +72,12 @@ test('New Stack → Connectivity → USB PCDC: the g_basic0 card, the line about
   await win.click('#redo');await descriptor(true);
   assert.deepEqual(await targets(),['usb:pcdc']);
   const file=path.join(await fs.mkdtemp(path.join(os.tmpdir(),'stm-usb-')),'usb.stm32lab');
-  await s.app.evaluate(({dialog},p)=>{dialog.showSaveDialog=async()=>({canceled:false,filePath:p});},file);
+  await s.app.answerSave(file);
   await win.click('#save');await win.waitForFunction(()=>document.getElementById('save-state').textContent.includes('파일 저장됨'));
   const saved=JSON.parse(await fs.readFile(file,'utf8'));
   assert.equal(saved.mcu.peripherals.USB.enabled,true);assert.ok(saved.firmware.files.some(f=>f.name==='r_usb_pcdc_descriptor.c'));
   await newRaProject(win);await descriptor(false);
-  await s.app.evaluate(({dialog},p)=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:[p]});},file);
+  await s.app.answerOpen(file);
   await win.evaluate(()=>document.getElementById('open').click());
   await win.waitForFunction(()=>/회로를 열었습니다/.test(document.getElementById('console-output').textContent));
   await descriptor(true);

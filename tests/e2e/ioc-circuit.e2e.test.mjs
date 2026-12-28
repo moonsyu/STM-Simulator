@@ -17,7 +17,7 @@ test('.ioc import offers a circuit; the chosen parts are placed and wired; the P
  const s=await launch();
  try{
   const {win,app}=s;
-  await app.evaluate(({dialog},p)=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:[p]});},file);
+  await app.answerOpen(file);
   await win.evaluate(()=>document.getElementById('firmware-import').click());
   await win.waitForSelector('#ioc-circuit-dialog[open]',{timeout:15000});
   const titles=await win.evaluate(()=>[...document.querySelectorAll('#ioc-circuit-list [data-ioc-part]')].map(i=>i.parentElement.textContent));

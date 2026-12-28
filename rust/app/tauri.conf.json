@@ -1,0 +1,9 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "STM Simulator",
+  "version": "../../package.json",
+  "identifier": "local.stm32.circuitlab",
+  "build": { "frontendDist": "../../work/web" },
+  "app": { "windows": [], "security": { "csp": null } },
+  "bundle": { "active": false, "icon": ["../../desktop/icons/stm-simulator.ico", "../../desktop/icons/stm-simulator.png"] }
+}

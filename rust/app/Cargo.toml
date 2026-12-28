@@ -1,0 +1,33 @@
+[package]
+name = "stm-simulator"
+description = "The window of STM Simulator (Tauri): what the page asks for is answered by stm-desktop"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.92"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", default-features = false }
+
+[dependencies]
+stm-desktop = { path = "../stm-desktop" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+# custom-protocol: the page is served from inside the program, never from a development server.
+tauri = { version = "2.13", default-features = false, features = ["wry", "compression", "common-controls-v6", "custom-protocol"] }
+
+[target.'cfg(windows)'.dependencies]
+rfd = { version = "0.18", default-features = false, features = ["common-controls-v6"] }
+webview2-com = "0.39"
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_System_Power",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true

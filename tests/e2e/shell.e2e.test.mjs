@@ -88,7 +88,7 @@ test('VS Code style workbench regions, views, toggles and persistence',{timeout:
   assert.equal(await win.textContent('#update-current'),version);assert.ok((await win.textContent('#update-phase')).length>0);assert.ok((await win.textContent('#update-checked')).length>0);
   await win.click('#update-close');
   for(const id of ['ide-build','debug-start','tool-select'])assert.equal(await visible(win,'#'+id),false,id);
-  // A panel's grip dragged onto another region swaps the two (a synthetic drop: Playwright cannot drive HTML5 drag in Electron).
+  // A panel's grip dragged onto another region swaps the two (a synthetic drop: Playwright cannot drive HTML5 drag here).
   const drop=(unit,region)=>win.evaluate(([unit,region])=>{const dt=new DataTransfer(),grip=document.querySelector(`[data-unit="${unit}"] .dock-grip`),target=document.getElementById(region);grip.dispatchEvent(new DragEvent('dragstart',{dataTransfer:dt,bubbles:true}));target.dispatchEvent(new DragEvent('dragover',{dataTransfer:dt,bubbles:true,cancelable:true}));target.dispatchEvent(new DragEvent('drop',{dataTransfer:dt,bubbles:true,cancelable:true}));grip.dispatchEvent(new DragEvent('dragend',{dataTransfer:dt,bubbles:true}));},[unit,region]);
   const unitIn=region=>win.evaluate(r=>document.getElementById(r).querySelector(':scope>.dock-unit')?.dataset.unit,region);
   await drop('code','auxbar');assert.equal(await unitIn('auxbar'),'code');assert.equal(await unitIn('group-code'),'aux');
@@ -172,7 +172,7 @@ test('a panel opens in its own window, keeps working there and comes back when t
  const s=await launch();
  try{
   const {app,win}=s;
-  const opened=app.waitForEvent('window');await win.click('[data-unit="code"] .dock-popout');const child=await opened;
+  const opened=app.waitForWindow();await win.click('[data-unit="code"] .dock-popout');const child=await opened;
   await child.waitForSelector('.monaco-editor');
   assert.equal(await win.evaluate(()=>!!document.querySelector('#group-code .dock-placeholder')),true,'placeholder in the old place');
   // The editor in the other window still edits the project, and the app finds its elements.
@@ -207,7 +207,7 @@ test('the side bar taken out into its own window comes back when an activity bar
  try{
   const {app,win}=s;
   await win.click('[data-activity="explorer"]');if(!await visible(win,'#view-explorer'))await win.click('[data-activity="explorer"]');
-  const opened=app.waitForEvent('window');await win.click('[data-unit="sidebar"] .dock-popout');const child=await opened;
+  const opened=app.waitForWindow();await win.click('[data-unit="sidebar"] .dock-popout');const child=await opened;
   await child.waitForSelector('#view-explorer');
   assert.equal(await win.evaluate(()=>!!document.querySelector('#sidebar .dock-placeholder')),true,'placeholder in the old place');
   // The activity bar button brings the side bar back into the main window, on the view asked for.
@@ -244,7 +244,7 @@ test('the popped-out side bar comes back when its window is closed, when its own
  try{
   const {app,win}=s;
   const docked=()=>win.evaluate(()=>({placeholder:!!document.querySelector('#sidebar .dock-placeholder'),unit:document.getElementById('sidebar').querySelector(':scope>.dock-unit')?.dataset.unit||null,sidebar:document.getElementById('shell').dataset.sidebar}));
-  const popout=async()=>{await win.click('[data-activity="explorer"]');if(!await visible(win,'#view-explorer'))await win.click('[data-activity="explorer"]');const opened=app.waitForEvent('window');await win.click('[data-unit="sidebar"] .dock-popout');const child=await opened;await child.waitForSelector('#view-explorer');return child;};
+  const popout=async()=>{await win.click('[data-activity="explorer"]');if(!await visible(win,'#view-explorer'))await win.click('[data-activity="explorer"]');const opened=app.waitForWindow();await win.click('[data-unit="sidebar"] .dock-popout');const child=await opened;await child.waitForSelector('#view-explorer');return child;};
   // 16: three presses of each activity.
   for(const view of ['explorer','parts','examples','board','debug','docs']){for(let i=0;i<3;i++)await win.click(`[data-activity="${view}"]`);assert.ok(await visible(win,`#view-${view}`),view);}
   // 15: the pop-out window closed with its own close button.
@@ -255,7 +255,7 @@ test('the popped-out side bar comes back when its window is closed, when its own
   // 15: the activity that the pop-out is showing.
   await popout();await win.click('[data-activity="explorer"]');
   await win.waitForFunction(()=>document.getElementById('sidebar').querySelector(':scope>.dock-unit')?.dataset.unit==='sidebar');
-  assert.ok(await visible(win,'#view-explorer'));assert.equal(app.windows().length,1,'the pop-out window is gone');
+  assert.ok(await visible(win,'#view-explorer'));assert.equal((await app.windows()).length,1,'the pop-out window is gone');
   // 15: while the simulation runs.
   await popout();await win.evaluate(()=>document.getElementById('run').click());
   await win.waitForFunction(()=>document.getElementById('shell').dataset.running==='true');

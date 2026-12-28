@@ -47,10 +47,10 @@ test('an ELF on the firmware emulator graphs globals read from emulated RAM (DMA
  const s=await launch();
  try{
   const {win,app}=s,fixture=name=>path.join(root,'tests/fixtures/firmware',name);
-  await app.evaluate(({dialog},file)=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:[file]});},fixture('adc_dma.json'));
+  await app.answerOpen(fixture('adc_dma.json'));
   await win.evaluate(()=>document.getElementById('open').click());
   await win.waitForFunction(()=>/회로를 열었습니다/.test(document.getElementById('console-output').textContent));
-  await app.evaluate(({dialog},file)=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:[file]});},fixture('adc_dma.elf'));
+  await app.answerOpen(fixture('adc_dma.elf'));
   await win.keyboard.press('Control+Shift+P');await win.keyboard.type('펌웨어 ELF 열기');await win.keyboard.press('Enter');
   await win.waitForFunction(()=>/펌웨어 ELF를 열었습니다/.test(document.getElementById('console-output').textContent));
   await win.click('[data-monitor="vars"]');

@@ -15,7 +15,7 @@ test('an edit made right after saving still asks before replacing the project',{
  const s=await launch();
  try{
   const {win,app}=s;const target=path.join(await mkdtemp(path.join(tmpdir(),'stm-save-')),'saved.stm32lab');
-  await app.evaluate(({dialog},file)=>{dialog.showSaveDialog=async()=>({canceled:false,filePath:file});},target);
+  await app.answerSave(target);
   await typeInEditor(win,'\n// first edit');
   await win.keyboard.press('Control+S');
   await win.waitForFunction(()=>document.getElementById('save-state').textContent.includes('파일 저장됨'));
@@ -43,7 +43,7 @@ test('a project folder keeps main.c and the circuit file consistent',{timeout:90
  const s=await launch();
  try{
   const {win,app}=s;const parent=await mkdtemp(path.join(tmpdir(),'stm-ws-'));
-  await app.evaluate(({dialog},dir)=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:[dir]});},parent);
+  await app.answerOpen(parent);
   await win.evaluate(()=>document.getElementById('new').click());
   await win.waitForFunction(()=>document.getElementById('project-dialog').open);
   await win.fill('#new-project-name','WsCheck');
