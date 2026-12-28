@@ -32,6 +32,7 @@ pub mod halsd;
 pub mod haltim;
 pub mod halusart;
 pub mod halwdg;
+pub mod inspect;
 pub mod newlib;
 pub mod stdio;
 pub mod tree;

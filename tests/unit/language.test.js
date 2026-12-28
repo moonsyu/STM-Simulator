@@ -6,7 +6,7 @@ import {Runtime} from '../../src/runtime.js';
 import {HAL_CONSTANTS} from '../../src/hal.js';
 import {rustFn} from '../../src/rust-core.js';
 import {formatPrintf} from '../../src/hal-stdio.js';
-import {inspectRuntime,watchValue,displayValue} from '../../src/debug-tools.js';
+import {inspectRuntime,watchValue} from '../../src/debug-tools.js';
 import {runHal,halLines,halError,runSketch} from './helpers/run.js';
 
 /** Evaluates a C expression in HAL mode and returns the numeric value stored in a double. */
@@ -282,10 +282,9 @@ describe('debugger',()=>{
     for(const text of ['values[0]=9','values[0]++','delay(2)','1; values[0]=3','++values[0]','',' '.repeat(3),'x'.repeat(251)])assert.throws(()=>watchValue(r,text),text);
     assert.equal(watchValue(r,'values[0]'),'5');
   });
-  test('displayValue renders primitives, arrays, structs and cycles safely',()=>{
-    assert.equal(displayValue(3),'3');assert.equal(displayValue('a'),'"a"');assert.equal(displayValue(null),'null');
-    const arr={kind:'array',cells:Array.from({length:20},(_,i)=>({value:i}))};assert.match(displayValue(arr),/^\[0, 1, .*15, …\]$/);
-    const s={kind:'struct',fields:{}};s.fields.self={value:s};assert.equal(displayValue(s),'{self: …}');
+  test('a watched value is shown as text: strings, long arrays, structs, pointers',()=>{
+    const r=new Runtime(compile('struct P { int x; int *to; };\nint many[20];\nstruct P p;\nchar word[4]="abc";\nvoid loop(){ many[15]=7; p.to=&many[15];\n delay(10); }'),{debug:{breakpoints:['main.c:6']}});r.tick(5);
+    assert.match(watchValue(r,'many'),/^\[0, 0, .*7, …\]$/);assert.equal(watchValue(r,'p'),'{x: 0, to: → 7}');assert.equal(watchValue(r,'"a"'),'"a"');assert.equal(watchValue(r,'word'),'[97, 98, 99, 0]');
   });
 });
 

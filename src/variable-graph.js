@@ -1,46 +1,48 @@
 // Variable graph, as STM Studio / STM32CubeMonitor draw it: global variables of the running program read every
 // sample interval (simulation time) and plotted as value-over-time lines. Works with the C interpreter session and
 // the ARM GCC firmware emulator session: each gives readVariable(name) → number (see session.js / firmware-session.js).
+import {rustExports as wasm,rustFn} from './rust-core.js';
+import {input,output} from './rust-lists.js';
+import {owns} from './emu/core.js';
+
 export const MAX_PLOTS=8;
 export const COLORS=['#4f8cff','#f0883e','#3fb950','#d2a8ff','#ff7b72','#e3b341','#39c5cf','#db61a2'];
 export const INTERVALS_MS=[1,5,10,50,100];
 export const WINDOWS_S=[1,5,10,30,60];
 
+/** One plotted variable: its name, why it could not be read last (''), and its points and last value on the Rust side. */
+class Series{
+ constructor(recorder,index,name,error=''){this.recorder=recorder;this.index=index;this.name=name;this.error=error;}
+ get value(){const v=wasm.stm_vars_get(this.recorder.ptr,2,this.index);return Number.isNaN(v)?null:v;}
+ get points(){return this.between(-Infinity,Infinity);}
+ /** The points [micros, value] between two times; with `before`, the last one before them too. */
+ between(from,to,before=false){wasm.stm_vars_points(this.recorder.ptr,this.index,from,to,before);const all=output();return Array.from({length:all.length/2},(_,i)=>[all[i*2],all[i*2+1]]);}
+}
+// The samples, the interval, the limit and the CSV text are in rust/stm-core/src/record.rs (feature 62 stage 7).
 export class VariableRecorder{
- constructor(names=[],{intervalMs=10,limit=20000}={}){this.intervalUs=intervalMs*1000;this.limit=limit;this.series=[];this.last=-Infinity;this.micros=0;this.setVariables(names);}
+ constructor(names=[],{intervalMs=10,limit=20000}={}){this.ptr=owns(this,'stm_vars_free',wasm.stm_vars_new(intervalMs*1000,limit));this.series=[];this.setVariables(names);}
  /** Keeps the samples of names already plotted; new names start empty. */
- setVariables(names){const old=new Map(this.series.map(s=>[s.name,s]));this.series=[...new Set(names)].slice(0,MAX_PLOTS).map(name=>old.get(name)??{name,points:[],value:null,error:''});}
- setInterval(ms){this.intervalUs=ms*1000;}
- clear(){for(const s of this.series){s.points=[];s.value=null;s.error='';}this.last=-Infinity;this.micros=0;}
- get count(){return this.series.reduce((n,s)=>n+s.points.length,0);}
+ setVariables(names){const old=new Map(this.series.map(s=>[s.name,s.error]));this.series=rustFn('vars_names',this.ptr,names).map((name,i)=>new Series(this,i,name,old.get(name)));}
+ setInterval(ms){wasm.stm_vars_interval(this.ptr,ms*1000);}
+ clear(){wasm.stm_vars_clear(this.ptr);for(const s of this.series)s.error='';}
+ get count(){return wasm.stm_vars_get(this.ptr,0,0);}
+ get micros(){return wasm.stm_vars_get(this.ptr,1,0);}
  /** Called on every circuit step; samples once per interval. `read(name)` throws or returns a number. */
  record(micros,read){
-  if(micros<this.micros)return;this.micros=micros;
-  if(!this.series.length||micros-this.last<this.intervalUs)return;
-  this.last=micros;
+  if(!wasm.stm_vars_due(this.ptr,micros))return;
   for(const s of this.series){
-   let v=null;
+   let v=NaN;
    try{v=read(s.name);if(typeof v!=='number'||!Number.isFinite(v))throw new Error('숫자 하나로 읽을 수 없는 값입니다(배열·구조체는 [0]·.멤버로 고르세요).');s.error='';}
-   catch(error){s.error=error.message;v=null;}
-   s.value=v;if(v===null)continue;
-   s.points.push([micros,v]);if(s.points.length>this.limit)s.points.splice(0,Math.floor(this.limit/10));
+   catch(error){s.error=error.message;v=NaN;}
+   wasm.stm_vars_put(this.ptr,s.index,v);
   }
  }
- csv(){
-  const times=[...new Set(this.series.flatMap(s=>s.points.map(p=>p[0])))].sort((a,b)=>a-b),maps=this.series.map(s=>new Map(s.points));
-  const field=t=>/[",\n]/.test(t)?`"${t.replaceAll('"','""')}"`:t;
-  return ['time_ms,'+this.series.map(s=>field(s.name)).join(','),...times.map(t=>[(t/1000).toFixed(3),...maps.map(m=>m.has(t)?String(m.get(t)):'')].join(','))].join('\n')+'\n';
- }
+ csv(){return rustFn('vars_csv',this.ptr);}
 }
 
-export function niceStep(raw){const p=10**Math.floor(Math.log10(Math.max(Math.abs(raw),1e-9))),n=raw/p;return (n<1.5?1:n<3.5?2:n<7.5?5:10)*p;}
+export const niceStep=raw=>wasm.stm_nice_step(raw);
 /** Value axis over the visible points: nice ticks, a little room above and below, ±1 around a flat line. */
-export function valueAxis(values){
- if(!values.length)return {min:0,max:1,step:.25};
- let lo=Math.min(...values),hi=Math.max(...values);
- if(hi-lo<1e-9){const pad=Math.max(1,Math.abs(hi)*.1);lo-=pad;hi+=pad;}else{const pad=(hi-lo)*.08;lo-=pad;hi+=pad;}
- const step=niceStep((hi-lo)/6);return {min:Math.floor(lo/step)*step,max:Math.ceil(hi/step)*step,step};
-}
+export function valueAxis(values){input(values);wasm.stm_value_axis();const [min,max,step]=output();return {min,max,step};}
 const fmtTime=us=>us>=1e6?(us/1e6).toFixed(us%1e6?1:0)+' s':(us/1000).toFixed(0)+' ms';
 const fmtValue=v=>Math.abs(v)>=1e6||(Math.abs(v)<1e-3&&v!==0)?v.toExponential(2):String(Number(v.toPrecision(6)));
 
@@ -48,7 +50,7 @@ const fmtValue=v=>Math.abs(v)>=1e6||(Math.abs(v)<1e-3&&v!==0)?v.toExponential(2)
 export function variableChart(recorder,{windowUs=10e6,width=880,height=260,end}={}){
  const left=64,right=width-12,top=10,bottom=height-24;
  end=Math.max(windowUs,end??recorder.micros);const start=end-windowUs;
- const visible=recorder.series.map(s=>{const pts=s.points.filter(p=>p[0]>=start&&p[0]<=end),before=s.points.findLast?.(p=>p[0]<start);return before?[before,...pts]:pts;});
+ const visible=recorder.series.map(s=>s.between(start,end,true));
  const axis=valueAxis(visible.flat().map(p=>p[1]));
  const x=t=>left+(t-start)/windowUs*(right-left),y=v=>bottom-(v-axis.min)/(axis.max-axis.min)*(bottom-top);
  let svg=`<svg class="vg-svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="시간에 따른 변수 값 그래프">`;

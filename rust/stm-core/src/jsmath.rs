@@ -18,6 +18,7 @@ mod host {
         pub fn atan(x: f64) -> f64;
         pub fn atan2(y: f64, x: f64) -> f64;
         pub fn hypot(x: f64, y: f64) -> f64;
+        pub fn log10(x: f64) -> f64;
     }
 }
 
@@ -100,6 +101,16 @@ pub fn hypot(x: f64, y: f64) -> f64 {
     }
     #[cfg(not(target_arch = "wasm32"))]
     x.hypot(y)
+}
+/// `Math.log10(x)`.
+pub fn log10(x: f64) -> f64 {
+    #[cfg(target_arch = "wasm32")]
+    // SAFETY: as for `pow`.
+    unsafe {
+        host::log10(x)
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    x.log10()
 }
 /// `Math.hypot(x, y)` without the call to the host, for loops that ask it very often: the engine's own method (the
 /// larger magnitude taken out, the squares summed with Kahan's compensation). `tests/unit/js-math.test.js` holds it

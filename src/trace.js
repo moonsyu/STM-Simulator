@@ -1,19 +1,30 @@
+// The wave view: the pin voltages of a run at every change, and their SVG. The samples, their limit and the CSV text are
+// on the Rust side (rust/stm-core/src/record.rs, feature 62 stage 7); the class holds the recorder by its address.
+import {rustExports as wasm,rustFn} from './rust-core.js';
+import {input,output} from './rust-lists.js';
+import {owns} from './emu/core.js';
+
 export class WaveRecorder {
-  constructor(channels=['PA5','PA10','PA0','PC13'],limit=12000){this.channels=[...channels];this.limit=limit;this.samples=[];this.dropped=0;}
-  clear(){this.samples=[];this.dropped=0;}
-  setChannels(channels){this.channels=[...channels];this.clear();}
-  record(micros,result){
-    const values=this.channels.map(p=>result?.voltage('signal:'+p)??null),last=this.samples.at(-1);
-    if(last&&micros<last.micros)return;
-    if(last&&micros===last.micros&&values.every((v,i)=>v===last.values[i]))return;
-    this.samples.push({micros,values});if(this.samples.length>this.limit){const count=Math.max(1,Math.floor(this.limit/10));this.samples.splice(0,count);this.dropped+=count;}
+  constructor(channels=['PA5','PA10','PA0','PC13'],limit=12000){this.channels=[...channels];this.ptr=owns(this,'stm_waves_free',wasm.stm_waves_new(channels.length,limit));}
+  get count(){return wasm.stm_waves_get(this.ptr,0);}
+  get dropped(){return wasm.stm_waves_get(this.ptr,1);}
+  /** The time of the newest sample (0: none). */
+  get end(){return wasm.stm_waves_get(this.ptr,2)||0;}
+  get samples(){return this.since(-Infinity);}
+  /** The samples from a time on: {micros, values: [volts or null, …]}. */
+  since(micros){
+    wasm.stm_waves_read(this.ptr,micros);const all=[...output()],n=this.channels.length+1;
+    return Array.from({length:all.length/n},(_,i)=>({micros:all[i*n],values:all.slice(i*n+1,i*n+n).map(v=>Number.isNaN(v)?null:v)}));
   }
-  csv(){return ['time_ms,'+this.channels.map(p=>p+'_V').join(','),...this.samples.map(s=>[(s.micros/1000).toFixed(6),...s.values.map(v=>v==null?'':v.toFixed(6))].join(','))].join('\n')+'\n';}
+  clear(){wasm.stm_waves_clear(this.ptr,this.channels.length);}
+  setChannels(channels){this.channels=[...channels];this.clear();}
+  record(micros,result){input(this.channels.map(p=>result?.voltage('signal:'+p)??NaN));wasm.stm_waves_record(this.ptr,micros);}
+  csv(){return rustFn('waves_csv',this.ptr,this.channels);}
 }
 
 export function waveSvg(recorder,windowMs=1000){
-  const width=880,height=190,left=55,right=870,row=39,end=Math.max(windowMs*1000,recorder.samples.at(-1)?.micros??0),start=end-windowMs*1000;
-  const samples=recorder.samples.filter(s=>s.micros>=start),colors=['#16a085','#368bd6','#ca8520','#9465cf'];
+  const width=880,height=190,left=55,right=870,row=39,end=Math.max(windowMs*1000,recorder.end),start=end-windowMs*1000;
+  const samples=recorder.since(start),colors=['#16a085','#368bd6','#ca8520','#9465cf'];
   const x=t=>left+(t-start)/(end-start)*(right-left);
   let svg=`<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="시간에 따른 핀 전압 파형">`;
   for(let i=0;i<=5;i++){const px=left+i*(right-left)/5;svg+=`<path d="M${px} 6V164" stroke="#dce5eb"/><text x="${px}" y="184" text-anchor="middle" font-size="9" fill="#778b99">${((start+(end-start)*i/5)/1000).toFixed(windowMs<10?2:0)} ms</text>`;}

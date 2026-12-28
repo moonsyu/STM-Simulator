@@ -209,8 +209,8 @@ export class Runtime {
     this._hosted=[null];this._hostIds=new Map();this._hostError=null;this._waiting=[];this._running=new Set();
     // What an adapter on the Rust side asks for by name: the runtime's own here, an adapter's shell adds its own.
     this._hostFns={event:(at,token)=>{this.event(at,()=>{this._list(81,token);});},warn:message=>{this.warn(message);},restart:()=>{this.restart();},
-      read:pin=>Number(!!this.api.read?.(pin)),pwmFrequency:(pin,hz)=>{this.pwmFrequency.set(pin,hz);}};
-    {const text=encoder.encode(JSON.stringify(program)),at=W.stm_alloc(text.length);new Uint8Array(W.memory.buffer,at,text.length).set(text);this._m=W.ivm_new(at,text.length);W.stm_free(at,text.length);}
+      describe:o=>String(o?.name??o?.kind??'[값]'),read:pin=>Number(!!this.api.read?.(pin)),pwmFrequency:(pin,hz)=>{this.pwmFrequency.set(pin,hz);}};
+    {const text=encoder.encode(JSON.stringify(program.preludeNames?{...program,hidden:[...program.preludeNames]}:program)),at=W.stm_alloc(text.length);new Uint8Array(W.memory.buffer,at,text.length).set(text);this._m=W.ivm_new(at,text.length);W.stm_free(at,text.length);}
     if(!this._m)throw new Error('프로그램을 읽을 수 없습니다.');
     MACHINES.set(this._m,new WeakRef(this));freed.register(this,this._m);
     W.ivm_set(this._m,24,api.preciseTiming?1:0);W.ivm_set(this._m,25,api.invoke?1:0);W.ivm_set(this._m,26,api.memory?1:0);W.ivm_set(this._m,27,api.register?1:0);W.ivm_set(this._m,28,api.preempt?1:0);W.ivm_set(this._m,29,api.declareGlobals?1:0);
@@ -383,6 +383,15 @@ export class Runtime {
     let text=EXPRESSIONS.get(expression);if(text===undefined){text=JSON.stringify(expression);EXPRESSIONS.set(expression,text);}
     return yield* this._drive(()=>this._spawn(48,text));
   }
+  // The debugger's tables and watches and the variable graph's reads (rust/stm-core/src/interp/inspect.rs): the locals
+  // and the globals at a frame of the call stack (0 = innermost) as rows, an expression as text, one as a number.
+  variablesAt(frame=0){
+    this._op(53,frame);const all=readAll(this);let at=0;
+    const rows=()=>Array.from({length:all[at++]},()=>({name:all[at++],type:all[at++],value:all[at++]}));
+    return {locals:rows(),globals:rows()};
+  }
+  watch(text,frame=0){sendText(text);this._op(54,frame);return readText(0);}
+  numberOf(text){sendText(text);this._op(55);return W.ivm_x_num(0);}
   resume(mode='continue'){
     if(!['continue','into','over','out'].includes(mode))throw new Error('디버그 명령이 올바르지 않습니다.');
     this.debug.mode=mode;this.debug.depth=this.depth;this.debug.paused=false;

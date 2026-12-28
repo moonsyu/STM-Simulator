@@ -655,7 +655,7 @@ const S_HOST: u32 = 4;
 const S_ERROR: u32 = 5;
 const S_HOST_ERROR: u32 = 6;
 
-fn waker() -> Waker {
+pub(super) fn waker() -> Waker {
     fn clone(_: *const ()) -> RawWaker {
         RawWaker::new(std::ptr::null(), &VTABLE)
     }
@@ -1065,6 +1065,13 @@ fn operate(m: &Rc<Machine>, op: u32, a: f64, b: f64, x: &[Item]) -> R<Vec<Item>>
             let t = m.expression_type(None)?;
             one(Value::Str(t.ty))
         }
+        // ---- the debugger and the variable graph (inspect.rs) ----
+        53 => Ok(values(super::inspect::variables(m, a as usize)?)),
+        54 => {
+            let text = super::inspect::watch(m, &text_of(x.first()), a as usize)?;
+            one(Value::Str(text.into()))
+        }
+        55 => one(Value::Num(super::inspect::plotted(m, &text_of(x.first()))?)),
         // ---- the C library (stdio.rs) ----
         60 => {
             let args: Vec<Value> = x.iter().skip(1).map(|i| value_of(Some(i))).collect();

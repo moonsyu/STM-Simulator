@@ -167,6 +167,8 @@ pub struct Program {
     pub hal: bool,
     pub fsp: bool,
     pub entry: Option<Vec<Entry>>,
+    /// The globals of an FSP program's stand-in headers: not the project's variables.
+    pub hidden: std::collections::HashSet<Rc<str>>,
 }
 /// A value as JavaScript takes it for true.
 pub fn truthy(v: Option<&Value>) -> bool {
@@ -452,5 +454,16 @@ pub fn program(v: &Value) -> Program {
         hal: truthy(v.get("hal")),
         fsp: truthy(v.get("fsp")),
         entry,
+        hidden: v
+            .get("hidden")
+            .and_then(Value::as_array)
+            .map(|names| {
+                names
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(Rc::from)
+                    .collect()
+            })
+            .unwrap_or_default(),
     }
 }

@@ -14,7 +14,7 @@ export class Monitor {
     $('wave-clear').onclick=()=>{this.getSession()?.wave.clear();this.dirty=true;this.render();};
     const settings=()=>this.onSettings({stepMs:Number($('sim-resolution').value),pwmWaveform:$('pwm-waveform').checked,bounceMs:Number($('button-bounce').value)});
     $('sim-resolution').onchange=settings;$('pwm-waveform').onchange=settings;$('button-bounce').onchange=settings;
-    $('wave-export').onclick=async()=>{try{const session=this.getSession();if(!session?.wave.samples.length)throw new Error('먼저 시뮬레이션을 실행해 파형을 기록하세요.');const text=session.wave.csv();if(window.desktop?.exportCsv)await window.desktop.exportCsv(text);else{const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})),link=document.createElement('a');link.href=url;link.download='stm-simulator-waveform.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}}catch(error){this.onError(error.message);}};
+    $('wave-export').onclick=async()=>{try{const session=this.getSession();if(!session?.wave.count)throw new Error('먼저 시뮬레이션을 실행해 파형을 기록하세요.');const text=session.wave.csv();if(window.desktop?.exportCsv)await window.desktop.exportCsv(text);else{const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})),link=document.createElement('a');link.href=url;link.download='stm-simulator-waveform.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}}catch(error){this.onError(error.message);}};
     $('serial-send').onclick=()=>{try{if(!this.isRunning())throw new Error('시뮬레이션을 먼저 실행하세요.');const session=this.getSession();if(!session)throw new Error('빌드가 끝나고 실행이 시작된 뒤에 보내세요.');const text=$('serial-input').value+($('serial-newline').checked?'\n':'');if(!text)throw new Error('전송할 문자를 입력하세요.');
       if($('serial-target').value.startsWith('outside:')){if(!session.wireless.outsideInput($('serial-target').value.slice(8),text,session.now??session.runtime.microTime))throw new Error('받을 상대가 없습니다. 모듈 전원과 연결(공유기 접속·TCP 서버)을 확인하세요.');$('serial-input').value='';$('serial-feedback').textContent='';this.dirty=true;this.render();return;}
       // The other STM32 boards take the text as their input.
@@ -35,7 +35,7 @@ export class Monitor {
     const session=this.getSession();
     if(this.view==='wave'){
       if(session)$('wave-svg').innerHTML=waveSvg(session.wave,Number($('wave-window').value));
-      $('wave-count').textContent=session?`${session.wave.samples.length.toLocaleString()}개 기록${session.wave.dropped?' · 이전 기록 순환 삭제':''}`:'기록 없음';
+      $('wave-count').textContent=session?`${session.wave.count.toLocaleString()}개 기록${session.wave.dropped?' · 이전 기록 순환 삭제':''}`:'기록 없음';
     }
     if(this.view==='bus'){
       $('bus-events').replaceChildren(...this.events.slice(-60).map(event=>{const row=document.createElement('div');row.textContent=`${(event.micros/1000).toFixed(3)} ms  ${event.protocol}  ${event.message}`;return row;}));$('bus-events').scrollTop=$('bus-events').scrollHeight;
