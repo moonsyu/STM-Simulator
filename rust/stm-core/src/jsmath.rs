@@ -19,6 +19,14 @@ mod host {
         pub fn atan2(y: f64, x: f64) -> f64;
         pub fn hypot(x: f64, y: f64) -> f64;
         pub fn log10(x: f64) -> f64;
+        pub fn asin(x: f64) -> f64;
+        pub fn acos(x: f64) -> f64;
+        pub fn sinh(x: f64) -> f64;
+        pub fn cosh(x: f64) -> f64;
+        pub fn tanh(x: f64) -> f64;
+        pub fn cbrt(x: f64) -> f64;
+        pub fn log(x: f64) -> f64;
+        pub fn log2(x: f64) -> f64;
     }
 }
 
@@ -112,6 +120,86 @@ pub fn log10(x: f64) -> f64 {
     #[cfg(not(target_arch = "wasm32"))]
     x.log10()
 }
+/// `Math.asin(x)`.
+pub fn asin(x: f64) -> f64 {
+    #[cfg(target_arch = "wasm32")]
+    // SAFETY: as for `pow`.
+    unsafe {
+        host::asin(x)
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    x.asin()
+}
+/// `Math.acos(x)`.
+pub fn acos(x: f64) -> f64 {
+    #[cfg(target_arch = "wasm32")]
+    // SAFETY: as for `pow`.
+    unsafe {
+        host::acos(x)
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    x.acos()
+}
+/// `Math.sinh(x)`.
+pub fn sinh(x: f64) -> f64 {
+    #[cfg(target_arch = "wasm32")]
+    // SAFETY: as for `pow`.
+    unsafe {
+        host::sinh(x)
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    x.sinh()
+}
+/// `Math.cosh(x)`.
+pub fn cosh(x: f64) -> f64 {
+    #[cfg(target_arch = "wasm32")]
+    // SAFETY: as for `pow`.
+    unsafe {
+        host::cosh(x)
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    x.cosh()
+}
+/// `Math.tanh(x)`.
+pub fn tanh(x: f64) -> f64 {
+    #[cfg(target_arch = "wasm32")]
+    // SAFETY: as for `pow`.
+    unsafe {
+        host::tanh(x)
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    x.tanh()
+}
+/// `Math.cbrt(x)`.
+pub fn cbrt(x: f64) -> f64 {
+    #[cfg(target_arch = "wasm32")]
+    // SAFETY: as for `pow`.
+    unsafe {
+        host::cbrt(x)
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    x.cbrt()
+}
+/// `Math.log(x)`.
+pub fn log(x: f64) -> f64 {
+    #[cfg(target_arch = "wasm32")]
+    // SAFETY: as for `pow`.
+    unsafe {
+        host::log(x)
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    x.ln()
+}
+/// `Math.log2(x)`.
+pub fn log2(x: f64) -> f64 {
+    #[cfg(target_arch = "wasm32")]
+    // SAFETY: as for `pow`.
+    unsafe {
+        host::log2(x)
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    x.log2()
+}
 /// `Math.hypot(x, y)` without the call to the host, for loops that ask it very often: the engine's own method (the
 /// larger magnitude taken out, the squares summed with Kahan's compensation). `tests/unit/js-math.test.js` holds it
 /// against `Math.hypot`.
@@ -130,6 +218,22 @@ pub fn hypot_fast(x: f64, y: f64) -> f64 {
     let (mut sum, mut compensation) = (0.0f64, 0.0f64);
     for v in [a, b] {
         let n = v / max;
+        let summand = n * n - compensation;
+        let preliminary = sum + summand;
+        compensation = (preliminary - sum) - summand;
+        sum = preliminary;
+    }
+    sum.sqrt() * max
+}
+/// `Math.hypot(...values)` of finite numbers, however many: the same method.
+pub fn hypot_all(values: &[f64]) -> f64 {
+    let max = values.iter().fold(0.0f64, |max, v| max.max(v.abs()));
+    if max == 0.0 {
+        return 0.0;
+    }
+    let (mut sum, mut compensation) = (0.0f64, 0.0f64);
+    for v in values {
+        let n = v.abs() / max;
         let summand = n * n - compensation;
         let preliminary = sum + summand;
         compensation = (preliminary - sum) - summand;

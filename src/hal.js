@@ -80,7 +80,7 @@ export class HalAdapter {
     if(!this.serials.has(id)){const bus=id==='USART2'?this.buses:new BusDevices(this.buses.project,this.buses.getResult,this.buses.trace);bus.uart.instance=id;bus.received=this.buses.received;bus.signals=this.buses.signals;bus.noise=this.buses.noise;if(bus!==this.buses){bus.peers=(...a)=>this.buses.peers?.(...a);bus.wireless=this.buses.wireless;}this.serials.set(id,{bus});}
     return this.serials.get(id);
   }
-  uartWrite(channel,bytes,r){const before=channel.bus.waiting;channel.bus.call('Serial1.write',[r.array(bytes),bytes.length],r);r.api.uart?.({instance:channel.bus.uart.instance,direction:'TX',bytes,micros:r.microTime});for(const at of channel.bus.arrivals(channel.bus.waiting-before))r.event(at/1000,()=>{});}
+  uartWrite(channel,bytes,r){const before=channel.bus.waiting;channel.bus.call('Serial1.write',[r.array(bytes),bytes.length],r);r.api.uart?.({instance:channel.bus.uart.instance,direction:'TX',bytes,micros:r.microTime});for(const at of channel.bus.arrivals(channel.bus.waiting-before))r.event(at/1000);}
   // Reads one received byte through the RX wire model: [value, FE/PE/NE of that frame, when it came]; value -1 without one.
   uartRead(channel,r){
     if(!channel.bus.uart.ready)channel.bus.call('Serial1.read',[],r);const got=channel.bus.receive(r.microTime);if(!got)return [-1,0,0];
@@ -97,7 +97,7 @@ export class HalAdapter {
     else{this.buses.call('SPI.begin',[],r);this.buses.call('SPI.setClock',[clock],r);}
   }
   pinFor(fn){const pin=Object.keys(this.config.pins).find(p=>this.config.pins[p].function===fn);if(!pin)throw new Error(`${fn}: 핀을 지정하세요.`);return pin;}
-  callback(r,name,args=[]){if(r.program.functions[name])r.runCallback({name,args});}
+  callback(r,name,args=[]){if(r.program.functions[name])r.runCallback(name,args);}
   // What runs when an interrupt is served is made in Rust (halirq.rs): it is a context of the runtime like the program.
   dispatch(r,irq,jobs){
     const nvic=this.nvicModel;nvic.active.push(irq);nvic.updateTick(r);
@@ -124,10 +124,8 @@ export class HalAdapter {
   bind(r){
     if(this.bound===r)return;this.bound=r;const c=this.clocks;
     Object.assign(r._hostFns,{'hal.callback':(name,...args)=>{this.callback(r,name,args);},'hal.print':text=>{r.api.print(text);},'hal.hung':irq=>{this.hung={irq,at:r.microTime};},
-      'gpio.analog':pin=>{r.setPinMode(pin,'ANALOG');},'gpio.release':pin=>{r.interrupts.delete(pin);},
       'gpio.output':(pin,openDrain,pull,level)=>{r.call('pinMode',[pin,'OUTPUT']);r.gpio[pin].openDrain=!!openDrain;r.gpio[pin].pull=pull;r.call('digitalWrite',[pin,level]);},
-      'gpio.write':(pin,level)=>{const value=level??Number(!(r.gpio[pin]?.value));if(r.gpio[pin]?.mode==='OUTPUT')r.call('digitalWrite',[pin,value]);return value;},
-      'gpio.exti':(pin,edge)=>{r.interrupts.set(pin,{mode:edge,previous:Number(!!r.api.read(pin)),pending:false,callback:{host:()=>{r._list(206,0,0,pin);}}});}});
+      'gpio.write':(pin,level)=>{const value=level??Number(!(r.gpio[pin]?.value));if(r.gpio[pin]?.mode==='OUTPUT')r.call('digitalWrite',[pin,value]);return value;}});
     const of=list=>list?.values??[],bus=this.buses;
     Object.assign(r._hostFns,{'bus.openUart':(id,baud)=>{const {bus}=this.uart(id);bus.call('Serial1.setPins',[this.pinFor(id+'_RX'),this.pinFor(id+'_TX')],r);bus.call('Serial1.begin',[baud],r);},
       'bus.useI2c':(id,clock)=>{this.useI2c(id,clock,r);},'bus.useSpi':(id,clock,slave)=>{this.useSpi(id,clock,!!slave,r);},'bus.ownAddress':own=>{this.i2cOwn=own;},

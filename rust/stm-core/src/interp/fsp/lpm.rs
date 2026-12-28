@@ -555,5 +555,5 @@ impl Fsp {
     }
 }
 fn level(m: &Machine, pin: &str) -> R<bool> {
-    abi::host_fn(m, "pin.level", &[text(pin)]).map(|v| v.truthy())
+    m.input_level(pin).map(|v| v != 0.0)
 }

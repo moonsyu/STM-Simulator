@@ -63,7 +63,7 @@ impl Fsp {
     fn adc_sample(&self, m: &Machine, channel: u32) -> R<f64> {
         let pin = self.adc_pin(channel, "R_ADC_Read")?;
         let most = f64::from((1 << self.adc.bits.get()) - 1);
-        let v = number(&abi::host_fn(m, "pin.voltage", &[text(pin)])?);
+        let v = number(&abi::host_fn(m, "board.voltage", &[text(pin)])?);
         let v = if v.is_finite() { v } else { 0.0 };
         Ok(js_round(v.clamp(0.0, 3.3) / 3.3 * most))
     }

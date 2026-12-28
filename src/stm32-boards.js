@@ -182,7 +182,7 @@ export function connectStm32Drivers(session){
     for(const peer of buses(target)){const u=peer.uart;if(!u.ready||root(to.map('signal:'+u.rx))!==tx)continue;
      if(u.baud!==bus.uart.baud){peer.report(target.runtime,'UART',`RX 무시 · 보낸 쪽 ${bus.uart.baud} baud ≠ ${u.baud} baud`);continue;}
      if(!peer.deliver(frames))throw new Error(`${to.name==='main'?'주 보드':to.name}: UART 수신 버퍼가 가득 찼습니다.`);
-     for(const f of frames)target.runtime.event(f.at/1000,()=>{});count++;}}
+     for(const f of frames)target.runtime.event(f.at/1000);count++;}}
    return count;
   };
   // Every UART of the board shares the board's hook (hal.uart copies it to the USART buses it creates).

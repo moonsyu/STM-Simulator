@@ -164,7 +164,7 @@ fn pin_for(m: &Machine, function: &str) -> R<Rc<str>> {
 /// The frequency and duty of a square wave on a pin (`analogWriteFrequency` below 1 Hz is set directly).
 fn wave(m: &Machine, pin: &str, hz: f64, duty: f64) -> R<()> {
     if hz < 1.0 {
-        abi::host_fn(m, "pwmFrequency", &[text(pin), num(hz)])?;
+        m.board.set_frequency(pin, hz);
     } else {
         call(m, "analogWriteFrequency", &[text(pin), num(hz)])?;
     }

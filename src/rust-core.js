@@ -14,7 +14,7 @@ export const emuHost={read:()=>0,write:()=>{},bkpt:()=>0,wake:()=>{},itm:()=>{},
 // The interpreter (rust/stm-core/src/interp) asks the JavaScript runtime through this: src/runtime.js fills it in.
 export const interpHost={host:()=>-1};
 const emu={read:(a,size)=>emuHost.read(a,size),write:(a,v,size)=>emuHost.write(a,v,size),bkpt:imm=>emuHost.bkpt(imm),wake:n=>emuHost.wake(n),itm:(port,byte)=>emuHost.itm(port,byte),reset_request:()=>emuHost.reset_request(),hclk:()=>emuHost.hclk(),sync:()=>emuHost.sync(),tick:()=>emuHost.tick(),peek:(a,size)=>emuHost.peek(a,size),soc:(dev,op,a,b,c)=>emuHost.soc(dev,op,a,b,c),card:(op,id,a,b)=>emuHost.card(op,id,a,b)};
-const {exports:wasm}=new WebAssembly.Instance(new WebAssembly.Module(bytes),{math:{pow:Math.pow,exp:Math.exp,sin:Math.sin,cos:Math.cos,tan:Math.tan,atan:Math.atan,atan2:Math.atan2,hypot:Math.hypot,log10:Math.log10},emu,interp:{host:(machine,op,a,b)=>interpHost.host(machine,op,a,b)}});
+const {exports:wasm}=new WebAssembly.Instance(new WebAssembly.Module(bytes),{math:{pow:Math.pow,exp:Math.exp,sin:Math.sin,cos:Math.cos,tan:Math.tan,atan:Math.atan,atan2:Math.atan2,hypot:Math.hypot,log10:Math.log10,asin:Math.asin,acos:Math.acos,sinh:Math.sinh,cosh:Math.cosh,tanh:Math.tanh,cbrt:Math.cbrt,log:Math.log,log2:Math.log2},emu,interp:{host:(machine,op,a,b)=>interpHost.host(machine,op,a,b)}});
 /** The module's exports and memory, for the code that keeps state on the Rust side (src/emu/core.js). */
 export const rustExports=wasm;
 const encoder=new TextEncoder(),decoder=new TextDecoder();

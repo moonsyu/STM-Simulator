@@ -190,7 +190,7 @@ impl Fsp {
                 0.0
             };
             let hz = st.hz.get() / st.period.get();
-            abi::host_fn(m, "pin.pwm", &[text(pin), num(part), num(hz)])?;
+            m.pwm(pin, part, hz, m.waveform.get() && hz <= 2000.0)?;
         }
         Ok(())
     }

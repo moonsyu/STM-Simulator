@@ -1,18 +1,15 @@
-import {ALL_GPIO_PINS as GPIO_PINS,ALIASES,canonicalPin} from './pins.js';
-// C <math.h> name → Math function; each also has a float form with an f suffix.
-const MATH_FUNCTIONS={sin:'sin',cos:'cos',tan:'tan',asin:'asin',acos:'acos',atan:'atan',atan2:'atan2',sinh:'sinh',cosh:'cosh',tanh:'tanh',sqrt:'sqrt',cbrt:'cbrt',floor:'floor',ceil:'ceil',round:'round',trunc:'trunc',pow:'pow',log:'log',log10:'log10',log2:'log2',exp:'exp',hypot:'hypot',fabs:'abs',fmin:'min',fmax:'max',fmod:'fmod'};
+import {ALL_GPIO_PINS as GPIO_PINS,ALIASES} from './pins.js';
 import {rustExports as W,interpHost} from './rust-core.js';
 
 // The interpreter is in Rust (rust/stm-core/src/interp; feature 62): it runs the program's tree and keeps its values
 // (cells, arrays, structures, scopes). This file is the JavaScript side of it:
-// - the scheduling of a program: time, execution contexts (main and nested interrupt handlers), timed events, pin
-//   interrupts, and the Arduino functions (`call`), as before the move;
+// - the turns of a program: its time and its execution contexts (main and nested interrupt handlers). What happens at
+//   a time (events, timers, DMA, PWM edges), the pin interrupts and the board's functions are in Rust (board.rs); the
+//   state of the pins (`gpio`), which the circuit reads, is here;
 // - the object the HAL / FSP adapters and the debugger work with: its methods have the names and the results they
 //   had, and a value of the program is an object of the shape it had ({kind:'array',cells}, {kind:'struct',fields},
 //   a cell with value / dataType / constant …) that reads and writes the value on the Rust side — its "face".
 const own=(o,k)=>Object.hasOwn(o,k);
-const checkedNumber=v=>{if(typeof v!=='number'||!Number.isFinite(v))throw new Error('유한한 숫자가 필요합니다.');return v;};
-const integer=v=>Math.trunc(checkedNumber(v));
 const isArray=v=>v?.kind==='array', isPointer=v=>v?.kind==='pointer';
 
 // ---- the transfer list: how values cross (rust/stm-core/src/interp/abi.rs) ----
@@ -208,16 +205,16 @@ export class Runtime {
     this.program=program;this.api=api;this.gpio={};this.time=0;
     this._hosted=[null];this._hostIds=new Map();this._hostError=null;this._waiting=[];this._running=new Set();
     // What an adapter on the Rust side asks for by name: the runtime's own here, an adapter's shell adds its own.
-    this._hostFns={event:(at,token)=>{this.event(at,()=>{this._list(81,token);});},warn:message=>{this.warn(message);},restart:()=>{this.restart();},
-      describe:o=>String(o?.name??o?.kind??'[값]'),read:pin=>Number(!!this.api.read?.(pin)),pwmFrequency:(pin,hz)=>{this.pwmFrequency.set(pin,hz);}};
+    this._hostFns={warn:message=>{this.warn(message);},restart:()=>{this.restart();},
+      describe:o=>String(o?.name??o?.kind??'[값]'),read:pin=>Number(!!this.api.read?.(pin)),...this._boardFns()};
     {const text=encoder.encode(JSON.stringify(program.preludeNames?{...program,hidden:[...program.preludeNames]}:program)),at=W.stm_alloc(text.length);new Uint8Array(W.memory.buffer,at,text.length).set(text);this._m=W.ivm_new(at,text.length);W.stm_free(at,text.length);}
     if(!this._m)throw new Error('프로그램을 읽을 수 없습니다.');
     MACHINES.set(this._m,new WeakRef(this));freed.register(this,this._m);
-    W.ivm_set(this._m,24,api.preciseTiming?1:0);W.ivm_set(this._m,25,api.invoke?1:0);W.ivm_set(this._m,26,api.memory?1:0);W.ivm_set(this._m,27,api.register?1:0);W.ivm_set(this._m,28,api.preempt?1:0);W.ivm_set(this._m,29,api.declareGlobals?1:0);
+    W.ivm_set(this._m,24,api.preciseTiming?1:0);W.ivm_set(this._m,25,api.invoke?1:0);W.ivm_set(this._m,26,api.memory?1:0);W.ivm_set(this._m,27,api.register?1:0);W.ivm_set(this._m,28,api.preempt?1:0);W.ivm_set(this._m,29,api.declareGlobals?1:0);W.ivm_set(this._m,31,api.pwmEnabled?1:0);
     this.location=null;this.finished=false;
     {const machine=this._m,debug={paused:false,mode:api.debug?.entry?'into':'continue',depth:0,breakpoints:new Set(api.debug?.breakpoints||[])};
      Object.defineProperty(debug,'enabled',{enumerable:true,get:()=>!!W.ivm_get(machine,23),set:on=>W.ivm_set(machine,23,on?1:0)});debug.enabled=!!api.debug;this.debug=debug;}
-    this.events=[];this.nextId=1;this.nextOrder=1;this.timers=new Map();this.dmas=new Map();this.interrupts=new Map();this.pwm=new Map();this.pwmFrequency=new Map();this.warnings=[];
+    this._later=new Map();this._nextLater=1;this.warnings=[];
     this.contexts=[{name:'main',wake:0}];this.initGlobals();
     this.iterator=this.run();this.contexts[0].iterator=this.iterator;
   }
@@ -255,7 +252,7 @@ export class Runtime {
   // NVIC_SystemReset: thread and ISR state restart; external circuit state is kept.
   restart(){
     for(const pin of Object.keys(this.gpio))delete this.gpio[pin];
-    this.events=[];this.timers.clear();this.dmas.clear();this.interrupts.clear();this.pwm.clear();this.pwmFrequency.clear();
+    this._later.clear();
     // The programs that were running are left where they are, then the program's own state starts over.
     for(const co of this._running)W.ivm_drop(co);this._running.clear();this._waiting=[];
     this._op(49);
@@ -319,7 +316,6 @@ export class Runtime {
     if(value?.kind!=='function'||!own(this.program.functions,value.name))throw new Error('함수가 아닌 값을 호출했습니다.');
     return yield* this.invoke(value.name,args);
   }
-  callback(value){if(value?.kind!=='function'||!own(this.program.functions,value.name))throw new Error('사용자 함수 이름을 콜백으로 지정하세요.');return value;}
   binary(operator,a,b,ta,tb){return this._one(17,0,0,operator,a,b,ta,tb);}
   typeLayout(type){sendText(String(type));op(this,10);return {size:W.ivm_x_num(0),alignment:W.ivm_x_num(1)};}
   typeSize(type){return this.typeLayout(type).size;}
@@ -334,7 +330,7 @@ export class Runtime {
       case 1:{const [name,...args]=readAll(this),iterator=this.api.invoke(name,args,this);if(!iterator)return 0;
         const first=iterator.next();if(first.done){send(this,first.value);return 1;}this._waiting.push({iterator,value:first.value});return 2;}
       case 2:{const [name,...args]=readAll(this);let result;
-        try{result=this.call(name,args);}catch(error){throw a&&/지원하지 않는 (함수|HAL API)/.test(error.message)?new Error('NULL 함수 포인터를 호출했습니다.'):error;}
+        try{result=this._adapterCall(name,args);}catch(error){throw a&&/지원하지 않는 (함수|HAL API)/.test(error.message)?new Error('NULL 함수 포인터를 호출했습니다.'):error;}
         send(this,result);return 1;}
       case 3:{const [device,key,...args]=readAll(this);send(this,this.api.deviceCall?.(device,key,args,this)??0);return 1;}
       case 4:{const [object,key]=readAll(this),cell=this.api.register?.(object,key,this);if(!cell)return 0;const handle=cellHandle(this,cell);W.ivm_x_clear();W.ivm_x_push_handle(handle);return 1;}
@@ -399,75 +395,40 @@ export class Runtime {
   // program.entry: the calls start-up makes, in order (an FSP program: R_BSP_WarmStart for each start-up event when the
   // project defines it, then hal_entry), each at call depth 1 like main().
   *run(){return yield* this._drive(()=>this._spawn(46));}
-  pin(name){if(this.api.pin)return this.api.pin(name);const pin=canonicalPin(name);if(!GPIO_PINS.includes(pin))throw new Error(`GPIO 핀 이름을 확인하세요: ${name}`);return pin;}
-  setPinMode(pin,mode){this.pwm.delete(pin);this.gpio[pin]={mode,value:0};this.api.changed?.(this.microTime);}
-  inputLevel(pin){return this.gpio[pin]?.mode==='ANALOG'?0:Number(!!this.api.read?.(pin));}
-  interval(value,min=1){checkedNumber(value);if(value<min||value>3600000)throw new Error(`시간 범위: ${min}~3600000 ms`);return value;}
+  /** The GPIO pin a name stands for (`D13` is `PA5`). */
+  pin(name){return this._one(248,0,0,name);}
+  // What the board's functions on the Rust side ask of this one: the pins as the circuit has them, and the sketch's Serial.
+  _boardFns(){
+    const api=this.api,changed=()=>{api.changed?.(this.microTime);};
+    return {'board.mode':pin=>this.gpio[pin]?.mode,'board.input':pin=>this.gpio[pin]?.mode==='ANALOG'?0:Number(!!api.read?.(pin)),
+      'board.pinMode':(pin,mode)=>{this.gpio[pin]={mode,value:0};changed();},'board.output':(pin,value,duty,frequency)=>{this.output(pin,value,duty===undefined?null:{duty,frequency});},
+      'board.voltage':pin=>api.voltage?.(pin)??0,'board.pulse':(pin,state,timeout)=>api.pulseIn?.(pin,state,timeout,this.microTime)??0,
+      'board.print':text=>{api.print?.(text);},'board.available':()=>api.serialAvailable?.()??0,'board.read':()=>api.serialRead?.()??-1,
+      'board.event':id=>{const fn=this._later.get(id);this._later.delete(id);fn?.();},
+      // A callback that tried to wait in a function of the adapter: what that function was doing is dropped.
+      'board.leave':()=>{this._waiting.pop()?.iterator.return?.();}};
+  }
   // `pwm` ({duty, frequency}) marks an averaged PWM output: `value` is its average voltage (see solveCircuit).
   output(pin,value,pwm=null){if(this.gpio[pin]?.mode!=='OUTPUT')throw new Error(`${pin}: pinMode(${pin}, OUTPUT)을 먼저 설정하세요.`);this.api.beforeChange?.(this.microTime);this.gpio[pin].value=value;if(pwm)this.gpio[pin].pwm=pwm;else delete this.gpio[pin].pwm;this.api.level?.(pin,this.microTime,pwm?null:value);this.api.changed?.(this.microTime);this.pollInterrupts();}
-  event(at,fn){if(this.events.length>=4096)throw new Error('예약 이벤트 한도를 넘었습니다.');this.events.push({at,fn,order:this.nextOrder++});}
-  timer(period,callback,once=false){
-    if(this.timers.size>=32)throw new Error('타이머는 32개까지 사용할 수 있습니다.');this.interval(period);this.callback(callback);
-    const id=this.nextId++,timer={active:true};this.timers.set(id,timer);
-    const fire=()=>{if(!timer.active)return;if(once){timer.active=false;this.timers.delete(id);}else this.event(this.microTime/1000+period,fire);this.runCallback(callback);};
-    this.event(this.microTime/1000+period,fire);return id;
+  /** The program is looked at again at `at` (ms), and `fn` runs then. */
+  event(at,fn){
+    if(!fn){this._op(241,at,0);return;}
+    const id=this._nextLater++;this._op(241,at,id);this._later.set(id,fn);
   }
-  runCallback(callback){this.atomic++;try{if(callback.host){callback.host();return;}const iterator=this.invoke(callback.name,callback.args||[]),r=iterator.next();if(!r.done){iterator.return();throw new Error('콜백에서 대기할 수 없습니다.');}}finally{this.atomic--;}}
-  pollInterrupts(){
-    if(!this.api.read)return;
-    for(const [pin,s]of this.interrupts){const state=this.inputLevel(pin);const fired=state!==s.previous&&(s.mode==='CHANGE'||(s.mode==='RISING'&&state)||(s.mode==='FALLING'&&!state));s.previous=state;if(fired&&!s.pending){s.pending=true;this.pinPending=true;}}
-  }
-  format(args){const [value,base]=args;if(base!==undefined&&typeof value==='number'){if(Number.isInteger(value)&&[2,8,10,16].includes(base))return Math.trunc(value).toString(base).toUpperCase();if(Number.isInteger(base)&&base>=0&&base<=8)return value.toFixed(base);}if(isPointer(value)||isArray(value)){const p=this.pointer(value);let s='';for(let i=0;i<4096;i++){const n=this.get(this.pointerCell(p,i));if(n===0)return s;s+=String.fromCharCode(integer(n));}throw new Error('문자열 종료 문자가 없습니다.');}return args.map(String).join(' ');}
+  /** How many events wait. */
+  get events(){return {length:W.ivm_get(this._m,32)};}
+  /** The frequency the program set for the PWM of a pin. */
+  get pwmFrequency(){return {get:pin=>this._one(250,0,0,pin)};}
+  // Runs a function of the program that cannot wait (a callback).
+  runCallback(name,args=[]){W.ivm_set(this._m,10,this.contexts.length);this._list(246,0,0,name,...args);}
+  pollInterrupts(){if(this.api.read&&W.ivm_get(this._m,33))this._op(244);}
+  format(args){return this._one(247,0,0,...args);}
+  /** A function by its name: the board's (board.rs), else the adapter's. */
   call(name,args){
-    const [a,b,c,d,e]=args;
-    if(['pinMode','digitalWrite','digitalRead','analogRead','analogWrite','analogWriteFrequency','pulseIn','attachInterrupt','detachInterrupt','digitalPinToInterrupt'].includes(name)){
-      const pin=this.pin(a);
-      if(name==='pinMode'){if(!['OUTPUT','INPUT','INPUT_PULLUP','INPUT_PULLDOWN'].includes(b))throw new Error('pinMode 모드가 올바르지 않습니다.');this.setPinMode(pin,b);return 0;}
-      if(name==='digitalWrite'){this.pwm.delete(pin);this.output(pin,b?3.3:0);return 0;}
-      if(name==='analogWriteFrequency'){checkedNumber(b);if(b<1||b>2000)throw new Error('PWM 주파수 범위: 1~2000 Hz');this.pwmFrequency.set(pin,b);return 0;}
-      if(name==='analogWrite'){
-        const duty=Math.max(0,Math.min(255,checkedNumber(b)))/255;this.pwm.delete(pin);
-        if(!this.api.pwmEnabled||duty===0||duty===1){this.output(pin,3.3*duty,duty>0&&duty<1?{duty,frequency:this.pwmFrequency.get(pin)||500}:null);return 0;}
-        const period=1000/(this.pwmFrequency.get(pin)||500),state={high:true};this.pwm.set(pin,state);this.output(pin,3.3);
-        const edge=()=>{if(this.pwm.get(pin)!==state)return;state.high=!state.high;this.output(pin,state.high?3.3:0);this.event(this.microTime/1000+period*(state.high?duty:1-duty),edge);};this.event(this.microTime/1000+period*duty,edge);return 0;
-      }
-      if(name==='digitalRead')return this.inputLevel(pin);
-      if(name==='analogRead')return Math.round(Math.max(0,Math.min(3.3,this.api.voltage?.(pin)??0))/3.3*4095);
-      if(name==='digitalPinToInterrupt')return pin;
-      if(name==='attachInterrupt'){this.callback(b);if(!['CHANGE','RISING','FALLING'].includes(c))throw new Error('인터럽트 모드는 CHANGE/RISING/FALLING입니다.');this.interrupts.set(pin,{callback:b,mode:c,previous:this.inputLevel(pin),pending:false});return 0;}
-      if(name==='detachInterrupt'){this.interrupts.delete(pin);return 0;}
-      if(name==='pulseIn'){const timeout=c??1e6;if(![0,1].includes(b)||!Number.isFinite(timeout)||timeout<0||timeout>1e7)throw new Error('pulseIn 인수를 확인하세요.');if(this.gpio[pin]?.mode==='OUTPUT')throw new Error('pulseIn은 입력 핀에 사용하세요.');return this.gpio[pin]?.mode==='ANALOG'?0:this.api.pulseIn?.(pin,b,timeout,this.microTime)??0;}
-    }
-    if(name==='millis')return Math.floor(this.microTime/1000);
-    if(name==='micros')return Math.floor(this.microTime);
-    if(name==='delayMicroseconds'){if(this.inCallback)throw new Error('콜백에서 대기할 수 없습니다.');checkedNumber(a);if(a<0||a>1e6)throw new Error('delayMicroseconds 범위: 0~1000000 µs');this.microTime+=a;return 0;}
-    if(name==='noInterrupts'){this.interruptsEnabled=false;return 0;}
-    if(name==='interrupts'){this.interruptsEnabled=true;return 0;}
-    if(name==='Timer.every'||name==='Timer.after')return this.timer(a,b,name==='Timer.after');
-    if(name==='Timer.cancel'){const t=this.timers.get(a);if(t)t.active=false;this.timers.delete(a);return 0;}
-    if(name==='DMA.start'||name==='DMA.write'){
-      const pin=this.pin(a),buffer=this.pointer(b),length=integer(c),period=this.interval(d);if(length<1||length>4096)throw new Error('DMA 길이 범위: 1~4096');this.pointerCell(buffer,length-1);if(e!==undefined)this.callback(e);if(this.dmas.size>=8)throw new Error('DMA 채널은 8개까지 사용할 수 있습니다.');
-      const id=this.nextId++,state={active:true,index:0};this.dmas.set(id,state);
-      const transfer=()=>{if(!state.active)return;const cell=this.pointerCell(buffer,state.index);if(name==='DMA.start')this.set(cell,this.call('analogRead',[pin]));else this.call('analogWrite',[pin,this.get(cell)]);state.index++;if(state.index>=length){state.active=false;this.dmas.delete(id);if(e)this.runCallback(e);}else this.event(this.microTime/1000+period,transfer);};this.event(this.microTime/1000+period,transfer);return id;
-    }
-    if(name==='DMA.busy')return Number(this.dmas.has(a));
-    if(name==='DMA.cancel'){const s=this.dmas.get(a);if(s)s.active=false;this.dmas.delete(a);return 0;}
-    if(name==='strcmp'||name==='strncmp'){const x=this.format([a]),y=this.format([b]),n=name==='strncmp'?c:Infinity,p=x.slice(0,n),q=y.slice(0,n);return p===q?0:p<q?-1:1;}
-    if(name==='Serial.begin')return 0;
-    if(name==='Serial.println'||name==='Serial.print'){this.api.print?.(this.format(args));return 0;}
-    if(name==='Serial.available')return this.api.serialAvailable?.()??0;
-    if(name==='Serial.read')return this.api.serialRead?.()??-1;
-    if(name==='Serial.write'){this.api.print?.(typeof a==='number'?String.fromCharCode(a&255):String(a));return 1;}
-    if(name==='constrain')return Math.max(b,Math.min(c,a));
-    if(name==='map'){if(c===b)throw new Error('map 입력 범위가 0입니다.');return (a-b)*(e-d)/(c-b)+d;}
-    if(name==='bitRead')return (integer(a)>>>integer(b))&1;
-    if(name==='abs')return Math.abs(checkedNumber(a));if(name==='min')return Math.min(...args.map(checkedNumber));if(name==='max')return Math.max(...args.map(checkedNumber));
-    // <math.h>: the double functions and their float (…f) forms (sqrtf, fabsf, atan2f …).
-    {const key=Object.hasOwn(MATH_FUNCTIONS,name)?name:name.endsWith('f')&&Object.hasOwn(MATH_FUNCTIONS,name.slice(0,-1))?name.slice(0,-1):null;
-     if(key==='fmod'){const [x,y]=args.map(checkedNumber);if(y===0)throw new Error('fmod: 0으로 나눌 수 없습니다.');return x%y;}
-     if(key){const value=Math[MATH_FUNCTIONS[key]](...args.map(checkedNumber));if(!Number.isFinite(value))throw new Error('수학 함수 결과가 유효하지 않습니다.');return value;}}
-    if(['int','long','byte','char','uint8_t','uint16_t','uint32_t','float','double'].includes(name)){const value=checkedNumber(a);return ['float','double'].includes(name)?value:['byte','char','uint8_t'].includes(name)?integer(value)&255:name==='uint16_t'?integer(value)&65535:integer(value);}
-    if(name==='String')return this.format(args);
+    const own=this._list(240,0,0,name,...args);
+    return own.length?own[0]:this._adapterCall(name,args);
+  }
+  _adapterCall(name,args){
     if(this.api.call){const result=this.api.call(name,args,this);if(result!==undefined)return result;}
     throw new Error(`지원하지 않는 함수: ${name}`);
   }
@@ -477,11 +438,11 @@ export class Runtime {
     if(this.idleMain){this.idleMain=false;this.contexts[0].wake=this.microTime/1000;}
     while(true){
       if(++count>4000)throw new Error('시간당 실행 한도를 초과했습니다. 주파수나 반복 횟수를 줄이세요.');
-      if(this.interruptsEnabled){this.pinPending=false;for(const state of this.interrupts.values())if(state.pending){state.pending=false;this.runCallback(state.callback);}}
+      if(this.interruptsEnabled){this.pinPending=false;if(W.ivm_get(this._m,33)){W.ivm_set(this._m,10,this.contexts.length);this._op(245);}}
       this.api.poll?.(this);if(this.debug.paused)return;
-      this.events.sort((a,b)=>a.at-b.at||a.order-b.order);const ctx=this.top,event=this.events[0],at=Math.min(ctx.wake,event?.at??Infinity);if(at>target)break;
+      const ctx=this.top;this._op(242);const event=W.ivm_x_len()>0,due=event?W.ivm_x_num(0):Infinity,number=event?W.ivm_x_num(1):0,at=Math.min(ctx.wake,due);if(at>target)break;
       this.time=Math.max(this.time,at);this.microTime=Math.max(this.microTime,at*1000);this.api.advance?.(this.microTime);
-      if(event&&event.at<=ctx.wake){this.events.shift();event.fn();}
+      if(event&&due<=ctx.wake){W.ivm_set(this._m,10,this.contexts.length);this._op(243,number);}
       else{const step=this.stepContext(ctx);if(step==='paused')return;if(step==='debug')count--;}
       this.pollInterrupts();
     }

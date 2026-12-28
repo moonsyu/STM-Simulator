@@ -16,6 +16,7 @@
 //! takes and where a run is cut off come from those counts.
 
 pub mod abi;
+pub mod board;
 pub mod bytes;
 pub mod exec;
 pub mod fsp;
@@ -428,6 +429,10 @@ pub struct Machine {
     pub atomic: Cell<f64>,
     /// The execution contexts: 1 is main alone, more are nested interrupt handlers.
     pub contexts: Cell<f64>,
+    /// The board's functions, and what they and the adapters left to happen later.
+    pub board: board::Board,
+    /// A PWM output toggles edge by edge (the simulation's waveform option).
+    pub waveform: Cell<bool>,
     pub interrupts_enabled: Cell<bool>,
     pub pin_pending: Cell<bool>,
     pub idle_main: Cell<bool>,
@@ -487,6 +492,8 @@ impl Machine {
             busy_us: Cell::new(0.0),
             atomic: Cell::new(0.0),
             contexts: Cell::new(1.0),
+            board: board::Board::default(),
+            waveform: Cell::new(false),
             interrupts_enabled: Cell::new(true),
             pin_pending: Cell::new(false),
             idle_main: Cell::new(false),
@@ -511,7 +518,8 @@ impl Machine {
         let old = self.globals.replace(globals);
         self.retired.borrow_mut().push(old);
         self.frames.borrow_mut().clear();
-        // The events of before the reset are gone on the JavaScript side too.
+        // The events of before the reset are gone.
+        self.board.clear();
         let old = std::mem::take(&mut *self.natives.borrow_mut());
         self.natives.borrow_mut().next = old.next;
         drop(old);
@@ -535,12 +543,7 @@ impl Machine {
             natives.events.insert(token, run);
             token
         };
-        abi::host_fn(
-            self,
-            "event",
-            &[Value::Num(at_ms), Value::Num(f64::from(token))],
-        )
-        .map(|_| ())
+        self.board.event(at_ms, board::Work::Native(token))
     }
     /// Puts an interrupt job of an adapter on this side into the queue: `run` is the program the job runs when the
     /// interrupt `irq` is served. A job with a `key` that waits already is not put twice.

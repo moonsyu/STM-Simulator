@@ -562,7 +562,7 @@ export class FirmwareSession {
       location: null, finished: false, frames: [], depth: 0,
       pwm: session.pwmMap, pwmFrequency: session.pwmFrequency,
       get events() { return { length: session.eventCount }; },
-      event(atMs, fn) { session.eventCount++; session.soc.atUs(atMs * 1000, () => { session.eventCount--; fn(); }); },
+      event(atMs, fn) { session.eventCount++; session.soc.atUs(atMs * 1000, () => { session.eventCount--; fn?.(); }); },
       pollInterrupts() { session.soc.inputsUpdated(); },
       resume(mode = 'continue') {
         if (!['continue', 'into', 'over', 'out', undefined].includes(mode)) throw new Error('디버그 명령이 올바르지 않습니다.');

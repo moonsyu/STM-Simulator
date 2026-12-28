@@ -6,6 +6,7 @@
 //! exists. The JavaScript side reads the list completely before it runs anything and writes it last, so a call made
 //! in the middle of another does not disturb it.
 
+use super::board;
 use super::exec::{self, Run};
 use super::tree::{self, Loc};
 use super::{
@@ -177,20 +178,13 @@ pub mod mock {
     }
     pub fn host(_machine: u32, op: u32, a: f64, _b: f64) -> f64 {
         match op {
-            H_CALL => {
+            H_CALL | H_FN => {
                 let items = take();
                 let name = text_of(items.first());
                 let args: Vec<Value> = items[1..].iter().map(|i| value_of(Some(i))).collect();
                 match &*name {
-                    "Serial.println" | "Serial.print" => {
-                        PRINTED.with(|p| {
-                            p.borrow_mut()
-                                .push(args.iter().map(Value::text).collect::<Vec<_>>().join(" "))
-                        });
-                        put_values(&[Value::Num(0.0)]);
-                        1.0
-                    }
-                    "millis" => {
+                    "board.print" => {
+                        PRINTED.with(|p| p.borrow_mut().push(args[0].text()));
                         put_values(&[Value::Num(0.0)]);
                         1.0
                     }
@@ -244,9 +238,12 @@ pub fn host_invoke(m: &Machine, name: &str, args: &[Value]) -> R<Invoked> {
 pub fn host_result(_m: &Machine) -> R<Value> {
     Ok(first_value())
 }
-/// `this.call(name, args)` of the JavaScript runtime. `null_pointer`: the name is a variable that holds 0, so a
+/// A function of the board (board.rs), else one of the adapter on the JavaScript side. `null_pointer`: the name is a variable that holds 0, so a
 /// function that does not exist is a call of a NULL function pointer.
 pub fn host_call(m: &Machine, name: &str, args: &[Value], null_pointer: bool) -> R<Value> {
+    if let Some(value) = m.board_call(name, args)? {
+        return Ok(value);
+    }
     put(call_items(name, args));
     host(m, H_CALL, f64::from(u8::from(null_pointer)), 0.0)?;
     Ok(first_value())
@@ -618,6 +615,7 @@ fn switch(m: &Machine, which: u32) -> Option<&Cell<bool>> {
         27 => &m.has_register,
         28 => &m.has_preempt,
         29 => &m.has_declare_globals,
+        31 => &m.waveform,
         _ => return None,
     })
 }
@@ -629,6 +627,8 @@ pub extern "C" fn ivm_get(id: u32, which: u32) -> f64 {
     match (field(&m, which), switch(&m, which)) {
         (Some(cell), _) => cell.get(),
         (_, Some(cell)) => f64::from(u8::from(cell.get())),
+        _ if which == 32 => m.board.waiting() as f64,
+        _ if which == 33 => m.board.watching() as f64,
         _ => 0.0,
     }
 }
@@ -1159,14 +1159,6 @@ fn operate(m: &Rc<Machine>, op: u32, a: f64, b: f64, x: &[Item]) -> R<Vec<Item>>
             ));
             Ok(Vec::new())
         }
-        81 => {
-            // The time of a native event has come: it is taken out first (it may set others, or reset the machine).
-            let run = m.natives.borrow_mut().events.remove(&(a as u32));
-            if let Some(run) = run {
-                run(m)?;
-            }
-            Ok(Vec::new())
-        }
         82 => {
             let run = m.natives.borrow_mut().jobs.remove(&(a as u32));
             match run {
@@ -1687,6 +1679,47 @@ fn operate(m: &Rc<Machine>, op: u32, a: f64, b: f64, x: &[Item]) -> R<Vec<Item>>
                 }
             }
         }
+        // ---- the board's functions and events (board.rs) ----
+        240 => {
+            let args: Vec<Value> = x.iter().skip(1).map(|i| value_of(Some(i))).collect();
+            Ok(m.board_call(&text_of(x.first()), &args)?
+                .map_or_else(Vec::new, |value| vec![Item::V(value)]))
+        }
+        241 => {
+            // An event at a time (a): nothing but the time itself (b: 0), or a function kept outside.
+            let work = if b == 0.0 {
+                board::Work::Wake
+            } else {
+                board::Work::Outside(b)
+            };
+            m.board.event(a, work)?;
+            Ok(Vec::new())
+        }
+        242 => Ok(m.board.next().map_or_else(Vec::new, |(at, order)| {
+            values(vec![Value::Num(at), Value::Num(order)])
+        })),
+        243 => m.happen(a).map(|()| Vec::new()),
+        // The levels of the watched pins; the edges that wait are told (a: only the adapters').
+        244 => m.poll_pins().map(|()| Vec::new()),
+        245 => m.tell_pins(a != 0.0).map(|()| Vec::new()),
+        246 => {
+            let args = x.iter().skip(1).map(|i| value_of(Some(i))).collect();
+            m.run_callback(&text_of(x.first()), args)?;
+            Ok(Vec::new())
+        }
+        247 => {
+            let args: Vec<Value> = x.iter().map(|i| value_of(Some(i))).collect();
+            one(Value::Str(Rc::from(m.format(&args)?)))
+        }
+        248 => one(Value::Str(m.pin(&v(0))?)),
+        249 => {
+            m.board.wave_off(&text_of(x.first()));
+            Ok(Vec::new())
+        }
+        250 => one(m
+            .board
+            .frequency(&text_of(x.first()))
+            .map_or(Value::Undefined, Value::Num)),
         _ => fail("실행기: 모르는 요청입니다."),
     }
 }

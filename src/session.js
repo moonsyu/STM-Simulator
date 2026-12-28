@@ -121,12 +121,12 @@ export class SimulationSession {
   inject(text,target='Serial1'){
     // The USB virtual COM port of an FSP project (feature 41): the PC sends the bytes to the device (fsp-usb.js).
     // The virtual CAN node of an FSP project (feature 40): the line is one frame it puts on the bus (fsp-can.js).
-    if(target==='can:node'){if(!this.hal?.canSend)return 0;const count=this.hal.canSend([...String(text)].slice(0,256).join(''),this.runtime);this.runtime.event(this.runtime.microTime/1000,()=>{});return count;}
-    if(target==='usb:pcdc'){const bytes=[...String(text)].slice(0,256).map(c=>c.charCodeAt(0)&255);if(!this.fsp||!bytes.length)return 0;const count=this.hal.usbSend(bytes,this.runtime);this.runtime.event(this.runtime.microTime/1000,()=>{});return count;}
+    if(target==='can:node'){if(!this.hal?.canSend)return 0;const count=this.hal.canSend([...String(text)].slice(0,256).join(''),this.runtime);this.runtime.event(this.runtime.microTime/1000);return count;}
+    if(target==='usb:pcdc'){const bytes=[...String(text)].slice(0,256).map(c=>c.charCodeAt(0)&255);if(!this.fsp||!bytes.length)return 0;const count=this.hal.usbSend(bytes,this.runtime);this.runtime.event(this.runtime.microTime/1000);return count;}
     if(target==='Serial'){const bytes=[...String(text)].slice(0,256).map(c=>c.charCodeAt(0)&255);if(this.serial.length+bytes.length>4096)throw new Error('Serial 수신 버퍼가 가득 찼습니다.');this.serial.push(...bytes);return bytes.length;}
     const external=target.endsWith(':external'),id=external?target.slice(0,-9):target,bus=this.hal?this.hal.serials.get(id==='Serial1'?'USART2':id)?.bus:this.buses;
     if(!bus)return 0;
     const count=bus.inject(text,this.runtime.microTime,external?'external':this.hal&&['USART2','Serial1'].includes(id)?'vcp':'external');
-    if(this.hal&&count)for(const at of bus.arrivals(count))this.runtime.event(at/1000,()=>{});return count;
+    if(this.hal&&count)for(const at of bus.arrivals(count))this.runtime.event(at/1000);return count;
   }
 }

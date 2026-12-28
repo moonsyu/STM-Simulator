@@ -89,25 +89,12 @@ export class FspAdapter {
   r._list(212,stdoutHook(r.program),0);
  }
  pinHost(r){
-  const gpio=pin=>r.gpio[pin],changed=()=>{r.api.changed?.(r.microTime);};
-  return {'pin.mode':(pin,mode)=>{r.call('pinMode',[pin,mode]);},'pin.write':(pin,level)=>{r.call('digitalWrite',[pin,level]);},'pin.read':pin=>r.call('digitalRead',[pin]),'pin.analog':pin=>{r.setPinMode(pin,'ANALOG');},
-   'pin.output':(pin,openDrain,level)=>{r.call('pinMode',[pin,'OUTPUT']);gpio(pin).openDrain=!!openDrain;r.call('digitalWrite',[pin,level]);},
-   'pin.isOutput':pin=>gpio(pin)?.mode==='OUTPUT','pin.level':pin=>r.inputLevel(pin),'pin.voltage':pin=>Number(r.api.voltage?.(pin)??0),'pin.pwmOff':pin=>{r.pwm.delete(pin);},'pin.pwm':(pin,part,hz)=>{this.pwm(r,pin,part,hz);},
-   // An edge of an IRQn pin; `once`: only when nothing watches the pin yet.
-   'pin.watch':(pin,mode,once)=>{if(once&&r.interrupts.has(pin))return;r.interrupts.set(pin,{mode,previous:r.inputLevel(pin),pending:false,callback:{host:()=>{r._list(223,0,0,pin);}}});},'pin.unwatch':pin=>{r.interrupts.delete(pin);},
-   'pins.flush':()=>{for(const s of r.interrupts.values())if(s.pending&&s.callback?.host){s.pending=false;s.callback.host();}},'pins.changed':changed,
+  return {'pin.output':(pin,openDrain,level)=>{r.call('pinMode',[pin,'OUTPUT']);r.gpio[pin].openDrain=!!openDrain;r.call('digitalWrite',[pin,level]);},
+   'pins.flush':()=>{r._op(245,1);},'pins.changed':()=>{r.api.changed?.(r.microTime);},
    'pins.hold':on=>{this.heldPins=on?new Map(Object.entries(r.gpio).map(([pin,g])=>{const copy={...g};delete copy.pwm;return [pin,copy];})):null;},
    // The hold ends: a pin the program has not set since (`written`) is in its reset state.
-   'pins.release':(...written)=>{for(const pin of this.heldPins?.keys()??[])if(!written.includes(pin)){delete r.gpio[pin];r.pwm.delete(pin);}this.heldPins=null;},
+   'pins.release':(...written)=>{for(const pin of this.heldPins?.keys()??[])if(!written.includes(pin)){delete r.gpio[pin];r._list(249,0,0,pin);}this.heldPins=null;},
    'adc.registers':index=>({kind:'pointer',array:this.adcRegisters(r),index})};
- }
- // A PWM output: high for `part` of each cycle. With the waveform option on, the pin toggles edge by edge as analogWrite
- // does; else it has its average voltage.
- pwm(r,pin,part,hz){
-  r.pwm.delete(pin);
-  if(part<=0||part>=1||!r.api.pwmEnabled||hz>2000){r.output(pin,3.3*part,part>0&&part<1?{duty:part,frequency:hz}:null);return;}
-  const period=1000/hz,state={high:true};r.pwm.set(pin,state);r.output(pin,3.3);
-  const edge=()=>{if(r.pwm.get(pin)!==state)return;state.high=!state.high;r.output(pin,state.high?3.3:0);r.event(r.microTime/1000+period*(state.high?part:1-part),edge);};r.event(r.microTime/1000+period*part,edge);
  }
  // The UART, I²C and SPI lines. Each SCI UART has its own line (BusDevices) to the circuit, like the HAL's extra USARTs;
  // the circuit's one I²C and one SPI engine play the channel that asks.
@@ -158,7 +145,7 @@ export class FspAdapter {
  logHost(r){
   const label=mode=>mode==='DEEP'?lpmCancelLabel:lpmWakeLabel;
   return {'fsp.warn':(key,message)=>{this.warnOnce(r,key,message);},'fsp.print':line=>{r.api.print(line);},'fsp.trace':(protocol,message)=>{this.buses.trace?.({micros:r.microTime,protocol,message});},
-   'fsp.callback':(name,args)=>{r.runCallback({name,args:[args]});},'fsp.cause':(cause,rtcStopped)=>{this.resetCause=cause;this.rtcStopped=!!rtcStopped;},
+   'fsp.callback':(name,args)=>{r.runCallback(name,[args]);},'fsp.cause':(cause,rtcStopped)=>{this.resetCause=cause;this.rtcStopped=!!rtcStopped;},
    'lpm.enter':(mode,us,names,deepcut,iokeep)=>{this.lowLog.enter(mode,us,{sources:names.values.map(label(mode)),detail:mode==='DEEP'?lpmDeepDetail(deepcut,iokeep):''});},
    'lpm.stuck':(mode,...reasons)=>{const said=[];for(let i=0;i<reasons.length;i+=2)said.push(reasons[i]?lpmReason(label(mode)(reasons[i]),reasons[i+1]):reasons[i+1]);this.lowLog.stuck(mode,said);},
    'lpm.wake':(mode,by,us,hold)=>{this.lowLog.wake(mode,mode==='DEEP'?lpmCancelLabel(by):lpmIrqLabel(by),us,{hold:!!hold});}};

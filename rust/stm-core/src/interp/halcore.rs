@@ -5,6 +5,7 @@
 //! A program's HAL_GPIO_Init is checked against the Pinout as the board would show it: a pin set another way than its
 //! peripheral needs stops the program with what to set.
 
+use super::board::Watcher;
 use super::exec::invoke;
 use super::haldma::{Source, Stream, Widths};
 use super::halwdg::field;
@@ -628,7 +629,7 @@ impl Core {
             abi::host_fn(m, "gpio.output", &args)?;
         } else if mode == 3.0 {
             // RM0390 7.3.12: analog mode disables both weak pulls and the digital input.
-            abi::host_fn(m, "gpio.analog", &[text(pin)])?;
+            m.set_pin_mode(pin, "ANALOG")?;
         } else {
             let how = if pull == 1.0 {
                 "INPUT_PULLUP"
@@ -640,7 +641,8 @@ impl Core {
             runtime(m, "pinMode", &[text(pin), text(how)])?;
         }
         if function == "GPIO_EXTI" {
-            abi::host_fn(m, "gpio.exti", &[text(pin), text(&p.edge)])?;
+            let level = f64::from(u8::from(abi::host_fn(m, "read", &[text(pin)])?.truthy()));
+            m.watch_pin(pin, &p.edge, level, Watcher::Exti);
         }
         Ok(())
     }
@@ -661,7 +663,7 @@ impl Core {
             let p = self.configured(pin)?;
             if name == "HAL_GPIO_DeInit" {
                 runtime(m, "pinMode", &[text(pin), text("INPUT")])?;
-                abi::host_fn(m, "gpio.release", &[text(pin)])?;
+                m.board.unwatch(pin);
                 continue;
             }
             if p.function != "GPIO_Output" {

@@ -1,6 +1,7 @@
 //! R_IOPORT_*, R_BSP_Pin* and R_ICU_ExternalIrq* of an FSP project: the pins of the program as the port registers set
 //! them, and the external interrupts on the IRQn pins.
 
+use super::super::board::Watcher;
 use super::*;
 use crate::raconfig;
 
@@ -54,16 +55,16 @@ pub fn pin_of(value: &Value, function: &str) -> R<String> {
     fail(format!("{function}: R7FA6E10F2CFP에 없는 핀입니다 ({shown}). BSP_IO_PORT_04_PIN_08 같은 핀 이름이나 Pins의 핀 이름(심볼)을 쓰세요."))
 }
 pub fn pin_mode(m: &Machine, pin: &str, mode: &str) -> R<()> {
-    abi::host_fn(m, "pin.mode", &[text(pin), text(mode)]).map(|_| ())
+    abi::host_call(m, "pinMode", &[text(pin), text(mode)], false).map(|_| ())
 }
 pub fn pin_write(m: &Machine, pin: &str, level: f64) -> R<()> {
-    abi::host_fn(m, "pin.write", &[text(pin), num(level)]).map(|_| ())
+    abi::host_call(m, "digitalWrite", &[text(pin), num(level)], false).map(|_| ())
 }
 pub fn is_output(m: &Machine, pin: &str) -> R<bool> {
-    abi::host_fn(m, "pin.isOutput", &[text(pin)]).map(|v| v.truthy())
+    abi::host_fn(m, "board.mode", &[text(pin)]).map(|v| v.text() == "OUTPUT")
 }
 fn read(m: &Machine, pin: &str) -> R<f64> {
-    abi::host_fn(m, "pin.read", &[text(pin)]).map(|v| number(&v))
+    m.input_level(pin)
 }
 impl Fsp {
     /// The pin a peripheral signal is on.
@@ -92,7 +93,7 @@ impl Fsp {
         }
         let settings = &self.config["pins"][pin];
         ports.peripheral.borrow_mut().remove(pin);
-        abi::host_fn(m, "pin.pwmOff", &[text(pin)])?;
+        m.board.wave_off(pin);
         if word & 0x1_0000 != 0 {
             ports.peripheral.borrow_mut().insert(pin.into());
             let signal = settings["signal"].as_str().unwrap_or("").as_bytes();
@@ -109,7 +110,7 @@ impl Fsp {
                 warn_once(m, &format!("periph:{pin}"), &format!("{function}: {pin}을 주변장치 핀으로 정했지만 Pins에 그 신호가 없어 내장 해석기는 이 핀을 움직이지 않습니다."))?;
             }
         } else if word & 0x8000 != 0 {
-            abi::host_fn(m, "pin.analog", &[text(pin)])?;
+            m.set_pin_mode(pin, "ANALOG")?;
         } else if word & 0x4 != 0 {
             let (drain, level) = (word & 0x40 != 0, f64::from(word & 1));
             abi::host_fn(
@@ -124,12 +125,9 @@ impl Fsp {
         // An IRQ pin (ISEL) detects edges before R_ICU_ExternalIrqOpen too: IRQCR's reset value is the falling edge,
         // and the ICU_IRQn event reaches the DTC, DMAC and ELC (as in the emulator); the interrupt and callback come
         // after Open.
-        if word & 0x4000 != 0 && irq_of(pin).is_some() {
-            abi::host_fn(
-                m,
-                "pin.watch",
-                &[text(pin), text("FALLING"), Value::Bool(true)],
-            )?;
+        if word & 0x4000 != 0 && irq_of(pin).is_some() && !m.board.watched(pin) {
+            let level = m.input_level(pin)?;
+            m.watch_pin(pin, "FALLING", level, Watcher::Irq);
         }
         Ok(())
     }
@@ -282,11 +280,8 @@ impl Fsp {
         *icu.callback.borrow_mut() = self.callback_of("irqs", channel);
         *icu.pin.borrow_mut() = pin.clone();
         self.ports.opened.borrow_mut().insert(pin.clone(), channel);
-        abi::host_fn(
-            m,
-            "pin.watch",
-            &[text(&pin), text(mode), Value::Bool(false)],
-        )?;
+        let level = m.input_level(&pin)?;
+        m.watch_pin(&pin, mode, level, Watcher::Irq);
         Ok(SUCCESS)
     }
     /// R_ICU_ExternalIrq*.
@@ -310,7 +305,7 @@ impl Fsp {
             icu.open.set(false);
             let pin = icu.pin.borrow().clone();
             self.ports.opened.borrow_mut().remove(&pin);
-            abi::host_fn(m, "pin.unwatch", &[text(&pin)])?;
+            m.board.unwatch(&pin);
         }
         Ok(Some(num(SUCCESS)))
     }
