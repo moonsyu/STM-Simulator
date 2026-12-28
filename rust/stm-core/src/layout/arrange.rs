@@ -1206,7 +1206,7 @@ fn rail_prefix(full: bool, signal: &str) -> &'static str {
     }
 }
 /// A header pin wired to `name` (`boardPin` of pins.js).
-fn board_pin(board: &str, name: &str) -> Option<String> {
+pub(crate) fn board_pin(board: &str, name: &str) -> Option<String> {
     let pins = crate::ends::board_pins(board);
     let own = |p: &&Value| {
         text(p, "label") == name

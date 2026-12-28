@@ -1,0 +1,1493 @@
+[
+ {
+  "id": "ref_lcd_i2c_4",
+  "mcu": {
+   "pins": {
+    "PB9": {"function":"I2C1_SDA","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB8": {"function":"I2C1_SCL","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {"I2C1":{"enabled":true}},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": ["HAL_Delay(50); lcdCommand(0x38); lcdCommand(0x0C); lcdCommand(1); HAL_Delay(5);"],
+    "3": [
+     "lcdCommand(0x80); uint8_t text[13]={0x40,'S','T','M',' ','E','m','u','l','a','t','o','r'};",
+     " if(HAL_I2C_Master_Transmit(&hi2c1, 0x3E << 1, text, 13, 100)!=HAL_OK) printf(\"LCD NACK\\n\"); HAL_Delay(1000);"
+    ]
+   },
+   "edits": [
+    {
+     "at": "int main(void) {",
+     "before": ["","void lcdCommand(uint8_t value){uint8_t command[2]={0,value}; HAL_I2C_Master_Transmit(&hi2c1, 0x3E << 1, command, 2, 100); HAL_Delay(2);}"]
+    },
+    {"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","type":"ref_lcd_i2c_4","name":"I²C 문자 LCD","x":790,"y":340,"rotation":0}],
+  "wires": [["w1","@3V3","demo:p1","signal"],["w2","@GND","demo:p2","ground"],["w3","@PB9","demo:p4","signal"],["w4","@PB8","demo:p3","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_ldr_module_3",
+  "mcu": {"pins":{"PA0":{"function":"ADC1_IN0","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}},"peripherals":{"ADC1":{"enabled":true}},"nvic":{}},
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "HAL_ADC_Start(&hadc1);",
+     " if (HAL_ADC_PollForConversion(&hadc1, 20) == HAL_OK) {",
+     "  uint32_t raw = HAL_ADC_GetValue(&hadc1);",
+     "  printf(\"ADC=%lu voltage=%.3f V\\n\", raw, raw * 3.3 / 4095.0);",
+     " }",
+     " HAL_Delay(100);"
+    ]
+   },
+   "edits": [{"at":"int main(void) {","before":["",""]},{"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}]
+  },
+  "parts": [{"id":"demo","type":"ref_ldr_module_3","name":"광저항 모듈","x":790,"y":340,"rotation":0,"lux":100}],
+  "wires": [["w1","@3V3","demo:p2","signal"],["w2","@GND","demo:p3","ground"],["w3","@PA0","demo:p1","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_ldr_comparator_4",
+  "mcu": {
+   "pins": {
+    "PA0": {"function":"ADC1_IN0","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA10": {"function":"GPIO_Input","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {"ADC1":{"enabled":true}},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "HAL_ADC_Start(&hadc1);",
+     " if (HAL_ADC_PollForConversion(&hadc1, 20) == HAL_OK) {",
+     "  uint32_t raw = HAL_ADC_GetValue(&hadc1);",
+     "  printf(\"ADC=%lu voltage=%.3f V\\n\", raw, raw * 3.3 / 4095.0);",
+     " }",
+     " HAL_Delay(100);",
+     "printf(\"threshold=%u\\n\", HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_10));"
+    ]
+   },
+   "edits": [{"at":"int main(void) {","before":["",""]},{"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}]
+  },
+  "parts": [{"id":"demo","type":"ref_ldr_comparator_4","name":"광저항 비교기 모듈","x":790,"y":340,"rotation":0,"lux":100}],
+  "wires": [["w1","@3V3","demo:p1","signal"],["w2","@GND","demo:p2","ground"],["w3","@PA0","demo:p3","signal"],["w4","@PA10","demo:p4","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_ntc_module_3",
+  "mcu": {"pins":{"PA0":{"function":"ADC1_IN0","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}},"peripherals":{"ADC1":{"enabled":true}},"nvic":{}},
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "HAL_ADC_Start(&hadc1);",
+     " if (HAL_ADC_PollForConversion(&hadc1, 20) == HAL_OK) {",
+     "  uint32_t raw = HAL_ADC_GetValue(&hadc1);",
+     "  printf(\"ADC=%lu voltage=%.3f V\\n\", raw, raw * 3.3 / 4095.0);",
+     " }",
+     " HAL_Delay(100);"
+    ]
+   },
+   "edits": [{"at":"int main(void) {","before":["",""]},{"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}]
+  },
+  "parts": [{"id":"demo","type":"ref_ntc_module_3","name":"NTC 온도 센서","x":790,"y":340,"rotation":0,"temperature":25}],
+  "wires": [["w1","@3V3","demo:p2","signal"],["w2","@GND","demo:p3","ground"],["w3","@PA0","demo:p1","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_oled_configurable_7",
+  "mcu": {
+   "pins": {
+    "PA7": {"function":"SPI1_MOSI","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA5": {"function":"SPI1_SCK","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA6": {"function":"SPI1_MISO","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB6": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":1},
+    "PB7": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PC7": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":1}
+   },
+   "peripherals": {"SPI1":{"enabled":true}},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": [
+     "HAL_GPIO_WritePin(GPIOC,GPIO_PIN_7,GPIO_PIN_RESET); HAL_Delay(5); HAL_GPIO_WritePin(GPIOC,GPIO_PIN_7,GPIO_PIN_SET); HAL_Delay(5);",
+     " uint8_t init[25]={0xAE,0xD5,0x80,0xA8,0x3F,0xD3,0,0x40,0x8D,0x14,0x20,2,0xA1,0xC8,0xDA,0x12,0x81,0x7F,0xD9,0xF1,0xDB,0x40,0xA4,0xA6,0xAF}; oledSend(0,init,25);"
+    ],
+    "3": [
+     "uint8_t pixels[128]={0}; for(uint32_t x=0;x<128;x++) pixels[x]=(x/8)%2?0xAA:0x55;",
+     " for(uint32_t page=0;page<8;page++){uint8_t position[3]={0xB0+page,0,0x10};oledSend(0,position,3);oledSend(1,pixels,128);HAL_Delay(1);} HAL_Delay(500);"
+    ]
+   },
+   "edits": [
+    {
+     "at": "int main(void) {",
+     "before": [
+      "",
+      "void oledSend(uint32_t data,uint8_t *bytes,uint16_t count){HAL_GPIO_WritePin(GPIOB,GPIO_PIN_6,GPIO_PIN_RESET);HAL_GPIO_WritePin(GPIOB,GPIO_PIN_7,data?GPIO_PIN_SET:GPIO_PIN_RESET);HAL_SPI_Transmit(&hspi1,bytes,count,100);HAL_GPIO_WritePin(GPIOB,GPIO_PIN_6,GPIO_PIN_SET);}"
+     ]
+    },
+    {"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","type":"ref_oled_configurable_7","name":"0.96인치 OLED (SPI/I²C)","x":790,"y":340,"rotation":0,"address":60}],
+  "wires": [
+   ["w1","@3V3","demo:p1","signal"],
+   ["w2","@GND","demo:p2","ground"],
+   ["w3","@PA7","demo:p3","signal"],
+   ["w4","@PA5","demo:p4","signal"],
+   ["w5","@PB6","demo:p5","signal"],
+   ["w6","@PB7","demo:p6","signal"],
+   ["w7","@PC7","demo:p7","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_oled_configurable_8",
+  "mcu": {
+   "pins": {
+    "PA7": {"function":"SPI1_MOSI","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA5": {"function":"SPI1_SCK","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA6": {"function":"SPI1_MISO","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB6": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":1},
+    "PB7": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PC7": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":1}
+   },
+   "peripherals": {"SPI1":{"enabled":true}},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": [
+     "HAL_GPIO_WritePin(GPIOC,GPIO_PIN_7,GPIO_PIN_RESET); HAL_Delay(5); HAL_GPIO_WritePin(GPIOC,GPIO_PIN_7,GPIO_PIN_SET); HAL_Delay(5);",
+     " uint8_t init[25]={0xAE,0xD5,0x80,0xA8,0x3F,0xD3,0,0x40,0x8D,0x14,0x20,2,0xA1,0xC8,0xDA,0x12,0x81,0x7F,0xD9,0xF1,0xDB,0x40,0xA4,0xA6,0xAF}; oledSend(0,init,25);"
+    ],
+    "3": [
+     "uint8_t pixels[128]={0}; for(uint32_t x=0;x<128;x++) pixels[x]=(x/8)%2?0xAA:0x55;",
+     " for(uint32_t page=0;page<8;page++){uint8_t position[3]={0xB0+page,0,0x10};oledSend(0,position,3);oledSend(1,pixels,128);HAL_Delay(1);} HAL_Delay(500);"
+    ]
+   },
+   "edits": [
+    {
+     "at": "int main(void) {",
+     "before": [
+      "",
+      "void oledSend(uint32_t data,uint8_t *bytes,uint16_t count){HAL_GPIO_WritePin(GPIOB,GPIO_PIN_6,GPIO_PIN_RESET);HAL_GPIO_WritePin(GPIOB,GPIO_PIN_7,data?GPIO_PIN_SET:GPIO_PIN_RESET);HAL_SPI_Transmit(&hspi1,bytes,count,100);HAL_GPIO_WritePin(GPIOB,GPIO_PIN_6,GPIO_PIN_SET);}"
+     ]
+    },
+    {"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","type":"ref_oled_configurable_8","name":"1.3인치 OLED","x":790,"y":340,"rotation":0,"address":60}],
+  "wires": [
+   ["w1","@3V3","demo:p3","signal"],
+   ["w2","@GND","demo:p1","ground"],
+   ["w3","@PA7","demo:p5","signal"],
+   ["w4","@PA5","demo:p4","signal"],
+   ["w5","@PB6","demo:p8","signal"],
+   ["w6","@PB7","demo:p7","signal"],
+   ["w7","@PC7","demo:p6","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_servo_feedback_4",
+  "mcu": {
+   "pins": {
+    "PA5": {"function":"TIM2_CH1","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA0": {"function":"ADC1_IN0","pull":"NOPULL","initial":0,"label":"Feedback","edge":"CHANGE"}
+   },
+   "peripherals": {"TIM2":{"enabled":true,"prescaler":83,"period":19999,"mode":"pwm"},"ADC1":{"enabled":true}},
+   "nvic": {},
+   "timerClockHz": 84000000
+  },
+  "code": {
+   "sections": {
+    "2": [
+     " MX_ADC1_Init();",
+     "  TIM_OC_InitTypeDef channel = {0};",
+     "  channel.OCMode = TIM_OCMODE_PWM1;",
+     "  channel.OCPolarity = TIM_OCPOLARITY_HIGH;",
+     "  channel.Pulse = 1000;",
+     "  HAL_TIM_PWM_ConfigChannel(&htim2, &channel, TIM_CHANNEL_1);",
+     "  HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1);"
+    ],
+    "3": [
+     " HAL_ADC_Start(&hadc1); if(HAL_ADC_PollForConversion(&hadc1,10)==HAL_OK) printf(\"Feedback=%.2f V\\n\",HAL_ADC_GetValue(&hadc1)*3.3/4095.0);",
+     "    uint32_t pulse = 1000 + servoStep*500;",
+     "    __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, pulse);",
+     "    printf(\"Servo command=%lu deg pulse=%lu us\\n\", servoStep*90, pulse);",
+     "    servoStep = (servoStep+1)%3;",
+     "    HAL_Delay(1200);"
+    ]
+   },
+   "edits": [
+    {"at":"#include \"main.h\"","before":["// 피드백 마이크로 서보 모터","// 1: VCC, 2: GND, 3: PWM, 4: FEEDBACK"]},
+    {"at":"/* USER CODE BEGIN Includes */","before":["// 5V/GND, TIM2 CH1 PA5 · 50 Hz, 1/1.5/2 ms 펄스 · PWM 파형 자동 활성화"]},
+    {"at":"ADC_HandleTypeDef hadc1;","with":[]},
+    {"at":"TIM_HandleTypeDef htim2;\n","with":["TIM_HandleTypeDef htim2;"]},
+    {"at":"static void MX_ADC1_Init(void);","with":[]},
+    {"at":"static void MX_TIM2_Init(void);\n\n","with":["static void MX_TIM2_Init(void);",""]},
+    {
+     "at": "int main(void) {",
+     "before": [
+      "uint32_t servoStep = 0;",
+      "",
+      "ADC_HandleTypeDef hadc1;",
+      "static void MX_ADC1_Init(void) {",
+      "  __HAL_RCC_ADC1_CLK_ENABLE();",
+      "  hadc1.Instance = ADC1;",
+      "  hadc1.Init.ClockPrescaler = ADC_CLOCK_SYNC_PCLK_DIV4;",
+      "  hadc1.Init.Resolution = ADC_RESOLUTION_12B;",
+      "  hadc1.Init.ScanConvMode = DISABLE;",
+      "  hadc1.Init.ContinuousConvMode = DISABLE;",
+      "  hadc1.Init.DiscontinuousConvMode = DISABLE;",
+      "  hadc1.Init.ExternalTrigConvEdge = ADC_EXTERNALTRIGCONVEDGE_NONE;",
+      "  hadc1.Init.ExternalTrigConv = ADC_SOFTWARE_START;",
+      "  hadc1.Init.DataAlign = ADC_DATAALIGN_RIGHT;",
+      "  hadc1.Init.NbrOfConversion = 1;",
+      "  hadc1.Init.DMAContinuousRequests = DISABLE;",
+      "  hadc1.Init.EOCSelection = ADC_EOC_SINGLE_CONV;",
+      "  HAL_ADC_Init(&hadc1);",
+      "  ADC_ChannelConfTypeDef sConfig = {0};",
+      "  sConfig.Channel = ADC_CHANNEL_0;",
+      "  sConfig.Rank = 1;",
+      "  sConfig.SamplingTime = ADC_SAMPLETIME_480CYCLES;",
+      "  HAL_ADC_ConfigChannel(&hadc1, &sConfig);",
+      "}"
+     ]
+    },
+    {"at":"  MX_ADC1_Init();","with":[]},
+    {"at":"  MX_TIM2_Init();\n","with":["  MX_TIM2_Init();"]},
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]},
+    {
+     "at": "  GPIO_InitStruct.Pin = GPIO_PIN_0;\n  GPIO_InitStruct.Mode = GPIO_MODE_ANALOG;\n  GPIO_InitStruct.Pull = GPIO_NOPULL;\n  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);",
+     "with": []
+    },
+    {"at":"  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);\n","with":["  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);"]},
+    {
+     "at": "}\n\nstatic void MX_ADC1_Init(void) {\n  __HAL_RCC_ADC1_CLK_ENABLE();\n  hadc1.Instance = ADC1;\n  hadc1.Init.ClockPrescaler = ADC_CLOCK_SYNC_PCLK_DIV4;\n  hadc1.Init.Resolution = ADC_RESOLUTION_12B;\n  hadc1.Init.ScanConvMode = DISABLE;\n  hadc1.Init.ContinuousConvMode = DISABLE;\n  hadc1.Init.DiscontinuousConvMode = DISABLE;\n  hadc1.Init.ExternalTrigConvEdge = ADC_EXTERNALTRIGCONVEDGE_NONE;\n  hadc1.Init.ExternalTrigConv = ADC_SOFTWARE_START;\n  hadc1.Init.DataAlign = ADC_DATAALIGN_RIGHT;\n  hadc1.Init.NbrOfConversion = 1;\n  hadc1.Init.DMAContinuousRequests = DISABLE;\n  hadc1.Init.EOCSelection = ADC_EOC_SINGLE_CONV;\n  HAL_ADC_Init(&hadc1);\n  ADC_ChannelConfTypeDef sConfig = {0};\n  sConfig.Channel = ADC_CHANNEL_0;\n  sConfig.Rank = 1;\n  sConfig.SamplingTime = ADC_SAMPLETIME_480CYCLES;\n  HAL_ADC_ConfigChannel(&hadc1, &sConfig);\n}\n",
+     "with": ["}",""]
+    }
+   ]
+  },
+  "parts": [{"id":"demo","name":"피드백 마이크로 서보 모터","type":"ref_servo_feedback_4","x":780,"y":300,"rotation":0}],
+  "wires": [["w1","@5V","demo:p1","power"],["w2","@GND","demo:p2","ground"],["w3","@PA5","demo:p3","signal"],["catalogTie4","demo:p4","@PA0","power"]],
+  "simulation": {"stepMs":1,"pwmWaveform":true}
+ },
+ {
+  "id": "ref_motor_driver_hat",
+  "mcu": {
+   "pins": {
+    "PB9": {"function":"I2C1_SDA","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB8": {"function":"I2C1_SCL","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {"I2C1":{"enabled":true}},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": [
+     "uint8_t sleep[1]={0x10},freq[1]={5},wake[1]={0x20};HAL_I2C_Mem_Write(&hi2c1,0x40<<1,0,I2C_MEMADD_SIZE_8BIT,sleep,1,100);HAL_I2C_Mem_Write(&hi2c1,0x40<<1,0xFE,I2C_MEMADD_SIZE_8BIT,freq,1,100);HAL_I2C_Mem_Write(&hi2c1,0x40<<1,0,I2C_MEMADD_SIZE_8BIT,wake,1,100);HAL_Delay(5);"
+    ],
+    "3": [
+     "uint8_t pwm[4]={0,0,0,8},high[4]={0,0x10,0,0},low[4]={0,0,0,0x10};HAL_I2C_Mem_Write(&hi2c1,0x40<<1,6,I2C_MEMADD_SIZE_8BIT,pwm,4,100);HAL_I2C_Mem_Write(&hi2c1,0x40<<1,10,I2C_MEMADD_SIZE_8BIT,high,4,100);HAL_I2C_Mem_Write(&hi2c1,0x40<<1,14,I2C_MEMADD_SIZE_8BIT,low,4,100);HAL_Delay(1000);"
+    ]
+   },
+   "edits": [{"at":"int main(void) {","before":["",""]},{"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}]
+  },
+  "parts": [
+   {"id":"demo","type":"ref_motor_driver_hat","name":"모터 드라이버 HAT","x":790,"y":340,"rotation":0},
+   {"id":"supply","type":"dc_supply","name":"9 V motor power","voltage":9,"x":600,"y":500,"rotation":0,"span":70},
+   {"id":"motorA","type":"dc_motor","name":"Motor A","x":1000,"y":440,"rotation":0,"span":70}
+  ],
+  "wires": [
+   ["w1","@3V3","demo:p2","signal"],
+   ["w2","@GND","demo:p3","ground"],
+   ["w3","@PB9","demo:p4","signal"],
+   ["w4","@PB8","demo:p5","signal"],
+   ["hat0","supply:a","demo:p6","signal"],
+   ["hat1","supply:b","demo:p11","signal"],
+   ["hat2","demo:p11","demo:p3","signal"],
+   ["hat3","demo:p7","motorA:a","signal"],
+   ["hat4","demo:p8","motorA:b","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_stepper_bipolar_4",
+  "mcu": {
+   "pins": {
+    "PB3": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB4": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB5": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB6": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "uint8_t phases[4]={5,6,10,9};for(uint32_t phase=0;phase<4;phase++){for(uint32_t n=0;n<4;n++)HAL_GPIO_WritePin(GPIOB,1U<<(n+3),(phases[phase]&(1U<<n))?GPIO_PIN_SET:GPIO_PIN_RESET);HAL_Delay(8);}"
+    ]
+   },
+   "edits": [{"at":"int main(void) {","before":["",""]},{"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}]
+  },
+  "parts": [
+   {"id":"demo","type":"ref_stepper_bipolar_4","name":"바이폴라 스테핑 모터","x":790,"y":340,"rotation":0},
+   {"id":"driver","type":"l298n","name":"L298N","x":600,"y":420,"rotation":0},
+   {"id":"vm","type":"dc_supply","name":"12 V","voltage":12,"x":500,"y":600,"rotation":0,"span":70}
+  ],
+  "wires": [
+   ["coil0","vm:a","driver:p1","signal"],
+   ["coil1","vm:b","@GND","signal"],
+   ["coil2","@5V","driver:p3","signal"],
+   ["coil3","@5V","driver:p4","signal"],
+   ["coil4","@5V","driver:p9","signal"],
+   ["coil5","@GND","driver:p2","signal"],
+   ["coil6","@PB3","driver:p5","signal"],
+   ["coil7","driver:p10","demo:p1","signal"],
+   ["coil8","@PB4","driver:p6","signal"],
+   ["coil9","driver:p11","demo:p2","signal"],
+   ["coil10","@PB5","driver:p7","signal"],
+   ["coil11","driver:p12","demo:p3","signal"],
+   ["coil12","@PB6","driver:p8","signal"],
+   ["coil13","driver:p13","demo:p4","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_stepper_unipolar_5",
+  "mcu": {
+   "pins": {
+    "PB3": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB4": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB5": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB6": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "uint8_t phases[4]={1,2,4,8};for(uint32_t phase=0;phase<4;phase++){for(uint32_t n=0;n<4;n++)HAL_GPIO_WritePin(GPIOB,1U<<(n+3),(phases[phase]&(1U<<n))?GPIO_PIN_SET:GPIO_PIN_RESET);HAL_Delay(8);}"
+    ]
+   },
+   "edits": [{"at":"int main(void) {","before":["",""]},{"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}]
+  },
+  "parts": [
+   {"id":"demo","type":"ref_stepper_unipolar_5","name":"유니폴라 스테핑 모터","x":790,"y":340,"rotation":0},
+   {"id":"driver","type":"ref_stepper_driver_11","name":"ULN2003","x":600,"y":420,"rotation":0}
+  ],
+  "wires": [
+   ["coil0","@5V","driver:p5","signal"],
+   ["coil1","@GND","driver:p6","signal"],
+   ["coil2","@PB3","driver:p1","signal"],
+   ["coil3","driver:p8","demo:p2","signal"],
+   ["coil4","@PB4","driver:p2","signal"],
+   ["coil5","driver:p9","demo:p3","signal"],
+   ["coil6","@PB5","driver:p3","signal"],
+   ["coil7","driver:p10","demo:p4","signal"],
+   ["coil8","@PB6","driver:p4","signal"],
+   ["coil9","driver:p11","demo:p5","signal"],
+   ["coil10","driver:p7","demo:p1","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_stepper_driver_11",
+  "mcu": {
+   "pins": {
+    "PB3": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB4": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB5": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB6": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "uint8_t phases[4]={1,2,4,8};for(uint32_t phase=0;phase<4;phase++){for(uint32_t n=0;n<4;n++)HAL_GPIO_WritePin(GPIOB,1U<<(n+3),(phases[phase]&(1U<<n))?GPIO_PIN_SET:GPIO_PIN_RESET);HAL_Delay(8);}"
+    ]
+   },
+   "edits": [{"at":"int main(void) {","before":["",""]},{"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}]
+  },
+  "parts": [
+   {"id":"demo","type":"ref_stepper_driver_11","name":"스테핑 모터 드라이버","x":790,"y":340,"rotation":0},
+   {"id":"motor","type":"ref_stepper_unipolar_5","name":"28BYJ-48","x":1000,"y":340,"rotation":0}
+  ],
+  "wires": [
+   ["load1","demo:p7","motor:p1","signal"],
+   ["load2","demo:p8","motor:p2","signal"],
+   ["load3","demo:p9","motor:p3","signal"],
+   ["load4","demo:p10","motor:p4","signal"],
+   ["load5","demo:p11","motor:p5","signal"],
+   ["w6","@5V","demo:p5","signal"],
+   ["w7","@GND","demo:p6","ground"],
+   ["w8","@PB3","demo:p1","signal"],
+   ["w9","@PB4","demo:p2","signal"],
+   ["w10","@PB5","demo:p3","signal"],
+   ["w11","@PB6","demo:p4","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_encoder_bare_5",
+  "mcu": {
+   "pins": {
+    "PA0": {"function":"GPIO_Input","pull":"PULLUP","edge":"CHANGE","label":"","initial":0},
+    "PA1": {"function":"GPIO_Input","pull":"PULLUP","edge":"CHANGE","label":"","initial":0},
+    "PA10": {"function":"GPIO_Input","pull":"PULLUP","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "uint32_t state = HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_0) * 2U + HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_1);",
+     " if (state != prior) { printf(\"A/B=%lu button=%u\\n\", state, HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_10)); prior=state; }",
+     " HAL_Delay(1);"
+    ]
+   },
+   "edits": [{"at":"int main(void) {","before":["uint32_t prior=3;",""]},{"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}]
+  },
+  "parts": [{"id":"demo","type":"ref_encoder_bare_5","name":"로터리 인코더","x":790,"y":340,"rotation":0,"position":0,"switch":0}],
+  "wires": [
+   ["w1","@GND","demo:p2","ground"],
+   ["w2","@GND","demo:p5","ground"],
+   ["w3","@PA0","demo:p1","signal"],
+   ["w4","@PA1","demo:p3","signal"],
+   ["w5","@PA10","demo:p4","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_rgb_neopixel_4",
+  "mcu": {
+   "pins": {
+    "PA7": {"function":"SPI1_MOSI","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA5": {"function":"SPI1_SCK","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA6": {"function":"SPI1_MISO","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB6": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":1}
+   },
+   "peripherals": {"SPI1":{"enabled":true,"clock":2625000}},
+   "nvic": {},
+   "timerClockHz": 84000000
+  },
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "uint8_t frame[9]={0}; uint32_t grb=ws2812Colors[ws2812Index%4];",
+     " for(uint32_t bit=0;bit<24;bit++){uint32_t symbol=(grb&(1UL<<(23-bit)))?6:4;for(uint32_t b=0;b<3;b++){uint32_t offset=bit*3+b;if(symbol&(1U<<(2-b)))frame[offset/8]|=1U<<(7-offset%8);}}",
+     " HAL_SPI_Transmit(&hspi1,frame,9,100);HAL_Delay(1);",
+     " printf(\"WS2812 G=%lu R=%lu B=%lu\\n\",(grb>>16)&0xFFUL,(grb>>8)&0xFFUL,grb&0xFFUL);",
+     " ws2812Index++;HAL_Delay(500);"
+    ]
+   },
+   "edits": [
+    {
+     "at": "int main(void) {",
+     "before": ["/* GRB: red, green, blue, white */","const uint32_t ws2812Colors[4]={0x004000,0x400000,0x000040,0x202020};","uint32_t ws2812Index=0;",""]
+    },
+    {"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","type":"ref_rgb_neopixel_4","name":"NeoPixel LED","x":790,"y":340,"rotation":0}],
+  "wires": [["w1","@3V3","demo:p1","signal"],["w2","@GND","demo:p2","ground"],["w3","@PA7","demo:p3","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_rgb_neopixel_flora_4",
+  "mcu": {
+   "pins": {
+    "PA7": {"function":"SPI1_MOSI","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA5": {"function":"SPI1_SCK","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA6": {"function":"SPI1_MISO","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB6": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":1}
+   },
+   "peripherals": {"SPI1":{"enabled":true,"clock":2625000}},
+   "nvic": {},
+   "timerClockHz": 84000000
+  },
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "uint8_t frame[9]={0}; uint32_t grb=ws2812Colors[ws2812Index%4];",
+     " for(uint32_t bit=0;bit<24;bit++){uint32_t symbol=(grb&(1UL<<(23-bit)))?6:4;for(uint32_t b=0;b<3;b++){uint32_t offset=bit*3+b;if(symbol&(1U<<(2-b)))frame[offset/8]|=1U<<(7-offset%8);}}",
+     " HAL_SPI_Transmit(&hspi1,frame,9,100);HAL_Delay(1);",
+     " printf(\"WS2812 G=%lu R=%lu B=%lu\\n\",(grb>>16)&0xFFUL,(grb>>8)&0xFFUL,grb&0xFFUL);",
+     " ws2812Index++;HAL_Delay(500);"
+    ]
+   },
+   "edits": [
+    {
+     "at": "int main(void) {",
+     "before": ["/* GRB: red, green, blue, white */","const uint32_t ws2812Colors[4]={0x004000,0x400000,0x000040,0x202020};","uint32_t ws2812Index=0;",""]
+    },
+    {"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","type":"ref_rgb_neopixel_flora_4","name":"NeoPixel 모듈","x":790,"y":340,"rotation":0}],
+  "wires": [["w1","@3V3","demo:p1","signal"],["w2","@GND","demo:p2","ground"],["w3","@PA7","demo:p3","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_rgb_gravity_3",
+  "mcu": {
+   "pins": {
+    "PA7": {"function":"SPI1_MOSI","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA5": {"function":"SPI1_SCK","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA6": {"function":"SPI1_MISO","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB6": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":1}
+   },
+   "peripherals": {"SPI1":{"enabled":true,"clock":2625000}},
+   "nvic": {},
+   "timerClockHz": 84000000
+  },
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "uint8_t frame[9]={0}; uint32_t grb=ws2812Colors[ws2812Index%4];",
+     " for(uint32_t bit=0;bit<24;bit++){uint32_t symbol=(grb&(1UL<<(23-bit)))?6:4;for(uint32_t b=0;b<3;b++){uint32_t offset=bit*3+b;if(symbol&(1U<<(2-b)))frame[offset/8]|=1U<<(7-offset%8);}}",
+     " HAL_SPI_Transmit(&hspi1,frame,9,100);HAL_Delay(1);",
+     " printf(\"WS2812 G=%lu R=%lu B=%lu\\n\",(grb>>16)&0xFFUL,(grb>>8)&0xFFUL,grb&0xFFUL);",
+     " ws2812Index++;HAL_Delay(500);"
+    ]
+   },
+   "edits": [
+    {
+     "at": "int main(void) {",
+     "before": ["/* GRB: red, green, blue, white */","const uint32_t ws2812Colors[4]={0x004000,0x400000,0x000040,0x202020};","uint32_t ws2812Index=0;",""]
+    },
+    {"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","type":"ref_rgb_gravity_3","name":"RGB LED 모듈 (WS2812)","x":790,"y":340,"rotation":0}],
+  "wires": [["w1","@3V3","demo:p1","signal"],["w2","@GND","demo:p2","ground"],["w3","@PA7","demo:p3","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_sevenseg_4digit_12",
+  "mcu": {
+   "pins": {
+    "PB0": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB1": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB2": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB3": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB4": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB5": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB6": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB7": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PC0": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PC1": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PC2": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PC3": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "uint8_t glyph[4]={0x06,0x5B,0x4F,0x66};for(uint32_t digit=0;digit<4;digit++){for(uint32_t d=0;d<4;d++)HAL_GPIO_WritePin(GPIOC,1U<<d,GPIO_PIN_SET);for(uint32_t segment=0;segment<8;segment++)HAL_GPIO_WritePin(GPIOB,1U<<segment,(glyph[digit]&(1U<<segment))?GPIO_PIN_SET:GPIO_PIN_RESET);HAL_GPIO_WritePin(GPIOC,1U<<digit,GPIO_PIN_RESET);HAL_Delay(2);}"
+    ]
+   },
+   "edits": [{"at":"int main(void) {","before":["",""]},{"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}]
+  },
+  "parts": [
+   {"id":"demo","type":"ref_sevenseg_4digit_12","name":"4자리 7세그먼트","x":790,"y":340,"rotation":0},
+   {"id":"colon","type":"resistor","name":"Colon 1kΩ","value":1000,"x":600,"y":620,"rotation":0,"span":70},
+   {"id":"r1","type":"resistor","name":"R1","value":1000,"x":620,"y":520,"rotation":90,"span":70},
+   {"id":"r2","type":"resistor","name":"R2","value":1000,"x":640,"y":520,"rotation":90,"span":70},
+   {"id":"r3","type":"resistor","name":"R3","value":1000,"x":660,"y":520,"rotation":90,"span":70},
+   {"id":"r4","type":"resistor","name":"R4","value":1000,"x":680,"y":520,"rotation":90,"span":70},
+   {"id":"r5","type":"resistor","name":"R5","value":1000,"x":700,"y":520,"rotation":90,"span":70},
+   {"id":"r6","type":"resistor","name":"R6","value":1000,"x":720,"y":520,"rotation":90,"span":70},
+   {"id":"r7","type":"resistor","name":"R7","value":1000,"x":740,"y":520,"rotation":90,"span":70},
+   {"id":"r8","type":"resistor","name":"R8","value":1000,"x":760,"y":520,"rotation":90,"span":70}
+  ],
+  "wires": [
+   ["w1","@GND","demo:p7","ground"],
+   ["colon1","@3V3","colon:a","signal"],
+   ["colon2","colon:b","demo:p8","signal"],
+   ["w4","@PB0","r1:a","signal"],
+   ["w5","@PB1","r2:a","signal"],
+   ["w6","@PB2","r3:a","signal"],
+   ["w7","@PB3","r4:a","signal"],
+   ["w8","@PB4","r5:a","signal"],
+   ["w9","@PB5","r6:a","signal"],
+   ["w10","@PB6","r7:a","signal"],
+   ["w11","@PB7","r8:a","signal"],
+   ["w12","@PC0","demo:p14","signal"],
+   ["w13","@PC1","demo:p11","signal"],
+   ["w14","@PC2","demo:p10","signal"],
+   ["w15","@PC3","demo:p6","signal"],
+   ["segment1","r1:b","demo:p13","signal"],
+   ["segment2","r2:b","demo:p9","signal"],
+   ["segment3","r3:b","demo:p4","signal"],
+   ["segment4","r4:b","demo:p2","signal"],
+   ["segment5","r5:b","demo:p1","signal"],
+   ["segment6","r6:b","demo:p12","signal"],
+   ["segment7","r7:b","demo:p5","signal"],
+   ["segment8","r8:b","demo:p3","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_sevenseg_tm1637_4",
+  "mcu": {
+   "pins": {
+    "PB0": {"function":"GPIO_Output","pull":"PULLUP","edge":"CHANGE","label":"","initial":1},
+    "PB1": {"function":"GPIO_Output","pull":"PULLUP","edge":"CHANGE","label":"","initial":1}
+   },
+   "peripherals": {},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "tmStart();tmByte(0x40);tmStop();tmStart();tmByte(0xC0);tmByte(0x06);tmByte(0x5B);tmByte(0x4F);tmByte(0x66);tmStop();tmStart();tmByte(0x8F);tmStop();HAL_Delay(1000);"
+    ]
+   },
+   "edits": [
+    {
+     "at": "int main(void) {",
+     "before": [
+      "",
+      "void tmClock(uint32_t state){HAL_GPIO_WritePin(GPIOB,GPIO_PIN_0,state?GPIO_PIN_SET:GPIO_PIN_RESET);HAL_Delay(1);}",
+      "void tmData(uint32_t state){HAL_GPIO_WritePin(GPIOB,GPIO_PIN_1,state?GPIO_PIN_SET:GPIO_PIN_RESET);HAL_Delay(1);}",
+      "void tmStart(void){tmData(1);tmClock(1);tmData(0);tmClock(0);}",
+      "void tmStop(void){tmClock(0);tmData(0);tmClock(1);tmData(1);}",
+      "void tmByte(uint8_t value){for(uint32_t bit=0;bit<8;bit++){tmClock(0);tmData(value&1);tmClock(1);value>>=1;}GPIO_InitTypeDef ack={0};ack.Pin=GPIO_PIN_1;ack.Mode=GPIO_MODE_INPUT;ack.Pull=GPIO_PULLUP;HAL_GPIO_Init(GPIOB,&ack);tmClock(0);tmClock(1);if(HAL_GPIO_ReadPin(GPIOB,GPIO_PIN_1))printf(\"TM1637 NACK\\n\");tmClock(0);ack.Mode=GPIO_MODE_OUTPUT_PP;HAL_GPIO_Init(GPIOB,&ack);}"
+     ]
+    },
+    {"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","type":"ref_sevenseg_tm1637_4","name":"4자리 표시 모듈","x":790,"y":340,"rotation":0}],
+  "wires": [["w1","@3V3","demo:p1","signal"],["w2","@GND","demo:p2","ground"],["w3","@PB0","demo:p3","signal"],["w4","@PB1","demo:p4","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_ds18b20_to92_3",
+  "mcu": {
+   "pins": {"PA0":{"function":"GPIO_Output","pull":"PULLUP","edge":"CHANGE","label":"","initial":1}},
+   "peripherals": {"TIM2":{"enabled":true,"prescaler":15}},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": ["HAL_TIM_Base_Start(&htim2);"],
+    "3": [
+     "if(owReset()){owWrite(0xCC);owWrite(0x44);HAL_Delay(750);",
+     " if(owReset()){owWrite(0xCC);owWrite(0xBE);uint8_t data[9]={0};for(uint32_t i=0;i<9;i++)data[i]=owRead();",
+     " if(owCrc(data,8)==data[8]){int16_t raw=(int16_t)((data[1]<<8)|data[0]);printf(\"DS18B20=%.2f C\\n\",raw/16.0);}else printf(\"DS18B20 CRC error\\n\");}}",
+     " else printf(\"DS18B20 presence timeout\\n\");HAL_Delay(250);"
+    ]
+   },
+   "edits": [
+    {
+     "at": "int main(void) {",
+     "before": [
+      "",
+      "@delayUs",
+      "@waitLevel",
+      "void dataMode(uint32_t output){GPIO_InitTypeDef cfg={0};cfg.Pin=GPIO_PIN_0;cfg.Mode=output?GPIO_MODE_OUTPUT_OD:GPIO_MODE_INPUT;cfg.Pull=GPIO_PULLUP;cfg.Speed=GPIO_SPEED_FREQ_HIGH;HAL_GPIO_Init(GPIOA,&cfg);}",
+      "void driveData(uint32_t high){HAL_GPIO_WritePin(GPIOA,GPIO_PIN_0,high?GPIO_PIN_SET:GPIO_PIN_RESET);}uint32_t owReset(void){dataMode(1);driveData(0);delayUs(480);driveData(1);delayUs(70);uint32_t present=!HAL_GPIO_ReadPin(GPIOA,GPIO_PIN_0);delayUs(410);return present;}",
+      "void owWrite(uint8_t value){for(uint32_t i=0;i<8;i++){driveData(0);delayUs((value&1)?6:60);driveData(1);delayUs((value&1)?64:10);value>>=1;}}",
+      "uint8_t owRead(void){uint8_t value=0;for(uint32_t i=0;i<8;i++){driveData(0);delayUs(6);driveData(1);delayUs(9);if(HAL_GPIO_ReadPin(GPIOA,GPIO_PIN_0))value|=1U<<i;delayUs(55);}return value;}",
+      "uint8_t owCrc(uint8_t *bytes,uint32_t count){uint8_t crc=0;for(uint32_t n=0;n<count;n++){uint8_t b=bytes[n];for(uint32_t bit=0;bit<8;bit++){uint8_t mix=(crc^b)&1;crc>>=1;if(mix)crc^=0x8C;b>>=1;}}return crc;}"
+     ]
+    },
+    {"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}
+   ]
+  },
+  "parts": [
+   {"id":"demo","type":"ref_ds18b20_to92_3","name":"디지털 온도 센서","x":790,"y":340,"rotation":0,"temperature":25},
+   {"id":"pullup","type":"resistor","name":"4.7 kΩ","value":4700,"x":610,"y":420,"rotation":0,"span":70}
+  ],
+  "wires": [
+   ["w1","@3V3","demo:p3","signal"],
+   ["w2","@GND","demo:p1","ground"],
+   ["w3","@PA0","demo:p2","signal"],
+   ["pull1","@3V3","pullup:a","power"],
+   ["pull2","pullup:b","demo:p2","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_ds18b20_probe_3",
+  "mcu": {
+   "pins": {"PA0":{"function":"GPIO_Output","pull":"PULLUP","edge":"CHANGE","label":"","initial":1}},
+   "peripherals": {"TIM2":{"enabled":true,"prescaler":15}},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": ["HAL_TIM_Base_Start(&htim2);"],
+    "3": [
+     "if(owReset()){owWrite(0xCC);owWrite(0x44);HAL_Delay(750);",
+     " if(owReset()){owWrite(0xCC);owWrite(0xBE);uint8_t data[9]={0};for(uint32_t i=0;i<9;i++)data[i]=owRead();",
+     " if(owCrc(data,8)==data[8]){int16_t raw=(int16_t)((data[1]<<8)|data[0]);printf(\"DS18B20=%.2f C\\n\",raw/16.0);}else printf(\"DS18B20 CRC error\\n\");}}",
+     " else printf(\"DS18B20 presence timeout\\n\");HAL_Delay(250);"
+    ]
+   },
+   "edits": [
+    {
+     "at": "int main(void) {",
+     "before": [
+      "",
+      "@delayUs",
+      "@waitLevel",
+      "void dataMode(uint32_t output){GPIO_InitTypeDef cfg={0};cfg.Pin=GPIO_PIN_0;cfg.Mode=output?GPIO_MODE_OUTPUT_OD:GPIO_MODE_INPUT;cfg.Pull=GPIO_PULLUP;cfg.Speed=GPIO_SPEED_FREQ_HIGH;HAL_GPIO_Init(GPIOA,&cfg);}",
+      "void driveData(uint32_t high){HAL_GPIO_WritePin(GPIOA,GPIO_PIN_0,high?GPIO_PIN_SET:GPIO_PIN_RESET);}uint32_t owReset(void){dataMode(1);driveData(0);delayUs(480);driveData(1);delayUs(70);uint32_t present=!HAL_GPIO_ReadPin(GPIOA,GPIO_PIN_0);delayUs(410);return present;}",
+      "void owWrite(uint8_t value){for(uint32_t i=0;i<8;i++){driveData(0);delayUs((value&1)?6:60);driveData(1);delayUs((value&1)?64:10);value>>=1;}}",
+      "uint8_t owRead(void){uint8_t value=0;for(uint32_t i=0;i<8;i++){driveData(0);delayUs(6);driveData(1);delayUs(9);if(HAL_GPIO_ReadPin(GPIOA,GPIO_PIN_0))value|=1U<<i;delayUs(55);}return value;}",
+      "uint8_t owCrc(uint8_t *bytes,uint32_t count){uint8_t crc=0;for(uint32_t n=0;n<count;n++){uint8_t b=bytes[n];for(uint32_t bit=0;bit<8;bit++){uint8_t mix=(crc^b)&1;crc>>=1;if(mix)crc^=0x8C;b>>=1;}}return crc;}"
+     ]
+    },
+    {"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}
+   ]
+  },
+  "parts": [
+   {"id":"demo","type":"ref_ds18b20_probe_3","name":"방수 온도 프로브","x":790,"y":340,"rotation":0,"temperature":25},
+   {"id":"pullup","type":"resistor","name":"4.7 kΩ","value":4700,"x":610,"y":420,"rotation":0,"span":70}
+  ],
+  "wires": [
+   ["w1","@3V3","demo:p1","signal"],
+   ["w2","@GND","demo:p2","ground"],
+   ["w3","@PA0","demo:p3","signal"],
+   ["pull1","@3V3","pullup:a","power"],
+   ["pull2","pullup:b","demo:p3","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_urm09_trig_3",
+  "mcu": {
+   "pins": {"PA0":{"function":"GPIO_Output","pull":"PULLUP","edge":"CHANGE","label":"","initial":1}},
+   "peripherals": {"TIM2":{"enabled":true,"prescaler":15}},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": ["HAL_TIM_Base_Start(&htim2);"],
+    "3": [
+     "GPIO_InitTypeDef cfg={0};cfg.Pin=GPIO_PIN_0;cfg.Mode=GPIO_MODE_OUTPUT_PP;cfg.Pull=GPIO_NOPULL;cfg.Speed=GPIO_SPEED_FREQ_HIGH;HAL_GPIO_Init(GPIOA,&cfg);",
+     " driveData(0);delayUs(5);driveData(1);delayUs(20);driveData(0);cfg.Mode=GPIO_MODE_INPUT;HAL_GPIO_Init(GPIOA,&cfg);",
+     " if(waitLevel(0,30000)){uint32_t start=__HAL_TIM_GET_COUNTER(&htim2);if(waitLevel(1,30000))printf(\"URM09=%.1f cm\\n\",(uint32_t)(__HAL_TIM_GET_COUNTER(&htim2)-start)/58.0);}HAL_Delay(100);"
+    ]
+   },
+   "edits": [
+    {
+     "at": "int main(void) {",
+     "before": [
+      "",
+      "@delayUs",
+      "@waitLevel",
+      "void dataMode(uint32_t output){GPIO_InitTypeDef cfg={0};cfg.Pin=GPIO_PIN_0;cfg.Mode=output?GPIO_MODE_OUTPUT_OD:GPIO_MODE_INPUT;cfg.Pull=GPIO_PULLUP;cfg.Speed=GPIO_SPEED_FREQ_HIGH;HAL_GPIO_Init(GPIOA,&cfg);}",
+      "void driveData(uint32_t high){HAL_GPIO_WritePin(GPIOA,GPIO_PIN_0,high?GPIO_PIN_SET:GPIO_PIN_RESET);}"
+     ]
+    },
+    {"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","type":"ref_urm09_trig_3","name":"초음파 센서 (Trig)","x":790,"y":340,"rotation":0,"distance":100}],
+  "wires": [["w1","@3V3","demo:p2","signal"],["w2","@GND","demo:p1","ground"],["w3","@PA0","demo:p3","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_urm09_i2c_4",
+  "mcu": {
+   "pins": {
+    "PB9": {"function":"I2C1_SDA","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB8": {"function":"I2C1_SCL","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {"I2C1":{"enabled":true}},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "uint8_t measure[1]={1},data[2]={0};",
+     " if(HAL_I2C_Mem_Write(&hi2c1,0x11<<1,8,I2C_MEMADD_SIZE_8BIT,measure,1,100)==HAL_OK) { HAL_Delay(100);",
+     " if(HAL_I2C_Mem_Read(&hi2c1,0x11<<1,3,I2C_MEMADD_SIZE_8BIT,data,2,100)==HAL_OK) printf(\"distance=%u cm\\n\",(data[0]<<8)|data[1]); }",
+     " HAL_Delay(200);"
+    ]
+   },
+   "edits": [{"at":"int main(void) {","before":["",""]},{"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}]
+  },
+  "parts": [{"id":"demo","type":"ref_urm09_i2c_4","name":"초음파 센서 (I²C)","x":790,"y":340,"rotation":0,"distance":100}],
+  "wires": [["w1","@3V3","demo:p1","signal"],["w2","@GND","demo:p2","ground"],["w3","@PB9","demo:p3","signal"],["w4","@PB8","demo:p4","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_ads1115_10",
+  "mcu": {
+   "pins": {
+    "PB9": {"function":"I2C1_SDA","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB8": {"function":"I2C1_SCL","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {"I2C1":{"enabled":true}},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "uint8_t config[3]={1,0xC3,0x83}; uint8_t pointer[1]={0}; uint8_t data[2]={0};",
+     " if(HAL_I2C_Master_Transmit(&hi2c1, 0x48 << 1, config, 3, 100)==HAL_OK) { HAL_Delay(10);",
+     " if(HAL_I2C_Master_Transmit(&hi2c1, 0x48 << 1, pointer, 1, 100)==HAL_OK && HAL_I2C_Master_Receive(&hi2c1, 0x48 << 1, data, 2, 100)==HAL_OK) {",
+     " int16_t raw=(int16_t)((data[0]<<8)|data[1]); printf(\"AIN0=%.4f V\\n\",raw*4.096/32768.0); }",
+     " } HAL_Delay(200);"
+    ]
+   },
+   "edits": [{"at":"int main(void) {","before":["",""]},{"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}]
+  },
+  "parts": [{"id":"demo","type":"ref_ads1115_10","name":"16비트 ADC 모듈","x":790,"y":340,"rotation":0}],
+  "wires": [
+   ["w1","@3V3","demo:p1","signal"],
+   ["w2","@GND","demo:p2","ground"],
+   ["w3","@PB9","demo:p4","signal"],
+   ["w4","@PB8","demo:p3","signal"],
+   ["w5","@GND","demo:p5","ground"],
+   ["w6","@3V3","demo:p7","signal"],
+   ["w7","@GND","demo:p8","ground"],
+   ["w8","@GND","demo:p9","ground"],
+   ["w9","@GND","demo:p10","ground"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_mcp4725_6",
+  "mcu": {
+   "pins": {
+    "PB9": {"function":"I2C1_SDA","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB8": {"function":"I2C1_SCL","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA0": {"function":"ADC1_IN0","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {"I2C1":{"enabled":true},"ADC1":{"enabled":true}},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "uint16_t value=2048; uint8_t frame[2]={(value>>8)&15,value&255};",
+     " if(HAL_I2C_Master_Transmit(&hi2c1, 0x62 << 1, frame, 2, 100)!=HAL_OK) printf(\"DAC NACK\\n\");",
+     " HAL_ADC_Start(&hadc1);",
+     " if (HAL_ADC_PollForConversion(&hadc1, 20) == HAL_OK) {",
+     "  uint32_t raw = HAL_ADC_GetValue(&hadc1);",
+     "  printf(\"ADC=%lu voltage=%.3f V\\n\", raw, raw * 3.3 / 4095.0);",
+     " }",
+     " HAL_Delay(100);"
+    ]
+   },
+   "edits": [{"at":"int main(void) {","before":["",""]},{"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}]
+  },
+  "parts": [{"id":"demo","type":"ref_mcp4725_6","name":"12비트 DAC 모듈","x":790,"y":340,"rotation":0}],
+  "wires": [
+   ["w1","@3V3","demo:p1","signal"],
+   ["w2","@GND","demo:p2","ground"],
+   ["w3","@PB9","demo:p4","signal"],
+   ["w4","@PB8","demo:p3","signal"],
+   ["w5","@GND","demo:p5","ground"],
+   ["w6","@PA0","demo:p6","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_can_transceiver_6",
+  "mcu": {
+   "pins": {
+    "PB8": {"function":"CAN1_RX","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB9": {"function":"CAN1_TX","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {"CAN1":{"enabled":true,"mode":"LOOPBACK","prescaler":2,"bs1":13,"bs2":2}},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": [
+     "CAN_FilterTypeDef filter={0};filter.FilterBank=0;filter.FilterMode=CAN_FILTERMODE_IDMASK;filter.FilterScale=CAN_FILTERSCALE_32BIT;filter.FilterFIFOAssignment=CAN_RX_FIFO0;filter.FilterActivation=ENABLE;filter.SlaveStartFilterBank=14; // ID 0, mask 0: every frame goes to FIFO 0",
+     " HAL_CAN_ConfigFilter(&hcan1,&filter);HAL_CAN_Start(&hcan1); // Pinout CAN1: Loopback. Normal mode needs a second node on CANH/CANL."
+    ],
+    "3": [
+     "CAN_TxHeaderTypeDef header={0};header.StdId=0x123;header.IDE=CAN_ID_STD;header.RTR=CAN_RTR_DATA;header.DLC=2;uint8_t tx[2]={0x53,0x54};uint32_t mailbox=0;",
+     " if(HAL_CAN_GetTxMailboxesFreeLevel(&hcan1)>0)HAL_CAN_AddTxMessage(&hcan1,&header,tx,&mailbox);",
+     " HAL_Delay(10);",
+     " if(HAL_CAN_GetRxFifoFillLevel(&hcan1,CAN_RX_FIFO0)>0){CAN_RxHeaderTypeDef received={0};uint8_t bytes[8]={0};HAL_CAN_GetRxMessage(&hcan1,CAN_RX_FIFO0,&received,bytes);printf(\"CAN id=%lx length=%lu\\n\",received.StdId,received.DLC);}",
+     " printf(\"CAN errors=%lu (0 in loopback; an ACK error in normal mode without a second node)\\n\",HAL_CAN_GetError(&hcan1));HAL_Delay(1000);"
+    ]
+   },
+   "edits": [{"at":"int main(void) {","before":["",""]},{"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}]
+  },
+  "parts": [{"id":"demo","type":"ref_can_transceiver_6","name":"CAN 트랜시버 보드","x":790,"y":340,"rotation":0}],
+  "wires": [["w1","@3V3","demo:p1","signal"],["w2","@GND","demo:p2","ground"],["w3","@PB9","demo:p3","signal"],["w4","@PB8","demo:p4","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_isolated_rs485",
+  "mcu": {
+   "pins": {
+    "PA9": {"function":"USART1_TX","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA10": {"function":"USART1_RX","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {"USART1":{"enabled":true,"baud":9600}},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": ["","  uint8_t message[] = \"HAL ready\\r\\n\";","  HAL_UART_Transmit(&huart1, message, sizeof(message)-1, 100);"],
+    "3": ["uint8_t bytes[5]={'S','T','M','\\r','\\n'};HAL_UART_Transmit(&huart1,bytes,5,100);HAL_Delay(500);"]
+   },
+   "edits": [{"at":"int main(void) {","before":["",""]},{"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}]
+  },
+  "parts": [{"id":"demo","type":"ref_isolated_rs485","name":"절연 RS485 모듈","x":790,"y":340,"rotation":0,"baud":9600}],
+  "wires": [["w1","@3V3","demo:p4","signal"],["w2","@GND","demo:p3","ground"],["w3","@PA9","demo:p1","signal"],["w4","@PA10","demo:p2","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_ds3231_8",
+  "mcu": {
+   "pins": {
+    "PB9": {"function":"I2C1_SDA","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB8": {"function":"I2C1_SCL","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {"I2C1":{"enabled":true}},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "uint8_t data[7]={0};",
+     " if(HAL_I2C_Mem_Read(&hi2c1,0x68<<1,0,I2C_MEMADD_SIZE_8BIT,data,7,100)==HAL_OK) {",
+     " printf(\"RTC %02u:%02u:%02u\\n\",bcd(data[2]&63),bcd(data[1]),bcd(data[0])); }",
+     " HAL_Delay(1000);"
+    ]
+   },
+   "edits": [
+    {"at":"int main(void) {","before":["","uint32_t bcd(uint8_t value) { return (value>>4)*10+(value&15); }"]},
+    {"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","type":"ref_ds3231_8","name":"RTC 모듈","x":790,"y":340,"rotation":0,"temperature":25}],
+  "wires": [["w1","@3V3","demo:p1","signal"],["w2","@GND","demo:p2","ground"],["w3","@PB9","demo:p4","signal"],["w4","@PB8","demo:p3","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_ds3231_zs042_10",
+  "mcu": {
+   "pins": {
+    "PB9": {"function":"I2C1_SDA","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB8": {"function":"I2C1_SCL","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {"I2C1":{"enabled":true}},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "uint8_t t[7]={0}, temp[2]={0};",
+     " if(HAL_I2C_Mem_Read(&hi2c1,0x68<<1,0x00,I2C_MEMADD_SIZE_8BIT,t,7,100)==HAL_OK && HAL_I2C_Mem_Read(&hi2c1,0x68<<1,0x11,I2C_MEMADD_SIZE_8BIT,temp,2,100)==HAL_OK) {",
+     " printf(\"20%02u-%02u-%02u %02u:%02u:%02u  %.2f C\\n\",bcd(t[6]),bcd(t[5]&0x1F),bcd(t[4]&0x3F),bcd(t[2]&0x3F),bcd(t[1]),bcd(t[0]&0x7F),(int8_t)temp[0]+(temp[1]>>6)*0.25); }",
+     " HAL_Delay(1000);"
+    ]
+   },
+   "edits": [
+    {"at":"int main(void) {","before":["","unsigned bcd(uint8_t value) { return (value>>4)*10+(value&15); }"]},
+    {"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","type":"ref_ds3231_zs042_10","name":"RTC 모듈","x":790,"y":340,"rotation":0,"temperature":25}],
+  "wires": [["w1","@3V3","demo:p5","signal"],["w2","@GND","demo:p6","ground"],["w3","@PB9","demo:p4","signal"],["w4","@PB8","demo:p3","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_sd_storage_board",
+  "mcu": {
+   "pins": {
+    "PA7": {"function":"SPI1_MOSI","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA5": {"function":"SPI1_SCK","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA6": {"function":"SPI1_MISO","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB6": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":1},
+    "PC7": {"function":"GPIO_Input","pull":"PULLUP","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {"SPI1":{"enabled":true,"clock":250000}},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": ["HAL_Delay(10);HAL_GPIO_WritePin(GPIOB,GPIO_PIN_6,GPIO_PIN_SET);for(uint32_t i=0;i<10;i++)sdByte(255);"],
+    "3": [
+     "uint8_t r=sdCommand(0,0,0x95);sdEnd();if(r==1){r=sdCommand(8,0x1AA,0x87);uint8_t r7[4]={0};for(uint32_t i=0;i<4;i++)r7[i]=sdByte(255);sdEnd();uint32_t ready=0;for(uint32_t n=0;n<100&&!ready;n++){sdCommand(55,0,1);sdEnd();ready=sdCommand(41,0x40000000,1)==0;sdEnd();HAL_Delay(10);}if(ready){r=sdCommand(58,0,1);uint8_t ocr[4]={0};for(uint32_t i=0;i<4;i++)ocr[i]=sdByte(255);sdEnd();printf(\"SD OCR=%02x%02x%02x%02x\\n\",ocr[0],ocr[1],ocr[2],ocr[3]);}else printf(\"SD init timeout\\n\");}else printf(\"SD no card / CMD0 timeout\\n\");HAL_Delay(1000);"
+    ]
+   },
+   "edits": [
+    {
+     "at": "int main(void) {",
+     "before": [
+      "",
+      "uint8_t sdByte(uint8_t value){uint8_t tx[1]={value},rx[1]={255};HAL_SPI_TransmitReceive(&hspi1,tx,rx,1,100);return rx[0];}",
+      "void sdEnd(void){HAL_GPIO_WritePin(GPIOB,GPIO_PIN_6,GPIO_PIN_SET);sdByte(255);}",
+      "uint8_t sdCommand(uint8_t command,uint32_t argument,uint8_t crc){HAL_GPIO_WritePin(GPIOB,GPIO_PIN_6,GPIO_PIN_RESET);sdByte(255);sdByte(0x40|command);sdByte(argument>>24);sdByte(argument>>16);sdByte(argument>>8);sdByte(argument);sdByte(crc);uint8_t result=255;for(uint32_t i=0;i<10;i++){result=sdByte(255);if(!(result&128))break;}return result;}"
+     ]
+    },
+    {"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","type":"ref_sd_storage_board","name":"Micro SD 보드","x":790,"y":340,"rotation":0,"sizeMB":64,"cardImage":""}],
+  "wires": [
+   ["w1","@3V3","demo:p1","signal"],
+   ["w2","@GND","demo:p8","ground"],
+   ["w3","@PA7","demo:p6","signal"],
+   ["w4","@PA5","demo:p7","signal"],
+   ["w5","@PB6","demo:p5","signal"],
+   ["w6","@PA6","demo:p2","signal"],
+   ["w7","@PC7","demo:p9","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_max98357a_9",
+  "mcu": {
+   "pins": {
+    "PB12": {"function":"Reserved","pull":"NOPULL","edge":"CHANGE","label":"","initial":0,"signal":"I2S2_WS"},
+    "PB13": {"function":"Reserved","pull":"NOPULL","edge":"CHANGE","label":"","initial":0,"signal":"I2S2_CK"},
+    "PB15": {"function":"Reserved","pull":"NOPULL","edge":"CHANGE","label":"","initial":0,"signal":"I2S2_SD"}
+   },
+   "peripherals": {},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": [
+     "__HAL_RCC_SPI2_CLK_ENABLE();__HAL_RCC_GPIOB_CLK_ENABLE();RCC_PeriphCLKInitTypeDef clock={0};clock.PeriphClockSelection=RCC_PERIPHCLK_I2S_APB1;clock.PLLI2S.PLLI2SM=16;clock.PLLI2S.PLLI2SN=192;clock.PLLI2S.PLLI2SP=2;clock.PLLI2S.PLLI2SR=2;clock.PLLI2S.PLLI2SQ=2;clock.PLLI2SDivQ=1;clock.I2sApb1ClockSelection=RCC_I2SAPB1CLKSOURCE_PLLI2S;HAL_RCCEx_PeriphCLKConfig(&clock);",
+     " GPIO_InitTypeDef pins={0};pins.Pin=GPIO_PIN_12|GPIO_PIN_13|GPIO_PIN_15;pins.Mode=GPIO_MODE_AF_PP;pins.Pull=GPIO_NOPULL;pins.Speed=GPIO_SPEED_FREQ_HIGH;pins.Alternate=GPIO_AF5_SPI2;HAL_GPIO_Init(GPIOB,&pins);",
+     " hi2s.Instance=SPI2;hi2s.Init.Mode=I2S_MODE_MASTER_TX;hi2s.Init.Standard=I2S_STANDARD_PHILIPS;hi2s.Init.DataFormat=I2S_DATAFORMAT_16B;hi2s.Init.MCLKOutput=I2S_MCLKOUTPUT_DISABLE;hi2s.Init.AudioFreq=I2S_AUDIOFREQ_16K;hi2s.Init.CPOL=I2S_CPOL_LOW;hi2s.Init.ClockSource=I2S_CLOCK_PLL;hi2s.Init.FullDuplexMode=I2S_FULLDUPLEXMODE_DISABLE;if(HAL_I2S_Init(&hi2s)!=HAL_OK)Error_Handler();"
+    ],
+    "3": [
+     "uint16_t samples[64]={0};for(uint32_t frame=0;frame<32;frame++){int16_t sample=(frame%16)<8?3000:-3000;samples[frame*2]=sample;samples[frame*2+1]=sample;}HAL_I2S_Transmit(&hi2s,samples,64,100);"
+    ]
+   },
+   "edits": [{"at":"int main(void) {","before":["I2S_HandleTypeDef hi2s;",""]},{"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}]
+  },
+  "parts": [{"id":"demo","type":"ref_max98357a_9","name":"I2S 오디오 앰프","x":790,"y":340,"rotation":0}],
+  "wires": [
+   ["w1","@5V","demo:p1","signal"],
+   ["w2","@GND","demo:p2","ground"],
+   ["w3","@PB15","demo:p3","signal"],
+   ["w4","@PB13","demo:p4","signal"],
+   ["w5","@PB12","demo:p5","signal"],
+   ["w6","@3V3","demo:p7","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_ov2640_camera",
+  "mcu": {
+   "pins": {
+    "PB9": {"function":"I2C1_SDA","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB8": {"function":"I2C1_SCL","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PC7": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PC6": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA8": {"function":"Reserved","pull":"NOPULL","edge":"CHANGE","label":"","initial":0,"signal":"RCC_MCO_1"}
+   },
+   "peripherals": {"I2C1":{"enabled":true}},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": [
+     "HAL_RCC_MCOConfig(RCC_MCO1,RCC_MCO1SOURCE_HSI,RCC_MCODIV_1);HAL_GPIO_WritePin(GPIOC,GPIO_PIN_6,GPIO_PIN_RESET);HAL_GPIO_WritePin(GPIOC,GPIO_PIN_7,GPIO_PIN_RESET);HAL_Delay(10);HAL_GPIO_WritePin(GPIOC,GPIO_PIN_7,GPIO_PIN_SET);HAL_Delay(20);"
+    ],
+    "3": [
+     "uint8_t bank[1]={1},id[2]={0};if(HAL_I2C_Mem_Write(&hi2c1,0x30<<1,0xFF,I2C_MEMADD_SIZE_8BIT,bank,1,100)==HAL_OK){HAL_I2C_Mem_Read(&hi2c1,0x30<<1,0x0A,I2C_MEMADD_SIZE_8BIT,id,2,100);printf(\"OV2640 sensor PID/VER=%02x %02x\\n\",id[0],id[1]);}else printf(\"OV2640 SCCB timeout: check XCLK/reset/power\\n\");HAL_Delay(1000);"
+    ]
+   },
+   "edits": [{"at":"int main(void) {","before":["",""]},{"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}]
+  },
+  "parts": [{"id":"demo","type":"ref_ov2640_camera","name":"카메라 보드","x":790,"y":340,"rotation":0,"pattern":"colorbars","image":""}],
+  "wires": [
+   ["w1","@3V3","demo:p1","signal"],
+   ["w2","@GND","demo:p2","ground"],
+   ["w3","@PB9","demo:p4","signal"],
+   ["w4","@PB8","demo:p3","signal"],
+   ["w5","@PC7","demo:p17","signal"],
+   ["w6","@PC6","demo:p18","signal"],
+   ["w7","@PA8","demo:p8","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_dht11_module_3",
+  "mcu": {
+   "pins": {"PA0":{"function":"GPIO_Output","pull":"PULLUP","edge":"CHANGE","label":"","initial":1}},
+   "peripherals": {"TIM2":{"enabled":true,"prescaler":15}},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": ["HAL_TIM_Base_Start(&htim2);HAL_Delay(2000);"],
+    "3": [
+     "uint8_t data[5]={0};uint32_t ok=1;dataMode(1);driveData(0);HAL_Delay(20);driveData(1);delayUs(30);dataMode(0);",
+     " if(!waitLevel(1,100)||!waitLevel(0,100)||!waitLevel(1,100))ok=0;",
+     " for(uint32_t bit=0;ok&&bit<40;bit++){if(!waitLevel(0,100)){ok=0;break;}uint32_t start=__HAL_TIM_GET_COUNTER(&htim2);if(!waitLevel(1,100)){ok=0;break;}data[bit/8]=(data[bit/8]<<1)|((uint32_t)(__HAL_TIM_GET_COUNTER(&htim2)-start)>40);}",
+     " if(ok && (uint8_t)(data[0]+data[1]+data[2]+data[3])==data[4])printf(\"humidity=%.1f%% temperature=%.1f C\\n\",data[0]+data[1]/10.0,data[2]+data[3]/10.0);",
+     " else printf(\"DHT timeout/checksum error\\n\");HAL_Delay(2000);"
+    ]
+   },
+   "edits": [
+    {
+     "at": "int main(void) {",
+     "before": [
+      "",
+      "@delayUs",
+      "@waitLevel",
+      "void dataMode(uint32_t output){GPIO_InitTypeDef cfg={0};cfg.Pin=GPIO_PIN_0;cfg.Mode=output?GPIO_MODE_OUTPUT_OD:GPIO_MODE_INPUT;cfg.Pull=GPIO_PULLUP;cfg.Speed=GPIO_SPEED_FREQ_HIGH;HAL_GPIO_Init(GPIOA,&cfg);}",
+      "void driveData(uint32_t high){HAL_GPIO_WritePin(GPIOA,GPIO_PIN_0,high?GPIO_PIN_SET:GPIO_PIN_RESET);}"
+     ]
+    },
+    {"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}
+   ]
+  },
+  "parts": [
+   {"id":"demo","type":"ref_dht11_module_3","name":"온습도 센서 모듈","x":790,"y":340,"rotation":0,"temperature":25,"humidity":50},
+   {"id":"pullup","type":"resistor","name":"4.7 kΩ","value":4700,"x":610,"y":420,"rotation":0,"span":70}
+  ],
+  "wires": [
+   ["w1","@3V3","demo:p1","signal"],
+   ["w2","@GND","demo:p2","ground"],
+   ["w3","@PA0","demo:p3","signal"],
+   ["pull1","@3V3","pullup:a","power"],
+   ["pull2","pullup:b","demo:p3","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_dht22_module_3",
+  "mcu": {
+   "pins": {"PA0":{"function":"GPIO_Output","pull":"PULLUP","edge":"CHANGE","label":"","initial":1}},
+   "peripherals": {"TIM2":{"enabled":true,"prescaler":15}},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": ["HAL_TIM_Base_Start(&htim2);HAL_Delay(2000);"],
+    "3": [
+     "uint8_t data[5]={0};uint32_t ok=1;dataMode(1);driveData(0);HAL_Delay(2);driveData(1);delayUs(30);dataMode(0);",
+     " if(!waitLevel(1,100)||!waitLevel(0,100)||!waitLevel(1,100))ok=0;",
+     " for(uint32_t bit=0;ok&&bit<40;bit++){if(!waitLevel(0,100)){ok=0;break;}uint32_t start=__HAL_TIM_GET_COUNTER(&htim2);if(!waitLevel(1,100)){ok=0;break;}data[bit/8]=(data[bit/8]<<1)|((uint32_t)(__HAL_TIM_GET_COUNTER(&htim2)-start)>40);}",
+     " if(ok && (uint8_t)(data[0]+data[1]+data[2]+data[3])==data[4])printf(\"humidity=%.1f%% temperature=%.1f C\\n\",((data[0]<<8)|data[1])/10.0,(((data[2]&127)<<8)|data[3])/10.0*(data[2]&128?-1:1));",
+     " else printf(\"DHT timeout/checksum error\\n\");HAL_Delay(2000);"
+    ]
+   },
+   "edits": [
+    {
+     "at": "int main(void) {",
+     "before": [
+      "",
+      "@delayUs",
+      "@waitLevel",
+      "void dataMode(uint32_t output){GPIO_InitTypeDef cfg={0};cfg.Pin=GPIO_PIN_0;cfg.Mode=output?GPIO_MODE_OUTPUT_OD:GPIO_MODE_INPUT;cfg.Pull=GPIO_PULLUP;cfg.Speed=GPIO_SPEED_FREQ_HIGH;HAL_GPIO_Init(GPIOA,&cfg);}",
+      "void driveData(uint32_t high){HAL_GPIO_WritePin(GPIOA,GPIO_PIN_0,high?GPIO_PIN_SET:GPIO_PIN_RESET);}"
+     ]
+    },
+    {"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}
+   ]
+  },
+  "parts": [
+   {"id":"demo","type":"ref_dht22_module_3","name":"온습도 센서 모듈 (고정밀)","x":790,"y":340,"rotation":0,"temperature":25,"humidity":50},
+   {"id":"pullup","type":"resistor","name":"4.7 kΩ","value":4700,"x":610,"y":420,"rotation":0,"span":70}
+  ],
+  "wires": [
+   ["w1","@3V3","demo:p1","signal"],
+   ["w2","@GND","demo:p2","ground"],
+   ["w3","@PA0","demo:p3","signal"],
+   ["pull1","@3V3","pullup:a","power"],
+   ["pull2","pullup:b","demo:p3","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_slide_dpdt_6",
+  "mcu": {
+   "pins": {
+    "PA0": {"function":"ADC1_IN0","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA1": {"function":"ADC1_IN1","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {"ADC1":{"enabled":true}},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "for (uint32_t channel=0;channel<2;channel++) {",
+     " ADC_ChannelConfTypeDef input={0}; input.Channel=channel; input.Rank=1; input.SamplingTime=ADC_SAMPLETIME_3CYCLES;",
+     " HAL_ADC_ConfigChannel(&hadc1,&input); HAL_ADC_Start(&hadc1);",
+     " if(HAL_ADC_PollForConversion(&hadc1,10)==HAL_OK) printf(\"pole %lu=%lu\\n\",channel+1,HAL_ADC_GetValue(&hadc1));",
+     " } HAL_Delay(100);"
+    ]
+   },
+   "edits": [{"at":"int main(void) {","before":["",""]},{"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}]
+  },
+  "parts": [{"id":"demo","type":"ref_slide_dpdt_6","name":"슬라이드 스위치 (DPDT)","x":790,"y":340,"rotation":0,"position":0}],
+  "wires": [
+   ["w1","@PA0","demo:p2","signal"],
+   ["w2","@PA1","demo:p5","signal"],
+   ["w3","@GND","demo:p1","ground"],
+   ["w4","@3V3","demo:p3","signal"],
+   ["w5","@GND","demo:p4","ground"],
+   ["w6","@3V3","demo:p6","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_slide_dp3t_8",
+  "mcu": {
+   "pins": {
+    "PA0": {"function":"ADC1_IN0","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA1": {"function":"ADC1_IN1","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {"ADC1":{"enabled":true}},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "for (uint32_t channel=0;channel<2;channel++) {",
+     " ADC_ChannelConfTypeDef input={0}; input.Channel=channel; input.Rank=1; input.SamplingTime=ADC_SAMPLETIME_3CYCLES;",
+     " HAL_ADC_ConfigChannel(&hadc1,&input); HAL_ADC_Start(&hadc1);",
+     " if(HAL_ADC_PollForConversion(&hadc1,10)==HAL_OK) printf(\"pole %lu=%lu\\n\",channel+1,HAL_ADC_GetValue(&hadc1));",
+     " } HAL_Delay(100);"
+    ]
+   },
+   "edits": [{"at":"int main(void) {","before":["",""]},{"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}]
+  },
+  "parts": [
+   {"id":"demo","type":"ref_slide_dp3t_8","name":"슬라이드 스위치 (DP3T)","x":790,"y":340,"rotation":0,"position":0},
+   {"id":"mid2a","type":"resistor","name":"10k","value":10000,"x":650,"y":510,"rotation":0,"span":70},
+   {"id":"mid2b","type":"resistor","name":"10k","value":10000,"x":790,"y":510,"rotation":0,"span":70},
+   {"id":"mid6a","type":"resistor","name":"10k","value":10000,"x":650,"y":530,"rotation":0,"span":70},
+   {"id":"mid6b","type":"resistor","name":"10k","value":10000,"x":790,"y":530,"rotation":0,"span":70}
+  ],
+  "wires": [
+   ["w1","@PA0","demo:p4","signal"],
+   ["w2","@PA1","demo:p8","signal"],
+   ["w3","@GND","demo:p1","ground"],
+   ["w4","@GND","demo:p5","ground"],
+   ["w5","@3V3","demo:p3","signal"],
+   ["w6","@3V3","demo:p7","signal"],
+   ["mid21","@3V3","mid2a:a","signal"],
+   ["mid22","mid2a:b","demo:p2","signal"],
+   ["mid23","demo:p2","mid2b:a","signal"],
+   ["mid24","mid2b:b","@GND","signal"],
+   ["mid61","@3V3","mid6a:a","signal"],
+   ["mid62","mid6a:b","demo:p6","signal"],
+   ["mid63","demo:p6","mid6b:a","signal"],
+   ["mid64","mid6b:b","@GND","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_hc05_bluetooth_6",
+  "mcu": {
+   "pins": {
+    "PA9": {"function":"USART1_TX","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA10": {"function":"USART1_RX","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {"USART1":{"enabled":true,"baud":38400}},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": [
+     "HAL_Delay(100);",
+     " atCommand(\"AT\", \"OK\", 300);",
+     " atCommand(\"AT+VERSION?\", \"OK\", 300);",
+     " atCommand(\"AT+ROLE=1\", \"OK\", 300);",
+     " atCommand(\"AT+CMODE=1\", \"OK\", 300);",
+     " atCommand(\"AT+ROLE?\", \"OK\", 300);",
+     " atCommand(\"AT+PSWD?\", \"OK\", 300);",
+     " atCommand(\"AT+UART?\", \"OK\", 300);",
+     " atCommand(\"AT+ADDR?\", \"OK\", 300);",
+     " printf(\"AT setup done\\n\");"
+    ],
+    "3": ["HAL_Delay(1000);"]
+   },
+   "edits": [
+    {
+     "at": "int main(void) {",
+     "before": [
+      "",
+      "#include <string.h>",
+      "",
+      "void uartSend(const char *text)",
+      "{",
+      "  HAL_UART_Transmit(&huart1, (uint8_t *)text, strlen(text), 1000);",
+      "}",
+      "",
+      "// One received line without CR/LF: its length, or -1 when nothing complete came in time.",
+      "@uartLine",
+      "",
+      "// Sends an AT command and prints its reply until the expected line (or ERROR / a timeout): 1 when it came.",
+      "@atCommand",
+      ""
+     ]
+    },
+    {"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","type":"ref_hc05_bluetooth_6","name":"HC-05 블루투스 모듈","x":790,"y":340,"rotation":0,"baud":9600,"role":"slave","btPin":"1234"}],
+  "wires": [
+   ["w1","@3V3","demo:p1","signal"],
+   ["w2","@5V","demo:p2","signal"],
+   ["w3","@GND","demo:p3","ground"],
+   ["w4","@PA9","demo:p5","signal"],
+   ["w5","@PA10","demo:p4","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_hc06_bluetooth_4",
+  "mcu": {
+   "pins": {
+    "PA9": {"function":"USART1_TX","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA10": {"function":"USART1_RX","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {"USART1":{"enabled":true,"baud":9600}},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": ["HAL_Delay(100);"," printf(\"HC-06 is in AT mode until it is paired\\n\");"],
+    "3": [
+     "// No CR/LF, one command per second: the module ends a command by the pause after it.",
+     " uartSend(command == 0 ? \"AT\" : \"AT+VERSION\");",
+     " if (uartQuiet(reply, 32, 900) > 0) printf(\"reply: %s\\n\", reply);",
+     " command = !command;"
+    ]
+   },
+   "edits": [
+    {
+     "at": "int main(void) {",
+     "before": [
+      "char reply[32];",
+      "int command = 0;",
+      "#include <string.h>",
+      "",
+      "void uartSend(const char *text)",
+      "{",
+      "  HAL_UART_Transmit(&huart1, (uint8_t *)text, strlen(text), 1000);",
+      "}",
+      "",
+      "// One received line without CR/LF: its length, or -1 when nothing complete came in time.",
+      "@uartLine",
+      "",
+      "int uartQuiet(char *text, int size, uint32_t quietMs)",
+      "{",
+      "  int length = 0;",
+      "  uint8_t c = 0;",
+      "  while (HAL_UART_Receive(&huart1, &c, 1, quietMs) == HAL_OK) {",
+      "    if (length < size - 1) text[length++] = c;",
+      "  }",
+      "  text[length] = 0;",
+      "  return length;",
+      "}",
+      ""
+     ]
+    },
+    {"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","type":"ref_hc06_bluetooth_4","name":"HC-06 블루투스 모듈","x":790,"y":340,"rotation":0,"baud":9600,"btPin":"1234"}],
+  "wires": [["w1","@5V","demo:p1","signal"],["w2","@GND","demo:p2","ground"],["w3","@PA9","demo:p4","signal"],["w4","@PA10","demo:p3","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ref_esp01_wifi_8",
+  "mcu": {
+   "pins": {
+    "PA9": {"function":"USART1_TX","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA10": {"function":"USART1_RX","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {"USART1":{"enabled":true}},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": [
+     "char line[96];",
+     " // The module prints \"ready\" after it boots.",
+     " uint32_t start = HAL_GetTick();",
+     " while (HAL_GetTick() - start < 1000) {",
+     "  if (uartLine(line, 96, 50) >= 0 && strcmp(line, \"ready\") == 0) break;",
+     " }",
+     " atCommand(\"ATE0\", \"OK\", 300);",
+     " atCommand(\"AT\", \"OK\", 300);",
+     " atCommand(\"AT+CWMODE=2\", \"OK\", 300);",
+     " atCommand(\"AT+CWSAP=\\\"STM-LAB\\\",\\\"stm32-lab\\\",5,3\", \"OK\", 300);",
+     " atCommand(\"AT+CIFSR\", \"OK\", 300);",
+     " printf(\"AP STM-LAB ready\\n\");"
+    ],
+    "3": ["HAL_Delay(1000);"]
+   },
+   "edits": [
+    {
+     "at": "int main(void) {",
+     "before": [
+      "",
+      "#include <string.h>",
+      "",
+      "void uartSend(const char *text)",
+      "{",
+      "  HAL_UART_Transmit(&huart1, (uint8_t *)text, strlen(text), 1000);",
+      "}",
+      "",
+      "// One received line without CR/LF: its length, or -1 when nothing complete came in time.",
+      "@uartLine",
+      "",
+      "// Sends an AT command and prints its reply until the expected line (or ERROR / a timeout): 1 when it came.",
+      "@atCommand",
+      ""
+     ]
+    },
+    {"at":"    /* USER CODE END 3 */","with":["/* USER CODE END 3 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","type":"ref_esp01_wifi_8","name":"ESP-01 Wi-Fi 모듈","x":790,"y":340,"rotation":0,"baud":115200}],
+  "wires": [
+   ["w1","@GND","demo:p1","ground"],
+   ["w2","@3V3","demo:p5","signal"],
+   ["w3","@3V3","demo:p7","signal"],
+   ["w4","@PA9","demo:p4","signal"],
+   ["w5","@PA10","demo:p8","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ }
+]

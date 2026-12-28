@@ -1,0 +1,783 @@
+[
+ {
+  "id": "l298n",
+  "name": "HAL · L298N 듀얼 DC 모터 제어",
+  "guide": "외부 12 V→VM · 5V 입력·공통 GND · PA0/PA1(TIM2 CH1/2)→ENA/ENB · PB4/PB5/PB6/PB7→IN1~4 · OUT1/2·OUT3/4→모터 · ENA/ENB·5V-EN 점퍼 제거",
+  "mcu": {
+   "pins": {
+    "PA0": {"function":"TIM2_CH1","pull":"NOPULL","edge":"RISING","label":"","initial":0},
+    "PA1": {"function":"TIM2_CH2","pull":"NOPULL","edge":"RISING","label":"","initial":0},
+    "PB4": {"function":"GPIO_Output","pull":"NOPULL","edge":"RISING","label":"","initial":0},
+    "PB5": {"function":"GPIO_Output","pull":"NOPULL","edge":"RISING","label":"","initial":0},
+    "PB6": {"function":"GPIO_Output","pull":"NOPULL","edge":"RISING","label":"","initial":0},
+    "PB7": {"function":"GPIO_Output","pull":"NOPULL","edge":"RISING","label":"","initial":0}
+   },
+   "peripherals": {"TIM2":{"enabled":true,"prescaler":83,"period":999,"mode":"pwm"}},
+   "nvic": {},
+   "timerClockHz": 84000000
+  },
+  "code": {
+   "sections": {
+    "2": [
+     "  /* External 12 V to VM; shared GND; regulated 5 V to logic input.",
+     "     Remove ENA, ENB and 5V-EN jumpers on a compatible L298N module. */",
+     "  __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, 0);",
+     "  __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, 0);",
+     "  HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1);",
+     "  HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_2);"
+    ],
+    "3": [
+     "    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_4, GPIO_PIN_SET);",
+     "    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_5, GPIO_PIN_RESET);",
+     "    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_6, GPIO_PIN_RESET);",
+     "    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_7, GPIO_PIN_SET);",
+     "    __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, 750);",
+     "    __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, 400);",
+     "    printf(\"L298N: A forward 75%%, B reverse 40%% (1 kHz)\\n\");",
+     "    HAL_Delay(2000);",
+     "",
+     "    /* Both enables LOW: let the motors coast before reversing. */",
+     "    __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, 0);",
+     "    __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, 0);",
+     "    printf(\"L298N: coast before direction change\\n\");",
+     "    HAL_Delay(1000);",
+     "    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_4, GPIO_PIN_RESET);",
+     "    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_5, GPIO_PIN_SET);",
+     "    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_6, GPIO_PIN_SET);",
+     "    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_7, GPIO_PIN_RESET);",
+     "    __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, 500);",
+     "    __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, 1000);",
+     "    printf(\"L298N: A reverse 50%%, B forward 100%%\\n\");",
+     "    HAL_Delay(2000);",
+     "",
+     "    __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, 0);",
+     "    __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, 0);",
+     "    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_4 | GPIO_PIN_5 | GPIO_PIN_6 | GPIO_PIN_7, GPIO_PIN_RESET);",
+     "    __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, 1000);",
+     "    __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, 1000);",
+     "    printf(\"L298N: brake (EN HIGH, both inputs LOW)\\n\");",
+     "    HAL_Delay(1000);",
+     "    __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, 0);",
+     "    __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, 0);",
+     "    printf(\"L298N: coast (EN LOW)\\n\");",
+     "    HAL_Delay(1000);"
+    ]
+   },
+   "edits": [{"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}]
+  },
+  "parts": [
+   {"id":"driver","name":"L298N1","type":"l298n","x":775,"y":350,"rotation":0},
+   {"id":"supply","name":"12 V 전원","type":"dc_supply","x":775,"y":155,"rotation":0,"span":98,"voltage":12},
+   {"id":"motorA","name":"모터 A","type":"dc_motor","x":590,"y":350,"rotation":90,"span":70},
+   {"id":"motorB","name":"모터 B","type":"dc_motor","x":970,"y":350,"rotation":90,"span":70}
+  ],
+  "wires": [
+   ["l298-wire-0","supply:a","driver:p1","power"],
+   ["l298-wire-1","supply:b","driver:p2","ground"],
+   ["l298-wire-2","@GND","driver:p2","ground"],
+   ["l298-wire-3","@5V","driver:p3","power"],
+   ["l298-wire-4","@PA0","driver:p4","signal"],
+   ["l298-wire-5","@PB4","driver:p5","signal"],
+   ["l298-wire-6","@PB5","driver:p6","signal"],
+   ["l298-wire-7","@PB6","driver:p7","signal"],
+   ["l298-wire-8","@PB7","driver:p8","signal"],
+   ["l298-wire-9","@PA1","driver:p9","signal"],
+   ["l298-wire-10","driver:p10","motorA:a","#8064d8"],
+   ["l298-wire-11","driver:p11","motorA:b","#2786d7"],
+   ["l298-wire-12","driver:p12","motorB:a","#8064d8"],
+   ["l298-wire-13","driver:p13","motorB:b","#2786d7"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":true}
+ },
+ {
+  "id": "passive_buzzer",
+  "name": "HAL · 수동 부저 PWM 멜로디",
+  "guide": "TIM2 CH1 PA0 → 수동 부저 +, − → GND · 1 MHz 타이머 / 듀티 50% · 도레미파솔라시도와 쉼표 · 상단 소리 버튼으로 듣기",
+  "mcu": {
+   "pins": {"PA0":{"function":"TIM2_CH1","pull":"NOPULL","edge":"RISING","label":"","initial":0}},
+   "peripherals": {"TIM2":{"enabled":true,"prescaler":83,"period":1999,"mode":"pwm"}},
+   "nvic": {},
+   "timerClockHz": 84000000
+  },
+  "code": {
+   "sections": {
+    "3": [
+     "    uint32_t notes[8] = {523, 587, 659, 698, 784, 880, 988, 1047};",
+     "    for (int i = 0; i < 8; i++) {",
+     "      playNote(notes[i], 350);",
+     "      playNote(0, 80);",
+     "    }",
+     "    playNote(0, 600);"
+    ]
+   },
+   "edits": [
+    {
+     "at": "int main(void) {",
+     "before": [
+      "// TIM2 tick = 84 MHz / (83 + 1) = 1 MHz.",
+      "// Passive piezo: PA0 -> +, GND -> -. Enable the simulator sound button.",
+      "void playNote(uint32_t frequency, uint32_t duration) {",
+      "  HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_1);",
+      "  if (frequency > 0) {",
+      "    uint32_t period = 1000000 / frequency;",
+      "    __HAL_TIM_SET_AUTORELOAD(&htim2, period - 1);",
+      "    __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, period / 2);",
+      "    __HAL_TIM_SET_COUNTER(&htim2, 0);",
+      "    HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1);",
+      "    printf(\"Passive buzzer: %lu Hz\\n\", frequency);",
+      "  } else {",
+      "    printf(\"Passive buzzer: rest\\n\");",
+      "  }",
+      "  HAL_Delay(duration);",
+      "  HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_1);",
+      "}",
+      ""
+     ]
+    }
+   ]
+  },
+  "parts": [{"id":"demo","name":"PBZ1","type":"passive_buzzer","x":780,"y":300,"rotation":0,"span":70}],
+  "wires": [["tone","@PA0","demo:a","#8064d8"],["ground","@GND","demo:b","ground"]],
+  "simulation": {"stepMs":1,"pwmWaveform":true}
+ },
+ {
+  "id": "ldr",
+  "name": "HAL · 조도 센서 · LDR",
+  "guide": "3V3–LDR–PA0–10 kΩ–GND · 조도를 바꾸면 ADC 전압이 변합니다.",
+  "mcu": {
+   "pins": {"PA0":{"function":"ADC1_IN0","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}},
+   "peripherals": {"ADC1":{"enabled":true}},
+   "nvic": {},
+   "timerClockHz": 84000000
+  },
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "    HAL_ADC_Start(&hadc1);",
+     "    HAL_ADC_PollForConversion(&hadc1, 10);",
+     "    uint32_t raw = HAL_ADC_GetValue(&hadc1);",
+     "    printf(\"LDR ADC=%lu voltage=%.3f V\\n\", raw, raw * 3.3 / 4095);",
+     "    HAL_Delay(250);"
+    ]
+   },
+   "edits": [
+    {"at":"/* USER CODE BEGIN Includes */","before":["// 3V3–LDR–PA0–10 kΩ–GND · 조도를 바꾸면 ADC 전압이 변합니다."]},
+    {"at":"int main(void) {","before":[""]},
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ]
+  },
+  "parts": [
+   {"id":"demo","name":"LDR1","type":"ldr","x":780,"y":300,"rotation":0,"span":70,"lux":100},
+   {"id":"r1","name":"R1","type":"resistor","value":10000,"x":780,"y":380,"rotation":0,"span":70}
+  ],
+  "wires": [["w1","@3V3","demo:a","power"],["w2","demo:b","r1:a","signal"],["w3","@PA0","demo:b","signal"],["w4","@GND","r1:b","ground"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "ntc",
+  "name": "HAL · NTC 서미스터",
+  "guide": "3V3–10 kΩ–PA0–NTC–GND · ADC와 B3950 식으로 온도를 계산합니다.",
+  "mcu": {
+   "pins": {"PA0":{"function":"ADC1_IN0","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}},
+   "peripherals": {"ADC1":{"enabled":true}},
+   "nvic": {},
+   "timerClockHz": 84000000
+  },
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "    HAL_ADC_Start(&hadc1);",
+     "    HAL_ADC_PollForConversion(&hadc1, 10);",
+     "    uint32_t raw = HAL_ADC_GetValue(&hadc1);",
+     "    if (raw > 0 && raw < 4095) {",
+     "      double resistance = 10000.0 * raw / (4095 - raw);",
+     "      double celsius = 1.0 / (1.0 / 298.15 + log(resistance / 10000) / 3950) - 273.15;",
+     "      printf(\"NTC=%.1f C R=%.0f ohm\\n\", celsius, resistance);",
+     "    }",
+     "    HAL_Delay(250);"
+    ]
+   },
+   "edits": [
+    {"at":"/* USER CODE BEGIN Includes */","before":["#include <math.h>","// 3V3–10 kΩ–PA0–NTC–GND · ADC와 B3950 식으로 온도를 계산합니다."]},
+    {"at":"int main(void) {","before":[""]},
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ]
+  },
+  "parts": [
+   {"id":"demo","name":"NTC1","type":"ntc","x":780,"y":300,"rotation":0,"span":70,"temperature":25},
+   {"id":"r1","name":"R1","type":"resistor","value":10000,"x":780,"y":380,"rotation":0,"span":70}
+  ],
+  "wires": [["w1","@3V3","r1:a","power"],["w2","r1:b","demo:a","signal"],["w3","@PA0","demo:a","signal"],["w4","@GND","demo:b","ground"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "sht31",
+  "name": "HAL · SHT31 온습도 센서",
+  "guide": "I2C1 PB9(SDA)/PB8(SCL), 3V3/GND · 0x44 단발 측정과 CRC 검사",
+  "mcu": {
+   "pins": {
+    "PB8": {"function":"I2C1_SCL","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB9": {"function":"I2C1_SDA","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {"I2C1":{"enabled":true}},
+   "nvic": {},
+   "timerClockHz": 84000000
+  },
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "    uint8_t command[2] = {0x24, 0x00};",
+     "    uint8_t data[6] = {0};",
+     "    HAL_StatusTypeDef status = HAL_I2C_Master_Transmit(&hi2c1, 0x44 << 1, command, 2, 100);",
+     "    HAL_Delay(16);",
+     "    if (status == HAL_OK && HAL_I2C_Master_Receive(&hi2c1, 0x44 << 1, data, 6, 100) == HAL_OK) {",
+     "      if (sensorCRC(data, 0) == data[2] && sensorCRC(data, 3) == data[5]) {",
+     "        float temperature = -45 + 175.0 * (data[0]*256+data[1]) / 65535;",
+     "        float humidity = 100.0 * (data[3]*256+data[4]) / 65535;",
+     "        printf(\"SHT31=%.1f C RH=%.1f %%\\n\", temperature, humidity);",
+     "      } else printf(\"SHT31 CRC error\\n\");",
+     "    } else printf(\"SHT31 NACK: power/address/wiring\\n\");",
+     "    HAL_Delay(250);"
+    ]
+   },
+   "edits": [
+    {"at":"/* USER CODE BEGIN Includes */","before":["// I2C1 PB9(SDA)/PB8(SCL), 3V3/GND · 0x44 단발 측정과 CRC 검사"]},
+    {
+     "at": "int main(void) {",
+     "before": [
+      "uint8_t sensorCRC(uint8_t data[], int offset) {",
+      "  uint8_t crc = 255;",
+      "  for (int i = 0; i < 2; i++) {",
+      "    crc ^= data[offset+i];",
+      "    for (int bit = 0; bit < 8; bit++) crc = (crc & 128) ? (crc << 1) ^ 0x31 : crc << 1;",
+      "  }",
+      "  return crc;",
+      "}",
+      ""
+     ]
+    },
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","name":"SHT1","type":"sht31","x":780,"y":300,"rotation":0,"address":68,"temperature":25,"humidity":50}],
+  "wires": [["w1","@3V3","demo:p1","power"],["w2","@GND","demo:p2","ground"],["w3","@PB9","demo:p3","signal"],["w4","@PB8","demo:p4","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "mpu6050",
+  "name": "HAL · MPU6050 가속도·자이로",
+  "guide": "I2C1 PB9(SDA)/PB8(SCL), 3V3/GND · WHO_AM_I 확인, 절전 해제, ±2 g / ±250 °/s 읽기",
+  "mcu": {
+   "pins": {
+    "PB8": {"function":"I2C1_SCL","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB9": {"function":"I2C1_SDA","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {"I2C1":{"enabled":true}},
+   "nvic": {},
+   "timerClockHz": 84000000
+  },
+  "code": {
+   "sections": {
+    "2": [
+     "  uint8_t identity[1] = {0}, wake[1] = {0};",
+     "  HAL_StatusTypeDef status = HAL_I2C_Mem_Read(&hi2c1, 0x68 << 1, 0x75, I2C_MEMADD_SIZE_8BIT, identity, 1, 100);",
+     "  printf(\"MPU6050 status=%d WHO_AM_I=0x%02X\\n\", status, identity[0]);",
+     "  HAL_I2C_Mem_Write(&hi2c1, 0x68 << 1, 0x6B, I2C_MEMADD_SIZE_8BIT, wake, 1, 100);"
+    ],
+    "3": [
+     "    uint8_t data[14] = {0};",
+     "    if (HAL_I2C_Mem_Read(&hi2c1, 0x68 << 1, 0x3B, I2C_MEMADD_SIZE_8BIT, data, 14, 100) == HAL_OK) {",
+     "      float ax = (int16_t)(data[0]*256+data[1]) / 16384.0;",
+     "      float ay = (int16_t)(data[2]*256+data[3]) / 16384.0;",
+     "      float az = (int16_t)(data[4]*256+data[5]) / 16384.0;",
+     "      float gx = (int16_t)(data[8]*256+data[9]) / 131.0;",
+     "      float gy = (int16_t)(data[10]*256+data[11]) / 131.0;",
+     "      float gz = (int16_t)(data[12]*256+data[13]) / 131.0;",
+     "      printf(\"MPU6050 g=(%.2f,%.2f,%.2f) dps=(%.1f,%.1f,%.1f)\\n\", ax,ay,az,gx,gy,gz);",
+     "    } else printf(\"MPU6050 NACK\\n\");",
+     "    HAL_Delay(250);"
+    ]
+   },
+   "edits": [
+    {"at":"/* USER CODE BEGIN Includes */","before":["// I2C1 PB9(SDA)/PB8(SCL), 3V3/GND · WHO_AM_I 확인, 절전 해제, ±2 g / ±250 °/s 읽기"]},
+    {"at":"int main(void) {","before":[""]},
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","name":"IMU1","type":"mpu6050","x":780,"y":300,"rotation":0,"address":104,"ax":0,"ay":0,"az":1,"gx":0,"gy":0,"gz":0}],
+  "wires": [["w1","@3V3","demo:p1","power"],["w2","@GND","demo:p2","ground"],["w3","@PB9","demo:p3","signal"],["w4","@PB8","demo:p4","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "pir",
+  "name": "HAL · PIR 움직임 센서",
+  "guide": "PIR 5V/GND, OUT→PA10 EXTI · 감지 속성을 바꾸면 인터럽트 로그가 출력됩니다.",
+  "mcu": {
+   "pins": {"PA10":{"function":"GPIO_EXTI","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}},
+   "peripherals": {},
+   "nvic": {"EXTI15_10_IRQn":{"enabled":true,"priority":0}},
+   "timerClockHz": 84000000
+  },
+  "code": {
+   "sections": {
+    "2": ["  printf(\"PIR: change motion in part properties\\n\");"],
+    "3": ["    HAL_Delay(100);"],
+    "EXTI_Callback": ["  if (GPIO_Pin == GPIO_PIN_10) printf(\"PIR EXTI motion=%u\\n\", HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_10));"]
+   },
+   "edits": [
+    {"at":"/* USER CODE BEGIN Includes */","before":["// PIR 5V/GND, OUT→PA10 EXTI · 감지 속성을 바꾸면 인터럽트 로그가 출력됩니다."]},
+    {"at":"int main(void) {","before":[""]},
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","name":"PIR1","type":"pir","x":780,"y":300,"rotation":0,"motion":0}],
+  "wires": [["w1","@5V","demo:p1","power"],["w2","@GND","demo:p2","ground"],["w3","@PA10","demo:p3","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "oled",
+  "name": "HAL · OLED · SSD1306",
+  "guide": "SSD1306 3V3/GND, PB9(SDA)/PB8(SCL), 0x3C · 페이지별 픽셀과 움직이는 막대",
+  "mcu": {
+   "pins": {
+    "PB8": {"function":"I2C1_SCL","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB9": {"function":"I2C1_SDA","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {"I2C1":{"enabled":true}},
+   "nvic": {},
+   "timerClockHz": 84000000
+  },
+  "code": {
+   "sections": {
+    "2": [
+     "  uint8_t commands[] = {0x00,0xAE,0x20,0x02,0xA8,63,0x8D,0x14,0xA4,0xA6,0xAF};",
+     "  printf(\"OLED init status=%d\\n\", HAL_I2C_Master_Transmit(&hi2c1, 0x3C << 1, commands, sizeof(commands), 100));"
+    ],
+    "3": [
+     "    int status = HAL_OK;",
+     "    for (int page = 0; page < 8; page++) {",
+     "      uint8_t address[4] = {0x00,0xB0+page,0x00,0x10};",
+     "      uint8_t pixels[129]; pixels[0] = 0x40;",
+     "      for (int x = 0; x < 128; x++) pixels[x+1] = (x < oledFrame || x == 0 || x == 127) ? 255 : (page == 0 ? 1 : (page == 7 ? 128 : 0));",
+     "      status |= HAL_I2C_Master_Transmit(&hi2c1, 0x3C << 1, address, 4, 100);",
+     "      status |= HAL_I2C_Master_Transmit(&hi2c1, 0x3C << 1, pixels, 129, 100);",
+     "      HAL_Delay(1);",
+     "    }",
+     "    printf(\"OLED frame=%u transfer status=%d\\n\", oledFrame, status);",
+     "    oledFrame = (oledFrame + 16) % 128;",
+     "    HAL_Delay(250);"
+    ]
+   },
+   "edits": [
+    {"at":"/* USER CODE BEGIN Includes */","before":["// SSD1306 3V3/GND, PB9(SDA)/PB8(SCL), 0x3C · 페이지별 픽셀과 움직이는 막대"]},
+    {"at":"int main(void) {","before":["uint8_t oledFrame = 0;",""]},
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","name":"OLED1","type":"oled","x":780,"y":300,"rotation":0,"address":60}],
+  "wires": [["w1","@3V3","demo:p1","power"],["w2","@GND","demo:p2","ground"],["w3","@PB9","demo:p3","signal"],["w4","@PB8","demo:p4","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "tft",
+  "name": "HAL · TFT · ST7735",
+  "guide": "ST7735 3V3/GND, PA5(SCK)/PA7(MOSI), PB6(CS)/PB7(DC)/PC7(RST) · RGB565 컬러 바",
+  "mcu": {
+   "pins": {
+    "PA5": {"function":"SPI1_SCK","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA6": {"function":"SPI1_MISO","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA7": {"function":"SPI1_MOSI","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB6": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":1},
+    "PB7": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PC7": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":1}
+   },
+   "peripherals": {"SPI1":{"enabled":true}},
+   "nvic": {},
+   "timerClockHz": 84000000
+  },
+  "code": {
+   "sections": {
+    "2": [
+     "  printf(\"TFT: initializing RGB565 display\\n\");",
+     "  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_7, GPIO_PIN_RESET);",
+     "  HAL_Delay(1);",
+     "  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_7, GPIO_PIN_SET);",
+     "  HAL_Delay(120);",
+     "  tftCommand(0x11); tftEnd(); HAL_Delay(120);",
+     "  tftCommand(0x3A); transferByte(0x55); tftEnd();",
+     "  tftCommand(0x29); tftEnd();",
+     "  tftCommand(0x2A); transferByte(0); transferByte(0); transferByte(0); transferByte(127); tftEnd();",
+     "  tftCommand(0x2B); transferByte(0); transferByte(0); transferByte(0); transferByte(159); tftEnd();",
+     "  tftCommand(0x2C);",
+     "  for (int y = 0; y < 160; y++) {",
+     "    uint8_t row[256];",
+     "    for (int x = 0; x < 128; x++) {",
+     "      uint16_t color = x < 43 ? 0xF800 : (x < 86 ? 0x07E0 : 0x001F);",
+     "      row[x*2] = color >> 8; row[x*2+1] = color & 255;",
+     "    }",
+     "    HAL_SPI_Transmit(&hspi1, row, 256, 100);",
+     "    HAL_Delay(1);",
+     "  }",
+     "  tftEnd();",
+     "  printf(\"TFT: RGB565 color bars sent (CS/DC/RST and power required)\\n\");"
+    ],
+    "3": ["    HAL_Delay(100);"]
+   },
+   "edits": [
+    {"at":"/* USER CODE BEGIN Includes */","before":["// ST7735 3V3/GND, PA5(SCK)/PA7(MOSI), PB6(CS)/PB7(DC)/PC7(RST) · RGB565 컬러 바"]},
+    {
+     "at": "int main(void) {",
+     "before": [
+      "void transferByte(uint8_t data) {",
+      "  uint8_t bytes[1] = {data};",
+      "  if (HAL_SPI_Transmit(&hspi1, bytes, 1, 100) != HAL_OK) printf(\"SPI timeout\\n\");",
+      "}",
+      "void tftCommand(uint8_t command) {",
+      "  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_6, GPIO_PIN_RESET);",
+      "  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_7, GPIO_PIN_RESET);",
+      "  transferByte(command);",
+      "  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_7, GPIO_PIN_SET);",
+      "}",
+      "void tftEnd(void) { HAL_GPIO_WritePin(GPIOB, GPIO_PIN_6, GPIO_PIN_SET); }",
+      ""
+     ]
+    },
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","name":"TFT1","type":"tft","x":780,"y":300,"rotation":0}],
+  "wires": [
+   ["w1","@3V3","demo:p1","power"],
+   ["w2","@GND","demo:p2","ground"],
+   ["w3","@PB6","demo:p3","signal"],
+   ["w4","@PA5","demo:p4","signal"],
+   ["w5","@PA7","demo:p5","signal"],
+   ["w6","@PB7","demo:p6","signal"],
+   ["w7","@PC7","demo:p7","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "matrix",
+  "name": "HAL · LED 매트릭스 · MAX7219",
+  "guide": "MAX7219 레벨 변환 모듈 5V/GND, PA5(CLK)/PA7(DIN)/PB6(LOAD) · 8×8 이동 패턴",
+  "mcu": {
+   "pins": {
+    "PA5": {"function":"SPI1_SCK","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA6": {"function":"SPI1_MISO","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA7": {"function":"SPI1_MOSI","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB6": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":1}
+   },
+   "peripherals": {"SPI1":{"enabled":true}},
+   "nvic": {},
+   "timerClockHz": 84000000
+  },
+  "code": {
+   "sections": {
+    "2": ["  matrixWrite(9,0); matrixWrite(10,6); matrixWrite(11,7); matrixWrite(12,1);"],
+    "3": [
+     "    for (int row = 0; row < 8; row++) matrixWrite(row+1, 1 << ((row+matrixFrame)%8));",
+     "    printf(\"MAX7219 frame sent=%u\\n\", matrixFrame);",
+     "    matrixFrame = (matrixFrame+1)%8;",
+     "    HAL_Delay(200);"
+    ]
+   },
+   "edits": [
+    {"at":"/* USER CODE BEGIN Includes */","before":["// MAX7219 레벨 변환 모듈 5V/GND, PA5(CLK)/PA7(DIN)/PB6(LOAD) · 8×8 이동 패턴"]},
+    {
+     "at": "int main(void) {",
+     "before": [
+      "uint8_t matrixFrame = 0;",
+      "void matrixWrite(uint8_t reg, uint8_t value) {",
+      "  uint8_t data[2] = {reg,value};",
+      "  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_6, GPIO_PIN_RESET);",
+      "  HAL_SPI_Transmit(&hspi1, data, 2, 100);",
+      "  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_6, GPIO_PIN_SET);",
+      "}",
+      ""
+     ]
+    },
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","name":"MAT1","type":"matrix","x":780,"y":300,"rotation":0}],
+  "wires": [
+   ["w1","@5V","demo:p1","power"],
+   ["w2","@GND","demo:p2","ground"],
+   ["w3","@PB6","demo:p3","signal"],
+   ["w4","@PA5","demo:p4","signal"],
+   ["w5","@PA7","demo:p5","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "servo",
+  "name": "HAL · RC 서보 모터",
+  "guide": "5V/GND, TIM2 CH1 PA5 · 50 Hz, 1/1.5/2 ms 펄스 · PWM 파형 자동 활성화",
+  "mcu": {
+   "pins": {"PA5":{"function":"TIM2_CH1","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}},
+   "peripherals": {"TIM2":{"enabled":true,"prescaler":83,"period":19999,"mode":"pwm"}},
+   "nvic": {},
+   "timerClockHz": 84000000
+  },
+  "code": {
+   "sections": {
+    "2": [
+     "  TIM_OC_InitTypeDef channel = {0};",
+     "  channel.OCMode = TIM_OCMODE_PWM1;",
+     "  channel.OCPolarity = TIM_OCPOLARITY_HIGH;",
+     "  channel.Pulse = 1000;",
+     "  HAL_TIM_PWM_ConfigChannel(&htim2, &channel, TIM_CHANNEL_1);",
+     "  HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1);"
+    ],
+    "3": [
+     "    uint32_t pulse = 1000 + servoStep*500;",
+     "    __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, pulse);",
+     "    printf(\"Servo command=%lu deg pulse=%lu us\\n\", servoStep*90, pulse);",
+     "    servoStep = (servoStep+1)%3;",
+     "    HAL_Delay(1200);"
+    ]
+   },
+   "edits": [
+    {"at":"/* USER CODE BEGIN Includes */","before":["// 5V/GND, TIM2 CH1 PA5 · 50 Hz, 1/1.5/2 ms 펄스 · PWM 파형 자동 활성화"]},
+    {"at":"int main(void) {","before":["uint32_t servoStep = 0;",""]},
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","name":"SERVO1","type":"servo","x":780,"y":300,"rotation":0}],
+  "wires": [["w1","@5V","demo:p1","power"],["w2","@GND","demo:p2","ground"],["w3","@PA5","demo:p3","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":true}
+ },
+ {
+  "id": "motor",
+  "name": "HAL · DC 모터 + H 브리지",
+  "guide": "H 브리지 5V/GND, TIM2 CH1 PA5 PWM, PB6(IN1)/PB7(IN2) · 속도·방향 전환",
+  "mcu": {
+   "pins": {
+    "PA5": {"function":"TIM2_CH1","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB6": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB7": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {"TIM2":{"enabled":true,"prescaler":83,"period":999,"mode":"pwm"}},
+   "nvic": {},
+   "timerClockHz": 84000000
+  },
+  "code": {
+   "sections": {
+    "2": [
+     "  TIM_OC_InitTypeDef channel = {0};",
+     "  channel.OCMode = TIM_OCMODE_PWM1;",
+     "  channel.OCPolarity = TIM_OCPOLARITY_HIGH;",
+     "  channel.Pulse = 500;",
+     "  HAL_TIM_PWM_ConfigChannel(&htim2, &channel, TIM_CHANNEL_1);",
+     "  HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1);"
+    ],
+    "3": [
+     "    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_6, motorForward);",
+     "    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_7, !motorForward);",
+     "    __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, motorForward ? 750 : 350);",
+     "    printf(\"DC command direction=%d duty=%d %%\\n\", motorForward ? 1 : -1, motorForward ? 75 : 35);",
+     "    motorForward = !motorForward;",
+     "    HAL_Delay(1500);"
+    ]
+   },
+   "edits": [
+    {"at":"/* USER CODE BEGIN Includes */","before":["// H 브리지 5V/GND, TIM2 CH1 PA5 PWM, PB6(IN1)/PB7(IN2) · 속도·방향 전환"]},
+    {"at":"int main(void) {","before":["int motorForward = 1;",""]},
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","name":"MOTOR1","type":"motor","x":780,"y":300,"rotation":0}],
+  "wires": [
+   ["w1","@5V","demo:p1","power"],
+   ["w2","@GND","demo:p2","ground"],
+   ["w3","@PA5","demo:p3","signal"],
+   ["w4","@PB6","demo:p4","signal"],
+   ["w5","@PB7","demo:p5","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":true}
+ },
+ {
+  "id": "stepper",
+  "name": "HAL · 스테퍼 모터 + 드라이버",
+  "guide": "4상 드라이버 5V/GND, PB3/PB4/PB5/PB6 · 8 ms마다 상 전환, 1.8° 스텝",
+  "mcu": {
+   "pins": {
+    "PB3": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB4": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB5": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB6": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {},
+   "nvic": {},
+   "timerClockHz": 84000000
+  },
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_3|GPIO_PIN_4|GPIO_PIN_5|GPIO_PIN_6, GPIO_PIN_RESET);",
+     "    HAL_GPIO_WritePin(GPIOB, 1 << (stepIndex+3), GPIO_PIN_SET);",
+     "    stepIndex = (stepIndex+stepDirection+4)%4;",
+     "    commandedSteps++;",
+     "    if (commandedSteps%100 == 0) { stepDirection = -stepDirection; printf(\"Stepper command direction=%d steps=%d\\n\", stepDirection, commandedSteps); }",
+     "    HAL_Delay(8);"
+    ]
+   },
+   "edits": [
+    {"at":"/* USER CODE BEGIN Includes */","before":["// 4상 드라이버 5V/GND, PB3/PB4/PB5/PB6 · 8 ms마다 상 전환, 1.8° 스텝"]},
+    {"at":"int main(void) {","before":["int stepIndex = 0, commandedSteps = 0, stepDirection = 1;",""]},
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","name":"STEP1","type":"stepper","x":780,"y":300,"rotation":0}],
+  "wires": [
+   ["w1","@5V","demo:p1","power"],
+   ["w2","@GND","demo:p2","ground"],
+   ["w3","@PB3","demo:p3","signal"],
+   ["w4","@PB4","demo:p4","signal"],
+   ["w5","@PB5","demo:p5","signal"],
+   ["w6","@PB6","demo:p6","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "relay",
+  "name": "HAL · 릴레이 모듈",
+  "guide": "릴레이 5V/GND, PA5(IN), COM→3V3, NO→330 Ω→LED→GND · 1초마다 접점 전환",
+  "mcu": {
+   "pins": {"PA5":{"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}},
+   "peripherals": {},
+   "nvic": {},
+   "timerClockHz": 84000000
+  },
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "    HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_5);",
+     "    printf(\"Relay command=%u (LED %s)\\n\", HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_5), HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_5) ? \"on via NO\" : \"off\");",
+     "    HAL_Delay(1000);"
+    ]
+   },
+   "edits": [
+    {"at":"/* USER CODE BEGIN Includes */","before":["// 릴레이 5V/GND, PA5(IN), COM→3V3, NO→330 Ω→LED→GND · 1초마다 접점 전환"]},
+    {"at":"int main(void) {","before":[""]},
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ]
+  },
+  "parts": [
+   {"id":"demo","name":"RELAY1","type":"relay","x":780,"y":300,"rotation":0},
+   {"id":"r1","name":"R1","type":"resistor","value":330,"x":780,"y":400,"rotation":0,"span":70},
+   {"id":"led1","name":"LED1","type":"led","color":"green","x":875,"y":400,"rotation":0,"span":42}
+  ],
+  "wires": [
+   ["w1","@5V","demo:p1","power"],
+   ["w2","@GND","demo:p2","ground"],
+   ["w3","@PA5","demo:p3","signal"],
+   ["w4","@3V3","demo:p4","power"],
+   ["w5","demo:p5","r1:a","signal"],
+   ["w6","r1:b","led1:a","signal"],
+   ["w7","@GND","led1:b","ground"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "joystick",
+  "name": "HAL · 조이스틱",
+  "guide": "3V3/GND, X→PA0 ADC, Y→PA1 ADC, SW→PA10 PULLUP · 축과 누름 상태 조절",
+  "mcu": {
+   "pins": {
+    "PA0": {"function":"ADC1_IN0","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA1": {"function":"ADC1_IN1","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA10": {"function":"GPIO_Input","pull":"PULLUP","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {"ADC1":{"enabled":true}},
+   "nvic": {},
+   "timerClockHz": 84000000
+  },
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "    uint32_t x = readAxis(ADC_CHANNEL_0), y = readAxis(ADC_CHANNEL_1);",
+     "    printf(\"Joystick X=%lu Y=%lu pressed=%u\\n\", x, y, !HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_10));",
+     "    HAL_Delay(100);"
+    ]
+   },
+   "edits": [
+    {"at":"/* USER CODE BEGIN Includes */","before":["// 3V3/GND, X→PA0 ADC, Y→PA1 ADC, SW→PA10 PULLUP · 축과 누름 상태 조절"]},
+    {
+     "at": "int main(void) {",
+     "before": [
+      "uint32_t readAxis(uint32_t channel) {",
+      "  ADC_ChannelConfTypeDef config = {0}; config.Channel = channel; config.Rank = 1; config.SamplingTime = ADC_SAMPLETIME_480CYCLES;",
+      "  HAL_ADC_ConfigChannel(&hadc1, &config); HAL_ADC_Start(&hadc1);",
+      "  HAL_ADC_PollForConversion(&hadc1, 10); return HAL_ADC_GetValue(&hadc1);",
+      "}",
+      ""
+     ]
+    },
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","name":"JOY1","type":"joystick","x":780,"y":300,"rotation":0,"axisX":50,"axisY":50,"switch":0}],
+  "wires": [
+   ["w1","@3V3","demo:p1","power"],
+   ["w2","@GND","demo:p2","ground"],
+   ["w3","@PA0","demo:p3","signal"],
+   ["w4","@PA1","demo:p4","signal"],
+   ["w5","@PA10","demo:p5","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "encoder",
+  "name": "HAL · 로터리 인코더",
+  "guide": "3V3/GND, A→PA0 EXTI, B→PA1 EXTI, SW→PA10 · 위치 1칸 = 직교 펄스 4전이",
+  "mcu": {
+   "pins": {
+    "PA0": {"function":"GPIO_EXTI","pull":"PULLUP","edge":"CHANGE","label":"","initial":0},
+    "PA1": {"function":"GPIO_EXTI","pull":"PULLUP","edge":"CHANGE","label":"","initial":0},
+    "PA10": {"function":"GPIO_Input","pull":"PULLUP","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {},
+   "nvic": {"EXTI0_IRQn":{"enabled":true,"priority":0},"EXTI1_IRQn":{"enabled":true,"priority":0}},
+   "timerClockHz": 84000000
+  },
+  "code": {
+   "sections": {
+    "2": [""],
+    "3": [
+     "    printf(\"Encoder count=%d edges=%d pressed=%u\\n\", encoderEdges/4, encoderEdges, !HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_10));",
+     "    HAL_Delay(100);"
+    ],
+    "EXTI_Callback": [
+     "  uint8_t current = HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_0)*2 + HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_1);",
+     "  encoderEdges += encoderTable[encoderPrevious*4+current];",
+     "  encoderPrevious = current;"
+    ]
+   },
+   "edits": [
+    {"at":"/* USER CODE BEGIN Includes */","before":["// 3V3/GND, A→PA0 EXTI, B→PA1 EXTI, SW→PA10 · 위치 1칸 = 직교 펄스 4전이"]},
+    {
+     "at": "int main(void) {",
+     "before": ["volatile int encoderEdges = 0;","uint8_t encoderPrevious = 3;","int encoderTable[16] = {0,-1,1,0,1,0,0,-1,-1,0,0,1,0,1,-1,0};",""]
+    },
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","name":"ENC1","type":"encoder","x":780,"y":300,"rotation":0,"position":0,"switch":0}],
+  "wires": [
+   ["w1","@3V3","demo:p1","power"],
+   ["w2","@GND","demo:p2","ground"],
+   ["w3","@PA0","demo:p3","signal"],
+   ["w4","@PA1","demo:p4","signal"],
+   ["w5","@PA10","demo:p5","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ }
+]

@@ -1,6 +1,6 @@
 // The lecture project of feature 43: a DS3231 on I2C1 (PB8 / PB9) with USART2, and its main.c as CubeMX writes it with
 // "Generate peripheral initialization as a pair of '.c/.h' files per peripheral" — no handle and no MX_*_Init in main.c.
-import {catalogExample} from '../../src/catalog-examples.js';
+import {catalogExample} from '../../src/hal-examples.js';
 import {catalogType} from '../../src/catalog-defs.js';
 import {validateProject,projectForBoard} from '../../src/project.js';
 

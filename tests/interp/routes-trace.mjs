@@ -28,7 +28,7 @@ const CAN_CHANGES=[[],['CAN_MODE_LOOPBACK','CAN_MODE_NORMAL'],['Prescaler=2','Pr
 const I2S_CHANGES=[[],['64,100','64,1'],['64,100','63,100'],['64,100','8,100'],['64,100','200,100'],['3000:-3000','30000:-29999'],['3000:-3000','0:0'],['frame%16)<8','frame%3)<1'],['samples[frame*2+1]=sample','samples[frame*2+1]=sample/3+1'],['PLLI2SN=192','PLLI2SN=100'],['I2S_AUDIOFREQ_16K','8000'],['GPIO_PIN_12|',''],['PeriphClockSelection=RCC_PERIPHCLK_I2S_APB1','PeriphClockSelection=0x20'],['if(HAL_I2S_Init(&hi2s)!=HAL_OK)Error_Handler();',''],['__HAL_RCC_SPI2_CLK_ENABLE();','__HAL_RCC_SPI2_CLK_ENABLE();HAL_RCC_MCOConfig(RCC_MCO1,RCC_MCO1SOURCE_HSI,RCC_MCODIV_1);'],['__HAL_RCC_SPI2_CLK_ENABLE();','HAL_RCC_MCOConfig(RCC_MCO1,1,RCC_MCODIV_1);']];
 export const ROUTE_CASES=[...CAN_CHANGES.map(c=>['can','STM32F446RE',c]),...CAN_CHANGES.map(c=>['can','STM32F103RB',c]),...I2S_CHANGES.map(c=>['i2s','STM32F446RE',c]),['i2s','STM32F446RE',[],'0'],['i2s','STM32F446RE',[],'cut'],['can','STM32F446RE',[],'cut']];
 export async function replayRoutes(load,[kind,family,[from,to]=[],wire]){
- const [{SimulationSession},{catalogExample},{portExampleToF1}]=await Promise.all(['session.js','catalog-examples.js','example-port.js'].map(f=>load(f)));
+ const [{SimulationSession},{catalogExample,portExampleToF1}]=await Promise.all(['session.js','hal-examples.js'].map(f=>load(f)));
  let project=structuredClone(catalogExample(kind==='can'?'ref_can_transceiver_6':'ref_max98357a_9',()=>{}));
  if(family==='STM32F103RB')project=portExampleToF1(project);
  const type=kind==='can'?'catalog_can':'catalog_i2s';

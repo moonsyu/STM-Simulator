@@ -32,6 +32,7 @@ pub mod duty;
 pub mod edit;
 pub mod emu;
 pub mod ends;
+pub mod examples;
 pub mod explorer;
 pub mod family;
 pub mod fspc;
@@ -421,6 +422,7 @@ pub fn dispatch(name: &str, args: &Value) -> Result<Value, String> {
                     .or_else(|| stmboards::call(name, list))
                     .or_else(|| model::call(name, list))
                     .or_else(|| layout::call(name, list))
+                    .or_else(|| examples::call(name, list))
             })
             .unwrap_or_else(|| Err(format!("stm-core: 알 수 없는 함수입니다: {name}"))),
     }

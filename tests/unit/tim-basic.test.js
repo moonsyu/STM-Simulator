@@ -6,7 +6,7 @@ import {validateMcu,generateHal,importIoc,configProblems,defaultMcu} from '../..
 import {irqNamesOf} from '../../src/mcu-family.js';
 import {peripheralIrqs,irqLabel} from '../../src/nvic-config.js';
 import {buildEnvironment} from '../../src/build-environment.js';
-import {f1Unavailable} from '../../src/example-port.js';
+import {f1Unavailable} from '../../src/hal-examples.js';
 import {timerIrq,timerOfIrq} from '../../src/timer-config.js';
 
 const mcu=(peripherals,nvic={})=>({...defaultMcu(),timerClockHz:84000000,peripherals,nvic});

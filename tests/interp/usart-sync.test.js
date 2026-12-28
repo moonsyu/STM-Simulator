@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {pin,run,advance} from './helpers.js';
-import {deviceExample} from '../../src/device-examples.js';
+import {halExample} from '../../src/hal-examples.js';
 import {boardPin} from '../../src/pins.js';
 import {validateMcu,generateHal,pinFunctions,configProblems,USART_CK_ROUTES} from '../../src/mcu-config.js';
 
 // MAX7219 (16-bit shift register + LOAD latch) driven by USART1 in synchronous mode: CK=PA8 (D7), TX=PA9 (D8).
 // (USART2's TX PA2 has no header pin while SB63 is open.)
 export function usartMatrix({lastBit=1,cpol=0,cpha=0}={}){
- const p=deviceExample('matrix');p.wires.find(w=>w.to==='part:demo:p4').from=boardPin('PA8');p.wires.find(w=>w.to==='part:demo:p5').from=boardPin('PA9');
+ const p=halExample('matrix');p.wires.find(w=>w.to==='part:demo:p4').from=boardPin('PA8');p.wires.find(w=>w.to==='part:demo:p5').from=boardPin('PA9');
  p.mcu.pins={PA9:pin('USART1_TX'),PA10:pin('USART1_RX'),PA8:pin('USART1_CK'),PB6:pin('GPIO_Output',{initial:1})};p.mcu.peripherals={USART1:{enabled:true,baud:100000,mode:'synchronous',cpol,cpha,lastBit}};p.mcu.nvic={};p.mcu=validateMcu(p.mcu);
  p.code=generateHal(p.mcu,{minimal:true}).replace('int main(void) {',`uint8_t reverse8(uint8_t v){ uint8_t r=0; for(int i=0;i<8;i++){ r=(r<<1)|(v&1); v>>=1; } return r; }
 void matrixWrite(uint8_t reg, uint8_t value){

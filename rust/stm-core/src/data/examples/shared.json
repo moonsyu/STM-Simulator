@@ -1,0 +1,79 @@
+{
+ "delayUs": ["void delayUs(uint32_t us) { uint32_t start=__HAL_TIM_GET_COUNTER(&htim2); while((uint32_t)(__HAL_TIM_GET_COUNTER(&htim2)-start)<us) {} }"],
+ "waitLevel": [
+  "uint32_t waitLevel(uint32_t high,uint32_t limit) {uint32_t start=__HAL_TIM_GET_COUNTER(&htim2);while(HAL_GPIO_ReadPin(GPIOA,GPIO_PIN_0)==high){if((uint32_t)(__HAL_TIM_GET_COUNTER(&htim2)-start)>limit)return 0;}return 1;}"
+ ],
+ "uartLine": [
+  "int uartLine(char *line, int size, uint32_t timeoutMs)",
+  "{",
+  "  int length = 0;",
+  "  uint8_t c = 0;",
+  "  uint32_t start = HAL_GetTick();",
+  "  while (HAL_GetTick() - start < timeoutMs) {",
+  "    if (HAL_UART_Receive(&huart1, &c, 1, 1) != HAL_OK) continue;",
+  "    if (c == '\\n') {",
+  "      line[length] = 0;",
+  "      return length;",
+  "    }",
+  "    if (c != '\\r' && length < size - 1) line[length++] = c;",
+  "  }",
+  "  line[length] = 0;",
+  "  return -1;",
+  "}"
+ ],
+ "atCommand": [
+  "int atCommand(const char *command, const char *expect, uint32_t timeoutMs)",
+  "{",
+  "  char line[96];",
+  "  uartSend(command);",
+  "  uartSend(\"\\r\\n\");",
+  "  uint32_t start = HAL_GetTick();",
+  "  while (HAL_GetTick() - start < timeoutMs) {",
+  "    if (uartLine(line, 96, 50) < 1) continue;",
+  "    printf(\"%s\\n\", line);",
+  "    if (strcmp(line, expect) == 0) return 1;",
+  "    if (strcmp(line, \"ERROR\") == 0 || strcmp(line, \"FAIL\") == 0) return 0;",
+  "  }",
+  "  return 0;",
+  "}"
+ ],
+ "waitPrompt": [
+  "int waitPrompt(uint32_t timeoutMs)",
+  "{",
+  "  uint8_t c = 0;",
+  "  uint32_t start = HAL_GetTick();",
+  "  while (HAL_GetTick() - start < timeoutMs) {",
+  "    if (HAL_UART_Receive(&huart1, &c, 1, 1) == HAL_OK && c == '>') return 1;",
+  "  }",
+  "  return 0;",
+  "}"
+ ],
+ "ipdPayload": [
+  "int ipdPayload(const char *line)",
+  "{",
+  "  if (strncmp(line, \"+IPD,\", 5) != 0) return -1;",
+  "  for (int i = 5; line[i] != 0; i++) {",
+  "    if (line[i] == ':') return i + 1;",
+  "  }",
+  "  return -1;",
+  "}"
+ ],
+ "uartLine2": [
+  "int uartLine(char *line, int size, uint32_t timeoutMs)",
+  "{",
+  "  int length = 0;",
+  "  uint8_t c = 0;",
+  "  uint32_t start = HAL_GetTick();",
+  "  while (HAL_GetTick() - start < timeoutMs) {",
+  "    if (HAL_UART_Receive(&huart2, &c, 1, 1) != HAL_OK) continue;",
+  "    if (c == '\\n') {",
+  "      line[length] = 0;",
+  "      return length;",
+  "    }",
+  "    if (c != '\\r' && length < size - 1) line[length++] = c;",
+  "  }",
+  "  line[length] = 0;",
+  "  return -1;",
+  "}"
+ ]
+}

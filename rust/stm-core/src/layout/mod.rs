@@ -341,7 +341,7 @@ pub(crate) fn spot(end: &Option<End>) -> R<(f64, f64)> {
         .ok_or_else(|| BROKEN.into())
 }
 
-fn circuit_of(project: &Value, active: &Value) -> Circuit {
+pub(crate) fn circuit_of(project: &Value, active: &Value) -> Circuit {
     let list = |key: &str| project[key].as_array().cloned().unwrap_or_default();
     Circuit {
         components: list("components"),

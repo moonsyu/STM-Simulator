@@ -1,0 +1,287 @@
+[
+ {
+  "id": "potentiometer",
+  "name": "HAL · 가변저항 ADC",
+  "guide": "1→GND, 2(WIPER)→PA0 ADC1, 3→3V3 · 위치 50%에서 약 1.65 V / 2048",
+  "mcu": {"pins":{"PA0":{"function":"ADC1_IN0","pull":"NOPULL","edge":"FALLING","label":"","initial":0}},"peripherals":{"ADC1":{"enabled":true}},"nvic":{}},
+  "code": {
+   "sections": {
+    "2": ["    "],
+    "3": [
+     "    HAL_ADC_Start(&hadc1);",
+     "    HAL_ADC_PollForConversion(&hadc1, 10);",
+     "    uint32_t raw = HAL_ADC_GetValue(&hadc1);",
+     "    printf(\"ADC=%lu, voltage=%.3f V\\n\", raw, raw * 3.3 / 4095);",
+     "    HAL_Delay(200);"
+    ]
+   },
+   "edits": [
+    {"at":"/* USER CODE BEGIN Includes */","before":["// 1→GND, 2(WIPER)→PA0 ADC1, 3→3V3 · 위치 50%에서 약 1.65 V / 2048",""]},
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","name":"VR1","type":"potentiometer","x":820,"y":330,"rotation":0,"span":70,"value":10000,"position":50}],
+  "wires": [["w1","@GND","demo:p1","signal"],["w2","@PA0","demo:p2","signal"],["w3","@3V3","demo:p3","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "slide",
+  "name": "HAL · 슬라이드 스위치",
+  "guide": "A→GND, COM→PA10 입력, B→3V3 · 위치에 따라 0/1 출력",
+  "mcu": {"pins":{"PA10":{"function":"GPIO_Input","pull":"NOPULL","edge":"FALLING","label":"","initial":0}},"peripherals":{},"nvic":{}},
+  "code": {
+   "sections": {"2":["    "],"3":["    printf(\"switch=%u\\n\", HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_10));","    HAL_Delay(100);"]},
+   "edits": [
+    {"at":"/* USER CODE BEGIN Includes */","before":["// A→GND, COM→PA10 입력, B→3V3 · 위치에 따라 0/1 출력",""]},
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","name":"SW1","type":"slide","x":820,"y":330,"rotation":0,"span":70,"position":0}],
+  "wires": [["w1","@GND","demo:p1","signal"],["w2","@PA10","demo:p2","signal"],["w3","@3V3","demo:p3","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "rgb",
+  "name": "HAL · RGB LED",
+  "guide": "R/G/B 각각 PB3/PB4/PB5→330 Ω→애노드, 공통 K→GND · 빨강/초록/파랑 순환",
+  "mcu": {
+   "pins": {
+    "PB3": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PB4": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PB5": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"","initial":0}
+   },
+   "peripherals": {},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": ["    "],
+    "3": [
+     "    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_3, rgbPhase == 0 ? GPIO_PIN_SET : GPIO_PIN_RESET);",
+     "    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_4, rgbPhase == 1 ? GPIO_PIN_SET : GPIO_PIN_RESET);",
+     "    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_5, rgbPhase == 2 ? GPIO_PIN_SET : GPIO_PIN_RESET);",
+     "    rgbPhase = (rgbPhase + 1) % 3;",
+     "    HAL_Delay(500);"
+    ]
+   },
+   "edits": [
+    {"at":"/* USER CODE BEGIN Includes */","before":["// R/G/B 각각 PB3/PB4/PB5→330 Ω→애노드, 공통 K→GND · 빨강/초록/파랑 순환","uint32_t rgbPhase = 0;",""]},
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ]
+  },
+  "parts": [
+   {"id":"demo","name":"RGB1","type":"rgb","x":820,"y":330,"rotation":0,"span":70},
+   {"id":"r0","name":"R0","type":"resistor","value":330,"x":1050,"y":265,"rotation":0,"span":70},
+   {"id":"r1","name":"R1","type":"resistor","value":330,"x":1050,"y":330,"rotation":0,"span":70},
+   {"id":"r2","name":"R2","type":"resistor","value":330,"x":1050,"y":395,"rotation":0,"span":70}
+  ],
+  "wires": [
+   ["w1","@GND","demo:p2","signal"],
+   ["w2","@PB3","r0:a","signal"],
+   ["w3","r0:b","demo:p1","signal"],
+   ["w4","@PB4","r1:a","signal"],
+   ["w5","r1:b","demo:p3","signal"],
+   ["w6","@PB5","r2:a","signal"],
+   ["w7","r2:b","demo:p4","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "lcd",
+  "name": "HAL · LCD 1602 4비트",
+  "guide": "VSS/VO/RW/K→GND, VDD→5V, A→220 Ω→5V · RS PB0, E PB1, DB4~7 PB4~7 · DB0~3 미연결",
+  "mcu": {
+   "pins": {
+    "PB0": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PB1": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PB4": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PB5": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PB6": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PB7": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"","initial":0}
+   },
+   "peripherals": {},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": [
+     "    HAL_Delay(20);",
+     "  lcdNibble(3); HAL_Delay(5); lcdNibble(3); lcdNibble(3); lcdNibble(2);",
+     "  lcdSend(0x28,0); lcdSend(0x0C,0); lcdSend(0x06,0); lcdSend(0x01,0);",
+     "  char line1[] = \"STM Emulator\"; char line2[] = \"HAL 4-bit LCD\"; lcdPrint(line1); lcdSend(0xC0,0); lcdPrint(line2);"
+    ],
+    "3": ["    HAL_Delay(100);"]
+   },
+   "edits": [
+    {
+     "at": "/* USER CODE BEGIN Includes */",
+     "before": [
+      "// VSS/VO/RW/K→GND, VDD→5V, A→220 Ω→5V · RS PB0, E PB1, DB4~7 PB4~7 · DB0~3 미연결",
+      "void lcdNibble(uint8_t value) {",
+      "  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_4, (value & 1) ? GPIO_PIN_SET : GPIO_PIN_RESET);",
+      "  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_5, (value & 2) ? GPIO_PIN_SET : GPIO_PIN_RESET);",
+      "  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_6, (value & 4) ? GPIO_PIN_SET : GPIO_PIN_RESET);",
+      "  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_7, (value & 8) ? GPIO_PIN_SET : GPIO_PIN_RESET);",
+      "  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_1, GPIO_PIN_SET); HAL_Delay(1);",
+      "  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_1, GPIO_PIN_RESET); HAL_Delay(1);",
+      "}",
+      "void lcdSend(uint8_t value, uint8_t data) {",
+      "  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_0, data ? GPIO_PIN_SET : GPIO_PIN_RESET);",
+      "  lcdNibble(value >> 4); lcdNibble(value & 15); HAL_Delay(2);",
+      "}",
+      "void lcdPrint(char text[]) { for (int i = 0; text[i] != 0; i++) lcdSend(text[i], 1); }",
+      ""
+     ]
+    },
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ]
+  },
+  "parts": [
+   {"id":"demo","name":"undefined1","type":"lcd","x":820,"y":330,"rotation":0,"span":70},
+   {"id":"backlight","name":"BACKLIGHT","type":"resistor","value":220,"x":1050,"y":265,"rotation":0,"span":70}
+  ],
+  "wires": [
+   ["w1","@GND","demo:p1","signal"],
+   ["w2","@GND","demo:p3","signal"],
+   ["w3","@GND","demo:p5","signal"],
+   ["w4","@GND","demo:p16","signal"],
+   ["w5","@5V","demo:p2","signal"],
+   ["w6","@5V","backlight:a","signal"],
+   ["w7","backlight:b","demo:p15","signal"],
+   ["w8","@PB0","demo:p4","signal"],
+   ["w9","@PB1","demo:p6","signal"],
+   ["w10","@PB4","demo:p11","signal"],
+   ["w11","@PB5","demo:p12","signal"],
+   ["w12","@PB6","demo:p13","signal"],
+   ["w13","@PB7","demo:p14","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "diode",
+  "name": "HAL · 다이오드 순방향 전압",
+  "guide": "PA5→1 kΩ→다이오드 A, K→GND · A→PA0 ADC · HIGH에서 약 0.7 V",
+  "mcu": {
+   "pins": {
+    "PA0": {"function":"ADC1_IN0","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PA5": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"","initial":0}
+   },
+   "peripherals": {"ADC1":{"enabled":true}},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": ["    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_5, GPIO_PIN_SET);"],
+    "3": [
+     "    HAL_ADC_Start(&hadc1);",
+     "    HAL_ADC_PollForConversion(&hadc1, 10);",
+     "    uint32_t raw = HAL_ADC_GetValue(&hadc1);",
+     "    printf(\"ADC=%lu, voltage=%.3f V\\n\", raw, raw * 3.3 / 4095);",
+     "    HAL_Delay(200);"
+    ]
+   },
+   "edits": [
+    {"at":"/* USER CODE BEGIN Includes */","before":["// PA5→1 kΩ→다이오드 A, K→GND · A→PA0 ADC · HIGH에서 약 0.7 V",""]},
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ]
+  },
+  "parts": [
+   {"id":"demo","name":"D1","type":"diode","x":820,"y":330,"rotation":0,"span":70},
+   {"id":"r1","name":"R1","type":"resistor","value":1000,"x":1050,"y":265,"rotation":0,"span":70}
+  ],
+  "wires": [["w1","@GND","demo:b","signal"],["w2","@PA0","demo:a","signal"],["w3","@PA5","r1:a","signal"],["w4","r1:b","demo:a","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "buzzer",
+  "name": "HAL · 능동 부저",
+  "guide": "+→PA5, −→GND · 능동 부저는 내부 발진기 사용, 0.5초 켜기/끄기",
+  "mcu": {"pins":{"PA5":{"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"","initial":0}},"peripherals":{},"nvic":{}},
+  "code": {
+   "sections": {"2":["    "]},
+   "edits": [
+    {"at":"/* USER CODE BEGIN Includes */","before":["// +→PA5, −→GND · 능동 부저는 내부 발진기 사용, 0.5초 켜기/끄기",""]},
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ]
+  },
+  "parts": [{"id":"demo","name":"BZ1","type":"buzzer","x":820,"y":330,"rotation":0,"span":70}],
+  "wires": [["w1","@PA5","demo:a","signal"],["w2","@GND","demo:b","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "sevenseg",
+  "name": "HAL · 7세그먼트 숫자",
+  "guide": "PB0~7→각 1 kΩ→a/b/c/d/e/f/g/dp, K1/K2→GND · 0~9 반복",
+  "mcu": {
+   "pins": {
+    "PB0": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PB1": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PB2": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PB3": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PB4": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PB5": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PB6": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PB7": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"","initial":0}
+   },
+   "peripherals": {},
+   "nvic": {}
+  },
+  "code": {
+   "sections": {
+    "2": ["    "],
+    "3": [
+     "    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_0, (digits[digit] & 1) ? GPIO_PIN_SET : GPIO_PIN_RESET);",
+     "    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_1, (digits[digit] & 2) ? GPIO_PIN_SET : GPIO_PIN_RESET);",
+     "    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_2, (digits[digit] & 4) ? GPIO_PIN_SET : GPIO_PIN_RESET);",
+     "    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_3, (digits[digit] & 8) ? GPIO_PIN_SET : GPIO_PIN_RESET);",
+     "    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_4, (digits[digit] & 16) ? GPIO_PIN_SET : GPIO_PIN_RESET);",
+     "    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_5, (digits[digit] & 32) ? GPIO_PIN_SET : GPIO_PIN_RESET);",
+     "    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_6, (digits[digit] & 64) ? GPIO_PIN_SET : GPIO_PIN_RESET);",
+     "    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_7, (digits[digit] & 128) ? GPIO_PIN_SET : GPIO_PIN_RESET);",
+     "    printf(\"digit=%u\\n\", digit);",
+     "    digit = (digit + 1) % 10;",
+     "    HAL_Delay(500);"
+    ]
+   },
+   "edits": [
+    {
+     "at": "/* USER CODE BEGIN Includes */",
+     "before": ["// PB0~7→각 1 kΩ→a/b/c/d/e/f/g/dp, K1/K2→GND · 0~9 반복","uint8_t digit = 0;","uint8_t digits[10] = {63,6,91,79,102,109,125,7,127,111};",""]
+    },
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ]
+  },
+  "parts": [
+   {"id":"demo","name":"DISP1","type":"sevenseg","x":820,"y":330,"rotation":0,"span":70},
+   {"id":"r0","name":"R0","type":"resistor","value":1000,"x":1050,"y":265,"rotation":0,"span":70},
+   {"id":"r1","name":"R1","type":"resistor","value":1000,"x":1050,"y":330,"rotation":0,"span":70},
+   {"id":"r2","name":"R2","type":"resistor","value":1000,"x":1050,"y":395,"rotation":0,"span":70},
+   {"id":"r3","name":"R3","type":"resistor","value":1000,"x":1050,"y":460,"rotation":0,"span":70},
+   {"id":"r4","name":"R4","type":"resistor","value":1000,"x":1050,"y":525,"rotation":0,"span":70},
+   {"id":"r5","name":"R5","type":"resistor","value":1000,"x":1050,"y":590,"rotation":0,"span":70},
+   {"id":"r6","name":"R6","type":"resistor","value":1000,"x":1050,"y":655,"rotation":0,"span":70},
+   {"id":"r7","name":"R7","type":"resistor","value":1000,"x":1050,"y":720,"rotation":0,"span":70}
+  ],
+  "wires": [
+   ["w1","@GND","demo:p3","signal"],
+   ["w2","@GND","demo:p8","signal"],
+   ["w3","@PB0","r0:a","signal"],
+   ["w4","r0:b","demo:p7","signal"],
+   ["w5","@PB1","r1:a","signal"],
+   ["w6","r1:b","demo:p6","signal"],
+   ["w7","@PB2","r2:a","signal"],
+   ["w8","r2:b","demo:p4","signal"],
+   ["w9","@PB3","r3:a","signal"],
+   ["w10","r3:b","demo:p2","signal"],
+   ["w11","@PB4","r4:a","signal"],
+   ["w12","r4:b","demo:p1","signal"],
+   ["w13","@PB5","r5:a","signal"],
+   ["w14","r5:b","demo:p9","signal"],
+   ["w15","@PB6","r6:a","signal"],
+   ["w16","r6:b","demo:p10","signal"],
+   ["w17","@PB7","r7:a","signal"],
+   ["w18","r7:b","demo:p5","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ }
+]

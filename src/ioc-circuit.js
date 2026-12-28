@@ -6,7 +6,7 @@
 // (rust/stm-core/src/ptools.rs; feature 62), for the header pins of the board being edited.
 import {activeBoard} from './pins.js';
 import {arrangeExampleOnBreadboards} from './example-breadboard.js';
-import {physicalExample} from './catalog-examples.js';
+import {physicalExample} from './hal-examples.js';
 import {rustExact} from './rust-core.js';
 
 /** What could be wired to this Pinout: [{key, title, pins, parts, note?, skipped?}] (skipped: listed with the reason, not built). */

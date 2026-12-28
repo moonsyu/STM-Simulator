@@ -320,7 +320,7 @@ pub fn new_project_settings(family: &str) -> R<Value> {
 }
 /// An example's console: USART2 on PA2 / PA3 (the ST-LINK virtual COM port, 115200 8N1) added to the settings unless
 /// they already use USART2 or one of the two pins (`consoleUart` of mcu-config.js).
-fn console_uart(mut mcu: Value) -> R<Value> {
+pub(crate) fn console_uart(mut mcu: Value) -> R<Value> {
     let asked = json!({
         "family": mcu["family"],
         "pins": {"PA2": mcu["pins"]["PA2"], "PA3": mcu["pins"]["PA3"]},

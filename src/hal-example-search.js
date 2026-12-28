@@ -1,7 +1,6 @@
-import {allHalExamples,halExample,halExampleFor,halGuideFor,SIMULATOR_ONLY_EXAMPLES} from './hal-examples.js';
+import {allHalExamples,halExample,halExampleFor,halGuideFor,SIMULATOR_ONLY_EXAMPLES,f1Unavailable} from './hal-examples.js';
 import {CATALOG_BY_TYPE} from './catalog-defs.js';
 import {PART_DATASHEETS} from './part-datasheets.js';
-import {f1Unavailable} from './example-port.js';
 const normalize=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s_-]+/g,'');
 // Comments (USER CODE markers, the printf retarget note) would make every example match words like "uart".
 const codeOnly=code=>code.replace(/\/\*[\s\S]*?\*\//g,' ').replace(/\/\/.*$/gm,' ');

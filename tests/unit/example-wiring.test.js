@@ -5,7 +5,7 @@ import {test,describe} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {allHalExamples,applyHalExample,halExample} from '../../src/hal-examples.js';
-import {physicalExample} from '../../src/catalog-examples.js';
+import {physicalExample} from '../../src/hal-examples.js';
 import {blankProject,validateProject} from '../../src/project.js';
 import {circuitDiagnostics} from '../../src/circuit-diagnostics.js';
 import {wiringMetrics,netlist,unmountedLeads} from './helpers/wiring-metrics.js';

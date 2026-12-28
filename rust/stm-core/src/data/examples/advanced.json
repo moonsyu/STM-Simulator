@@ -1,0 +1,852 @@
+[
+ {
+  "id": "dma_uart_echo",
+  "name": "HAL · DMA UART 에코 (ReceiveToIdle)",
+  "guide": "USART2 PA2/PA3 115200 baud, RX DMA1 Stream5 순환 + IDLE 감지, TX DMA1 Stream6 · 실행 후 하단 직렬 모니터 탭(ST-LINK VCP → USART2)에 문자열을 입력해 보내면 같은 문자열이 오른쪽 수신 창에 돌아오고, 출력에 RX event·TX DMA done이 찍힘 · HAL_UARTEx_RxEventCallback",
+  "mcu": {
+   "pins": {
+    "PA2": {"function":"USART2_TX","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PA3": {"function":"USART2_RX","pull":"NOPULL","edge":"FALLING","label":"","initial":0}
+   },
+   "peripherals": {"USART2":{"enabled":true}},
+   "nvic": {"USART2_IRQn":{"enabled":true,"priority":1}},
+   "timerClockHz": 84000000,
+   "dma": {
+    "USART2_RX": {"stream":"DMA1_Stream5","channel":4,"mode":"circular","priority":"high"},
+    "USART2_TX": {"stream":"DMA1_Stream6","channel":4,"mode":"normal","priority":"low"}
+   }
+  },
+  "code": {
+   "base": "minimal",
+   "sections": {
+    "2": [
+     "  HAL_UARTEx_ReceiveToIdle_DMA(&huart2, rxBuf, 32);",
+     "  __HAL_DMA_DISABLE_IT(&hdma_usart2_rx, DMA_IT_HT);",
+     "  printf(\"DMA UART echo ready (USART2 115200)\\n\");"
+    ],
+    "3": ["    HAL_Delay(100);"]
+   },
+   "edits": [
+    {
+     "at": "/* USER CODE BEGIN Includes */",
+     "before": [
+      "#include <stdio.h>",
+      "// USART2 PA2/PA3 115200 baud, RX DMA1 Stream5 순환 + IDLE 감지, TX DMA1 Stream6 · 실행 후 하단 직렬 모니터 탭(ST-LINK VCP → USART2)에 문자열을 입력해 보내면 같은 문자열이 오른쪽 수신 창에 돌아오고, 출력에 RX event·TX DMA done이 찍힘 · HAL_UARTEx_RxEventCallback"
+     ]
+    },
+    {"at":"int main(void) {","before":["uint8_t rxBuf[32];","uint8_t txBuf[32];","volatile uint16_t lastPos = 0;","volatile uint32_t echoed = 0;"]},
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ],
+   "tail": [
+    "",
+    "void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t size) {",
+    "  uint16_t end = size % 32, n = 0;",
+    "  while (lastPos != end && n < 32) { txBuf[n++] = rxBuf[lastPos]; lastPos = (lastPos + 1) % 32; }",
+    "  if (n > 0 && HAL_UART_Transmit_DMA(&huart2, txBuf, n) == HAL_OK) echoed += n;",
+    "  printf(\"RX event: %u bytes (DMA counter=%lu)\\n\", n, __HAL_DMA_GET_COUNTER(huart->hdmarx));",
+    "}",
+    "void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart) {",
+    "  printf(\"TX DMA done, total echoed=%lu\\n\", echoed);",
+    "}",
+    "",
+    "int __io_putchar(int ch) {",
+    "    ITM_SendChar(ch);",
+    "    return ch;",
+    "}",
+    ""
+   ]
+  },
+  "parts": [],
+  "wires": [],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "adc_dma_scan",
+  "name": "HAL · ADC DMA 2채널 스캔",
+  "guide": "조이스틱 X→PA0(IN0), Y→PA1(IN1) · ADC1 스캔 2채널 연속 변환, DMA2 Stream0 순환 · HAL_ADC_ConvHalfCpltCallback/ConvCpltCallback으로 평균 계산",
+  "mcu": {
+   "pins": {
+    "PA0": {"function":"ADC1_IN0","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA1": {"function":"ADC1_IN1","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA10": {"function":"GPIO_Input","pull":"PULLUP","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {"ADC1":{"enabled":true}},
+   "nvic": {},
+   "timerClockHz": 84000000,
+   "dma": {"ADC1":{"stream":"DMA2_Stream0","channel":0,"mode":"circular","priority":"high"}}
+  },
+  "code": {
+   "base": "minimal",
+   "sections": {
+    "2": ["  HAL_ADC_Start_DMA(&hadc1, (uint32_t*)adc, 64);","  printf(\"ADC DMA scan: IN0(X), IN1(Y), 32 samples per channel\\n\");"],
+    "3": ["    HAL_Delay(500);","    printf(\"X=%lu Y=%lu (DMA blocks=%lu)\\n\", avgX, avgY, blocks);"]
+   },
+   "edits": [
+    {
+     "at": "/* USER CODE BEGIN Includes */",
+     "before": [
+      "#include <stdio.h>",
+      "// 조이스틱 X→PA0(IN0), Y→PA1(IN1) · ADC1 스캔 2채널 연속 변환, DMA2 Stream0 순환 · HAL_ADC_ConvHalfCpltCallback/ConvCpltCallback으로 평균 계산"
+     ]
+    },
+    {
+     "at": "int main(void) {",
+     "before": [
+      "uint16_t adc[64];  /* X,Y,X,Y,... */",
+      "volatile uint32_t avgX = 0, avgY = 0, blocks = 0;",
+      "void average(int from) {",
+      "  uint32_t x = 0, y = 0;",
+      "  for (int i = from; i < from + 32; i += 2) { x += adc[i]; y += adc[i + 1]; }",
+      "  avgX = x / 16; avgY = y / 16;",
+      "}"
+     ]
+    },
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]},
+    {"at":"  hadc1.Init.ClockPrescaler = ADC_CLOCK_SYNC_PCLK_DIV4;","with":["  hadc1.Init.ClockPrescaler = ADC_CLOCK_SYNC_PCLK_DIV8;"]},
+    {
+     "at": "  hadc1.Init.ScanConvMode = DISABLE;\n  hadc1.Init.ContinuousConvMode = DISABLE;",
+     "with": ["  hadc1.Init.ScanConvMode = ENABLE;","  hadc1.Init.ContinuousConvMode = ENABLE;"]
+    },
+    {
+     "at": "  hadc1.Init.NbrOfConversion = 1;\n  hadc1.Init.DMAContinuousRequests = DISABLE;",
+     "with": ["  hadc1.Init.NbrOfConversion = 2;","  hadc1.Init.DMAContinuousRequests = ENABLE;"]
+    },
+    {
+     "at": "  hdma_adc1.Instance = DMA2_Stream0;",
+     "before": ["  sConfig.Channel = ADC_CHANNEL_1;","  sConfig.Rank = 2;","  HAL_ADC_ConfigChannel(&hadc1, &sConfig);"]
+    }
+   ],
+   "tail": [
+    "",
+    "void HAL_ADC_ConvHalfCpltCallback(ADC_HandleTypeDef *hadc) {",
+    "  average(0);   /* first half is stable while DMA fills the second half */",
+    "}",
+    "void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc) {",
+    "  average(32); blocks++;",
+    "}",
+    "",
+    "int __io_putchar(int ch) {",
+    "    ITM_SendChar(ch);",
+    "    return ch;",
+    "}",
+    ""
+   ]
+  },
+  "parts": [{"id":"demo","name":"JOY1","type":"joystick","x":780,"y":300,"rotation":0,"axisX":50,"axisY":50,"switch":0}],
+  "wires": [
+   ["w1","@3V3","demo:p1","power"],
+   ["w2","@GND","demo:p2","ground"],
+   ["w3","@PA0","demo:p3","signal"],
+   ["w4","@PA1","demo:p4","signal"],
+   ["w5","@PA10","demo:p5","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "nvic_preemption",
+  "name": "HAL · NVIC 선점 우선순위 데모",
+  "guide": "PA5 LED, USER 버튼 PC13 EXTI(우선순위 0) · TIM2 주기 인터럽트(우선순위 3)의 긴 반복을 버튼 인터럽트가 중간에 선점 · SysTick 우선순위 확인",
+  "mcu": {
+   "pins": {
+    "PA5": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"LD2","initial":0},
+    "PC13": {"function":"GPIO_EXTI","pull":"PULLUP","edge":"FALLING","label":"B1","initial":0}
+   },
+   "peripherals": {"TIM2":{"enabled":true,"prescaler":8399,"period":999}},
+   "nvic": {"EXTI15_10_IRQn":{"enabled":true,"priority":0},"TIM2_IRQn":{"enabled":true,"priority":3}},
+   "timerClockHz": 84000000
+  },
+  "code": {
+   "base": "minimal",
+   "sections": {
+    "2": ["  HAL_TIM_Base_Start_IT(&htim2);","  printf(\"TIM2 priority 3, EXTI15_10 priority 0, SysTick priority %lu\\n\", (uint32_t)TICK_INT_PRIORITY);"],
+    "3": ["    HAL_Delay(50);"]
+   },
+   "edits": [
+    {
+     "at": "/* USER CODE BEGIN Includes */",
+     "before": ["#include <stdio.h>","// PA5 LED, USER 버튼 PC13 EXTI(우선순위 0) · TIM2 주기 인터럽트(우선순위 3)의 긴 반복을 버튼 인터럽트가 중간에 선점 · SysTick 우선순위 확인"]
+    },
+    {"at":"int main(void) {","before":["volatile uint32_t timerBusy = 0, preempted = 0, ticks = 0;"]},
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ],
+   "tail": [
+    "",
+    "void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {",
+    "  if (htim->Instance != TIM2) return;",
+    "  timerBusy = 1; ticks++;",
+    "  printf(\"TIM2 #%lu: long work start\\n\", ticks);",
+    "  for (volatile uint32_t i = 0; i < 300000; i++) {",
+    "    if ((i & 0xFFFF) == 0) HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_5);",
+    "  }",
+    "  timerBusy = 0;",
+    "  printf(\"TIM2 #%lu: long work end (preempted=%lu)\\n\", ticks, preempted);",
+    "}",
+    "void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {",
+    "  if (GPIO_Pin != GPIO_PIN_13) return;",
+    "  if (timerBusy) preempted++;",
+    "  printf(\"EXTI PC13: %s\\n\", timerBusy ? \"TIM2 callback preempted\" : \"idle\");",
+    "}",
+    "",
+    "int __io_putchar(int ch) {",
+    "    ITM_SendChar(ch);",
+    "    return ch;",
+    "}",
+    ""
+   ]
+  },
+  "parts": [
+   {"id":"r1","name":"R1","type":"resistor","value":330,"x":795,"y":226,"rotation":0,"span":42,"attachA":"bb:e:8","attachB":"bb:f:8"},
+   {"id":"led1","name":"LED1","type":"led","color":"red","x":872,"y":254,"rotation":90,"span":56,"attachA":"bb:j:8","attachB":"bb:j:12"}
+  ],
+  "wires": [["w1","@PA5","=bb:a:8","signal"],["w2","@GND","=rail:R:-:1","ground"],["w3","=rail:R:-:10","=bb:h:12","ground"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "usart_sync_matrix",
+  "name": "HAL · USART 동기 모드 → MAX7219 시프트 레지스터",
+  "guide": "USART1 동기: CK PA8(D7) → CLK, TX PA9(D8) → DIN, PB6 → LOAD · 5V/GND · LSB 우선 USART를 비트 반전해 MSB 우선 MAX7219에 전송, CPOL/CPHA/LastBit 실습",
+  "mcu": {
+   "pins": {
+    "PA9": {"function":"USART1_TX","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PA10": {"function":"USART1_RX","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PA8": {"function":"USART1_CK","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PB6": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"","initial":1}
+   },
+   "peripherals": {"USART1":{"enabled":true,"baud":100000,"mode":"synchronous","lastBit":1}},
+   "nvic": {},
+   "timerClockHz": 84000000
+  },
+  "code": {
+   "base": "minimal",
+   "sections": {
+    "2": [
+     "  matrixWrite(12,1); matrixWrite(11,7); matrixWrite(10,4); matrixWrite(9,0);",
+     "  printf(\"USART1 synchronous: CK=PA8 100 kHz, CPOL=0 CPHA=0 LastBit=1\\n\");"
+    ],
+    "3": [
+     "    for (int row = 0; row < 8; row++) matrixWrite(row + 1, 0x81 | (1 << ((row + matrixFrame) % 8)));",
+     "    matrixFrame = (matrixFrame + 1) % 8;",
+     "    HAL_Delay(200);"
+    ]
+   },
+   "edits": [
+    {
+     "at": "/* USER CODE BEGIN Includes */",
+     "before": [
+      "#include <stdio.h>",
+      "// USART1 동기: CK PA8(D7) → CLK, TX PA9(D8) → DIN, PB6 → LOAD · 5V/GND · LSB 우선 USART를 비트 반전해 MSB 우선 MAX7219에 전송, CPOL/CPHA/LastBit 실습"
+     ]
+    },
+    {
+     "at": "int main(void) {",
+     "before": [
+      "uint32_t matrixFrame = 0;",
+      "uint8_t reverse8(uint8_t v) { uint8_t r = 0; for (int i = 0; i < 8; i++) { r = (r << 1) | (v & 1); v >>= 1; } return r; }",
+      "void matrixWrite(uint8_t reg, uint8_t value) {",
+      "  uint8_t frame[2] = {reverse8(reg), reverse8(value)};  /* USART: LSB first, MAX7219: MSB first */",
+      "  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_6, GPIO_PIN_RESET);",
+      "  HAL_USART_Transmit(&husart1, frame, 2, 10);",
+      "  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_6, GPIO_PIN_SET);   /* LOAD rising edge latches 16 bits */",
+      "}"
+     ]
+    },
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ],
+   "tail": ["","int __io_putchar(int ch) {","    ITM_SendChar(ch);","    return ch;","}",""]
+  },
+  "parts": [{"id":"demo","name":"MAT1","type":"matrix","x":780,"y":300,"rotation":0}],
+  "wires": [
+   ["w1","@5V","demo:p1","power"],
+   ["w2","@GND","demo:p2","ground"],
+   ["w3","@PB6","demo:p3","signal"],
+   ["w4","@PA8","demo:p4","signal"],
+   ["w5","@PA9","demo:p5","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "camera_tft",
+  "name": "HAL · 카메라 캡처 → TFT 표시 (DCMI DMA)",
+  "guide": "OV2640: 3V3/GND, SCCB PB10/PC12(I2C2), RESET PC5, PWDN PC6, XCLK PA8(MCO), DCMI D0~D7 PA9/PA10/PC8/PC9/PC11/PB6/PB8/PB9 · VSYNC PB7 · HSYNC PA4 · PIXCLK PA6(데이터선은 Pinout에만 두고 회로에는 그리지 않음) · ST7735: PA5/PA7 SPI, PB13 CS, PB14 DC, PC7 RST · DCMI DMA 스냅샷(QQVGA RGB565) → SPI DMA로 화면 표시",
+  "mcu": {
+   "pins": {
+    "PB10": {"function":"I2C2_SCL","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PC12": {"function":"I2C2_SDA","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PC5": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PC6": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PA8": {"function":"Reserved","pull":"NOPULL","edge":"FALLING","label":"","initial":0,"signal":"RCC_MCO_1"},
+    "PA5": {"function":"SPI1_SCK","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PB4": {"function":"SPI1_MISO","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PA7": {"function":"SPI1_MOSI","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PB13": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"","initial":1},
+    "PB14": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PC7": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"","initial":1},
+    "PB7": {"function":"Reserved","pull":"NOPULL","edge":"FALLING","label":"","initial":0,"signal":"DCMI_VSYNC"},
+    "PA4": {"function":"Reserved","pull":"NOPULL","edge":"FALLING","label":"","initial":0,"signal":"DCMI_HSYNC"},
+    "PA6": {"function":"Reserved","pull":"NOPULL","edge":"FALLING","label":"","initial":0,"signal":"DCMI_PIXCLK"},
+    "PB9": {"function":"Reserved","pull":"NOPULL","edge":"FALLING","label":"","initial":0,"signal":"DCMI_D7"},
+    "PB8": {"function":"Reserved","pull":"NOPULL","edge":"FALLING","label":"","initial":0,"signal":"DCMI_D6"},
+    "PB6": {"function":"Reserved","pull":"NOPULL","edge":"FALLING","label":"","initial":0,"signal":"DCMI_D5"},
+    "PC11": {"function":"Reserved","pull":"NOPULL","edge":"FALLING","label":"","initial":0,"signal":"DCMI_D4"},
+    "PC9": {"function":"Reserved","pull":"NOPULL","edge":"FALLING","label":"","initial":0,"signal":"DCMI_D3"},
+    "PC8": {"function":"Reserved","pull":"NOPULL","edge":"FALLING","label":"","initial":0,"signal":"DCMI_D2"},
+    "PA10": {"function":"Reserved","pull":"NOPULL","edge":"FALLING","label":"","initial":0,"signal":"DCMI_D1"},
+    "PA9": {"function":"Reserved","pull":"NOPULL","edge":"FALLING","label":"","initial":0,"signal":"DCMI_D0"}
+   },
+   "peripherals": {"I2C2":{"enabled":true},"SPI1":{"enabled":true,"clock":10500000},"DCMI":{"enabled":true}},
+   "nvic": {"DCMI_IRQn":{"enabled":true,"priority":2}},
+   "timerClockHz": 84000000,
+   "dma": {
+    "DCMI": {"stream":"DMA2_Stream1","channel":1,"mode":"normal","priority":"high"},
+    "SPI1_TX": {"stream":"DMA2_Stream3","channel":3,"mode":"normal","priority":"low"}
+   }
+  },
+  "code": {
+   "base": "minimal",
+   "sections": {
+    "2": [
+     "  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_7, GPIO_PIN_RESET); HAL_Delay(1); HAL_GPIO_WritePin(GPIOC, GPIO_PIN_7, GPIO_PIN_SET); HAL_Delay(120);",
+     "  tftCommand(0x11); tftEnd(); HAL_Delay(120);",
+     "  tftCommand(0x3A); transferByte(0x55); tftEnd();",
+     "  tftCommand(0x36); transferByte(0x20); tftEnd();   /* MV: 160 x 128 landscape */",
+     "  tftCommand(0x29); tftEnd();",
+     "  HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_HSI, RCC_MCODIV_1);  /* XCLK on PA8 */",
+     "  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_6, GPIO_PIN_RESET);",
+     "  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_5, GPIO_PIN_RESET); HAL_Delay(10);",
+     "  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_5, GPIO_PIN_SET); HAL_Delay(20);",
+     "  sccb(0xFF, 0x00);   /* DSP bank */",
+     "  sccb(0xDA, 0x08);   /* IMAGE_MODE: RGB565 */",
+     "  sccb(0x5A, 160 / 4); sccb(0x5B, 120 / 4); sccb(0x5C, 0x00);  /* output 160 x 120 (QQVGA) */",
+     "  printf(\"OV2640: QQVGA RGB565, DCMI snapshot start\\n\");",
+     "  HAL_DCMI_Start_DMA(&hdcmi, DCMI_MODE_SNAPSHOT, (uint32_t)frame, 9600);"
+    ],
+    "3": [
+     "    if (frameReady && !sending) {",
+     "      frameReady = 0; sending = 1;",
+     "      tftWindow(160, 120);",
+     "      tftCommand(0x2C);",
+     "      HAL_SPI_Transmit_DMA(&hspi1, (uint8_t*)frame, 38400);",
+     "    }",
+     "    HAL_Delay(5);"
+    ]
+   },
+   "edits": [
+    {
+     "at": "/* USER CODE BEGIN Includes */",
+     "before": [
+      "#include <stdio.h>",
+      "// OV2640: 3V3/GND, SCCB PB10/PC12(I2C2), RESET PC5, PWDN PC6, XCLK PA8(MCO), DCMI D0~D7 PA9/PA10/PC8/PC9/PC11/PB6/PB8/PB9 · VSYNC PB7 · HSYNC PA4 · PIXCLK PA6(데이터선은 Pinout에만 두고 회로에는 그리지 않음) · ST7735: PA5/PA7 SPI, PB13 CS, PB14 DC, PC7 RST · DCMI DMA 스냅샷(QQVGA RGB565) → SPI DMA로 화면 표시"
+     ]
+    },
+    {
+     "at": "int main(void) {",
+     "before": [
+      "uint32_t frame[9600];  /* 160 x 120 RGB565 = 38400 bytes */",
+      "volatile uint8_t frameReady = 0, sending = 0;",
+      "volatile uint32_t frames = 0, shown = 0;",
+      "void transferByte(uint8_t data) {",
+      "  uint8_t bytes[1] = {data};",
+      "  HAL_SPI_Transmit(&hspi1, bytes, 1, 100);",
+      "}",
+      "void tftCommand(uint8_t command) {",
+      "  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_13, GPIO_PIN_RESET);",
+      "  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_14, GPIO_PIN_RESET);",
+      "  transferByte(command);",
+      "  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_14, GPIO_PIN_SET);",
+      "}",
+      "void tftEnd(void) { HAL_GPIO_WritePin(GPIOB, GPIO_PIN_13, GPIO_PIN_SET); }",
+      "void tftWindow(uint8_t width, uint8_t height) {",
+      "  tftCommand(0x2A); transferByte(0); transferByte(0); transferByte(0); transferByte(width - 1); tftEnd();",
+      "  tftCommand(0x2B); transferByte(0); transferByte(0); transferByte(0); transferByte(height - 1); tftEnd();",
+      "}",
+      "void sccb(uint8_t reg, uint8_t value) {",
+      "  uint8_t v[1] = {value};",
+      "  if (HAL_I2C_Mem_Write(&hi2c2, 0x30 << 1, reg, I2C_MEMADD_SIZE_8BIT, v, 1, 100) != HAL_OK) printf(\"SCCB 0x%02x failed\\n\", reg);",
+      "}"
+     ]
+    },
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ],
+   "tail": [
+    "",
+    "void HAL_DCMI_FrameEventCallback(DCMI_HandleTypeDef *hdcmi) {",
+    "  frames++; frameReady = 1;",
+    "}",
+    "void HAL_SPI_TxCpltCallback(SPI_HandleTypeDef *hspi) {",
+    "  tftEnd(); sending = 0; shown++;",
+    "  printf(\"frame %lu shown on TFT\\n\", shown);",
+    "  HAL_DCMI_Start_DMA(&hdcmi, DCMI_MODE_SNAPSHOT, (uint32_t)frame, 9600);",
+    "}",
+    "",
+    "int __io_putchar(int ch) {",
+    "    ITM_SendChar(ch);",
+    "    return ch;",
+    "}",
+    ""
+   ]
+  },
+  "parts": [
+   {"id":"cam","type":"ref_ov2640_camera","name":"카메라 보드","x":790,"y":340,"rotation":0,"pattern":"colorbars","image":""},
+   {"id":"tft","name":"TFT1","type":"tft","x":780,"y":120,"rotation":0}
+  ],
+  "wires": [
+   ["cw1","@3V3","cam:p1","signal"],
+   ["cw2","@GND","cam:p2","ground"],
+   ["cw3","@PC12","cam:p4","signal"],
+   ["cw4","@PB10","cam:p3","signal"],
+   ["cw5","@PC5","cam:p17","signal"],
+   ["cw6","@PC6","cam:p18","signal"],
+   ["cw7","@PA8","cam:p8","signal"],
+   ["tw1","@3V3","tft:p1","power"],
+   ["tw2","@GND","tft:p2","ground"],
+   ["tw3","@PB13","tft:p3","signal"],
+   ["tw4","@PA5","tft:p4","signal"],
+   ["tw5","@PA7","tft:p5","signal"],
+   ["tw6","@PB14","tft:p6","signal"],
+   ["tw7","@PC7","tft:p7","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "sd_logger",
+  "name": "HAL · SD 카드 데이터 로거 (FatFs)",
+  "guide": "Micro SD 보드: 3V3/GND, PA5 CLK, PA7 CMD(MOSI), PA6 D0(MISO), PB6 D3(CS) · FatFs f_mount/f_open/f_printf/f_gets로 LOG.TXT 기록 · 카드 이미지는 프로젝트에 저장",
+  "mcu": {
+   "pins": {
+    "PA7": {"function":"SPI1_MOSI","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA5": {"function":"SPI1_SCK","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PA6": {"function":"SPI1_MISO","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB6": {"function":"GPIO_Output","pull":"NOPULL","edge":"CHANGE","label":"","initial":1},
+    "PC7": {"function":"GPIO_Input","pull":"PULLUP","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {"SPI1":{"enabled":true,"clock":10500000}},
+   "nvic": {},
+   "timerClockHz": 84000000
+  },
+  "code": {
+   "base": "minimal",
+   "sections": {
+    "2": [
+     "  MX_FATFS_Init();",
+     "  FRESULT res = f_mount(&SDFatFS, SDPath, 1);",
+     "  if (res != FR_OK) printf(\"f_mount failed: %d\\n\", res);",
+     "  DWORD freeClusters = 0; FATFS *fs;",
+     "  if (f_getfree(SDPath, &freeClusters, &fs) == FR_OK) printf(\"SD free: %lu KB\\n\", freeClusters * fs->csize / 2);"
+    ],
+    "3": [
+     "    if (f_open(&SDFile, \"LOG.TXT\", FA_OPEN_APPEND | FA_WRITE) == FR_OK) {",
+     "      f_printf(&SDFile, \"t=%lu sample=%lu\\n\", HAL_GetTick(), samples++);",
+     "      f_close(&SDFile);",
+     "    }",
+     "    if (samples % 5 == 0 && f_open(&SDFile, \"LOG.TXT\", FA_READ) == FR_OK) {",
+     "      printf(\"LOG.TXT size=%lu\\n\", f_size(&SDFile));",
+     "      if (f_gets(line, sizeof(line), &SDFile)) printf(\"first line: %s\", line);",
+     "      f_close(&SDFile);",
+     "    }",
+     "    HAL_Delay(500);"
+    ]
+   },
+   "edits": [
+    {
+     "at": "/* USER CODE BEGIN Includes */",
+     "before": [
+      "#include <stdio.h>",
+      "// Micro SD 보드: 3V3/GND, PA5 CLK, PA7 CMD(MOSI), PA6 D0(MISO), PB6 D3(CS) · FatFs f_mount/f_open/f_printf/f_gets로 LOG.TXT 기록 · 카드 이미지는 프로젝트에 저장"
+     ]
+    },
+    {"at":"int main(void) {","before":["uint32_t samples = 0;","char line[64];"]},
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ],
+   "tail": ["","int __io_putchar(int ch) {","    ITM_SendChar(ch);","    return ch;","}",""]
+  },
+  "parts": [{"id":"demo","type":"ref_sd_storage_board","name":"Micro SD 보드","x":790,"y":340,"rotation":0,"sizeMB":64,"cardImage":""}],
+  "wires": [
+   ["w1","@3V3","demo:p1","signal"],
+   ["w2","@GND","demo:p8","ground"],
+   ["w3","@PA7","demo:p6","signal"],
+   ["w4","@PA5","demo:p7","signal"],
+   ["w5","@PB6","demo:p5","signal"],
+   ["w6","@PA6","demo:p2","signal"],
+   ["w7","@PC7","demo:p9","signal"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "noise_errors",
+  "name": "HAL · 통신 노이즈와 오류 처리",
+  "guide": "project.simulation.noise 활성 · USART2 수신 오류(FE/PE/NE) HAL_UART_ErrorCallback, I²C 메모리(0x50) NACK 재시도 · 신호 분석기에서 깨진 비트 확인",
+  "mcu": {
+   "pins": {
+    "PB8": {"function":"I2C1_SCL","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PB9": {"function":"I2C1_SDA","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PA2": {"function":"USART2_TX","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PA3": {"function":"USART2_RX","pull":"NOPULL","edge":"FALLING","label":"","initial":0}
+   },
+   "peripherals": {"I2C1":{"enabled":true},"USART2":{"enabled":true,"baud":9600}},
+   "nvic": {"USART2_IRQn":{"enabled":true,"priority":1}},
+   "timerClockHz": 84000000
+  },
+  "code": {
+   "base": "minimal",
+   "sections": {
+    "2": ["  HAL_UART_Receive_IT(&huart2, rx, 1);","  printf(\"noise: BER=0.003 glitch=0.01 jitter=200 ns\\n\");"],
+    "3": [
+     "    uint8_t tx[4] = {0x11, 0x22, 0x33, 0x44}, back[4] = {0};",
+     "    int tries = 0;",
+     "    while (tries < 3) {",
+     "      tries++;",
+     "      if (HAL_I2C_Mem_Write(&hi2c1, 0x50 << 1, 0x00, I2C_MEMADD_SIZE_8BIT, tx, 4, 100) == HAL_OK &&",
+     "          HAL_I2C_Mem_Read(&hi2c1, 0x50 << 1, 0x00, I2C_MEMADD_SIZE_8BIT, back, 4, 100) == HAL_OK &&",
+     "          back[0] == 0x11 && back[3] == 0x44) { i2cOk++; break; }",
+     "      i2cRetries++;",
+     "    }",
+     "    printf(\"I2C ok=%lu retries=%lu, UART errors=%lu\\n\", i2cOk, i2cRetries, uartErrors);",
+     "    HAL_Delay(500);"
+    ]
+   },
+   "edits": [
+    {
+     "at": "/* USER CODE BEGIN Includes */",
+     "before": [
+      "#include <stdio.h>",
+      "// project.simulation.noise 활성 · USART2 수신 오류(FE/PE/NE) HAL_UART_ErrorCallback, I²C 메모리(0x50) NACK 재시도 · 신호 분석기에서 깨진 비트 확인"
+     ]
+    },
+    {"at":"int main(void) {","before":["uint8_t rx[1];","volatile uint32_t uartErrors = 0, i2cRetries = 0, i2cOk = 0;"]},
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ],
+   "tail": [
+    "",
+    "void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {",
+    "  HAL_UART_Transmit_IT(huart, rx, 1);",
+    "  HAL_UART_Receive_IT(huart, rx, 1);",
+    "}",
+    "void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart) {",
+    "  uartErrors++;",
+    "  printf(\"UART error:%s%s%s%s\\n\", (huart->ErrorCode & HAL_UART_ERROR_FE) ? \" FE\" : \"\", (huart->ErrorCode & HAL_UART_ERROR_PE) ? \" PE\" : \"\",",
+    "         (huart->ErrorCode & HAL_UART_ERROR_NE) ? \" NE\" : \"\", (huart->ErrorCode & HAL_UART_ERROR_ORE) ? \" ORE\" : \"\");",
+    "}",
+    "",
+    "int __io_putchar(int ch) {",
+    "    ITM_SendChar(ch);",
+    "    return ch;",
+    "}",
+    ""
+   ]
+  },
+  "parts": [
+   {
+    "id": "demo",
+    "name": "I2C1",
+    "type": "i2c",
+    "x": 844,
+    "y": 303,
+    "rotation": 90,
+    "address": 80,
+    "attachments": {"p1":"bb:f:12","p2":"bb:f:13","p3":"bb:f:14","p4":"bb:f:15"}
+   }
+  ],
+  "wires": [["w1","@3V3","demo:p1","power"],["w2","@GND","demo:p2","ground"],["w3","@PB9","demo:p3","#8064d8"],["w4","@PB8","demo:p4","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false,"noise":{"enabled":true,"bitErrorRate":0.003,"glitchRate":0.01,"jitterNs":200}}
+ },
+ {
+  "id": "can_loopback",
+  "name": "HAL · CAN 루프백 (부품 없이 송수신)",
+  "guide": "CAN1 Loopback 모드, 500 kbit/s(Prescaler 2 · BS1 13 · BS2 2) · 0.5초마다 ID 0x123을 보내면 자신의 FIFO 0으로 돌아와 수신 인터럽트(HAL_CAN_RxFifo0MsgPendingCallback)가 PA5 LED를 뒤집음 · 트랜시버 없이 동작",
+  "mcu": {
+   "pins": {
+    "PA5": {"function":"GPIO_Output","pull":"NOPULL","edge":"FALLING","label":"LD2","initial":0},
+    "PB8": {"function":"CAN1_RX","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PB9": {"function":"CAN1_TX","pull":"NOPULL","edge":"FALLING","label":"","initial":0}
+   },
+   "peripherals": {"CAN1":{"enabled":true,"mode":"LOOPBACK","prescaler":2,"bs1":13,"bs2":2}},
+   "nvic": {"CAN1_RX0_IRQn":{"enabled":true,"priority":1}}
+  },
+  "code": {
+   "base": "minimal",
+   "sections": {
+    "2": [
+     "  CAN_FilterTypeDef filter = {0};",
+     "  filter.FilterBank = 0;",
+     "  filter.FilterMode = CAN_FILTERMODE_IDMASK;",
+     "  filter.FilterScale = CAN_FILTERSCALE_32BIT;",
+     "  filter.FilterIdHigh = 0x0000;      /* ID 0 with mask 0: every frame passes */",
+     "  filter.FilterIdLow = 0x0000;",
+     "  filter.FilterMaskIdHigh = 0x0000;",
+     "  filter.FilterMaskIdLow = 0x0000;",
+     "  filter.FilterFIFOAssignment = CAN_RX_FIFO0;",
+     "  filter.FilterActivation = ENABLE;",
+     "  filter.SlaveStartFilterBank = 14;  /* banks 0-13: CAN1, 14-27: CAN2 */",
+     "  HAL_CAN_ConfigFilter(&hcan1, &filter);",
+     "  HAL_CAN_Start(&hcan1);",
+     "  HAL_CAN_ActivateNotification(&hcan1, CAN_IT_RX_FIFO0_MSG_PENDING);",
+     "  txHeader.StdId = 0x123;",
+     "  txHeader.IDE = CAN_ID_STD;",
+     "  txHeader.RTR = CAN_RTR_DATA;",
+     "  txHeader.DLC = 2;",
+     "  printf(\"CAN1 loopback, 500 kbit/s\\n\");"
+    ],
+    "3": [
+     "    txData[0]++;",
+     "    txData[1] = 0xA5;",
+     "    if (HAL_CAN_AddTxMessage(&hcan1, &txHeader, txData, &txMailbox) != HAL_OK) printf(\"TX error 0x%lX\\n\", HAL_CAN_GetError(&hcan1));",
+     "    HAL_Delay(500);"
+    ]
+   },
+   "edits": [
+    {
+     "at": "/* USER CODE BEGIN Includes */",
+     "before": [
+      "#include <stdio.h>",
+      "// CAN1 Loopback 모드, 500 kbit/s(Prescaler 2 · BS1 13 · BS2 2) · 0.5초마다 ID 0x123을 보내면 자신의 FIFO 0으로 돌아와 수신 인터럽트(HAL_CAN_RxFifo0MsgPendingCallback)가 PA5 LED를 뒤집음 · 트랜시버 없이 동작"
+     ]
+    },
+    {
+     "at": "int main(void) {",
+     "before": [
+      "CAN_TxHeaderTypeDef txHeader;",
+      "CAN_RxHeaderTypeDef rxHeader;",
+      "uint8_t txData[8], rxData[8];",
+      "uint32_t txMailbox;",
+      "volatile uint32_t received = 0;"
+     ]
+    },
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ],
+   "tail": [
+    "",
+    "void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan) {",
+    "  if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &rxHeader, rxData) != HAL_OK) return;",
+    "  received++;",
+    "  HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_5);",
+    "  printf(\"RX id=0x%03lX dlc=%lu data=%02X %02X (#%lu)\\n\", rxHeader.StdId, rxHeader.DLC, rxData[0], rxData[1], received);",
+    "}",
+    "",
+    "int __io_putchar(int ch) {",
+    "    ITM_SendChar(ch);",
+    "    return ch;",
+    "}",
+    ""
+   ]
+  },
+  "parts": [
+   {"id":"r1","name":"R1","type":"resistor","value":330,"x":795,"y":226,"rotation":0,"span":42,"attachA":"bb:e:8","attachB":"bb:f:8"},
+   {"id":"led1","name":"LED1","type":"led","color":"red","x":872,"y":254,"rotation":90,"span":56,"attachA":"bb:j:8","attachB":"bb:j:12"}
+  ],
+  "wires": [["w1","@PA5","=bb:a:8","signal"],["w2","@GND","=rail:R:-:1","ground"],["w3","=rail:R:-:10","=bb:h:12","ground"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "can_node",
+  "name": "HAL · CAN 통신 (트랜시버 + 가상 노드)",
+  "guide": "CAN 트랜시버: 3V3/GND, CAN-TX ← PB9(CAN1_TX), CAN-RX → PB8(CAN1_RX) · CAN1 Normal 모드 500 kbit/s · 1초마다 ID 0x100을 보내고, 받은 프레임은 ID+1로 되돌려 보냄 · 하단 직렬 모니터의 대상을 \"CAN 가상 노드\"로 바꾸면 보드가 보낸 프레임이 보이고, 123 01 02 처럼 적어 보내면 보드가 받음",
+  "mcu": {
+   "pins": {
+    "PB8": {"function":"CAN1_RX","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB9": {"function":"CAN1_TX","pull":"NOPULL","edge":"CHANGE","label":"","initial":0}
+   },
+   "peripherals": {"CAN1":{"enabled":true,"prescaler":2,"bs1":13,"bs2":2}},
+   "nvic": {"CAN1_RX0_IRQn":{"enabled":true,"priority":1}}
+  },
+  "code": {
+   "base": "minimal",
+   "sections": {
+    "2": [
+     "  CAN_FilterTypeDef filter = {0};",
+     "  filter.FilterBank = 0;",
+     "  filter.FilterMode = CAN_FILTERMODE_IDMASK;",
+     "  filter.FilterScale = CAN_FILTERSCALE_32BIT;",
+     "  filter.FilterIdHigh = 0x0000;      /* ID 0 with mask 0: every frame passes */",
+     "  filter.FilterIdLow = 0x0000;",
+     "  filter.FilterMaskIdHigh = 0x0000;",
+     "  filter.FilterMaskIdLow = 0x0000;",
+     "  filter.FilterFIFOAssignment = CAN_RX_FIFO0;",
+     "  filter.FilterActivation = ENABLE;",
+     "  filter.SlaveStartFilterBank = 14;  /* banks 0-13: CAN1, 14-27: CAN2 */",
+     "  HAL_CAN_ConfigFilter(&hcan1, &filter);",
+     "  HAL_CAN_Start(&hcan1);",
+     "  HAL_CAN_ActivateNotification(&hcan1, CAN_IT_RX_FIFO0_MSG_PENDING);",
+     "  printf(\"CAN1 normal mode, 500 kbit/s. Serial monitor target: CAN virtual node\\n\");"
+    ],
+    "3": [
+     "    txHeader.StdId = 0x100;",
+     "    txHeader.IDE = CAN_ID_STD;",
+     "    txHeader.RTR = CAN_RTR_DATA;",
+     "    txHeader.DLC = 1;",
+     "    txData[0] = (uint8_t)beats++;",
+     "    if (HAL_CAN_AddTxMessage(&hcan1, &txHeader, txData, &txMailbox) != HAL_OK) printf(\"TX error 0x%lX\\n\", HAL_CAN_GetError(&hcan1));",
+     "    HAL_Delay(50);",
+     "    if (HAL_CAN_GetError(&hcan1) & HAL_CAN_ERROR_ACK) printf(\"no ACK: check the transceiver wiring\\n\");",
+     "    HAL_Delay(950);"
+    ]
+   },
+   "edits": [
+    {
+     "at": "/* USER CODE BEGIN Includes */",
+     "before": [
+      "#include <stdio.h>",
+      "// CAN 트랜시버: 3V3/GND, CAN-TX ← PB9(CAN1_TX), CAN-RX → PB8(CAN1_RX) · CAN1 Normal 모드 500 kbit/s · 1초마다 ID 0x100을 보내고, 받은 프레임은 ID+1로 되돌려 보냄 · 하단 직렬 모니터의 대상을 \"CAN 가상 노드\"로 바꾸면 보드가 보낸 프레임이 보이고, 123 01 02 처럼 적어 보내면 보드가 받음"
+     ]
+    },
+    {
+     "at": "int main(void) {",
+     "before": [
+      "CAN_TxHeaderTypeDef txHeader;",
+      "CAN_RxHeaderTypeDef rxHeader;",
+      "uint8_t txData[8], rxData[8];",
+      "uint32_t txMailbox, beats = 0;",
+      "volatile uint32_t received = 0;"
+     ]
+    },
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ],
+   "tail": [
+    "",
+    "/* A frame from the bus: print it and send it back with ID + 1. */",
+    "void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan) {",
+    "  CAN_TxHeaderTypeDef reply = {0};",
+    "  uint32_t mailbox;",
+    "  if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &rxHeader, rxData) != HAL_OK) return;",
+    "  received++;",
+    "  printf(\"RX id=0x%lX dlc=%lu first=%02X (#%lu)\\n\", rxHeader.IDE == CAN_ID_EXT ? rxHeader.ExtId : rxHeader.StdId, rxHeader.DLC, rxData[0], received);",
+    "  if (rxHeader.RTR == CAN_RTR_REMOTE) return;",
+    "  reply.IDE = rxHeader.IDE;",
+    "  reply.StdId = (rxHeader.StdId + 1) & 0x7FF;",
+    "  reply.ExtId = (rxHeader.ExtId + 1) & 0x1FFFFFFF;",
+    "  reply.RTR = CAN_RTR_DATA;",
+    "  reply.DLC = rxHeader.DLC;",
+    "  HAL_CAN_AddTxMessage(hcan, &reply, rxData, &mailbox);",
+    "}",
+    "",
+    "int __io_putchar(int ch) {",
+    "    ITM_SendChar(ch);",
+    "    return ch;",
+    "}",
+    ""
+   ]
+  },
+  "parts": [{"id":"demo","type":"ref_can_transceiver_6","name":"CAN 트랜시버 보드","x":790,"y":340,"rotation":0}],
+  "wires": [["w1","@3V3","demo:p1","signal"],["w2","@GND","demo:p2","ground"],["w3","@PB9","demo:p3","signal"],["w4","@PB8","demo:p4","signal"]],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ },
+ {
+  "id": "can_dual",
+  "name": "HAL · CAN1 ⇄ CAN2 통신 (트랜시버 2개)",
+  "guide": "트랜시버 2개: 첫째 CAN-TX ← PB9 · CAN-RX → PB8 (CAN1), 둘째 CAN-TX ← PB13 · CAN-RX → PB12 (CAN2), CANH끼리·CANL끼리 연결 · CAN1이 0.5초마다 ID 0x101을 보내면 CAN2가 받아 ID 0x202로 답하고 CAN1이 그 답을 받음 · 필터 뱅크 0~13은 CAN1, 14~27은 CAN2",
+  "mcu": {
+   "pins": {
+    "PB8": {"function":"CAN1_RX","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB9": {"function":"CAN1_TX","pull":"NOPULL","edge":"CHANGE","label":"","initial":0},
+    "PB12": {"function":"CAN2_RX","pull":"NOPULL","edge":"FALLING","label":"","initial":0},
+    "PB13": {"function":"CAN2_TX","pull":"NOPULL","edge":"FALLING","label":"","initial":0}
+   },
+   "peripherals": {"CAN1":{"enabled":true,"prescaler":2,"bs1":13,"bs2":2},"CAN2":{"enabled":true,"prescaler":2,"bs1":13,"bs2":2}},
+   "nvic": {"CAN1_RX0_IRQn":{"enabled":true,"priority":1},"CAN2_RX0_IRQn":{"enabled":true,"priority":1}}
+  },
+  "code": {
+   "base": "minimal",
+   "sections": {
+    "2": [
+     "  CAN_FilterTypeDef filter = {0};",
+     "  filter.FilterBank = 0;",
+     "  filter.FilterMode = CAN_FILTERMODE_IDMASK;",
+     "  filter.FilterScale = CAN_FILTERSCALE_32BIT;",
+     "  filter.FilterIdHigh = 0x0000;      /* ID 0 with mask 0: every frame passes */",
+     "  filter.FilterIdLow = 0x0000;",
+     "  filter.FilterMaskIdHigh = 0x0000;",
+     "  filter.FilterMaskIdLow = 0x0000;",
+     "  filter.FilterFIFOAssignment = CAN_RX_FIFO0;",
+     "  filter.FilterActivation = ENABLE;",
+     "  filter.SlaveStartFilterBank = 14;  /* banks 0-13: CAN1, 14-27: CAN2 */",
+     "  HAL_CAN_ConfigFilter(&hcan1, &filter);",
+     "  HAL_CAN_Start(&hcan1);",
+     "  HAL_CAN_ActivateNotification(&hcan1, CAN_IT_RX_FIFO0_MSG_PENDING);",
+     "  filter.FilterBank = 14;",
+     "  filter.FilterMode = CAN_FILTERMODE_IDMASK;",
+     "  filter.FilterScale = CAN_FILTERSCALE_32BIT;",
+     "  filter.FilterIdHigh = 0x0000;      /* ID 0 with mask 0: every frame passes */",
+     "  filter.FilterIdLow = 0x0000;",
+     "  filter.FilterMaskIdHigh = 0x0000;",
+     "  filter.FilterMaskIdLow = 0x0000;",
+     "  filter.FilterFIFOAssignment = CAN_RX_FIFO0;",
+     "  filter.FilterActivation = ENABLE;",
+     "  filter.SlaveStartFilterBank = 14;  /* banks 0-13: CAN1, 14-27: CAN2 */",
+     "  HAL_CAN_ConfigFilter(&hcan2, &filter);",
+     "  HAL_CAN_Start(&hcan2);",
+     "  HAL_CAN_ActivateNotification(&hcan2, CAN_IT_RX_FIFO0_MSG_PENDING);",
+     "  txHeader.StdId = 0x101;",
+     "  txHeader.IDE = CAN_ID_STD;",
+     "  txHeader.RTR = CAN_RTR_DATA;",
+     "  txHeader.DLC = 1;",
+     "  printf(\"CAN1 <-> CAN2 on one bus, 500 kbit/s\\n\");"
+    ],
+    "3": [
+     "    txData[0]++;",
+     "    if (HAL_CAN_AddTxMessage(&hcan1, &txHeader, txData, &txMailbox) != HAL_OK) printf(\"CAN1 TX error 0x%lX\\n\", HAL_CAN_GetError(&hcan1));",
+     "    HAL_Delay(500);"
+    ]
+   },
+   "edits": [
+    {
+     "at": "/* USER CODE BEGIN Includes */",
+     "before": [
+      "#include <stdio.h>",
+      "// 트랜시버 2개: 첫째 CAN-TX ← PB9 · CAN-RX → PB8 (CAN1), 둘째 CAN-TX ← PB13 · CAN-RX → PB12 (CAN2), CANH끼리·CANL끼리 연결 · CAN1이 0.5초마다 ID 0x101을 보내면 CAN2가 받아 ID 0x202로 답하고 CAN1이 그 답을 받음 · 필터 뱅크 0~13은 CAN1, 14~27은 CAN2"
+     ]
+    },
+    {
+     "at": "int main(void) {",
+     "before": ["CAN_TxHeaderTypeDef txHeader;","uint8_t txData[8];","uint32_t txMailbox;","volatile uint32_t requests = 0, replies = 0;"]
+    },
+    {"at":"  /* USER CODE END 2 */","with":["    /* USER CODE END 2 */"]}
+   ],
+   "tail": [
+    "",
+    "/* CAN2 answers what CAN1 sent (data + 1, ID 0x202); CAN1 prints the answer. */",
+    "void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan) {",
+    "  CAN_RxHeaderTypeDef rx = {0};",
+    "  uint8_t data[8] = {0};",
+    "  if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &rx, data) != HAL_OK) return;",
+    "  if (hcan->Instance == CAN2) {",
+    "    CAN_TxHeaderTypeDef reply = {0};",
+    "    uint32_t mailbox;",
+    "    requests++;",
+    "    printf(\"CAN2 RX id=0x%03lX data=%02X\\n\", rx.StdId, data[0]);",
+    "    reply.StdId = 0x202;",
+    "    reply.IDE = CAN_ID_STD;",
+    "    reply.RTR = CAN_RTR_DATA;",
+    "    reply.DLC = 1;",
+    "    data[0]++;",
+    "    HAL_CAN_AddTxMessage(hcan, &reply, data, &mailbox);",
+    "  } else {",
+    "    replies++;",
+    "    printf(\"CAN1 RX id=0x%03lX data=%02X (requests=%lu replies=%lu)\\n\", rx.StdId, data[0], requests, replies);",
+    "  }",
+    "}",
+    "",
+    "int __io_putchar(int ch) {",
+    "    ITM_SendChar(ch);",
+    "    return ch;",
+    "}",
+    ""
+   ]
+  },
+  "parts": [
+   {"id":"demo","type":"ref_can_transceiver_6","name":"CAN 트랜시버 보드","x":790,"y":340,"rotation":0},
+   {"id":"demo2","type":"ref_can_transceiver_6","name":"CAN 트랜시버 보드 2","x":940,"y":340,"rotation":0}
+  ],
+  "wires": [
+   ["w1","@3V3","demo:p1","signal"],
+   ["w2","@GND","demo:p2","ground"],
+   ["w3","@PB9","demo:p3","signal"],
+   ["w4","@PB8","demo:p4","signal"],
+   ["w5","@3V3","demo2:p1","signal"],
+   ["w6","@GND","demo2:p2","ground"],
+   ["w7","@PB13","demo2:p3","signal"],
+   ["w8","@PB12","demo2:p4","signal"],
+   ["w9","demo:p5","demo2:p5","#e0a020"],
+   ["w10","demo:p6","demo2:p6","#3b82c4"]
+  ],
+  "simulation": {"stepMs":1,"pwmWaveform":false}
+ }
+]

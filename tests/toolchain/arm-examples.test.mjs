@@ -2,7 +2,7 @@
 // firmware emulator: for NUCLEO-F446RE (STM32CubeF4, Cortex-M4) and, ported, for NUCLEO-F103RB (STM32CubeF1,
 // Cortex-M3). Each board is skipped when ARM GCC or its STM32Cube drivers are absent.
 import {applyLectureExample} from '../../src/lecture-examples.js';
-import {WIRELESS_EXAMPLES} from '../../src/wireless-examples.js';
+import {LECTURE_EXAMPLES} from '../../src/lecture-examples.js';
 import {stm32Boards,stm32View} from '../../src/stm32-boards.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,7 +27,7 @@ const hasGcc=await exists(gcc);
 const tools={armGcc:gcc,cube,cubeF1,armGdb:'',hostGcc:'',hostGdb:'',clangd:'',openocd:'',buildRoot:''};
 // Every STM32 board of the examples that talk over the air, each seen as the main board.
 function wirelessBoards(){
- return WIRELESS_EXAMPLES.filter(e=>e.boards.includes('stm32')).flatMap(e=>{const {project}=applyLectureExample(e.id);return [[e.code,project],...stm32Boards(project).map(b=>[`${e.code} ${b.name}`,stm32View(project,b.id)])];});
+ return LECTURE_EXAMPLES.filter(e=>e.boards.includes('stm32')).flatMap(e=>{const {project}=applyLectureExample(e.id);return [[e.code,project],...stm32Boards(project).map(b=>[`${e.code} ${b.name}`,stm32View(project,b.id)])];});
 }
 const only=process.env.EXAMPLES?.split(',');
 const ids=Object.keys(allHalExamples()).filter(id=>!SIMULATOR_ONLY_EXAMPLES.has(id)&&(!only||only.includes(id)));
