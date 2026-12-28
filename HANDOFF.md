@@ -1,6 +1,14 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.80**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.81**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.81 Rust 이전(62번) 8단계 ①~③: 예제 배치·예제·F103 이식
+
+- **layout/**: 예제 회로를 빵판에 놓는 계획, 일반 배치, 직접 배선, 전선 경로(`plan`·`arrange`·`wires`). `src/example-breadboard.js`가 부른다. **model.rs**: 부품 몸통 크기와 그림 모델(`src/model-geometry.js`).
+- **examples/ · src/data/examples/*.json**: 예제마다 설정·부품·배선·코드 조각만 적은 자료와, 그것을 프로젝트로 만드는 코드(`recipe`·`physical`·`port`·`prepare`). 예제를 더할 때는 자료 파일에 넣는다. 여러 예제가 같이 쓰는 C 함수는 `shared.json`에 있다.
+- **지운 파일**: `example-layout`·`example-wire-route`·`example-port`·`hal-circuits`와 `src`의 예제 파일들(`basic-hal-`·`timer-`·`device-`·`catalog-*`·`wireless-` 등). 화면은 `hal-examples.js`·`lecture-examples.js`·`ra-examples.js`만 부른다.
+- **고친 오류**: RA 보드 프로젝트가 열린 채 보드 간 통신 예제를 고르면 내부 오류가 났다. HAL 예제와 같이 NUCLEO의 핀 표로 만든다.
+- **다음**: 8단계 ④ Docs 도구와 RA Developer Assistance. 이어서 59 → 60 → 61번.
 
 ## 1.63.80 Rust 이전(62번) 7단계 ⑦: 부품 모델·보드·세션, 7단계 완료
 
@@ -2063,13 +2071,13 @@ HAL·CMSIS 호출 45개를 해석기에서 돌려 "지원하지 않는 HAL API"�
 | `src/rpi-python.js` | 라즈베리파이 main.py Python 해석기·보드 드라이버 |
 | `src/breadboards.js` | 추가 빵판 이동·회전·삭제와 연결 보존 |
 | `src/part-library.js` | 전체 부품 카탈로그·한글/영문 검색 |
-| `src/project.js`, `src/hal-examples.js`, `src/hal-circuits.js` | 빈 HAL 프로젝트·파일 검증·HAL 예제 코드/회로 |
+| `src/project.js`, `src/hal-examples.js`, `rust/stm-core/src/data/examples`, `rust/stm-core/src/examples` | 빈 HAL 프로젝트·파일 검증·HAL 예제 코드/회로 |
 | `src/parser.js`, `src/runtime.js`, `src/program.js` | 문법·실행기·API 진입점 |
 | `src/mcu-config.js`, `src/serial-config.js` | MCU 설정·IOC·HAL 생성·실제 직렬 핀맵 |
 | `src/hal-source.js`, `src/hal.js`, `src/hal-stdio.js`, `src/firmware-import.js` | HAL 소스/전처리·호환 API·printf·가져오기 |
 | `src/session.js`, `src/engine.js` | 실행기/회로 연결·DC/RC 계산 |
 | `src/lcd.js`, `src/buses.js`, `src/sensors.js` | 부품·버스 모델 |
-| `src/wireless.js`, `src/wireless-examples.js` | HC-05·HC-06·ESP-01 모델·허브와 예제 |
+| `src/wireless.js`, `rust/stm-core/src/data/examples` | HC-05·HC-06·ESP-01 모델·허브와 예제 |
 | `src/device-defs.js`, `src/device-buses.js`, `src/device-motion.js` | 확장 센서·화면·구동·입력 모델과 핀 구성 |
 | `src/device-examples.js`, `src/device-ui.js` | 확장 14종 HAL 회로/코드, 속성·실시간 픽셀/회전 표시 |
 | `src/passive-buzzer.js`, `src/passive-buzzer-example.js`, `src/buzzer-audio.js` | 수동 부저 파형 측정·HAL 멜로디·부저별 음향 |
@@ -2096,7 +2104,7 @@ GPIO 변경 전 `beforeChange`로 이전 출력의 시간 구간을 적분하고
 
 - appId `local.stm32.circuitlab`, 사용자 데이터 폴더 `STM32 Circuit Lab`, 확장자 `.stm32lab`, JSON format `stm32-circuit-lab`, 스키마 version 2를 유지한다.
 - 자동 저장 키 `stm32lab.project.v2`와 v1 읽기 지원은 사용자 회로 보존을 위한 현재 기능이다. 새 기본값을 이유로 기존 자동 저장 회로를 덮어쓰지 않는다.
-- `tests/fixtures/emu`, `tests/fixtures/firmware`는 에뮬레이터 검증용 사전 빌드 ELF와 회로다(`npm run build:fixtures`로 재생성). 앱에서 가져오지 않으며 EXE에 포함하지 않는다. 제공 HAL 예제는 `src/hal-examples.js`와 `src/hal-circuits.js`에서 구성한다.
+- `tests/fixtures/emu`, `tests/fixtures/firmware`는 에뮬레이터 검증용 사전 빌드 ELF와 회로다(`npm run build:fixtures`로 재생성). 앱에서 가져오지 않으며 EXE에 포함하지 않는다. 제공 HAL 예제는 `rust/stm-core/src/data/examples`의 자료로 `rust/stm-core/src/examples`가 구성한다.
 - `simulation`, `mcu`, `firmware`, `ide`는 선택적 필드다. `ide`는 검증된 소스 파일별 중단점과 감시식을 저장한다. main.c는 `project.code`, 보조 소스는 `firmware.files`에 저장한다.
 - 두 핀 부품의 `attachA/attachB`와 다핀 `attachments`는 헬퍼로 처리한다.
 - renderer의 contextIsolation/sandbox를 유지하고 nodeIntegration을 켜지 않는다.

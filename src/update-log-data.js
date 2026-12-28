@@ -1,5 +1,6 @@
 // User-facing update log shown in 도움말 → 업데이트 로그: one entry per released version (date = the release tag's commit date).
 export const UPDATE_LOG=Object.freeze([
+ {version:'1.63.81',date:'2026-12-28',items:['수정: RA 보드 프로젝트가 열려 있을 때 보드 간 통신 예제가 내부 오류로 열리지 않던 문제','내부: 예제 회로의 빵판 배치와 예제 만들기, NUCLEO-F103RB로 옮기는 계산을 Rust로 옮김(결과는 같음). 예제를 여는 시간이 줄었음']},
  {version:'1.63.80',date:'2026-12-28',items:['내부: 카탈로그 부품의 동작, 내장 해석기의 보드 함수와 인터럽트, 보드 여러 개의 연결, ELF 디버거의 계산을 Rust로 옮김(결과는 같음). 7단계 완료']},
  {version:'1.63.79',date:'2026-12-28',items:['내부: 파형·변수 그래프 기록, UART·I²C·SPI 버스, 무선 모듈과 CAN·I2S 예제의 계산을 Rust로 옮김(결과는 같음)']},
  {version:'1.63.78',date:'2026-12-28',items:['내부: 신호 기록기·디코더, I²C·SPI 부품, 센서·모터·부저 같은 부품 모델과 버튼 튐을 Rust로 옮김(결과는 같음)']},

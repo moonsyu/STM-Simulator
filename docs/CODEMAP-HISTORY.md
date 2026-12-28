@@ -1915,3 +1915,9 @@
 - `c318ff2` Rust 이전(62번) 7단계 ⑦-1: 부품 카탈로그의 시뮬레이터 모델과 ELF 디버거를 Rust로 — rust:catmodel.rs, rust:cedit.rs, rust:emu, rust:lib.rs, catalog-model.js 외 6
 - `5f9d34b` Rust 이전(62번) 7단계 ⑦-2: 내장 해석기의 보드 함수·예약 이벤트·핀 인터럽트를 Rust로 — rust:interp/abi.rs, rust:interp/board.rs, rust:interp/fsp/adc.rs, rust:interp/fsp/lpm.rs, rust:interp/fsp/ports.rs 외 15
 - `e63544b` Rust 이전(62번) 7단계 ⑦-3: 보드 여러 개의 이름·교환, HAL 상수, 세션의 계산을 Rust로 — rust:data/hal_constants.json, rust:devboards.rs, rust:lib.rs, rust:stmboards.rs, catalog-peripherals.js 외 12
+- `8a1c6ba` 1.63.80: 문서·버전 — Rust 이전 7단계 ⑦(부품 모델·보드·세션), 7단계 완료 — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.63.81 (2026-12-28)
+
+- `a7273f1` Rust 이전(62번) 8단계 ①: 예제 회로의 빵판 배치와 전선 경로를 Rust로 — rust:ends.rs, rust:layout/arrange.rs, rust:layout/mod.rs, rust:layout/plan.rs, rust:layout/wires.rs 외 8
+- `20bbaed` Rust 이전(62번) 8단계 ②·③: 예제의 회로·코드·F103 이식을 Rust와 자료 파일로 — rust:data/examples/advanced.json, rust:data/examples/basic.json, rust:data/examples/boards.json, rust:data/examples/core.json, rust:data/examples/device.json 외 35
