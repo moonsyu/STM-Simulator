@@ -3,7 +3,7 @@
 // and data/examples/*.json; feature 62 stage 8). This file names the board being edited and keeps what was laid out.
 import {activeBoard} from './pins.js';
 import {getBoard,projectBoard,DEFAULT_BOARD_ID} from './boards.js';
-import {rustExact,rustTable} from './rust-core.js';
+import {rustCall,rustExact,rustTable} from './rust-core.js';
 
 const F1_FAMILY='STM32F103RB',{menu,names,guides}=rustTable('example_table');
 export const HAL_EXAMPLES=menu;
@@ -17,6 +17,8 @@ export const allHalGuides=()=>({...guides});
 export const wiringBoard=(board=activeBoard())=>getBoard(board)?.vendor==='renesas'?DEFAULT_BOARD_ID:board;
 const isF1=boardId=>getBoard(boardId)?.mcuFamily===F1_FAMILY;
 export const halExample=kind=>rustExact('hal_example',kind,wiringBoard());
+/** Of every example, in the order of allHalExamples: {id, native (an ARM program), f1 (the STM32F103RB can run it)}. */
+export const halExampleList=()=>rustCall('example_list',[wiringBoard()]);
 /** The example of a catalog part. */
 export const catalogExample=type=>rustExact('catalog_example',type,wiringBoard());
 /** An example for a board, built from the real parts (but parts of type `keep`, the device a saved circuit already

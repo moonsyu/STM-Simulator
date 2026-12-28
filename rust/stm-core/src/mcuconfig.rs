@@ -200,7 +200,7 @@ pub fn validate_mcu(value: &Value) -> Result<Value, String> {
     };
     let f = mcu::profile(family_id)?;
     let f1 = f["pinMux"] == "remap";
-    let routes = mcu::routes_of(&f);
+    let routes = mcu::routes_of(f);
     let timer_max = |id: &str| f64::from(mcu::family_timer_max(family_id, id));
     let mut out = Map::new();
     out.insert("family".into(), json!(family_id));
@@ -248,7 +248,7 @@ pub fn validate_mcu(value: &Value) -> Result<Value, String> {
         let function = p.get("function").and_then(Value::as_str);
         let known = gpio_pins.contains(&pin.as_str())
             && js_truthy(p)
-            && function.is_some_and(|fun| pin_functions(pin, &f).iter().any(|x| x == fun));
+            && function.is_some_and(|fun| pin_functions(pin, f).iter().any(|x| x == fun));
         if !known {
             return Err(format!(
                 "{pin}: {family_id}에서 지원하지 않는 핀 기능입니다."
@@ -651,7 +651,7 @@ pub fn validate_mcu(value: &Value) -> Result<Value, String> {
         let Some(list) = dma.as_object() else {
             return Err("DMA 설정을 확인하세요.".into());
         };
-        let table = dma_requests_of(&f);
+        let table = dma_requests_of(f);
         let mut kept = Map::new();
         let mut streams: Vec<(String, String)> = Vec::new();
         for (request, d) in list {
@@ -701,7 +701,7 @@ pub fn validate_mcu(value: &Value) -> Result<Value, String> {
         }
         out.insert("dma".into(), Value::Object(kept));
     }
-    let irqs = mcu::irq_names_of(&f);
+    let irqs = mcu::irq_names_of(f);
     let priority = |v: Option<&Value>| {
         v.and_then(integer)
             .is_some_and(|n| (0.0..=15.0).contains(&n))
@@ -817,7 +817,7 @@ pub fn config_problems(config: &Value) -> Result<Vec<String>, String> {
     }
     let family_missing = config.get("family").is_some_and(Value::is_null);
     let family = mcu::profile(&family_id)?;
-    let routes = mcu::routes_of(&family);
+    let routes = mcu::routes_of(family);
     for (pin, p) in entries(config.get("pins")) {
         let function = text_of(p.get("function"));
         let label = text_of(p.get("label"));
@@ -1075,7 +1075,7 @@ pub fn call(name: &str, args: &[Value]) -> Option<Result<Value, String>> {
         "dma_peripheral" => Ok(json!(dma_owner(s(0)))),
         "dma_direction" => Ok(json!(dma_direction(s(0)))),
         "irq_for_pin" => Ok(json!(irq_for_pin(s(0)))),
-        "pin_functions" => mcu::profile(s(1)).map(|profile| json!(pin_functions(s(0), &profile))),
+        "pin_functions" => mcu::profile(s(1)).map(|profile| json!(pin_functions(s(0), profile))),
         "default_mcu" => default_mcu(s(0)),
         "tim_channel_params" => Ok(tim_channel_params(s(0))),
         "validate_mcu" => validate_mcu(v(0)),
@@ -1167,7 +1167,7 @@ mod tests {
         assert_eq!(irq_for_pin("PA3"), "EXTI3_IRQn");
         assert_eq!(dma_direction("USART2_RX"), "P2M");
         let f4 = mcu::profile("STM32F446RE").unwrap();
-        assert!(pin_functions("PA2", &f4).contains(&"USART2_TX".to_string()));
-        assert!(pin_functions("PA4", &f4).contains(&"USART2_CK".to_string()));
+        assert!(pin_functions("PA2", f4).contains(&"USART2_TX".to_string()));
+        assert!(pin_functions("PA4", f4).contains(&"USART2_CK".to_string()));
     }
 }

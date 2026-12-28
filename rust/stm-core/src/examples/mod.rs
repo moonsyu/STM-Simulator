@@ -141,11 +141,25 @@ fn opened_boards(id: &str, board: &str) -> R<Value> {
     crate::project::validate_project(&p)
 }
 
+/// What the example list says of each example, by id: whether it runs as an ARM program (`native`) and whether the
+/// STM32F103RB can run it (`f1`).
+fn example_list(board: &str) -> R<Value> {
+    let table = recipe::table();
+    let ids = table["names"].as_object().into_iter().flatten();
+    let row = |(id, _): (&String, &Value)| {
+        let p = recipe::example(id, board)?;
+        let native = p["ide"]["native"]["target"] == "arm";
+        Ok(json!({"id": id, "native": native, "f1": port::unavailable(&p).is_empty()}))
+    };
+    ids.map(row).collect()
+}
+
 /// One of this module's functions by name, with its arguments in order.
 pub fn call(name: &str, args: &[Value]) -> Option<Result<Value, String>> {
     let null = Value::Null;
     let args: Vec<Value> = match name {
         "example_table"
+        | "example_list"
         | "board_examples"
         | "ra_examples"
         | "hal_example"
@@ -171,6 +185,8 @@ pub fn call(name: &str, args: &[Value]) -> Option<Result<Value, String>> {
     };
     Some(match name {
         "example_table" => Ok(recipe::table()),
+        // [the board its wires go to]
+        "example_list" => example_list(s(0)),
         "board_examples" => Ok(recipe::board_examples()),
         "ra_examples" => recipe::ra_examples(),
         // [id, the board its wires go to]

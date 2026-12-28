@@ -116,6 +116,11 @@ pub fn blank_project(family: Option<&Value>) -> R<Value> {
 /// What an example circuit starts from: without the UART console (an example sets its own pins) and with the main
 /// board and the built-in breadboard shown.
 pub fn example_project() -> R<Value> {
+    // The same for every example, so it is made once.
+    static START: std::sync::LazyLock<R<Value>> = std::sync::LazyLock::new(example_start);
+    START.clone()
+}
+fn example_start() -> R<Value> {
     let mut mcu = crate::mcuconfig::default_mcu(DEFAULT_FAMILY)?;
     mcu["pins"] = json!({});
     let mut project = hal_blank(mcu)?;

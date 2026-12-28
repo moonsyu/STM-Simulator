@@ -267,10 +267,13 @@ fn f1_profile() -> Value {
         "hal": {"prefix": "stm32f1xx", "define": "STM32F103xB"},
     })
 }
-pub fn profile(family: &str) -> Result<Value, String> {
+pub fn profile(family: &str) -> Result<&'static Value, String> {
+    // Worked out once: every example, code generation and settings check asks for it.
+    static F4_PROFILE: std::sync::LazyLock<Value> = std::sync::LazyLock::new(f4_profile);
+    static F1_PROFILE: std::sync::LazyLock<Value> = std::sync::LazyLock::new(f1_profile);
     match family {
-        F4 => Ok(f4_profile()),
-        F1 => Ok(f1_profile()),
+        F4 => Ok(&F4_PROFILE),
+        F1 => Ok(&F1_PROFILE),
         _ => Err(format!("지원하지 않는 MCU입니다: {family}")),
     }
 }
@@ -297,12 +300,12 @@ pub fn family_timer_max(family: &str, id: &str) -> u32 {
     }
 }
 /// Pin routes of every peripheral of a family, as {PERIPHERAL: {SIGNAL: [pins]}}.
-pub fn routes_of(profile: &Value) -> Value {
-    merged(&[
-        profile["serial"].clone(),
-        profile["extra"].clone(),
-        profile["timers"].clone(),
-    ])
+pub fn routes_of(profile: &Value) -> &'static Value {
+    static ROUTES: std::sync::LazyLock<[Value; 2]> = std::sync::LazyLock::new(|| {
+        [f4_profile(), f1_profile()]
+            .map(|p| merged(&[p["serial"].clone(), p["extra"].clone(), p["timers"].clone()]))
+    });
+    &ROUTES[usize::from(profile["id"] == F1)]
 }
 pub fn irq_names_of(profile: &Value) -> Vec<String> {
     let f1 = profile["pinMux"] == "remap";
@@ -328,7 +331,7 @@ pub fn irq_names_of(profile: &Value) -> Vec<String> {
     out
 }
 pub fn irq_names(family: &str) -> Result<Vec<String>, String> {
-    profile(family).map(|p| irq_names_of(&p))
+    profile(family).map(irq_names_of)
 }
 /// F1: the index of the remap option a peripheral's assigned signals select, or `None` when the pins mix options
 /// (other families and peripherals without remaps: the first option when there is one).
@@ -366,11 +369,11 @@ pub fn family_tables() -> Value {
     let mut timers = Map::new();
     for family in [F4, F1] {
         let p = profile(family).unwrap();
-        routes.insert(family.into(), routes_of(&p));
-        irqs.insert(family.into(), json!(irq_names_of(&p)));
+        routes.insert(family.into(), routes_of(p).clone());
+        irqs.insert(family.into(), json!(irq_names_of(p)));
         serial.insert(family.into(), json!(keys(&p["serial"])));
         timers.insert(family.into(), json!(keys(&p["timers"])));
-        profiles.insert(family.into(), p);
+        profiles.insert(family.into(), p.clone());
     }
     json!({"default": DEFAULT_FAMILY, "profiles": profiles, "routes": routes, "irqNames": irqs, "serialIds": serial, "timerIds": timers})
 }

@@ -220,7 +220,7 @@ pub fn import_ioc(text: &str) -> Result<Value, String> {
         .ok_or("STM32F446RE 또는 STM32F103RB 설정만 지원합니다.")?;
     let f = mcu::profile(family)?;
     let f1 = f["pinMux"] == "remap";
-    let routes = mcu::routes_of(&f);
+    let routes = mcu::routes_of(f);
     let route_ids: Vec<String> = routes
         .as_object()
         .map(|m| m.keys().cloned().collect())
@@ -319,7 +319,7 @@ pub fn import_ioc(text: &str) -> Result<Value, String> {
             signal.clone()
         };
         let system = SYSTEM_SIGNAL.is_match(&signal);
-        if !pin_functions(&pin, &f).contains(&function) {
+        if !pin_functions(&pin, f).contains(&function) {
             function = "Reserved".into();
             if !system {
                 warnings.push(format!("{pin}: {signal} 실행 모델 미지원"));
@@ -946,7 +946,7 @@ pub fn import_ioc(text: &str) -> Result<Value, String> {
     }
     // DMA: Dma.<request>.<n>.Instance/Channel/Mode/Priority; a request this model cannot route is reported, not
     // dropped silently.
-    let requests = dma_requests_of(&f);
+    let requests = dma_requests_of(f);
     let mut dma: Map<String, Value> = Map::new();
     for (key, request) in &values {
         if !DMA_REQUEST.is_match(key) {
@@ -1002,7 +1002,7 @@ pub fn import_ioc(text: &str) -> Result<Value, String> {
     }
     // NVIC.<irq>=enabled:preemption:sub:…; NVIC.PriorityGroup; the time base priority is TICK_INT_PRIORITY.
     let mut nvic: Map<String, Value> = Map::new();
-    for irq in mcu::irq_names_of(&f) {
+    for irq in mcu::irq_names_of(f) {
         let Some(raw) = value(&format!("NVIC.{irq}")).filter(|v| !v.is_empty()) else {
             continue;
         };

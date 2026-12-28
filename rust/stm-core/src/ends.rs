@@ -34,7 +34,7 @@ pub(crate) fn board_frame(board: &str) -> (f64, f64, f64, f64) {
     (BOARD.0, BOARD.1, side("w", BOARD.2), side("h", BOARD.3))
 }
 /// The header pins of a board (`boardPins` of pins.js).
-pub(crate) fn board_pins(board: &str) -> Vec<Value> {
+pub(crate) fn board_pins(board: &str) -> &'static [Value] {
     let tables = crate::pins::shared();
     let list = if board == "fpb-ra6e1" {
         &tables["FPB_PINS"]
@@ -43,7 +43,7 @@ pub(crate) fn board_pins(board: &str) -> Vec<Value> {
             .get(board)
             .unwrap_or(&tables["NUCLEO_PINS"])
     };
-    list.as_array().cloned().unwrap_or_default()
+    list.as_array().map_or(&[], Vec::as_slice)
 }
 /// The pins of a board part's model, from the centre of the board; kept by model.
 fn model_pins(model: &str) -> std::rc::Rc<Vec<Value>> {
@@ -118,18 +118,18 @@ impl<'a> Ends<'a> {
             let active = board_pins(board);
             pins = active.len();
             let others = ["fpb-ra6e1", ""].into_iter().flat_map(board_pins);
-            for (k, p) in active.iter().cloned().chain(others).enumerate() {
-                let Some(id) = text(&p, "id") else { continue };
+            for (k, p) in active.iter().chain(others).enumerate() {
+                let Some(id) = text(p, "id") else { continue };
                 if by_id.contains_key(&id) || extra.iter().any(|e: &End| e.id == id) {
                     continue;
                 }
-                let (x, y) = place(&p);
+                let (x, y) = place(p);
                 let end = End {
                     id: id.clone(),
                     x,
                     y,
                     bus: None,
-                    signal: text(&p, "signal"),
+                    signal: text(p, "signal"),
                 };
                 if k < pins {
                     by_id.insert(id, fixed.len());

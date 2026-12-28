@@ -1,4 +1,4 @@
-import {allHalExamples,halExample,halExampleFor,halGuideFor,SIMULATOR_ONLY_EXAMPLES,f1Unavailable} from './hal-examples.js';
+import {allHalExamples,halExampleFor,halExampleList,halGuideFor,SIMULATOR_ONLY_EXAMPLES} from './hal-examples.js';
 import {CATALOG_BY_TYPE} from './catalog-defs.js';
 import {PART_DATASHEETS} from './part-datasheets.js';
 const normalize=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s_-]+/g,'');
@@ -16,7 +16,7 @@ function textOf(row,family){
 }
 /** Examples matching every word of the query; `family` 'STM32F103RB' leaves out those needing F4-only peripherals. */
 export function searchHalExamples(query='',family){
- index??=Object.entries(allHalExamples()).map(([id,name])=>{const sample=halExample(id);return {id,name,native:sample.ide?.native?.target==='arm',simOnly:SIMULATOR_ONLY_EXAMPLES.has(id),f1:!f1Unavailable(sample).length};});
+ if(!index){const names=allHalExamples();index=halExampleList().map(({id,native,f1})=>({id,name:names[id],native,simOnly:SIMULATOR_ONLY_EXAMPLES.has(id),f1}));}
  const words=query.trim().split(/\s+/).map(normalize).filter(Boolean),rows=index.filter(row=>family!=='STM32F103RB'||row.f1);
  const found=words.length?rows.filter(row=>{const text=textOf(row,family);return words.every(word=>text.includes(word));}):rows;
  return family==='STM32F103RB'?found.map(row=>({...row,name:shownName(row.name,family)})):found;

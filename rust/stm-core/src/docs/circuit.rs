@@ -342,7 +342,7 @@ pub fn allocate_pins(
         .unwrap_or(crate::mcu::DEFAULT_FAMILY)
         .to_string();
     let profile = crate::mcu::profile(&family)?;
-    let routes = crate::mcu::routes_of(&profile);
+    let routes = crate::mcu::routes_of(profile);
     let gpio = list_of(&profile["gpioPins"]);
     let serials = names(&profile["serial"]);
     let timers: Vec<String> = names(&profile["timers"])

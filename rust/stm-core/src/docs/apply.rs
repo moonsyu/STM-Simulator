@@ -91,7 +91,7 @@ pub fn remap_code(source: &str, binding: &Value, sample: &Value) -> R<String> {
         names.insert(handle(old), json!(handle(&next)));
         names.insert(format!("{old}_IRQn"), json!(format!("{next}_IRQn")));
     }
-    let channels = crate::mcu::routes_of(&crate::mcu::profile(crate::mcu::DEFAULT_FAMILY)?);
+    let channels = crate::mcu::routes_of(crate::mcu::profile(crate::mcu::DEFAULT_FAMILY)?);
     let number = |pin: &str| super::snippets::line_of(pin);
     for (old, next) in moved {
         let next = next.as_str().unwrap_or("");
@@ -103,7 +103,7 @@ pub fn remap_code(source: &str, binding: &Value, sample: &Value) -> R<String> {
             );
         }
         if let Some(own) = function.strip_prefix("ADC1_IN") {
-            let channel = entries(&channels, "ADC1")
+            let channel = entries(channels, "ADC1")
                 .find(|(_, pins)| pins.as_array().is_some_and(|l| l.iter().any(|p| p == next)))
                 .and_then(|(channel, _)| channel.get(2..));
             if let Some(channel) = channel {

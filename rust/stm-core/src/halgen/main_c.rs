@@ -6,7 +6,7 @@ use super::*;
 pub(super) struct Main<'a> {
     pub(super) config: &'a Value,
     pub(super) family_id: String,
-    pub(super) family: Value,
+    pub(super) family: &'static Value,
     pub(super) f1: bool,
     pub(super) minimal: bool,
     pub(super) legacy_gpio: bool,

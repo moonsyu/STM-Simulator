@@ -27,14 +27,15 @@ pub fn unavailable(project: &Value) -> Vec<String> {
             .is_some_and(truthy)
     };
     let code = project["code"].as_str().unwrap_or("");
+    // The plain search first: the patterns are slow over a whole main.c, and nearly no example has these names.
     let mut reasons: Vec<String> = Vec::new();
-    if on("DCMI") || DCMI.is_match(code) {
+    if on("DCMI") || (code.contains("HAL_DCMI_") && DCMI.is_match(code)) {
         reasons.push("DCMI 카메라 인터페이스".into());
     }
-    if I2S.is_match(code) {
+    if (code.contains("HAL_I2S_") || code.contains("PLLI2S")) && I2S.is_match(code) {
         reasons.push("I2S 디지털 오디오".into());
     }
-    if on("SDIO") || SD.is_match(code) {
+    if on("SDIO") || (code.contains("HAL_SD_") && SD.is_match(code)) {
         reasons.push("SDIO".into());
     }
     for id in ["UART4", "UART5", "USART6", "TIM5", "TIM6", "TIM7", "CAN2"] {
@@ -108,7 +109,7 @@ pub fn port_mcu(f4: &Value) -> Result<Port, String> {
         (round(hz / 4e6) * 4e6).clamp(8e6, 64e6)
     };
     let mut pins = f4["pins"].as_object().cloned().unwrap_or_default();
-    let routes = routes_of(&f1);
+    let routes = routes_of(f1);
     let listed = |key: &str, pin: &str| {
         f1[key]
             .as_array()
@@ -119,7 +120,7 @@ pub fn port_mcu(f4: &Value) -> Result<Port, String> {
     for (pin, p) in entries(&f4["pins"]) {
         let function = text(p, "function");
         if listed("gpioPins", pin)
-            && crate::mcuconfig::pin_functions(pin, &f1)
+            && crate::mcuconfig::pin_functions(pin, f1)
                 .iter()
                 .any(|f| f == function)
         {
@@ -203,7 +204,7 @@ pub fn port_mcu(f4: &Value) -> Result<Port, String> {
         channels,
         narrow,
     };
-    let known = crate::mcu::irq_names_of(&f1);
+    let known = crate::mcu::irq_names_of(f1);
     for (irq, n) in entries(&f4["nvic"]) {
         let name = match irq.as_str() {
             "ADC_IRQn" => "ADC1_2_IRQn".to_string(),
