@@ -60,20 +60,20 @@
 ### 버스와 부품 모델
 
 - 하는 일: I2C·SPI·UART·1-Wire·CAN(65·66번: `can-bus.js` — 트랜시버 배선, 가상 노드, 보드 사이의 전달) 버스와 그 위의 부품(LCD·센서·RTC·모터 드라이버·부저·무선 모듈·SD 카드·카메라), 부품 카탈로그 정의. 정의 표는 Rust.
-- 파일: `src/buses.js`, `src/can-bus.js`, `src/device-buses.js`, `src/device-defs.js`, `src/device-motion.js`, `src/device-ui.js`, `src/device-baremetal.js`, `src/device-gpio-remap.js`, `src/device-register-setup.js`, `src/device-catalog-data.js`, `src/catalog-buses.js`, `src/catalog-defs.js`, `src/catalog-tables.js`, `src/catalog-model.js`, `src/catalog-motion.js`, `src/catalog-peripherals.js`, `src/catalog-singlewire.js`, `src/lcd.js`, `src/sensors.js`, `src/ds3231.js`, `src/l298n*`, `src/passive-buzzer.js`, `src/buzzer-audio.js`, `src/wireless.js`, `src/camera.js`, `src/sdcard.js`, `src/rgb-color.js`, `src/button-bounce.js`, `rust/stm-core/src/catalog.rs`, `rust/stm-core/src/devdefs.rs`, `rust/stm-core/src/parts.rs`
+- 파일: `src/buses.js`, `src/can-bus.js`, `src/device-buses.js`, `src/device-defs.js`, `src/device-motion.js`, `src/device-ui.js`, `src/device-baremetal.js`, `src/device-gpio-remap.js`, `src/device-register-setup.js`, `src/device-catalog-data.js`, `src/catalog-buses.js`, `src/catalog-defs.js`, `src/catalog-tables.js`, `src/catalog-model.js`, `src/catalog-motion.js`, `src/catalog-peripherals.js`, `src/catalog-singlewire.js`, `src/lcd.js`, `src/sensors.js`, `src/ds3231.js`, `src/l298n*`, `src/passive-buzzer.js`, `src/buzzer-audio.js`, `src/wireless.js`, `src/camera.js`, `src/sdcard.js`, `src/rgb-color.js`, `src/button-bounce.js`, `rust/stm-core/src/catalog.rs`, `rust/stm-core/src/devdefs.rs`, `rust/stm-core/src/parts.rs`, `rust/stm-core/src/devices.rs`, `rust/stm-core/src/observers.rs`, `src/observer.js`, `src/rust-lists.js`
 - 시험·문서: tests/interp, tests/unit, docs/DEVICE-CATALOG.md
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `d6ffe70` 1.63.72 Rust 이전(62번) 6단계 ⑯: SD 카드(sdcard, hal-storage) · `60f1bfa` 1.63.44 한 회로의 STM32 보드끼리 CAN 통신 (기능 66): F446RE ⇄ F10… · `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `66823d3` 1.63.20 Rust 마이그레이션 4단계(62번): 회로의 넷 구성과 풀이(engine)를 R… · `41828b8` 1.63.13 Rust 마이그레이션 4단계(62번): 부품 정의와 단자 위치 계산(compone…
-- 이력: 커밋 55개, 버전 45개(0.3.2 ~ 1.63.72). 전부 보기: `git log --oneline -- src/buses.js src/can-bus.js src/device-buses.js`
+- 최근 변경(새 것부터): `e7d1ff2` 1.63.78 Rust 이전(62번) 7단계 ③: 시간을 두고 회로를 보는 부품(초음파·부저·모… · `3c2dd98` 1.63.78 Rust 이전(62번) 7단계 ②: I2C·SPI 부품 모델(device-buse… · `d6ffe70` 1.63.72 Rust 이전(62번) 6단계 ⑯: SD 카드(sdcard, hal-storage) · `60f1bfa` 1.63.44 한 회로의 STM32 보드끼리 CAN 통신 (기능 66): F446RE ⇄ F10… · `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을…
+- 이력: 커밋 57개, 버전 46개(0.3.2 ~ 1.63.78). 전부 보기: `git log --oneline -- src/buses.js src/can-bus.js src/device-buses.js`
 
 ### 시리얼 모니터·파형·로직 분석기·변수 그래프
 
 - 하는 일: 시리얼 모니터와 버스 기록, 신호선 기록과 로직 분석기 화면, 변수 값 그래프.
-- 파일: `src/monitor.js`, `src/trace.js`, `src/signals.js`, `src/logic-analyzer.js`, `src/variable-graph.js`, `src/variable-graph-ui.js`
+- 파일: `rust/stm-core/src/wave.rs`, `src/monitor.js`, `src/trace.js`, `src/signals.js`, `src/logic-analyzer.js`, `src/variable-graph.js`, `src/variable-graph-ui.js`
 - 시험·문서: tests/unit, tests/e2e
 - 처음: `f9003de` (0.4.0, 2026-09-06) feat: add LCD, bus devices, sketch runtime and waveform tools
-- 최근 변경(새 것부터): `a1a95fa` 1.61.0 기능 목록 40번 수정(U1): 직렬 모니터의 CAN 가상 노드에 형식이 틀린 줄… · `61fcf16` 1.61.0 기능 목록 40번: 직렬 모니터 대상 'CAN 가상 노드' — CAN 스택이 있을… · `c10fbc2` 1.60.0 기능 목록 41번: 직렬 모니터 대상 'USB 가상 COM (PCDC)' — US… · `06792a2` 1.59.0 기능 목록 49번: ESP32·라즈베리파이 보드 모델과 실행기, 앱 흐름 삭제 · `3c27eb5` 1.53.0 32번 재검증 수정: 로직 분석기 SPI 전송 구간 기록을 4분의 1씩 잘라내 4… · `b3ce61c` 1.53.0 32번 재검증 수정: RA SPI 로직 분석기 폭을 전송 구간마다 기록하고, 회로…
-- 이력: 커밋 28개, 버전 21개(0.4.0 ~ 1.61.0). 전부 보기: `git log --oneline -- src/monitor.js src/trace.js src/signals.js`
+- 최근 변경(새 것부터): `3c2dd98` 1.63.78 Rust 이전(62번) 7단계 ②: I2C·SPI 부품 모델(device-buse… · `60f116c` 1.63.78 Rust 이전(62번) 7단계 ①: 신호 기록기·파형 인코더·디코더·잡음(sign… · `a1a95fa` 1.61.0 기능 목록 40번 수정(U1): 직렬 모니터의 CAN 가상 노드에 형식이 틀린 줄… · `61fcf16` 1.61.0 기능 목록 40번: 직렬 모니터 대상 'CAN 가상 노드' — CAN 스택이 있을… · `c10fbc2` 1.60.0 기능 목록 41번: 직렬 모니터 대상 'USB 가상 COM (PCDC)' — US… · `06792a2` 1.59.0 기능 목록 49번: ESP32·라즈베리파이 보드 모델과 실행기, 앱 흐름 삭제
+- 이력: 커밋 30개, 버전 22개(0.4.0 ~ 1.63.78). 전부 보기: `git log --oneline -- rust/stm-core/src/wave.rs src/monitor.js src/trace.js`
 
 ### Pinout & Configuration: MCU 설정
 
@@ -234,8 +234,8 @@
 - 파일: `src/update-ui.js`, `src/update-log.js`, `src/update-log-ui.js`, `src/update-log-data.js`
 - 시험·문서: tests/unit, docs/UPDATES.md
 - 처음: `7af1107` (0.16.0, 2026-10-14) feat: add verified portable automatic updates
-- 최근 변경(새 것부터): `81eb6c0` 1.63.76 1.63.76: 문서·버전 — Rust 이전 6단계 ㉑㉒(FSP의 데이터 플래시·… · `cc73d31` 1.63.75 1.63.75: 문서·버전 — Rust 이전 6단계 ⑳(FSP 대리 헤더와 프로젝… · `0d156d9` 1.63.74 1.63.74: 문서·버전 — Rust 이전 6단계 ⑲(HAL의 인터럽트 대기열과… · `c0aa059` 1.63.73 1.63.73: 문서·버전 — Rust 이전 6단계 ⑰⑱(HAL 본체의 GPIO·… · `98fc511` 1.63.72 1.63.72: 문서·버전 — Rust 이전 6단계 ⑮⑯(카메라 인터페이스, SD… · `4a05d77` 1.63.71 1.63.71: 문서·버전 — Rust 이전 6단계 ⑫~⑭(DAC, 동기 USAR…
-- 이력: 커밋 157개, 버전 155개(0.16.0 ~ 1.63.76). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
+- 최근 변경(새 것부터): `3b9c65d` 1.63.78 1.63.78: 문서·버전 — Rust 이전 7단계 ①~③(신호 기록기와 부품 모… · `fb6f1ee` 1.63.77 1.63.77: 문서·버전 — Rust 이전 6단계 ㉓㉔(FSP 어댑터의 나머지와… · `81eb6c0` 1.63.76 1.63.76: 문서·버전 — Rust 이전 6단계 ㉑㉒(FSP의 데이터 플래시·… · `cc73d31` 1.63.75 1.63.75: 문서·버전 — Rust 이전 6단계 ⑳(FSP 대리 헤더와 프로젝… · `0d156d9` 1.63.74 1.63.74: 문서·버전 — Rust 이전 6단계 ⑲(HAL의 인터럽트 대기열과… · `c0aa059` 1.63.73 1.63.73: 문서·버전 — Rust 이전 6단계 ⑰⑱(HAL 본체의 GPIO·…
+- 이력: 커밋 159개, 버전 157개(0.16.0 ~ 1.63.78). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
 
 ### Rust 코어 연결
 
@@ -243,8 +243,8 @@
 - 파일: `src/rust-core.js`, `rust/stm-core/src/lib.rs`, `rust/stm-core/src/jsre.rs`, `rust/stm-core/src/jsmath.rs`, `scripts/build-rust.mjs`, `scripts/rust-source-hash.mjs`
 - 시험·문서: npm run test:rust, tests/unit/rust-*.test.js, docs/RUST-MIGRATION-PLAN.md
 - 처음: `883c794` (1.61.0, 2026-11-25) 기능 목록 53번: FPB-RA6E1에서 다른 보드로 바꾸지 못하던 오류 — MCU 계열의 GPIO 핀 목록을 Rust(ru…
-- 최근 변경(새 것부터): `f47a139` 1.63.77 Rust 이전 6단계 ㉔: c-types.js 삭제(C 형 변환의 계산을 Rust… · `e34827f` 1.63.75 Rust 이전 6단계 ⑳: FSP 대리 헤더와 프로젝트 컴파일을 Rust로 이전 · `d6ffe70` 1.63.72 Rust 이전(62번) 6단계 ⑯: SD 카드(sdcard, hal-storage) · `c7035bf` 1.63.71 Rust 이전(62번) 6단계 ⑭: CAN 드라이버(hal-can) · `3d1f4df` 1.63.71 Rust 이전(62번) 6단계 ⑫: DAC 어댑터(hal-dac) · `4d47578` 1.63.70 Rust 이전(62번) 6단계 ⑪: DMA 전송 엔진과 HAL_DMA_* 함수(h…
-- 이력: 커밋 56개, 버전 46개(1.61.0 ~ 1.63.77). 전부 보기: `git log --oneline -- src/rust-core.js rust/stm-core/src/lib.rs rust/stm-core/src/jsre.rs`
+- 최근 변경(새 것부터): `e7d1ff2` 1.63.78 Rust 이전(62번) 7단계 ③: 시간을 두고 회로를 보는 부품(초음파·부저·모… · `3c2dd98` 1.63.78 Rust 이전(62번) 7단계 ②: I2C·SPI 부품 모델(device-buse… · `60f116c` 1.63.78 Rust 이전(62번) 7단계 ①: 신호 기록기·파형 인코더·디코더·잡음(sign… · `f47a139` 1.63.77 Rust 이전 6단계 ㉔: c-types.js 삭제(C 형 변환의 계산을 Rust… · `e34827f` 1.63.75 Rust 이전 6단계 ⑳: FSP 대리 헤더와 프로젝트 컴파일을 Rust로 이전 · `d6ffe70` 1.63.72 Rust 이전(62번) 6단계 ⑯: SD 카드(sdcard, hal-storage)
+- 이력: 커밋 59개, 버전 47개(1.61.0 ~ 1.63.78). 전부 보기: `git log --oneline -- src/rust-core.js rust/stm-core/src/lib.rs rust/stm-core/src/jsre.rs`
 
 ### 빌드·패키지·CI
 
@@ -252,5 +252,5 @@
 - 파일: `scripts/clean-build.cjs`, `scripts/build-package.cjs`, `scripts/prepare-artifact.cjs`, `scripts/prepare-icon.cjs`, `scripts/verify-release.ps1`, `scripts/e2e-shard.mjs`, `scripts/toolchain-shard.mjs`, `scripts/build-editor.mjs`, `scripts/build-colorschemes.mjs`, `scripts/build-device-catalog.mjs`, `scripts/build-device-reference.mjs`, `scripts/build-model-gallery.mjs`, `scripts/build-codemap.mjs`, `scripts/serve.cjs`, `scripts/emu/*`, `.github/*`, `package.json`, `eslint.config.js`
 - 시험·문서: tests/release, .github/workflows/build-windows.yml
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `81eb6c0` 1.63.76 1.63.76: 문서·버전 — Rust 이전 6단계 ㉑㉒(FSP의 데이터 플래시·… · `cc73d31` 1.63.75 1.63.75: 문서·버전 — Rust 이전 6단계 ⑳(FSP 대리 헤더와 프로젝… · `0d156d9` 1.63.74 1.63.74: 문서·버전 — Rust 이전 6단계 ⑲(HAL의 인터럽트 대기열과… · `c0aa059` 1.63.73 1.63.73: 문서·버전 — Rust 이전 6단계 ⑰⑱(HAL 본체의 GPIO·… · `98fc511` 1.63.72 1.63.72: 문서·버전 — Rust 이전 6단계 ⑮⑯(카메라 인터페이스, SD… · `4a05d77` 1.63.71 1.63.71: 문서·버전 — Rust 이전 6단계 ⑫~⑭(DAC, 동기 USAR…
-- 이력: 커밋 357개, 버전 242개(0.3.2 ~ 1.63.76). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`
+- 최근 변경(새 것부터): `3b9c65d` 1.63.78 1.63.78: 문서·버전 — Rust 이전 7단계 ①~③(신호 기록기와 부품 모… · `fb6f1ee` 1.63.77 1.63.77: 문서·버전 — Rust 이전 6단계 ㉓㉔(FSP 어댑터의 나머지와… · `81eb6c0` 1.63.76 1.63.76: 문서·버전 — Rust 이전 6단계 ㉑㉒(FSP의 데이터 플래시·… · `cc73d31` 1.63.75 1.63.75: 문서·버전 — Rust 이전 6단계 ⑳(FSP 대리 헤더와 프로젝… · `0d156d9` 1.63.74 1.63.74: 문서·버전 — Rust 이전 6단계 ⑲(HAL의 인터럽트 대기열과… · `c0aa059` 1.63.73 1.63.73: 문서·버전 — Rust 이전 6단계 ⑰⑱(HAL 본체의 GPIO·…
+- 이력: 커밋 359개, 버전 244개(0.3.2 ~ 1.63.78). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`

@@ -1,6 +1,13 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.77**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.78**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.78 Rust 이전(62번) 7단계 ①~③: 신호 기록기와 부품 모델
+
+- **wave.rs**: 신호 기록기, UART·I²C·SPI 파형 인코더, 디코더, 잡음. `src/signals.js`는 같은 export로 부르는 층이다.
+- **devices.rs**: I²C·SPI 부품 15가지와 LCD(HD44780), DS3231. `device-buses.js`·`catalog-buses.js`·`lcd.js`·`ds3231.js`가 부른다. 레지스터·RAM·포인터 같은 내부 상태는 이제 Rust에만 있고, `result.parts`에는 화면이 읽는 값만 온다(예: `lcd.cgram`은 있고 `device.lcd.cgram`은 없다).
+- **observers.rs**: 시간을 두고 회로를 보는 부품(초음파, 수동 부저, 서보·DC·스테퍼 모터, 인코더, 숫자 표시기, TM1637, DS18B20·DHT)과 버튼 튐. `src/observer.js`가 Rust의 상태를 주소로 가진 객체이고 `src/rust-lists.js`가 숫자 목록을 넘긴다.
+- **다음**: `trace`·`variable-graph`(기록)·`debug-tools` → `buses`와 HAL 어댑터의 버스·부품 부분 → `wireless`·`can-bus`·`catalog-peripherals` → `catalog-model` → 세션과 일정 → `machine.js`의 나머지.
 
 ## 1.63.77 Rust 이전(62번) 6단계 ㉓㉔: FSP 어댑터의 나머지와 c-types(6단계 완료)
 

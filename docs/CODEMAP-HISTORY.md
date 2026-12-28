@@ -1893,3 +1893,12 @@
 - `bc33633` Rust 이전 6단계 ㉓: FSP 어댑터의 나머지(핀·ICU·UART·타이머·ADC·IIC·SPI·RTC·워치독·저전력·전송)를 Rust로 이전 — rust:interp/abi.rs, rust:interp/exec.rs, rust:interp/fsp/adc.rs, rust:interp/fsp/can.rs, rust:interp/fsp/flash.rs 외 20
 - `f47a139` Rust 이전 6단계 ㉔: c-types.js 삭제(C 형 변환의 계산을 Rust 하나로 정리) — rust:cparse.rs, rust:lib.rs, runtime.js, tests/unit
 - `08fdb46` FSP 기록 시험 보강: 배선이 연결되지 않던 프로그램 수정, 프로그램 19개 추가 — tests/fixtures, tests/interp
+- `fb6f1ee` 1.63.77: 문서·버전 — Rust 이전 6단계 ㉓㉔(FSP 어댑터의 나머지와 c-types, 6단계 완료) — update-log-data.js
+
+## 1.63.78 (2026-12-24 ~ 2026-12-28)
+
+- `60f116c` Rust 이전(62번) 7단계 ①: 신호 기록기·파형 인코더·디코더·잡음(signals)을 Rust로 — rust:lib.rs, rust:wave.rs, signals.js, tests/fixtures, tests/interp
+- `3c2dd98` Rust 이전(62번) 7단계 ②: I2C·SPI 부품 모델(device-buses, catalog-buses, lcd, ds3231)을 Rust로 — rust:devices.rs, rust:lib.rs, rust:wave.rs, catalog-buses.js, device-buses.js 외 7
+- `e7d1ff2` Rust 이전(62번) 7단계 ③: 시간을 두고 회로를 보는 부품(초음파·부저·모터·인코더·표시기·단선 센서)과 버튼 튐을 Rust로 — rust:lib.rs, rust:observers.rs, button-bounce.js, catalog-motion.js, catalog-singlewire.js 외 6
+- `3b9c65d` 1.63.78: 문서·버전 — Rust 이전 7단계 ①~③(신호 기록기와 부품 모델) — scripts/build-codemap.mjs, update-log-data.js
+- 문서만 바꾼 커밋 4개: `02d86da` `52cb41a` `51a30f6` `103589d`
