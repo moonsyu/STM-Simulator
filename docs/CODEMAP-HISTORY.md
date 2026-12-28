@@ -1928,3 +1928,11 @@
 - `4907d6e` 패키지 확인 목록에서 지운 예제 파일을 뺌 — scripts/prepare-artifact.cjs
 - `0e8c9d4` Rust 이전(62번) 8단계 ④: Docs 도구와 RA Developer Assistance를 Rust로 — rust:data/docs/api-help.json, rust:data/docs/register-helpers.c, rust:docs/apply.rs, rust:docs/circuit.rs, rust:docs/legacy.rs 외 20
 - `3202984` Rust 이전(62번) 8단계 ⑤: 회로 진단과 카메라의 화면·센서 바이트를 Rust로 — rust:camera.rs, rust:cdiag.rs, rust:lib.rs, rust:parts.rs, rust:tolerance.rs 외 4
+- `c572726` 1.63.82: 문서·버전 — Rust 이전 8단계 ④·⑤(Docs 도구·RA Assistance·회로 진단·카메라) — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.64.0 (2026-12-28)
+
+- `cda56d3` Tauri 전환(59번) ①: 데스크톱 로직을 Rust로(rust/stm-desktop) — .gitattributes, .gitignore, rust:buildenv.rs, rust/stm-desktop/Cargo.lock, rust/stm-desktop/Cargo.toml 외 44
+- `58f1d48` clangd를 켠 직후 HAL·FSP 이름이 자동 완성에 나오지 않던 문제 수정 — rust/stm-desktop/src/clangd.rs
+- `29782e3` Tauri 전환(59번) ②: 앱의 창을 Tauri(WebView2)로(rust/app) — index.html, rust/app/Cargo.lock, rust/app/Cargo.toml, rust/app/build.rs, rust/app/gen/schemas/acl-manifests.json 외 10
+- `80ada00` Tauri 전환(59번) ③: Electron을 빼고 빌드·패키지·CI를 Tauri로 — .github/actions/arm-toolchain/action.yml, .github/workflows/build-windows.yml, PRODUCT.md, README.md, THIRD_PARTY_NOTICES.md 외 26

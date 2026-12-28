@@ -1,6 +1,18 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.82**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.64.0**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.64.0 앱 틀을 Electron에서 Tauri로(59번), Rust 이전 9단계
+
+- **rust/stm-desktop**: 데스크톱 로직(빌드, OpenOCD·J-Link·GDB·clangd, 프로젝트 폴더, 도구 설치, 진단, 업데이트). `desktop/*.cjs`는 지웠다. 화면이 부르는 요청은 `commands.rs`에 모여 있고, 창이 필요한 일은 `Shell` trait으로 부탁한다.
+- **rust/app**: 창(Tauri 2, WebView2). `main.rs`(창·크기·닫기), `win.rs`(파일 창·글자 메뉴·WebView2 설정), `page.js`(화면이 쓰는 `window.desktop`·`nativeIde`·`appUpdates`·`localDiagnostics`), `test_channels.rs`(시험용 프로필에서만).
+- **scripts/desktop.cjs**: 시험과 스크립트가 데스크톱 로직을 부르는 길. `stm-desktop-rpc`(한 줄 JSON)를 띄운다. 먼저 `npm run build:desktop`이 필요하다.
+- **빌드**: `npm run build`(편집기 + `build:app`) → `npm run build:artifact`. 화면 파일은 `scripts/build-web.mjs`가 `work/web`에 모으고 실행 파일 안에 들어간다. Electron·electron-builder는 의존성에서 뺐다.
+- **설정 이어받기**: 처음 켤 때 Electron의 `Local Storage`를 한 번 읽어 옮긴다(`legacy_storage.rs`). 옛 자료는 지우지 않는다.
+- **CI**: package 작업이 앱과 `stm-desktop-rpc`를 먼저 빌드해 다른 작업에 넘긴다.
+- **고친 오류**: clangd는 헤더를 읽고 색인을 채우기 전에 물으면 파일 안의 이름만으로 답하고 그것이 전부라고 한다. 켠 뒤 첫 완성 요청은 색인에 HAL(FSP) 이름이 보일 때까지 기다린다(`clangd.rs`).
+- **문서**: 구조와 정한 것은 `docs/TAURI-PLAN.md`.
+- **다음**: 60번(모듈화) → 61번(최적화).
 
 ## 1.63.82 Rust 이전(62번) 8단계 ④·⑤: Docs 도구·RA Developer Assistance·회로 진단·카메라, 8단계 완료
 
@@ -2101,11 +2113,11 @@ HAL·CMSIS 호출 45개를 해석기에서 돌려 "지원하지 않는 HAL API"�
 | `src/emu/`, `src/emu/stm32f446/`, `src/firmware-session.js` | Cortex-M4 에뮬레이터·STM32F446 주변장치·회로 연동 |
 | `src/hal-nvic.js`, `src/hal-dma.js`, `src/hal-usart.js`, `src/hal-dcmi.js`, `src/hal-storage.js` | 인터프리터 NVIC 선점·DMA·USART 동기·카메라·SD |
 | `src/debug-tools.js`, `src/parser.js`, `src/runtime.js`, `src/hal-source.js` | 소스 위치·실행 중단·변수·감시식 |
-| `src/source-files.js`, `desktop/workspace.cjs` | C/H 파일 편집·폴더 저장·충돌 방지 |
+| `src/source-files.js`, `rust/stm-desktop/src/workspace.rs` | C/H 파일 편집·폴더 저장·충돌 방지 |
 | `scripts/build-editor.mjs` | 로컬 편집기 번들 |
 | `src/render.js`, `src/part-render.js`, `src/part-controls.js` | SVG·부품 속성/측정 |
-| `desktop/` | Electron·파일/폴더 가져오기·저장 IPC |
-| `tests/unit`, `tests/interp`, `tests/emu`, `tests/firmware`, `tests/e2e`, `tests/toolchain`, `tests/release` | 모델·에뮬레이터·실제 Electron UI·ARM 빌드·EXE 검증 |
+| `rust/app`, `rust/stm-desktop`, `desktop/` | 창(Tauri)·데스크톱 로직(파일·빌드·디버그·업데이트)·아이콘과 도구 목록 |
+| `tests/unit`, `tests/interp`, `tests/emu`, `tests/firmware`, `tests/e2e`, `tests/toolchain`, `tests/release` | 모델·에뮬레이터·실제 앱 창·ARM 빌드·EXE 검증 |
 | `.github/workflows/build-windows.yml` | 병렬 작업: checks(정적 검사·단위·업데이트 도우미), firmware(ST HAL 예제 ARM 빌드·에뮬레이터), esp32(Arduino CLI 스케치, `.cache/arduino` 캐시), e2e 2묶음(측정한 시간으로 나눈 파일 목록, 2묶음은 나머지 전부), package(포터블 EXE·패키지 검사·Artifact) → 모두 통과하면 release |
 | `.github/actions/arm-toolchain` | ARM GCC 14.2.1과 STM32CubeF4/F1 드라이버 설치(firmware, e2e가 함께 씀) |
 
@@ -2118,26 +2130,26 @@ GPIO 변경 전 `beforeChange`로 이전 출력의 시간 구간을 적분하고
 - `tests/fixtures/emu`, `tests/fixtures/firmware`는 에뮬레이터 검증용 사전 빌드 ELF와 회로다(`npm run build:fixtures`로 재생성). 앱에서 가져오지 않으며 EXE에 포함하지 않는다. 제공 HAL 예제는 `rust/stm-core/src/data/examples`의 자료로 `rust/stm-core/src/examples`가 구성한다.
 - `simulation`, `mcu`, `firmware`, `ide`는 선택적 필드다. `ide`는 검증된 소스 파일별 중단점과 감시식을 저장한다. main.c는 `project.code`, 보조 소스는 `firmware.files`에 저장한다.
 - 두 핀 부품의 `attachA/attachB`와 다핀 `attachments`는 헬퍼로 처리한다.
-- renderer의 contextIsolation/sandbox를 유지하고 nodeIntegration을 켜지 않는다.
+- 화면은 `rust/app/src/page.js`가 여는 요청만 부른다. 파일·프로그램을 다루는 일은 `rust/stm-desktop`에 둔다.
 - UI 테스트는 `CIRCUIT_LAB_TEST_PROFILE`로 분리한다. 실제 사용자의 자동 저장 폴더는 건드리지 않는다.
 
 ## 개발과 검증
 
-Node.js 24 계열, Electron 45.6.1, electron-builder 26.18.0, Playwright 1.65.2. 의존성은 lockfile을 따른다.
+Node.js 24 계열, Rust 1.100.0(`rust/rust-toolchain.toml`), Tauri 2.13.1, Playwright 1.65.2. 의존성은 lockfile을 따른다.
 
 ```powershell
 npm ci
-node node_modules/electron/install.js
-npm start
+npm run build:desktop    # 시험이 부르는 데스크톱 로직(rust/stm-desktop)
+npm start                # 앱을 빌드해 켠다
 npm test                 # unit + interp + emu + firmware
-npm run test:e2e         # 실제 Electron 앱
+npm run test:e2e         # 실제 앱 창(npm run build:app 뒤에)
 npm run test:toolchain   # ARM_GCC, STM32CUBE_F4_ROOT 필요 (EXAMPLES로 범위 지정)
 npm run build
 npm run build:artifact
 npm run test:release     # Windows: 패키지 앱·업데이트 도우미·포터블 EXE
 ```
 
-`npm run build`는 `scripts/clean-build.cjs`로 이전 EXE·배포 묶음·win-unpacked를 먼저 정리한다. 실행 파일이 잠겼으면 아무 파일도 지우기 전에 중단하고 앱 종료를 안내한다. 패키지 검사에는 Electron/Chromium/Monaco 라이선스 원문과 참고 자료 제외 검증이 포함된다.
+`npm run build:artifact`는 `scripts/clean-build.cjs`로 이전 EXE와 배포 묶음을 먼저 정리한다. 실행 파일이 잠겼으면 아무 파일도 지우기 전에 중단하고 앱 종료를 안내한다. 패키지 검사에는 Monaco 라이선스 원문과 참고 자료 제외 검증이 포함된다.
 
 Windows CI는 `npm test` → ARM GCC(xPack)·ST HAL 드라이버 설치 후 대표 예제 빌드·에뮬레이터 실행 → E2E → 업데이트 도우미 → EXE 빌드·패키지 검증 순서로 실행한다. 실패한 실행의 로그는 Actions의 `Windows-test-diagnostics`에 14일 보관한다. `main` 푸시 후에는 해당 커밋의 GitHub Actions 결과까지 확인한다. E2E는 `CIRCUIT_LAB_TEST_PROFILE`로 사용자 프로필과 분리하고, 파일 대화상자는 main 프로세스의 `dialog`를 스텁한다. 현재 검증 결과와 한계는 [VERIFICATION.md](docs/VERIFICATION.md)를 확인한다.
 

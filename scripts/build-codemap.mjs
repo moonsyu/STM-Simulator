@@ -69,9 +69,9 @@ const AREAS = [
   ['장치 문서와 Developer Assistance', '부품 Docs 화면, API를 끌어다 코드에 넣기(STM32, RA는 21번). 코드 조각·미리보기·프로젝트에 넣기는 Rust.',
     ['src/device-docs-data.js', 'src/device-docs-ui.js', 'src/device-docs.css', 'src/device-assistance.js', 'src/ra-assistance.js', 'rust/stm-core/src/docs/*', 'rust/stm-core/src/data/docs/*', 'rust/stm-core/src/raassist.rs'],
     'tests/unit, tests/e2e (docs), docs/DEVICE-DOCS.md'],
-  ['ARM GCC 빌드와 바깥 도구(데스크톱)', 'Electron 메인 프로세스: 창, ARM GCC로 실제 펌웨어 빌드, clangd, GDB·J-Link, 도구 설치, 작업 폴더, 업데이트 적용. 화면 쪽 빌드 환경 안내.',
-    ['desktop/*', 'src/build-environment.js', 'rust/stm-core/src/buildenv.rs', 'scripts/build-tool-manifest.mjs', 'scripts/setup-native-tools.ps1'],
-    'tests/toolchain (CI만), tests/release'],
+  ['ARM GCC 빌드와 바깥 도구(데스크톱)', '앱의 창(Tauri, `rust/app`)과 데스크톱 로직(`rust/stm-desktop`): ARM GCC로 실제 펌웨어 빌드, clangd, GDB·J-Link, 도구 설치, 작업 폴더, 업데이트 적용. 화면 쪽 빌드 환경 안내.',
+    ['rust/app/*', 'rust/stm-desktop/*', 'desktop/*', 'scripts/desktop.cjs', 'src/build-environment.js', 'rust/stm-core/src/buildenv.rs', 'scripts/build-tool-manifest.mjs', 'scripts/setup-native-tools.ps1'],
+    'rust/stm-desktop/tests, tests/toolchain, tests/unit (desktop·jlink·tool-installer), tests/release, docs/TAURI-PLAN.md'],
   ['펌웨어 에뮬레이터: Cortex-M 코어와 틀', '빌드한 ELF를 실행하는 에뮬레이터: 버스·CPU(Thumb-2, FPU)·SCS/NVIC·ELF와 DWARF·실행 루프, 펌웨어 세션(회로와의 연결). 코어·주변장치 틀·스케줄러와 시간 기준은 Rust(`emu/`), JavaScript는 껍데기.',
     ['src/emu/bus.js', 'src/emu/cpu.js', 'src/emu/scs.js', 'src/emu/elf.js', 'src/emu/debugger.js', 'src/emu/machine.js', 'src/emu/core.js', 'src/firmware-session.js',
       'rust/stm-core/src/emu/cpu.rs', 'rust/stm-core/src/emu/exec.rs', 'rust/stm-core/src/emu/fp.rs', 'rust/stm-core/src/emu/scs.rs', 'rust/stm-core/src/emu/elf.rs', 'rust/stm-core/src/emu/debugger.rs', 'rust/stm-core/src/emu/mod.rs', 'rust/stm-core/src/emu/periph.rs', 'rust/stm-core/src/emu/timecore.rs'],
@@ -98,7 +98,7 @@ const AREAS = [
     ['src/rust-core.js', 'rust/stm-core/src/lib.rs', 'rust/stm-core/src/jsre.rs', 'rust/stm-core/src/jsmath.rs', 'scripts/build-rust.mjs', 'scripts/rust-source-hash.mjs'],
     'npm run test:rust, tests/unit/rust-*.test.js, docs/RUST-MIGRATION-PLAN.md'],
   ['빌드·패키지·CI', '패키지 만들기와 정리, 릴리스 자산, 시험 나눠 돌리기, 자료 만들기 스크립트, GitHub Actions.',
-    ['scripts/clean-build.cjs', 'scripts/build-package.cjs', 'scripts/prepare-artifact.cjs', 'scripts/prepare-icon.cjs', 'scripts/verify-release.ps1', 'scripts/e2e-shard.mjs', 'scripts/toolchain-shard.mjs', 'scripts/build-editor.mjs', 'scripts/build-colorschemes.mjs', 'scripts/build-device-catalog.mjs', 'scripts/build-device-reference.mjs', 'scripts/build-model-gallery.mjs', 'scripts/build-codemap.mjs', 'scripts/serve.cjs', 'scripts/emu/*', '.github/*', 'package.json', 'eslint.config.js'],
+    ['scripts/clean-build.cjs', 'scripts/cargo.mjs', 'scripts/build-desktop.mjs', 'scripts/build-web.mjs', 'scripts/start.mjs', 'scripts/rust-licenses.mjs', 'scripts/ensure-webview2.ps1', 'scripts/prepare-artifact.cjs', 'scripts/prepare-icon.mjs', 'scripts/verify-release.ps1', 'scripts/e2e-shard.mjs', 'scripts/toolchain-shard.mjs', 'scripts/build-editor.mjs', 'scripts/build-colorschemes.mjs', 'scripts/build-device-catalog.mjs', 'scripts/build-device-reference.mjs', 'scripts/build-model-gallery.mjs', 'scripts/build-codemap.mjs', 'scripts/serve.cjs', 'scripts/emu/*', '.github/*', 'package.json', 'eslint.config.js'],
     'tests/release, .github/workflows/build-windows.yml'],
 ];
 

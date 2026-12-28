@@ -144,8 +144,8 @@
 - 파일: `src/code-editor.js`, `src/editor-search.js`, `src/ide-ui.js`, `src/ide.css`, `src/shell.js`, `src/shell.css`, `src/native-ide-ui.js`, `src/debug-tools.js`, `src/keybindings.js`, `src/c-format.js`, `src/code-format-ui.js`, `src/c-symbols.js`, `src/popout.js`, `src/tab-accessibility.js`, `src/ui-feedback.js`, `index.html`, `rust/stm-core/src/cformat.rs`, `rust/stm-core/src/csymbols.rs`, `rust/stm-core/src/explorer.rs`
 - 시험·문서: tests/e2e (shell·editor·explorer), docs/IDE.md
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `3d047c0` 1.63.79 Rust 이전(62번) 7단계 ④: 파형·변수 그래프 기록기와 디버그 도구의 값 … · `823f5f4` 1.63.51 프로젝트 폴더를 CMake 프로젝트로: CMakeLists.txt와 빌드에 드는 … · `b9cb774` 1.63.51 프로젝트 폴더에 CubeMX 설정 파일(.ioc) 쓰기 (기능 71, 게시 전) · `1c46995` 1.63.49 시작 화면과 새 프로젝트 화면을 피그마 시안대로, 시작 화면 창은 작게 (기능 7… · `de67239` 1.63.46 프로젝트를 폴더로: 시작 화면(최근 프로젝트·만들기·열기), 기본 폴더, 폴더 자… · `1856b0d` 1.63.5 C 코드 정렬·C 심볼·구조체 필드 읽기를 Rust로 옮김(기능 목록 62번 2단…
-- 이력: 커밋 179개, 버전 104개(0.3.2 ~ 1.63.79). 전부 보기: `git log --oneline -- src/code-editor.js src/editor-search.js src/ide-ui.js`
+- 최근 변경(새 것부터): `29782e3` 1.64.0 Tauri 전환(59번) ②: 앱의 창을 Tauri(WebView2)로(rust/… · `3d047c0` 1.63.79 Rust 이전(62번) 7단계 ④: 파형·변수 그래프 기록기와 디버그 도구의 값 … · `823f5f4` 1.63.51 프로젝트 폴더를 CMake 프로젝트로: CMakeLists.txt와 빌드에 드는 … · `b9cb774` 1.63.51 프로젝트 폴더에 CubeMX 설정 파일(.ioc) 쓰기 (기능 71, 게시 전) · `1c46995` 1.63.49 시작 화면과 새 프로젝트 화면을 피그마 시안대로, 시작 화면 창은 작게 (기능 7… · `de67239` 1.63.46 프로젝트를 폴더로: 시작 화면(최근 프로젝트·만들기·열기), 기본 폴더, 폴더 자…
+- 이력: 커밋 180개, 버전 105개(0.3.2 ~ 1.64.0). 전부 보기: `git log --oneline -- src/code-editor.js src/editor-search.js src/ide-ui.js`
 
 ### 설정과 테마
 
@@ -167,12 +167,12 @@
 
 ### ARM GCC 빌드와 바깥 도구(데스크톱)
 
-- 하는 일: Electron 메인 프로세스: 창, ARM GCC로 실제 펌웨어 빌드, clangd, GDB·J-Link, 도구 설치, 작업 폴더, 업데이트 적용. 화면 쪽 빌드 환경 안내.
-- 파일: `desktop/*`, `src/build-environment.js`, `rust/stm-core/src/buildenv.rs`, `scripts/build-tool-manifest.mjs`, `scripts/setup-native-tools.ps1`
-- 시험·문서: tests/toolchain (CI만), tests/release
+- 하는 일: 앱의 창(Tauri, `rust/app`)과 데스크톱 로직(`rust/stm-desktop`): ARM GCC로 실제 펌웨어 빌드, clangd, GDB·J-Link, 도구 설치, 작업 폴더, 업데이트 적용. 화면 쪽 빌드 환경 안내.
+- 파일: `rust/app/*`, `rust/stm-desktop/*`, `desktop/*`, `scripts/desktop.cjs`, `src/build-environment.js`, `rust/stm-core/src/buildenv.rs`, `scripts/build-tool-manifest.mjs`, `scripts/setup-native-tools.ps1`
+- 시험·문서: rust/stm-desktop/tests, tests/toolchain, tests/unit (desktop·jlink·tool-installer), tests/release, docs/TAURI-PLAN.md
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `a53d2f9` 1.63.53 시작 화면 창 크기를 1280×960으로 · `823f5f4` 1.63.51 프로젝트 폴더를 CMake 프로젝트로: CMakeLists.txt와 빌드에 드는 … · `b9cb774` 1.63.51 프로젝트 폴더에 CubeMX 설정 파일(.ioc) 쓰기 (기능 71, 게시 전) · `1c46995` 1.63.49 시작 화면과 새 프로젝트 화면을 피그마 시안대로, 시작 화면 창은 작게 (기능 7… · `942a137` 1.63.48 회로 파일 가져오기: 여러 개 한 번에, 마지막으로 가져온 폴더에서 열기 (기능 … · `de67239` 1.63.46 프로젝트를 폴더로: 시작 화면(최근 프로젝트·만들기·열기), 기본 폴더, 폴더 자…
-- 이력: 커밋 101개, 버전 71개(0.3.2 ~ 1.63.53). 전부 보기: `git log --oneline -- desktop/ src/build-environment.js rust/stm-core/src/buildenv.rs`
+- 최근 변경(새 것부터): `80ada00` 1.64.0 Tauri 전환(59번) ③: Electron을 빼고 빌드·패키지·CI를 Taur… · `29782e3` 1.64.0 Tauri 전환(59번) ②: 앱의 창을 Tauri(WebView2)로(rust/… · `58f1d48` 1.64.0 clangd를 켠 직후 HAL·FSP 이름이 자동 완성에 나오지 않던 문제 수정 · `cda56d3` 1.64.0 Tauri 전환(59번) ①: 데스크톱 로직을 Rust로(rust/stm-desk… · `a53d2f9` 1.63.53 시작 화면 창 크기를 1280×960으로 · `823f5f4` 1.63.51 프로젝트 폴더를 CMake 프로젝트로: CMakeLists.txt와 빌드에 드는 …
+- 이력: 커밋 105개, 버전 72개(0.3.2 ~ 1.64.0). 전부 보기: `git log --oneline -- rust/app/ rust/stm-desktop/ desktop/`
 
 ### 펌웨어 에뮬레이터: Cortex-M 코어와 틀
 
@@ -216,8 +216,8 @@
 - 파일: `src/ra-config.js`, `src/ra-generator.js`, `src/ra-pinout-ui.js`, `src/ra-examples.js`, `src/ra-lpm.js`, `src/ra-data-flash.js`, `src/ra-usb-descriptor.js`, `rust/stm-core/src/raconfig.rs`, `rust/stm-core/src/ragen.rs`, `rust/stm-core/src/ragen_text.rs`
 - 시험·문서: tests/unit/ra*.test.js, docs/RA6E1-PLAN.md
 - 처음: `911cb71` (1.20.0, 2026-11-06) Renesas FSP: RA6E1 프로필·RASC 방식 생성 파일·ARM GCC 빌드·도구 설치
-- 최근 변경(새 것부터): `20bbaed` 1.63.81 Rust 이전(62번) 8단계 ②·③: 예제의 회로·코드·F103 이식을 Rust… · `bc33633` 1.63.77 Rust 이전 6단계 ㉓: FSP 어댑터의 나머지(핀·ICU·UART·타이머·AD… · `c8531c7` 1.63.56 Rust 이전(62번) 5단계 ③-19: RA6E1의 저전력 모델 · `917ed79` 1.63.18 Rust 마이그레이션 4단계(62번): 프로젝트 도구(코드·보드 초기화, Cube… · `41828b8` 1.63.13 Rust 마이그레이션 4단계(62번): 부품 정의와 단자 위치 계산(compone… · `729ec49` 1.63.10 Rust 마이그레이션 3단계(62번): RA 생성기(ra-generator)를 R…
-- 이력: 커밋 67개, 버전 25개(1.20.0 ~ 1.63.81). 전부 보기: `git log --oneline -- src/ra-config.js src/ra-generator.js src/ra-pinout-ui.js`
+- 최근 변경(새 것부터): `cda56d3` 1.64.0 Tauri 전환(59번) ①: 데스크톱 로직을 Rust로(rust/stm-desk… · `20bbaed` 1.63.81 Rust 이전(62번) 8단계 ②·③: 예제의 회로·코드·F103 이식을 Rust… · `bc33633` 1.63.77 Rust 이전 6단계 ㉓: FSP 어댑터의 나머지(핀·ICU·UART·타이머·AD… · `c8531c7` 1.63.56 Rust 이전(62번) 5단계 ③-19: RA6E1의 저전력 모델 · `917ed79` 1.63.18 Rust 마이그레이션 4단계(62번): 프로젝트 도구(코드·보드 초기화, Cube… · `41828b8` 1.63.13 Rust 마이그레이션 4단계(62번): 부품 정의와 단자 위치 계산(compone…
+- 이력: 커밋 68개, 버전 26개(1.20.0 ~ 1.64.0). 전부 보기: `git log --oneline -- src/ra-config.js src/ra-generator.js src/ra-pinout-ui.js`
 
 ### RA 내장 해석기(FSP 함수)
 
@@ -234,8 +234,8 @@
 - 파일: `src/update-ui.js`, `src/update-log.js`, `src/update-log-ui.js`, `src/update-log-data.js`
 - 시험·문서: tests/unit, docs/UPDATES.md
 - 처음: `7af1107` (0.16.0, 2026-10-14) feat: add verified portable automatic updates
-- 최근 변경(새 것부터): `bec5da9` 1.63.81 1.63.81: 문서·버전 — Rust 이전 8단계 ①~③(예제 배치·예제·F10… · `8a1c6ba` 1.63.80 1.63.80: 문서·버전 — Rust 이전 7단계 ⑦(부품 모델·보드·세션), … · `e06929a` 1.63.79 1.63.79: 문서·버전 — Rust 이전 7단계 ④~⑥(기록기·버스·무선 모듈) · `d7c7c33` 1.63.78 1.63.78: 문서·버전 — Rust 이전 7단계 ①~③(신호 기록기와 부품 모… · `fb6f1ee` 1.63.77 1.63.77: 문서·버전 — Rust 이전 6단계 ㉓㉔(FSP 어댑터의 나머지와… · `81eb6c0` 1.63.76 1.63.76: 문서·버전 — Rust 이전 6단계 ㉑㉒(FSP의 데이터 플래시·…
-- 이력: 커밋 162개, 버전 160개(0.16.0 ~ 1.63.81). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
+- 최근 변경(새 것부터): `c572726` 1.63.82 1.63.82: 문서·버전 — Rust 이전 8단계 ④·⑤(Docs 도구·RA A… · `bec5da9` 1.63.81 1.63.81: 문서·버전 — Rust 이전 8단계 ①~③(예제 배치·예제·F10… · `8a1c6ba` 1.63.80 1.63.80: 문서·버전 — Rust 이전 7단계 ⑦(부품 모델·보드·세션), … · `e06929a` 1.63.79 1.63.79: 문서·버전 — Rust 이전 7단계 ④~⑥(기록기·버스·무선 모듈) · `d7c7c33` 1.63.78 1.63.78: 문서·버전 — Rust 이전 7단계 ①~③(신호 기록기와 부품 모… · `fb6f1ee` 1.63.77 1.63.77: 문서·버전 — Rust 이전 6단계 ㉓㉔(FSP 어댑터의 나머지와…
+- 이력: 커밋 163개, 버전 161개(0.16.0 ~ 1.63.82). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
 
 ### Rust 코어 연결
 
@@ -243,14 +243,14 @@
 - 파일: `src/rust-core.js`, `rust/stm-core/src/lib.rs`, `rust/stm-core/src/jsre.rs`, `rust/stm-core/src/jsmath.rs`, `scripts/build-rust.mjs`, `scripts/rust-source-hash.mjs`
 - 시험·문서: npm run test:rust, tests/unit/rust-*.test.js, docs/RUST-MIGRATION-PLAN.md
 - 처음: `883c794` (1.61.0, 2026-11-25) 기능 목록 53번: FPB-RA6E1에서 다른 보드로 바꾸지 못하던 오류 — MCU 계열의 GPIO 핀 목록을 Rust(ru…
-- 최근 변경(새 것부터): `3202984` 1.63.82 Rust 이전(62번) 8단계 ⑤: 회로 진단과 카메라의 화면·센서 바이트를 Ru… · `0e8c9d4` 1.63.82 Rust 이전(62번) 8단계 ④: Docs 도구와 RA Developer Ass… · `20bbaed` 1.63.81 Rust 이전(62번) 8단계 ②·③: 예제의 회로·코드·F103 이식을 Rust… · `a7273f1` 1.63.81 Rust 이전(62번) 8단계 ①: 예제 회로의 빵판 배치와 전선 경로를 Rust로 · `e63544b` 1.63.80 Rust 이전(62번) 7단계 ⑦-3: 보드 여러 개의 이름·교환, HAL 상수,… · `5f9d34b` 1.63.80 Rust 이전(62번) 7단계 ⑦-2: 내장 해석기의 보드 함수·예약 이벤트·핀 …
-- 이력: 커밋 69개, 버전 51개(1.61.0 ~ 1.63.82). 전부 보기: `git log --oneline -- src/rust-core.js rust/stm-core/src/lib.rs rust/stm-core/src/jsre.rs`
+- 최근 변경(새 것부터): `cda56d3` 1.64.0 Tauri 전환(59번) ①: 데스크톱 로직을 Rust로(rust/stm-desk… · `3202984` 1.63.82 Rust 이전(62번) 8단계 ⑤: 회로 진단과 카메라의 화면·센서 바이트를 Ru… · `0e8c9d4` 1.63.82 Rust 이전(62번) 8단계 ④: Docs 도구와 RA Developer Ass… · `20bbaed` 1.63.81 Rust 이전(62번) 8단계 ②·③: 예제의 회로·코드·F103 이식을 Rust… · `a7273f1` 1.63.81 Rust 이전(62번) 8단계 ①: 예제 회로의 빵판 배치와 전선 경로를 Rust로 · `e63544b` 1.63.80 Rust 이전(62번) 7단계 ⑦-3: 보드 여러 개의 이름·교환, HAL 상수,…
+- 이력: 커밋 70개, 버전 52개(1.61.0 ~ 1.64.0). 전부 보기: `git log --oneline -- src/rust-core.js rust/stm-core/src/lib.rs rust/stm-core/src/jsre.rs`
 
 ### 빌드·패키지·CI
 
 - 하는 일: 패키지 만들기와 정리, 릴리스 자산, 시험 나눠 돌리기, 자료 만들기 스크립트, GitHub Actions.
-- 파일: `scripts/clean-build.cjs`, `scripts/build-package.cjs`, `scripts/prepare-artifact.cjs`, `scripts/prepare-icon.cjs`, `scripts/verify-release.ps1`, `scripts/e2e-shard.mjs`, `scripts/toolchain-shard.mjs`, `scripts/build-editor.mjs`, `scripts/build-colorschemes.mjs`, `scripts/build-device-catalog.mjs`, `scripts/build-device-reference.mjs`, `scripts/build-model-gallery.mjs`, `scripts/build-codemap.mjs`, `scripts/serve.cjs`, `scripts/emu/*`, `.github/*`, `package.json`, `eslint.config.js`
+- 파일: `scripts/clean-build.cjs`, `scripts/cargo.mjs`, `scripts/build-desktop.mjs`, `scripts/build-web.mjs`, `scripts/start.mjs`, `scripts/rust-licenses.mjs`, `scripts/ensure-webview2.ps1`, `scripts/prepare-artifact.cjs`, `scripts/prepare-icon.mjs`, `scripts/verify-release.ps1`, `scripts/e2e-shard.mjs`, `scripts/toolchain-shard.mjs`, `scripts/build-editor.mjs`, `scripts/build-colorschemes.mjs`, `scripts/build-device-catalog.mjs`, `scripts/build-device-reference.mjs`, `scripts/build-model-gallery.mjs`, `scripts/build-codemap.mjs`, `scripts/serve.cjs`, `scripts/emu/*`, `.github/*`, `package.json`, `eslint.config.js`
 - 시험·문서: tests/release, .github/workflows/build-windows.yml
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `0e8c9d4` 1.63.82 Rust 이전(62번) 8단계 ④: Docs 도구와 RA Developer Ass… · `4907d6e` 1.63.82 패키지 확인 목록에서 지운 예제 파일을 뺌 · `bec5da9` 1.63.81 1.63.81: 문서·버전 — Rust 이전 8단계 ①~③(예제 배치·예제·F10… · `8a1c6ba` 1.63.80 1.63.80: 문서·버전 — Rust 이전 7단계 ⑦(부품 모델·보드·세션), … · `e06929a` 1.63.79 1.63.79: 문서·버전 — Rust 이전 7단계 ④~⑥(기록기·버스·무선 모듈) · `d7c7c33` 1.63.78 1.63.78: 문서·버전 — Rust 이전 7단계 ①~③(신호 기록기와 부품 모…
-- 이력: 커밋 364개, 버전 248개(0.3.2 ~ 1.63.82). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`
+- 최근 변경(새 것부터): `80ada00` 1.64.0 Tauri 전환(59번) ③: Electron을 빼고 빌드·패키지·CI를 Taur… · `cda56d3` 1.64.0 Tauri 전환(59번) ①: 데스크톱 로직을 Rust로(rust/stm-desk… · `c572726` 1.63.82 1.63.82: 문서·버전 — Rust 이전 8단계 ④·⑤(Docs 도구·RA A… · `0e8c9d4` 1.63.82 Rust 이전(62번) 8단계 ④: Docs 도구와 RA Developer Ass… · `4907d6e` 1.63.82 패키지 확인 목록에서 지운 예제 파일을 뺌 · `bec5da9` 1.63.81 1.63.81: 문서·버전 — Rust 이전 8단계 ①~③(예제 배치·예제·F10…
+- 이력: 커밋 367개, 버전 249개(0.3.2 ~ 1.64.0). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/cargo.mjs scripts/build-desktop.mjs`
