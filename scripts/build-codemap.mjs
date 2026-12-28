@@ -69,7 +69,7 @@ const AREAS = [
   ['장치 문서와 Developer Assistance', '부품 Docs 화면, API를 끌어다 코드에 넣기(STM32, RA는 21번). 코드 조각·미리보기·프로젝트에 넣기는 Rust.',
     ['src/device-docs-data.js', 'src/device-docs-ui.js', 'src/device-docs.css', 'src/device-assistance.js', 'src/ra-assistance.js', 'rust/stm-core/src/docs/*', 'rust/stm-core/src/data/docs/*', 'rust/stm-core/src/raassist.rs'],
     'tests/unit, tests/e2e (docs), docs/DEVICE-DOCS.md'],
-  ['ARM GCC 빌드와 바깥 도구(데스크톱)', '앱의 창(Tauri, `rust/app`)과 데스크톱 로직(`rust/stm-desktop`): ARM GCC로 실제 펌웨어 빌드, clangd, GDB·J-Link, 도구 설치, 작업 폴더, 업데이트 적용. 화면 쪽 빌드 환경 안내.',
+  ['ARM GCC 빌드와 바깥 도구(데스크톱)', '앱의 창(Tauri, `rust/app`)과 데스크톱 로직(`rust/stm-desktop`): ARM GCC로 실제 펌웨어 빌드(바뀌지 않은 SDK 소스는 `objects.rs`가 보관한 것을 다시 씀), clangd, GDB·J-Link, 도구 설치, 작업 폴더, 업데이트 적용. 화면 쪽 빌드 환경 안내.',
     ['rust/app/*', 'rust/stm-desktop/*', 'desktop/*', 'scripts/desktop.cjs', 'src/build-environment.js', 'rust/stm-core/src/buildenv.rs', 'scripts/build-tool-manifest.mjs', 'scripts/setup-native-tools.ps1'],
     'rust/stm-desktop/tests, tests/toolchain, tests/unit (desktop·jlink·tool-installer), tests/release, docs/TAURI-PLAN.md'],
   ['펌웨어 에뮬레이터: Cortex-M 코어와 틀', '빌드한 ELF를 실행하는 에뮬레이터: 버스·CPU(Thumb-2, FPU)·SCS/NVIC·ELF와 DWARF·실행 루프, 펌웨어 세션(회로와의 연결). 코어·주변장치 틀·스케줄러와 시간 기준은 Rust(`emu/`), JavaScript는 껍데기.',

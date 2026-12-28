@@ -1,5 +1,6 @@
 // User-facing update log shown in 도움말 → 업데이트 로그: one entry per released version (date = the release tag's commit date).
 export const UPDATE_LOG=Object.freeze([
+ {version:'1.66.0',date:'2026-12-29',items:['개선: 앱이 켜지는 시간을 줄임','개선: 펌웨어를 다시 빌드할 때 바뀌지 않은 HAL·FSP 드라이버는 다시 컴파일하지 않아 빌드가 빨라짐','개선: 시뮬레이션의 회로 계산을 줄여 핀이 자주 바뀌는 프로그램이 빠르게 돎']},
  {version:'1.65.0',date:'2026-12-28',items:['변경: 유지보수를 위해 코드를 역할별 파일로 나눔. 기능과 화면, 사용법은 같음']},
  {version:'1.64.0',date:'2026-12-28',items:['변경: 앱의 틀을 Electron에서 Tauri(WebView2)로 바꿈. 화면과 사용법은 같고, 실행 파일이 약 120 MB에서 30 MB로 줄어듦','변경: 자동 저장한 회로, 화면 설정, 최근 프로젝트, 도구 경로는 처음 켤 때 그대로 이어짐','수정: clangd를 켠 직후에 이름을 입력하면 HAL·FSP 함수가 자동 완성 목록에 나오지 않을 수 있던 문제']},
  {version:'1.63.82',date:'2026-12-28',items:['수정: NUCLEO-F103RB 프로젝트에서 서보·모터·커패시터처럼 PWM을 쓰는 부품의 Docs 미리보기가 내부 오류로 나오지 않던 문제','내부: Docs의 코드 넣기와 미리보기, RA Developer Assistance, 회로 문제 진단, 카메라 화면 계산을 Rust로 옮김(결과는 같음)']},

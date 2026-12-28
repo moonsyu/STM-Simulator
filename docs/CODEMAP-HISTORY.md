@@ -1950,4 +1950,12 @@
 - `9952352` 모듈화(60번): 자바스크립트 값 처리 함수를 jsval.rs 하나로 — rust:air.rs, rust:air/internet.rs, rust:buildenv.rs, rust:camera.rs, rust:canconfig.rs 외 73
 - `3c4c6cd` 모듈화(60번): 큰 Rust 파일 아홉 개를 역할별 모듈로 — rust:air.rs, rust:air/bluetooth.rs, rust:air/commands.rs, rust:air/exports.rs, rust:air/hub.rs 외 52
 - `44c767c` 보드 사이 통신 시험이 PC가 바쁠 때 실패하던 것 수정 — tests/toolchain
-- `1dba72c` 1.65.0: 문서·버전 — 코드 모듈화(60번) — scripts/build-codemap.mjs, update-log-data.js
+- `fab3a2d` 1.65.0: 문서·버전 — 코드 모듈화(60번) — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.66.0 (2026-12-29)
+
+- `5a9aab3` 최적화(61번) ①: 앱이 켜질 때 Rust 모듈을 푸는 시간 408 → 9 ms — rust-core.js
+- `8a83fae` 최적화(61번) ②: 회로 풀이 — 같은 상태는 다시 보내지도 풀지도 않게 — rust:circuit/kept.rs, rust:circuit/solve.rs, engine.js
+- `ed87c3a` 최적화(61번) ③: 예제 목록을 한 번에 만들어 앱 시작을 0.6초쯤 줄임 — rust:docs/apply.rs, rust:docs/circuit.rs, rust:ends.rs, rust:examples/mod.rs, rust:examples/port.rs 외 8
+- `aa81bd4` 최적화(61번) ④: 펌웨어 빌드에서 바뀌지 않은 SDK 소스는 다시 컴파일하지 않음 — rust/stm-desktop/src/lib.rs, rust/stm-desktop/src/native_build.rs, rust/stm-desktop/src/objects.rs, tests/toolchain
+- `902886c` 자동 완성 E2E가 PC가 바쁠 때 가끔 실패하던 것 수정(시험만) — tests/e2e
