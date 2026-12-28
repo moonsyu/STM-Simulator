@@ -1,9 +1,11 @@
 import {test,describe} from 'node:test';
 import assert from 'node:assert/strict';
 import {applyDeviceExample} from '../../src/device-assistance.js';
-import {managedRegion,stripDeviceRegions,managedChecksum,statements,selectOperation,insertDeviceCode,indentC,removeLegacyDeviceHooks,docsRegions,regionBody} from '../../src/device-code-insertion.js';
+import {managedRegion,insertDeviceCode,docsRegions,regionBody} from './helpers/docs-before-move.js';
 import {cFunctions} from '../../src/c-source-edit.js';
-import {DEVICE_RECIPES,API_HELP,recipeFor,primaryPart,expectedNets,deviceDocs,wiringTopology} from '../../src/device-docs-data.js';
+import {DEVICE_RECIPES,API_HELP,recipeFor,expectedNets,deviceDocs} from '../../src/device-docs-data.js';
+import {wiringTopology} from './helpers/wiring-topology.js';
+import {rustExact} from '../../src/rust-core.js';
 import {CATALOG_DEFS,CATALOG_BY_TYPE,CATALOG_TWO_PIN,catalogMap,catalogType} from '../../src/catalog-defs.js';
 import {DEVICE_CATALOG} from '../../src/device-catalog-data.js';
 import {catalogShape} from '../../src/catalog-render.js';
@@ -121,7 +123,7 @@ describe('device Docs content',()=>{
     assert.deepEqual(missing,[]);
   });
   test('recipes are main.c-only HAL examples with the primary part present',()=>{
-    const r=recipeFor('led');assert.deepEqual(r.firmware.files,[]);assert.ok(primaryPart(r,'led'));assert.equal(primaryPart(r,'servo'),null);
+    const r=recipeFor('led');assert.deepEqual(r.firmware.files,[]);assert.ok(r.components.some(c=>c.type==='led'));
     assert.throws(()=>recipeFor('flux_capacitor'),/찾을 수 없습니다/);
   });
   test('expected nets connect the LED example parts to board signals',()=>{
@@ -133,6 +135,8 @@ describe('device Docs content',()=>{
   });
 });
 
+// The shared blocks versions before 0.26.1 wrote: written here as they were, read by the Rust side (docs/legacy.rs).
+const oldCode=(what,source)=>rustExact('device_old_code',what,source),stripDeviceRegions=s=>oldCode('strip',s),managedChecksum=s=>oldCode('checksum',s),removeLegacyDeviceHooks=s=>oldCode('hooks',s);
 describe('main.c managed-region helpers',()=>{
   const main='#include "main.h"\nint main(void) {\n  HAL_Init();\n  /* USER CODE BEGIN 2 */\n  /* USER CODE END 2 */\n  while (1) {\n    /* USER CODE BEGIN 3 */\n    HAL_Delay(500);\n    /* USER CODE END 3 */\n  }\n}\n';
   const blocks={headers:'#include <math.h>',declarations:'int n;',init:'n = 1;',step:'n++;'};
@@ -154,21 +158,9 @@ describe('main.c managed-region helpers',()=>{
   });
   test('managedRegion reports broken markers; checksum changes with region content',()=>{
     assert.equal(managedRegion(main,'STEP'),null);
-    assert.throws(()=>managedRegion('/* STM DEVICE DOCS STEP END */ x /* STM DEVICE DOCS STEP BEGIN */','STEP'),/복구/);
+    assert.throws(()=>stripDeviceRegions('/* STM DEVICE DOCS STEP END */ x /* STM DEVICE DOCS STEP BEGIN */'),/복구/);
     const a=insertDeviceCode(main,blocks),b=insertDeviceCode(main,{...blocks,step:'n--;'});
     assert.notEqual(managedChecksum(a),managedChecksum(b));assert.equal(managedChecksum(a),managedChecksum(a.replace('HAL_Init();','HAL_Init(); /* outside */')),'edits outside regions do not matter');
-  });
-  test('statements splits top-level C statements, keeping if/else and strings intact',()=>{
-    assert.deepEqual(statements('a(); if (x) { b(); } else { c(); } d("; }");'),['a();',' if (x) { b(); } else { c(); }',' d("; }");']);
-  });
-  test('selectOperation keeps preparation up to the chosen API call',()=>{
-    const src='prep(); HAL_SPI_Transmit(&h, b, 1, 10); HAL_Delay(5); HAL_SPI_Receive(&h, b, 1, 10);';
-    assert.equal(selectOperation(src,'all'),src);assert.equal(selectOperation(src,'HAL_SPI_Transmit'),'prep(); HAL_SPI_Transmit(&h, b, 1, 10);');
-    assert.equal(selectOperation(src,'HAL_I2C_Master_Transmit'),'');
-    assert.equal(selectOperation('a(); helper(); b();','HAL_X',[{name:'helper',body:'HAL_X(1);'}]),'a(); helper();','found through a helper');
-  });
-  test('indentC indents by brace depth',()=>{
-    assert.equal(indentC('if (x) {\ny();\n}',1),'    if (x) {\n        y();\n    }');
   });
   test('legacy STM_Devices callback hooks are removed but user callback bodies stay',()=>{
     const src='void A(void){STM_Devices_ACallback(1);}\nvoid B(void){STM_Devices_BCallback(); user();}\n';

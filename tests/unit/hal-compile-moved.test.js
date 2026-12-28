@@ -12,7 +12,7 @@ import {inlineStatements as inlineBefore} from './helpers/c-inline-before-move.j
 import {allHalExamples,halExampleFor} from '../../src/hal-examples.js';
 import {halFiles} from '../../src/peripheral-files.js';
 import {DEVICE_RECIPES,recipeFor} from '../../src/device-docs-data.js';
-import {exampleStatements} from '../../src/device-inline-example.js';
+import {exampleStatements} from './helpers/docs-before-move.js';
 
 const BOARDS=['nucleo-f446re','nucleo-f103rb'];
 const shown=value=>JSON.stringify(value,(key,v)=>v===undefined?'<undefined>':typeof v==='number'&&(!Number.isFinite(v)||Object.is(v,-0))?`<${Object.is(v,-0)?'-0':v}>`:v);

@@ -8,14 +8,14 @@ import path from 'node:path';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {applyDeviceExample,removeDeviceExample} from '../../src/device-assistance.js';
-import {docsRegions,regionBody} from '../../src/device-code-insertion.js';
+import {docsRegions,regionBody} from './helpers/docs-before-move.js';
 import {cFunctions,maskC} from '../../src/c-source-edit.js';
 import {PART_DEFS} from '../../src/components.js';
 import {validateProject} from '../../src/project.js';
 import {oneFileBlank} from './helpers/one-file.js';
 import {SimulationSession} from '../../src/session.js';
 import {compileHal} from '../../src/hal-source.js';
-import {wiringTopology} from '../../src/device-docs-data.js';
+import {wiringTopology} from './helpers/wiring-topology.js';
 import {boardPin} from '../../src/pins.js';
 import {consoleSink} from './helpers/console.js';
 

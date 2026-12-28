@@ -20,7 +20,7 @@ const {cleanArtifactOutput} = require('./clean-build.cjs');
   assert.ok(!entries.some(p => /^\/(assets|work|outputs|test-results|tests|scripts)(\/|$)/.test(p)), 'Reference media and test fixtures must not be packaged');
   for (const file of ['src/feature-examples.js', 'src/component-examples.js']) assert.ok(!entries.includes('/' + file), 'Removed example module must not be packaged: ' + file);
   for (const file of ['src/editor-search.js', 'src/hal-examples.js', 'src/rust/stm-core.wasm.js', 'src/hal-stdio.js', 'src/device-defs.js', 'src/device-buses.js', 'src/device-motion.js', 'src/device-ui.js']) assert.ok(entries.includes('/' + file), 'Missing HAL module: ' + file);
-  for (const file of entries.filter(p=>/^\/src\/(catalog-|device-code-insertion|device-catalog-data|device-register-setup|wire-draft|hal-example-search)/.test(p))) {
+  for (const file of entries.filter(p=>/^\/src\/(catalog-|device-catalog-data|wire-draft|hal-example-search)/.test(p))) {
     assert.deepEqual(asar.extractFile(archive, path.normalize(file.slice(1))), await fs.readFile(path.join(root,file.slice(1))), 'Packaged catalog module differs: '+file);
   }
   for (const file of ['src/passive-buzzer.js', 'src/buzzer-audio.js', 'src/l298n.js', 'src/l298n-ui.js']) {
@@ -52,7 +52,7 @@ const {cleanArtifactOutput} = require('./clean-build.cjs');
   assert.deepEqual(asar.extractFile(archive, 'desktop/diagnostics.cjs'), await fs.readFile(path.join(root,'desktop/diagnostics.cjs')), 'Packaged diagnostics differ from source');
   assert.deepEqual(asar.extractFile(archive, 'docs/DIAGNOSTICS.md'), await fs.readFile(path.join(root,'docs/DIAGNOSTICS.md')), 'Packaged diagnostics guide differs from source');
   const packed = JSON.parse(asar.extractFile(archive, 'package.json').toString());
-  for (const file of ['desktop/main.cjs', 'desktop/preload.cjs', 'desktop/updater.cjs', 'desktop/apply-update.ps1', 'desktop/start-update.ps1', 'src/update-ui.js', 'src/geometry.js', 'src/resize.js', 'src/ide-preferences.js', 'src/colorscheme.js', 'src/device-docs-ui.js', 'src/device-assistance.js', 'src/device-baremetal.js', 'src/device-docs.css', 'src/themes/jellybeans/jellybeans.vim', 'src/themes/jellybeans/theme.js', 'src/ide-settings-ui.js', 'src/preferences.css', 'src/components.js', 'src/pins.js', 'src/render.js', 'docs/UPDATES.md']) {
+  for (const file of ['desktop/main.cjs', 'desktop/preload.cjs', 'desktop/updater.cjs', 'desktop/apply-update.ps1', 'desktop/start-update.ps1', 'src/update-ui.js', 'src/geometry.js', 'src/resize.js', 'src/ide-preferences.js', 'src/colorscheme.js', 'src/device-docs-ui.js', 'src/device-assistance.js', 'src/device-docs.css', 'src/themes/jellybeans/jellybeans.vim', 'src/themes/jellybeans/theme.js', 'src/ide-settings-ui.js', 'src/preferences.css', 'src/components.js', 'src/pins.js', 'src/render.js', 'docs/UPDATES.md']) {
     assert.deepEqual(asar.extractFile(archive, path.normalize(file)), await fs.readFile(path.join(root, file)), 'Packaged updater differs from source: ' + file);
   }
   assert.equal(packed.version, pkg.version, 'Packaged version must match source');

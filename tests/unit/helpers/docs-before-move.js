@@ -1,5 +1,7 @@
-import {maskC,cFunctions,checksum} from './c-source-edit.js';
-import {rustCall} from './rust-core.js';
+// The device Docs' text functions as they were before they moved to Rust (1.63.82): what the tests read main.c's Docs
+// regions with, write the code of versions before 0.26.1 with, and take the statements of the examples from.
+import {maskC,cFunctions,checksum} from '../../../src/c-source-edit.js';
+import {inlineStatements} from '../../../src/c-inline.js';
 const regionNames=source=>[...new Set([...source.matchAll(/\/\* STM DEVICE DOCS (\w+) (?:BEGIN|END) \*\//g)].map(m=>m[1]))].sort();
 const marker=(name,edge)=>`/* STM DEVICE DOCS ${name} ${edge} */`;
 export function removeLegacyDeviceHooks(source){
@@ -41,14 +43,7 @@ export function insertDeviceCode(source,{declarations,init,step,headers='',initi
 
 export function indentC(source,base=0){let depth=base;return source.split('\n').map(line=>{const text=line.trim(),mask=maskC(text),leading=(mask.match(/^\}+/)||[''])[0].length;const result='    '.repeat(Math.max(0,depth-leading))+text;depth+=(mask.match(/\{/g)||[]).length-(mask.match(/\}/g)||[]).length;return result;}).join('\n');}
 
-// ---- Per-device marked regions (0.26.1) ----
-// Every block Docs inserts is wrapped in one marker pair:
-//   /* STM-DOCS BEGIN <type>:<key> <ROLE> · Docs 예제 */ ... /* STM-DOCS END <type>:<key> <ROLE> */
-// Regions are found by markers only, so the code between them may be edited freely.
-// Writing and removing the regions is in Rust (rust/stm-core/src/docs_regions.rs, moved there with feature 51 on
-// 2026-11-25); reading them for the screens stays here.
 const DOCS_MARK=/\/\* STM-DOCS (BEGIN|END) ([A-Za-z0-9_-]+:[A-Za-z0-9_-]+) ([A-Za-z0-9_]+)[^*]*\*\//g;
-export const docsTag=binding=>binding.type+':'+binding.key;
 const lineStart=(s,i)=>{let j=i;while(j>0&&(s[j-1]===' '||s[j-1]==='\t'))j--;return j===0||s[j-1]==='\n'?j:i;};
 const lineEnd=(s,i)=>{let j=i;while(j<s.length&&(s[j]===' '||s[j]==='\t'||s[j]==='\r'))j++;return s[j]==='\n'?j+1:j>=s.length?j:i;};
 export function docsRegions(source){
@@ -63,38 +58,22 @@ export function docsRegions(source){
  return {regions,broken};
 }
 export function regionBody(source,region){return source.slice(region.bodyStart,region.bodyEnd);}
-// Whitespace-insensitive search used to remove code inserted by versions without per-device markers.
-export function looseFind(source,snippet,from=0,to=source.length){
- const tokens=snippet.trim().split(/\s+/).filter(Boolean);if(!tokens.length)return null;
- const re=new RegExp(tokens.map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('\\s*'),'g');re.lastIndex=from;const m=re.exec(source);
- return m&&m.index+m[0].length<=to?{start:m.index,end:m.index+m[0].length}:null;
-}
-// A module as Rust reads it. `coupled` (feature 51): the per-peripheral files of the project — which pair defines an
-// init function or a handle; main.c then includes the pair and calls the function instead of defining it again.
-const moduleArgs=m=>({declarations:m.declarations||'',init:m.init||'',step:m.step||'',gpio:m.gpio||'',functions:m.functions||[],handles:m.handles||[],...(m.coupled?{coupled:m.coupled}:{})});
-/** The shared roles a module writes (headers, handles, MX_<PERIPH>_Init and its prototype, call and include). */
-export function moduleNeeds(module){return new Set(rustCall('docs_module_needs',{module:moduleArgs(module)}));}
-// The other devices are worked out only when a shared region has to change hands: Rust asks for them.
-const othersArgs=others=>others().map(o=>({tag:o.tag,needs:[...o.needs]}));
-/** Writes one device's regions into main.c. Regions of other devices are never touched; shared resources (headers,
- *  handles, MX_<PERIPH>_Init) are written once and owned by one device. Returns the new main.c; with `fileRegions`
- *  given, the bodies that belong in per-peripheral files are pushed to it ({group, function, body}). */
-export function installDeviceRegions(source,tag,module,others=()=>[],fileRegions=null){
- const args={source,tag,module:moduleArgs(module),others:null};let out=rustCall('docs_install',args);
- if(out.needOthers)out=rustCall('docs_install',{...args,others:othersArgs(others)});
- fileRegions?.push(...out.fileRegions);return out.source;
-}
-/** Removes one device's regions by marker, whatever was edited inside them. → {source, report} */
-export function removeDeviceRegions(source,tag,others=()=>[]){
- let out=rustCall('docs_remove',{source,tag,others:null});
- if(out.needOthers)out=rustCall('docs_remove',{source,tag,others:othersArgs(others)});
- return out;
-}
-/** A per-peripheral file (gpio.c, i2c.c …) with a device's region in function `name`; an empty body takes it out. */
-export function setFileFunctionRegion(source,tag,name,body){return rustCall('docs_file_function',{source,tag,name,body});}
-// Removes a whitespace-insensitive match of snippet; returns null when not found.
-export function cutLoose(source,snippet,from,to){
- const m=looseFind(source,snippet,from,to);if(!m)return null;
- let s=lineStart(source,m.start),e=lineEnd(source,m.end);if(s!==m.start&&source[s-1]!=='\n')s=m.start;if(e===m.end&&source[e]!=='\n')e=m.end;
- return source.slice(0,s)+source.slice(e);
+
+export function exampleStatements(sample,api='all',prefix='example_'){
+ const functions=cFunctions(sample.code),helpers=functions.filter(f=>!['main','SystemClock_Config','Error_Handler','__io_putchar','_write','_read'].includes(f.name)&&!f.name.startsWith('MX_'));
+ const section=n=>sample.code.match(new RegExp('/\\* USER CODE BEGIN '+n+' \\*/([\\s\\S]*?)/\\* USER CODE END '+n+' \\*/'))?.[1]||'';
+ const step=selectOperation(section(3),api,helpers),init=api!=='all'&&!step.trim()?selectOperation(section(2),api,helpers):section(2);
+ // A GPIO reset in MX_GPIO_Init is setup, not the requested main operation.
+ // Blink recipes use TogglePin, so provide an explicit WritePin demonstration.
+ if(api==='HAL_GPIO_WritePin'&&!step.trim()&&!init.trim()){
+  const pin=Object.entries(sample.mcu.pins).find(([,config])=>config.function==='GPIO_Output')?.[0];
+  if(!pin)throw new Error('WritePin 예제에 사용할 GPIO 출력 핀이 없습니다.');
+  const operation=`HAL_GPIO_WritePin(GPIO${pin[1]}, GPIO_PIN_${Number(pin.slice(2))}, GPIO_PIN_SET);`;
+  return {globals:'',init:'',step:operation,preview:operation};
+ }
+ let globals=sample.code;for(const f of [...functions].reverse())globals=globals.slice(0,f.start)+globals.slice(f.end);
+ globals=globals.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g,token=>token.startsWith('/')?'':token).replace(/^\s*#include[^\n]*\n/gm,'').replace(/^\s*(?:static\s+)?(?:void|int)\s+\w+\([^;]*\);\s*$/gm,'').replace(/^\s*\w+_HandleTypeDef\s+\w+\s*;\s*$/gm,'').trim();
+ const definitions=helpers.map(f=>f.text).join('\n'),expand=text=>inlineStatements(text.replace(/\bMX_\w+_Init\s*\(\s*\)\s*;/g,''),definitions,prefix);
+ const setup=api!=='all'&&!step.trim()&&!init.trim()?functions.find(f=>f.name!=='main'&&new RegExp('\\b'+api+'\\s*\\(').test(f.body))?.body||(api==='HAL_Init'?'HAL_Init();':'') :'';
+ return {globals,init:expand(init),step:expand(step),preview:indentC([globals,expand(init||setup),expand(step)].filter(t=>t.trim()).join('\n'))};
 }

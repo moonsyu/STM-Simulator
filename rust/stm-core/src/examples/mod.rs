@@ -33,7 +33,7 @@ pub(crate) fn header_signal(board: &str, id: &str) -> Option<String> {
 
 /// An example for a board, built from the real parts: written for the NUCLEO-F446RE and ported to the STM32F103RB for a
 /// NUCLEO-F103RB. `keep`: the type of the device a saved circuit already holds.
-fn example_for(kind: &str, f1: bool, keep: Option<&str>, board: &Boards) -> R<Value> {
+pub(crate) fn example_for(kind: &str, f1: bool, keep: Option<&str>, board: &Boards) -> R<Value> {
     let mut p = recipe::example(kind, board.wiring)?;
     physical::physical_example(&mut p, keep, board.active);
     if f1 {
@@ -44,9 +44,9 @@ fn example_for(kind: &str, f1: bool, keep: Option<&str>, board: &Boards) -> R<Va
 }
 /// The board being edited, and the one whose header pins an example is wired to: an RA board has none of them, so the
 /// default NUCLEO takes its place there.
-struct Boards<'a> {
-    active: &'a str,
-    wiring: &'a str,
+pub struct Boards<'a> {
+    pub active: &'a str,
+    pub wiring: &'a str,
 }
 js_re!(FIRST_COMMENT, r"(?m)^// (.+)$");
 js_re!(PIN, r"\bP[A-H]\d+\b");

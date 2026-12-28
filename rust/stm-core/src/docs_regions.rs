@@ -190,7 +190,7 @@ fn marks(source: &str) -> Vec<Mark> {
 }
 
 /// The start of the line when only blanks precede `i` on it, else `i`.
-fn line_start(s: &[u8], i: usize) -> usize {
+pub(crate) fn line_start(s: &[u8], i: usize) -> usize {
     let mut j = i;
     while j > 0 && matches!(s[j - 1], b' ' | b'\t') {
         j -= 1;
@@ -203,7 +203,7 @@ fn line_start(s: &[u8], i: usize) -> usize {
 }
 
 /// Past the line break when only blanks follow `i` on its line, else `i`.
-fn line_end(s: &[u8], i: usize) -> usize {
+pub(crate) fn line_end(s: &[u8], i: usize) -> usize {
     let mut j = i;
     while j < s.len() && matches!(s[j], b' ' | b'\t' | b'\r') {
         j += 1;

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {applyHalExample,allHalExamples,halExampleFor,tidyExampleSource,coupleExample,consoleExample} from '../../src/hal-examples.js';
 import {applyLectureExample,LECTURE_EXAMPLES} from '../../src/lecture-examples.js';
 import {applyDeviceExample,removeDeviceExample} from '../../src/device-assistance.js';
-import {docsRegions} from '../../src/device-code-insertion.js';
+import {docsRegions} from './helpers/docs-before-move.js';
 import {blankProject,validateProject} from '../../src/project.js';
 import {cFunctions} from '../../src/c-source-edit.js';
 import {compileHal} from '../../src/hal-source.js';

@@ -2,7 +2,7 @@
 // Used by tests/unit/example-wiring.test.js and by the baseline snapshot script.
 import {PINS,holeInfo} from '../../../src/pins.js';
 import {pluggedKeys,terminalKeys,attachments} from '../../../src/components.js';
-import {wiringTopology} from '../../../src/circuit-topology.js';
+import {wiringTopology} from './wiring-topology.js';
 import {wirePoints} from '../../../src/circuit-edit.js';
 
 const EPS=1e-6;

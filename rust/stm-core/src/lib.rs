@@ -27,6 +27,7 @@ pub mod csymbols;
 pub mod devboards;
 pub mod devdefs;
 pub mod devices;
+pub mod docs;
 pub mod docs_regions;
 pub mod duty;
 pub mod edit;
@@ -58,6 +59,7 @@ pub mod pins;
 pub mod place;
 pub mod project;
 pub mod ptools;
+pub mod raassist;
 pub mod raconfig;
 pub mod ragen;
 pub mod ragen_text;
@@ -423,6 +425,8 @@ pub fn dispatch(name: &str, args: &Value) -> Result<Value, String> {
                     .or_else(|| model::call(name, list))
                     .or_else(|| layout::call(name, list))
                     .or_else(|| examples::call(name, list))
+                    .or_else(|| docs::call(name, list))
+                    .or_else(|| raassist::call(name, list))
             })
             .unwrap_or_else(|| Err(format!("stm-core: 알 수 없는 함수입니다: {name}"))),
     }
