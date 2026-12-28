@@ -11,6 +11,7 @@
   - 예제는 코드가 아니라 자료(`src/data/examples/*.json`)로 적었다. 생성된 main.c 전체 대신 예제가 더하는 조각만 있어, 생성기가 바뀌어도 예제를 고칠 필요가 없다.
   - 비교하다가 RA 프로젝트에서 보드 간 통신 예제가 열리지 않는 오류를 찾아 고쳤다.
   - 1.63.78에서 연 예제 전체의 해시를 고정 파일로 남기고 시험을 넣었다(`examples-moved`).
+  - 게시 전 로컬 패키지 검사에서 `scripts/prepare-artifact.cjs`가 지운 예제 파일을 찾다가 멈춰, 목록을 고쳤다(예제가 들어 있는 `src/rust/stm-core.wasm.js`를 대신 확인).
 - 검증: VERIFICATION 1.63.81.
 - 커밋·릴리스: 구현 `a7273f1` ①, `20bbaed` ②·③. 게시 결과는 다음 기록에 적는다.
 - 남은 사항: 8단계 ④(Docs 도구, RA Developer Assistance), 59 → 60 → 61번.

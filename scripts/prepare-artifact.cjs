@@ -19,11 +19,11 @@ const {cleanArtifactOutput} = require('./clean-build.cjs');
   const entries = asar.listPackage(archive).map(p => p.replaceAll('\\', '/'));
   assert.ok(!entries.some(p => /^\/(assets|work|outputs|test-results|tests|scripts)(\/|$)/.test(p)), 'Reference media and test fixtures must not be packaged');
   for (const file of ['src/feature-examples.js', 'src/component-examples.js']) assert.ok(!entries.includes('/' + file), 'Removed example module must not be packaged: ' + file);
-  for (const file of ['src/editor-search.js', 'src/hal-examples.js', 'src/hal-circuits.js', 'src/hal-stdio.js', 'src/device-defs.js', 'src/device-buses.js', 'src/device-motion.js', 'src/device-examples.js', 'src/device-ui.js']) assert.ok(entries.includes('/' + file), 'Missing HAL module: ' + file);
+  for (const file of ['src/editor-search.js', 'src/hal-examples.js', 'src/rust/stm-core.wasm.js', 'src/hal-stdio.js', 'src/device-defs.js', 'src/device-buses.js', 'src/device-motion.js', 'src/device-ui.js']) assert.ok(entries.includes('/' + file), 'Missing HAL module: ' + file);
   for (const file of entries.filter(p=>/^\/src\/(catalog-|device-code-insertion|device-catalog-data|device-register-setup|wire-draft|hal-example-search)/.test(p))) {
     assert.deepEqual(asar.extractFile(archive, path.normalize(file.slice(1))), await fs.readFile(path.join(root,file.slice(1))), 'Packaged catalog module differs: '+file);
   }
-  for (const file of ['src/passive-buzzer.js', 'src/passive-buzzer-example.js', 'src/buzzer-audio.js', 'src/l298n.js', 'src/l298n-example.js', 'src/l298n-ui.js']) {
+  for (const file of ['src/passive-buzzer.js', 'src/buzzer-audio.js', 'src/l298n.js', 'src/l298n-ui.js']) {
     assert.deepEqual(asar.extractFile(archive, path.normalize(file)), await fs.readFile(path.join(root, file)), 'Packaged feature module differs from source: ' + file);
   }
   for (const file of ['src/mcu-defaults.js', 'src/mcu-config.js', 'src/timer-config.js', 'src/hal-timers.js', 'src/hal-generator.js', 'src/pinout-ui.js', 'desktop/workspace.cjs', 'desktop/native-build.cjs', 'desktop/native-ide.cjs', 'desktop/gdb-mi.cjs', 'desktop/clangd.cjs', 'desktop/process-tools.cjs', 'src/native-ide-ui.js', 'src/parser.js', 'src/runtime.js', 'src/hal-source.js', 'src/session.js', 'src/ide-ui.js', 'src/shell.js', 'src/shell.css', 'src/firmware-session.js', 'src/logic-analyzer.js', 'src/emu/cpu.js', 'src/debug-tools.js', 'src/ide.css', 'src/generated/code-editor.js', 'src/generated/code-editor.css', 'src/generated/editor.worker.js', 'src/generated/MONACO-LICENSE.txt', 'src/generated/MONACO-NOTICES.txt']) {
