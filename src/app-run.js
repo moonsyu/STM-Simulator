@@ -2,7 +2,7 @@
 import {log,running,logUart,checkpoint,autosave,saveFolderNow,folderPending} from './app-core.js';
 import {state} from './app-state.js';
 import {refresh} from './app-view.js';
-import {runScope,boardOnlyRun,BOARD_ONLY_PROGRAM,monitor,uartLines,diagnostic,runStm32,feedback,firmwareKey} from './app.js';
+import {ui,uartLines} from './app-ui.js';
 import {projectBoard} from './boards.js';
 import {$} from './common.js';
 import {FirmwareSession} from './firmware-session.js';
@@ -13,6 +13,15 @@ import {esc} from './render.js';
 import {SimulationSession} from './session.js';
 import {stm32Boards,mainBoardName,createStm32Drivers,connectStm32Drivers,stm32View} from './stm32-boards.js';
 import {PC,INTERNET} from './wireless.js';
+// The other STM32 boards run with the main board by default. Choosing one board (or a circuit without the main board)
+// runs only that board; the main board then runs an empty program so its pins stay inputs.
+export const BOARD_ONLY_PROGRAM='void setup() {}\nvoid loop() { delay(1000); }';
+export const runScope=()=>{const value=$('run-scope')?.value||'all';return value==='all'||value==='stm32'||state.project.components.some(p=>p.type==='devboard'&&p.id===value)?value:'all';};
+export const boardOnlyRun=()=>state.project.components.some(p=>p.type==='devboard')&&(!!state.project.surfaces?.board?.hidden||!['all','stm32'].includes(runScope()));
+// The build configuration and its optimisation level (feature 54) are part of what the cached ELF was built from.
+export const firmwareKey=()=>JSON.stringify([state.project.code,state.project.firmware?.files,state.project.mcu,$('native-config')?.value,state.project.ide?.native?.optimization]);
+// Other STM32 boards that run this time, and their ELFs for the emulator (built from each board's own view).
+export const runStm32=()=>{const scope=runScope();return scope==='stm32'?[]:stm32Boards(state.project).filter(p=>scope==='all'||scope===p.id);};
 
 export function recompute(){if(!state.runtime||!state.session)return;try{state.session.setPressed(state.pressed);state.result=state.session.viewResult;const warning=state.result.warnings.join('|');if(warning&&warning!==state.lastWarnings)state.result.warnings.forEach(w=>log(w,'error'));state.lastWarnings=warning;}catch(e){state.result=state.session.viewResult;state.status='error';log(e.message,'error');keepDataFlash();}}
 export function updateRunScope(){
@@ -36,15 +45,15 @@ export function initializeRuntime({debug=false,entry=false}={}){
  const scope=runScope(),boardOnly=boardOnlyRun(),emulate=!boardOnly&&!!state.ide?.emulator();
  if(emulate&&!state.firmware){state.status='error';state.runtime=null;state.session=null;log('펌웨어 ELF가 없습니다. 빌드하거나 파일 → 펌웨어 ELF 열기를 사용하세요.','error');return false;}
  const program=boardOnly?compile(BOARD_ONLY_PROGRAM):emulate?null:state.ide?.build({reveal:false});if(!boardOnly&&!emulate&&state.ide&&!program){state.status='error';state.runtime=null;state.session=null;log(`코드 검사에 실패해 실행하지 않았습니다: ${$('build-errors').textContent.trim()||'빌드 탭을 확인하세요.'} (편집기의 빨간 밑줄 위치)`,'error');return false;}
- try{state.simTime=0;state.pressed={};state.lastWarnings='';state.result=null;monitor.clear();uartLines.clear();const options={debug:debug?{entry,breakpoints:state.ide?.breakpoints()||[]}:undefined,print:s=>log(s,'serial'),uart:logUart,
+ try{state.simTime=0;state.pressed={};state.lastWarnings='';state.result=null;ui.monitor.clear();uartLines.clear();const options={debug:debug?{entry,breakpoints:state.ide?.breakpoints()||[]}:undefined,print:s=>log(s,'serial'),uart:logUart,
    // A low power mode entered or left (FPB-RA6E1, ra-lpm.js) is said in the 출력 log too, as a watchdog reset is.
-   trace:event=>{monitor.trace(event);if(event.protocol==='LPM')log(`[LPM] ${event.message}`);},channels:monitor.channels(),
+   trace:event=>{ui.monitor.trace(event);if(event.protocol==='LPM')log(`[LPM] ${event.message}`);},channels:ui.monitor.channels(),
    // Program hints (e.g. ADC single conversion mode read again) go to the 출력 log as well as the protocol monitor.
-   warn:message=>{log(message,'error');monitor.trace({micros:state.session?.now??state.session?.runtime?.microTime??0,protocol:'경고',message});}};
+   warn:message=>{log(message,'error');ui.monitor.trace({micros:state.session?.now??state.session?.runtime?.microTime??0,protocol:'경고',message});}};
   state.session=emulate?new FirmwareSession(state.project,{...options,elf:state.firmware.bytes}):new SimulationSession(boardOnly?{...state.project,code:BOARD_ONLY_PROGRAM,firmware:{mode:'sketch',files:[]}}:state.project,{...options,program});state.runtime=state.session.runtime;state.status='paused';state.pending=null;state.mode='select';// The start line comes before what the program prints in its first tick.
   log(boardOnly?'다른 보드만 실행합니다. STM32 코드는 실행하지 않습니다.':emulate?`${state.ide?.gccSimulation?.()?'시뮬레이터(ARM GCC 빌드)를 시작했습니다':'펌웨어 에뮬레이터를 시작했습니다'} · ${state.firmware.name} · ${projectBoard(state.project).mcu} (${projectBoard(state.project).core}) 명령어 실행`:state.project.firmware?.mode==='hal'?'HAL 프로그램을 시작했습니다.':state.project.firmware?.mode==='fsp'?'FSP 프로그램(hal_entry.c)을 내장 해석기로 시작했습니다.':'스케치를 시작했습니다.');
   state.overvoltageLogged=new Set();
-  state.session.circuit.drivers=scope==='stm32'?[]:[...createStm32Drivers(state.project,{scope,emulate:!!state.ide?.emulator(),elfs:state.boardElfs,log:s=>log(s,'serial'),trace:event=>monitor.trace(event)})];state.session.buses.boards=()=>state.session.circuit.drivers;connectStm32Drivers(state.session);state.result=state.session.tick(0);for(const p of state.project.components)if(isCamera(p))void applyCameraImage(p,state.session);diagnostic('simulation.started',{debug,entry},true);state.ide?.debugView();return true;}
+  state.session.circuit.drivers=scope==='stm32'?[]:[...createStm32Drivers(state.project,{scope,emulate:!!state.ide?.emulator(),elfs:state.boardElfs,log:s=>log(s,'serial'),trace:event=>ui.monitor.trace(event)})];state.session.buses.boards=()=>state.session.circuit.drivers;connectStm32Drivers(state.session);state.result=state.session.tick(0);for(const p of state.project.components)if(isCamera(p))void applyCameraImage(p,state.session);ui.diagnostic('simulation.started',{debug,entry},true);state.ide?.debugView();return true;}
  catch(e){state.runtime=null;state.result=state.session?.viewResult??null;state.status='error';log(e.message,'error');keepDataFlash();return false;}
 }
 // Peers outside the circuit, for the serial monitor: a phone per Bluetooth module, the PC on the router.
@@ -53,7 +62,7 @@ export function outsideTargets(p){
  return bluetooth.map(([id,name])=>`<option value="outside:phone:${esc(id)}">스마트폰 → ${esc(name)}</option>`).join('')+(wifi?`<option value="outside:pc">공유기의 PC (${PC.ip}:${PC.port})</option><option value="outside:broker">인터넷 MQTT 브로커 (${INTERNET.broker.name})</option><option value="outside:web">인터넷 웹 서버 기록 (${INTERNET.web.name})</option>`:'');
 }
 export function resetBoard(id){const driver=state.session?.circuit?.drivers?.find(d=>d.part.id===id);if(!driver?.reset)return;try{driver.reset();log(`[${driver.part.name}] RESET · 프로그램을 처음부터 다시 실행합니다.`,'serial');}catch(e){state.status='error';log(e.message,'error');keepDataFlash();}refresh();}
-export function recordSimulation(){if(state.result)diagnostic('simulation.state',{status:state.status,simulationMs:state.simTime,pins:state.runtime?.gpio||{},parts:state.result.parts,fault:state.result.fault,warnings:state.result.warnings});}
+export function recordSimulation(){if(state.result)ui.diagnostic('simulation.state',{status:state.status,simulationMs:state.simTime,pins:state.runtime?.gpio||{},parts:state.result.parts,fault:state.result.fault,warnings:state.result.warnings});}
 export function resetRuntime(){
  if(!state.runtime||!state.session||!['running','paused'].includes(state.status))return false;
  const wasRunning=state.status==='running',debug=!!state.runtime.debug?.enabled||!!state.ide?.breakpoints().length;
@@ -82,7 +91,7 @@ export async function startRun(options){
  // the built-in interpreter, or is cancelled).
  // gccSimulation(true): an FSP project that fell back to the interpreter on an earlier run checks the tools again.
  if(state.ide?.gccSimulation?.(true)&&!running()){state.starting=true;refresh();let tools;try{tools=await state.ide.ensureSimTools();}catch(error){log(error.message,'error');tools='cancel';}finally{state.starting=false;refresh();}if(tools==='cancel')return false;}
- if(state.ide?.emulator()&&(!boardOnlyRun()||runStm32().length)){const token=++state.startToken;state.starting=true;refresh();try{if(!boardOnlyRun())await ensureFirmware();await ensureBoardFirmware();}catch(error){if(token===state.startToken){log(error.message,'error');feedback.show('펌웨어를 준비하지 못했습니다. 빌드 탭의 오류를 확인하거나 ELF 파일을 여세요.','firmware');}return false;}finally{
+ if(state.ide?.emulator()&&(!boardOnlyRun()||runStm32().length)){const token=++state.startToken;state.starting=true;refresh();try{if(!boardOnlyRun())await ensureFirmware();await ensureBoardFirmware();}catch(error){if(token===state.startToken){log(error.message,'error');ui.feedback.show('펌웨어를 준비하지 못했습니다. 빌드 탭의 오류를 확인하거나 ELF 파일을 여세요.','firmware');}return false;}finally{
   // The run button reads state.starting ("■ 빌드 취소"), so it is redrawn when the build ends either way: a failed build
   // once left the button on "빌드 취소", and pressing it started a new build.
   if(token===state.startToken){state.starting=false;refresh();}}if(token!==state.startToken)return false;}
@@ -91,7 +100,7 @@ export async function startRun(options){
 export async function ensureFirmware(force=false){
  if(!force&&state.firmware&&(state.firmware.source==='file'||state.firmware.key===firmwareKey()))return state.firmware;
  log('ARM GCC로 펌웨어를 빌드합니다…');
- const bytes=await state.ide.buildElf();state.firmware={bytes,name:'firmware.elf',key:firmwareKey(),source:'build'};feedback.clear('firmware');
+ const bytes=await state.ide.buildElf();state.firmware={bytes,name:'firmware.elf',key:firmwareKey(),source:'build'};ui.feedback.clear('firmware');
  log(`펌웨어 ELF 준비 완료 · ${(bytes.length/1024).toFixed(1)} KB`);return state.firmware;
 }
 export async function ensureBoardFirmware(){
@@ -108,7 +117,7 @@ export async function openElf(){
  }catch(error){log(error.message,'error');}
 }
 export function debugCommand(command){
- diagnostic('debug.command',{command,status:state.status,location:state.runtime?.location??null});
+ ui.diagnostic('debug.command',{command,status:state.status,location:state.runtime?.location??null});
  if(command==='stop'){if(running())stop();return;}
  if(command==='start'){if(running())return;void startRun({debug:true,entry:true});return;}
  if(!state.runtime)return;

@@ -4,7 +4,7 @@ import {log,running,uid,checkpoint,inspectTab,changed} from './app-core.js';
 import {syncEditor} from './app-editor.js';
 import {state} from './app-state.js';
 import {refresh} from './app-view.js';
-import {wireDraft,monitor,uartLines,diagnostic} from './app.js';
+import {wireDraft,ui,uartLines} from './app-ui.js';
 import {resetBoardConfiguration} from './board-reset.js';
 import {removeBreadboard,moveBreadboard,breadboardBounds} from './breadboards.js';
 import {selectedIds,copySelection,pasteSelection} from './circuit-edit.js';
@@ -14,11 +14,10 @@ import {removeDevboard,devboardBounds,DEVBOARD_MODELS} from './devboards.js';
 import {surfaceBounds} from './geometry.js';
 import {rotateBoard,rotateDevboard} from './surface-move.js';
 import {displayModel} from './model-geometry.js';
-import {BB} from './pins.js';
 import {findMount,applyMount} from './placement.js';
 import {validateProject} from './project.js';
 import {renderMountPreview} from './render.js';
-import {stm32Boards,mainBoardName,promoteStm32,isStm32Board,newStm32Fields} from './stm32-boards.js';
+import {stm32Boards,mainBoardName,promoteStm32,newStm32Fields} from './stm32-boards.js';
 import {removeSurface} from './surfaces.js';
 
 export function copyCircuit(){if(!selectedIds(state.selection,'part').length&&!selectedIds(state.selection,'wire').length)return false;state.circuitClipboard=copySelection(state.project,state.selection);state.clipboardOffset=28;log(`부품 ${state.circuitClipboard.components.length}개와 내부 배선 ${state.circuitClipboard.wires.length}개를 복사했습니다.`);return true;}
@@ -85,9 +84,9 @@ export function onBoardResetConfirmClick(){
   if(running())throw new Error('빌드·실행·디버그를 정지한 뒤 초기화하세요.');
   const removedParts=state.project.components.length,removedWires=state.project.wires.length,beforeLength=state.project.code.length,next=resetBoardConfiguration(state.project);
   checkpoint();state.project=next;state.sourceFile='main.c';state.firmware=null;state.runtime=null;state.session=null;state.result=null;state.status='stopped';state.simTime=0;state.pressed={};state.selection=null;state.pending=null;state.mode='select';state.searchSelectedId=null;
-  wireDraft.reset();$('preview-layer').innerHTML='';$('search-layer').innerHTML='';$('pin-search').value='';monitor.clear();uartLines.clear();
+  wireDraft.reset();$('preview-layer').innerHTML='';$('search-layer').innerHTML='';$('pin-search').value='';ui.monitor.clear();uartLines.clear();
   syncEditor();pinSearch();changed();state.ide?.invalidate();fitView();
-  diagnostic('board.reset',{removedParts,removedWires,resetCode:true,beforeLength,afterLength:state.project.code.length},true);
+  ui.diagnostic('board.reset',{removedParts,removedWires,resetCode:true,beforeLength,afterLength:state.project.code.length},true);
   $('board-reset-dialog').close();log('보드 구성과 main.c를 초기화했습니다. 다른 소스 파일은 유지됩니다. Ctrl+Z로 되돌릴 수 있습니다.');
  }catch(error){$('board-reset-error').textContent=error.message;}
 }

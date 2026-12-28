@@ -1,4 +1,4 @@
-import {terminalKeys,terminalLabel,nominalTerminals,attachments,rotatePoint} from './components.js';
+import {terminalKeys,terminalLabel,nominalTerminals,attachments} from './components.js';
 import {BOARD,BB,FULL_BB,scaleXOf,scaleYOf,surfacePoint} from './geometry.js';
 import {devboardPins,devboardPinInfo} from './devboards.js';
 import {rustTable,rustExact} from './rust-core.js';

@@ -3,7 +3,7 @@ import {checkpoint,log,changed,running,inspectTab,uid,autosave} from './app-core
 import {recompute,resetRuntime,resetBoard} from './app-run.js';
 import {state} from './app-state.js';
 import {refresh,renderConnections,signalState} from './app-view.js';
-import {wireDraft,svg,pinout} from './app.js';
+import {wireDraft,svg,ui} from './app-ui.js';
 import {breadboardBounds,moveBreadboard} from './breadboards.js';
 import {zoomView} from './canvas-view.js';
 import {CATALOG_BY_TYPE} from './catalog-defs.js';
@@ -148,4 +148,4 @@ export function onSvgPointerdown(e){
  if(state.pending&&!running()&&e.button===0){try{wireDraft.add(state.pending,q);$('hint').textContent='꺾임점 추가 · 다음 바닥 또는 연결할 핀을 클릭하세요. Backspace: 마지막 점 취소 / Esc: 배선 취소';}catch(error){log(error.message,'error');}return;}
  state.selection=null;state.drag={type:'pan',clientX:e.clientX,clientY:e.clientY,x:state.view.x,y:state.view.y};svg.setPointerCapture(e.pointerId);refresh();
 }
-export function onSvgContextmenu(e){if(state.pending&&!running()){e.preventDefault();e.stopImmediatePropagation();cancelWireDraft();return;}if(e.target.closest('[data-wire-point]'))return;const id=(e.target.closest('[data-endpoint]')??(e.target.closest('[data-wire]')?document.elementsFromPoint(e.clientX,e.clientY).find(el=>el.matches?.('[data-endpoint]')):null))?.dataset.endpoint,p=PIN_BY_ID.get(id);if(p&&/^P[A-H]\d+$/.test(p.signal)){e.preventDefault();pinout.open(p.signal);}}
+export function onSvgContextmenu(e){if(state.pending&&!running()){e.preventDefault();e.stopImmediatePropagation();cancelWireDraft();return;}if(e.target.closest('[data-wire-point]'))return;const id=(e.target.closest('[data-endpoint]')??(e.target.closest('[data-wire]')?document.elementsFromPoint(e.clientX,e.clientY).find(el=>el.matches?.('[data-endpoint]')):null))?.dataset.endpoint,p=PIN_BY_ID.get(id);if(p&&/^P[A-H]\d+$/.test(p.signal)){e.preventDefault();ui.pinout.open(p.signal);}}

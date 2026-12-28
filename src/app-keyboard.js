@@ -5,7 +5,7 @@ import {editUndo,running,inspectTab,setMode} from './app-core.js';
 import {save} from './app-files.js';
 import {state} from './app-state.js';
 import {refresh} from './app-view.js';
-import {wireDraft} from './app.js';
+import {wireDraft} from './app-ui.js';
 import {$} from './common.js';
 
 // Text the user dragged over in a panel (문제, 출력, 터미널 …): Ctrl+C copies it instead of the selected circuit parts.

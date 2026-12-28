@@ -18,7 +18,7 @@ import {halFiles} from './peripheral-files.js';
 import {HalAdapter,halConstantsFor,coreClockHz} from './hal.js';
 import {ButtonBounce} from './button-bounce.js';
 import {FspAdapter,compileFsp,fspConstants} from './fsp-interp.js';
-import {SignalRecorder,NoiseModel,signalsApi,validateNoise} from './signals.js';
+import {SignalRecorder,NoiseModel,signalsApi} from './signals.js';
 import {WirelessHub,deliverToBuses} from './wireless.js';
 
 export class SimulationSession {

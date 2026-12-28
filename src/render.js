@@ -5,7 +5,7 @@ import {isSelected,wirePoints} from './circuit-edit.js';
 import {roundedWirePath} from './wire-path.js';
 import {PINS,HOLES,FULL_HOLES,BOARD,BB,FULL_BB,endpointInfo,circuitHoles,breadboardPrefix,breadboardModel,boardPins} from './pins.js';
 import {DEFAULT_BOARD_ID,getBoard} from './boards.js';
-import {terminalKeys,terminalLabel,localTerminals,nominalTerminals,rotatePoint,attachments,PART_DEFS} from './components.js';
+import {terminalKeys,terminalLabel,localTerminals,nominalTerminals,attachments,PART_DEFS} from './components.js';
 import {extraShape,updateExtraSvg} from './part-render.js';
 import {scaleXOf,scaleYOf,partTransform,partVector,surfaceTransform,surfacePoint,scaleTransform} from './geometry.js';
 import {devboardPins,updateDevboardSvg} from './devboards.js';

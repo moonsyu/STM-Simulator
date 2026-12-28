@@ -1,12 +1,12 @@
 // Start-up of the app: the shell, the panels and their wiring to the feature modules (app-core, app-view, app-canvas,
-// app-circuit, app-editor, app-examples, app-files, app-run, app-keyboard). The shared state lives in app-state.js.
+// app-circuit, app-editor, app-examples, app-files, app-run, app-keyboard). The shared state lives in app-state.js, the
+// shared parts of the screen in app-ui.js.
 import './popout.js'; // must run before the modules below register listeners and look up elements
 import {keyFor,withKey} from './keybindings.js';
 import {showSurface} from './surfaces.js';
 import {CATALOG_BY_TYPE} from './catalog-defs.js';
 import {moveSurface} from './surface-move.js';
 import {loadPreferences} from './ide-preferences.js';
-import {WireDraft} from './wire-draft.js';
 import {setupFeedback} from './ui-feedback.js';
 import {setupTabAccessibility} from './tab-accessibility.js';
 import {setupCanvasKeyboard} from './canvas-keyboard.js';
@@ -30,8 +30,6 @@ import {compileHal} from './hal-source.js';
 import {compileFsp} from './fsp-interp.js';
 import {halFiles} from './peripheral-files.js';
 import {compile} from './parser.js';
-import {allHalExamples,allHalGuides} from './hal-examples.js';
-export const HAL_EXAMPLES=allHalExamples(),HAL_GUIDES=allHalGuides();
 import {createShell} from './shell.js';
 import {setupUpdateLog} from './update-log-ui.js';
 import {setupLogicAnalyzer} from './logic-analyzer.js';
@@ -51,7 +49,8 @@ import {setupExamplePreviews} from './example-preview-ui.js';
 import {esc,initSvg,updateSimulationSvg} from './render.js';
 import {setupInspector} from './inspector.js';
 import {$} from './common.js';
-import {state} from './app-state.js';
+import {state,SOURCE_KEY,CARRY_HINT} from './app-state.js';
+import {ui,svg,wireDraft,uartLines} from './app-ui.js';
 import {running,log,flushAutosave,autosave,checkpoint,changed,setMode,tab,inspectTab,editUndo,saveFolderNow,folderPending} from './app-core.js';
 import {setupProjectFolders} from './project-folder-ui.js';
 import {filterParts,BOARD_LIBRARY,filterExamples,replaceProject,requestReplace,onHalExampleChange} from './app-examples.js';
@@ -66,24 +65,19 @@ import {clickEndpoint,point,viewUpdate,release,zoom,fitView,pinSearch,focusPin,o
 import {recompute,updateRunScope,initializeRuntime,resetBoard,recordSimulation,resetRuntime,stop,cancelStart,startRun,ensureFirmware,openElf,debugCommand,runCommand,shellDebugCommand,keepDataFlash} from './app-run.js';
 import {onWindowKeydown} from './app-keyboard.js';
 
-export const svg=$('circuit');
-mountIdeChrome();export const layout=createShell();state.ide=null;state.deviceDocs=null;state.canvasKeys=null;
-export const feedback=setupFeedback({showLog:()=>{layout.reveal('terminal');document.querySelector('[data-monitor="log"]').click();}});
-export const wireDraft=new WireDraft();
+mountIdeChrome();const layout=ui.layout=createShell();state.ide=null;state.deviceDocs=null;state.canvasKeys=null;
+const feedback=ui.feedback=setupFeedback({showLog:()=>{layout.reveal('terminal');document.querySelector('[data-monitor="log"]').click();}});
 state.carry=null;
-export const CARRY_HINT='배선 끝을 옮길 핀 또는 빵판 구멍을 클릭하세요. 같은 끝을 다시 누르거나 Esc: 취소';
 state.project=startProject();state.mode='select';state.pending=null;state.selection=null;state.color='#23a68a';state.status='stopped';state.result=null;state.runtime=null;state.simTime=0;state.pressed={};state.undoStack=[];state.redoStack=[];state.dirty=false;state.starting=false;state.startToken=0;state.firmware=null;
 state.view={x:0,y:0,w:1120,h:730};state.drag=null;state.lastWarnings='';state.replaceAction=null;state.saveTimer=undefined;state.searchSelectedId=null;state.breadboardKey='';state.devboardKey='';
 // A saved project that no longer validates is kept aside (not overwritten by the blank one) and reported once the log exists.
 state.restoreError='';try{const cached=localStorage.getItem('stm32lab.project.v2')||localStorage.getItem('stm32lab.project.v1');if(cached)try{const data=JSON.parse(cached);state.restoreRemoved=stripUnsupportedBoards(data).removed;state.project=validateProject(data);}catch(e){state.restoreRemoved=null;state.restoreError=e.message;localStorage.setItem('stm32lab.project.recovery',cached);}}catch{}
-export const diagnostic=createDiagnostics(window.localDiagnostics?.record,()=>state.project);
+const diagnostic=ui.diagnostic=createDiagnostics(window.localDiagnostics?.record,()=>state.project);
 initSvg(svg);
 state.session=null;state.audioEnabled=false;state.audioContext=undefined;state.buzzerAudio=undefined;
-export const monitor=new Monitor({getSession:()=>state.session,isRunning:()=>running(),onSettings:({bounceMs,...settings})=>{if(running())return;checkpoint();const noise=state.project.simulation?.noise;state.project.simulation={...settings,...(noise?{noise}:{}),...(bounceMs?{bounceMs}:{})};autosave();},onError:message=>log(message,'error')});
-// The open source tab survives a relaunch (syncEditor falls back to main.c when the file is gone).
-export const SOURCE_KEY='stm32lab.sourceFile.v1';
+const monitor=ui.monitor=new Monitor({getSession:()=>state.session,isRunning:()=>running(),onSettings:({bounceMs,...settings})=>{if(running())return;checkpoint();const noise=state.project.simulation?.noise;state.project.simulation={...settings,...(noise?{noise}:{}),...(bounceMs?{bounceMs}:{})};autosave();},onError:message=>log(message,'error')});
 state.sourceFile=(()=>{try{return localStorage.getItem(SOURCE_KEY)||'main.c';}catch{return 'main.c';}})();state.circuitClipboard=null;state.clipboardOffset=28;state.issuesStamp=0;state.issuesKey='';
-export const pinout=new PinoutPanel({getProject:()=>state.project,isRunning:running,onError:message=>log(message,'error'),apply:({mcu,code,moved=[],files})=>{checkpoint();state.project.mcu=mcu;if(code!==null){state.project.code=code;/* The project's other sources stay; edited generated files are regenerated with their USER CODE sections (feature 45). */const kept=state.project.firmware?.mode==='hal'?files??state.project.firmware.files??[]:[];state.project.firmware={...(state.project.firmware?.mode==='hal'?state.project.firmware:{}),mode:'hal',files:kept};if(!kept.some(f=>f.name===state.sourceFile))state.sourceFile='main.c';}syncEditor();changed();log(code===null?'핀 설정을 적용했습니다.':'설정에 맞는 HAL main.c를 생성했습니다.');if(moved.length)log('USER CODE 구역 밖에 있던 코드를 구역 안으로 옮겨 유지했습니다: '+moved.join(', '),'warning');}});
+const pinout=ui.pinout=new PinoutPanel({getProject:()=>state.project,isRunning:running,onError:message=>log(message,'error'),apply:({mcu,code,moved=[],files})=>{checkpoint();state.project.mcu=mcu;if(code!==null){state.project.code=code;/* The project's other sources stay; edited generated files are regenerated with their USER CODE sections (feature 45). */const kept=state.project.firmware?.mode==='hal'?files??state.project.firmware.files??[]:[];state.project.firmware={...(state.project.firmware?.mode==='hal'?state.project.firmware:{}),mode:'hal',files:kept};if(!kept.some(f=>f.name===state.sourceFile))state.sourceFile='main.c';}syncEditor();changed();log(code===null?'핀 설정을 적용했습니다.':'설정에 맞는 HAL main.c를 생성했습니다.');if(moved.length)log('USER CODE 구역 밖에 있던 코드를 구역 안으로 옮겨 유지했습니다: '+moved.join(', '),'warning');}});
 pinout.ra=new RaPinoutPanel({getProject:()=>state.project,isRunning:running,onError:message=>log(message,'error'),apply:({mcu})=>{const usb=!!mcu.peripherals?.USB?.enabled,hadUsb=!!state.project.mcu?.peripherals?.USB?.enabled,can=!!mcu.peripherals?.CAN0?.enabled,hadCan=!!state.project.mcu?.peripherals?.CAN0?.enabled;checkpoint();state.project.mcu=mcu;
  // Adding the USB PCDC stack (feature 41) adds src/r_usb_pcdc_descriptor.c when the project has none (one undo step with
  // the settings); the serial monitor's targets follow the stack (and the CAN stack, feature 40).
@@ -91,8 +85,8 @@ pinout.ra=new RaPinoutPanel({getProject:()=>state.project,isRunning:running,onEr
  changed();state.ide?.invalidate?.();log('핀 설정을 적용했습니다. 다음 빌드의 ra_gen·bsp_pin_cfg.h에 반영됩니다.');},
  // Stacks → g_flash0 → "데이터 플래시 지우기": the saved data flash contents go (an edit: undo brings them back).
  clearDataFlash:()=>{if(state.session?.dataFlash)state.session.dataFlash.changed=false;if(!state.project.dataFlash)return;checkpoint({dataFlash:true});delete state.project.dataFlash;changed();log('프로젝트에 저장된 데이터 플래시 내용을 지웠습니다. 다음 실행은 지워진(빈) 데이터 플래시로 시작합니다.');}});
-export const updateBoardPicker=setupBoardPicker({getProject:()=>state.project,isRunning:running,onSelect:id=>{state.sourceFile='main.c';replaceProject(projectForBoard(id),{keepFolder:!!state.ide?.hasFolder?.()});log('선택한 보드의 기본 회로로 시작합니다.');}});
-export const editorSearch=setupEditorSearch({applyEdit:replaceCodeText,maxLength:()=>{
+ui.updateBoardPicker=setupBoardPicker({getProject:()=>state.project,isRunning:running,onSelect:id=>{state.sourceFile='main.c';replaceProject(projectForBoard(id),{keepFolder:!!state.ide?.hasFolder?.()});log('선택한 보드의 기본 회로로 시작합니다.');}});
+const editorSearch=ui.editorSearch=setupEditorSearch({applyEdit:replaceCodeText,maxLength:()=>{
  const otherFiles=(state.project.firmware?.files||[]).filter(f=>f.name!==state.sourceFile).reduce((n,f)=>n+f.text.length,0);
  return state.sourceFile==='main.c'?300000-otherFiles:300000-state.project.code.length-otherFiles;
 }});
@@ -101,14 +95,13 @@ $('part-list').innerHTML=PART_LIBRARY.map(part=>`<button class="part-card" data-
  +'<h3 id="part-boards-heading" class="part-boards-heading">다른 보드</h3>'+BOARD_LIBRARY.map(b=>`<button class="part-card part-board-card" data-devboard-add="${b.id}"><span class="part-icon part-board-icon">${b.icon}</span><span><strong title="${esc(b.name)}">${esc(b.name)}</strong><small title="${esc(b.hint)}">${esc(b.hint)}</small></span><b>+</b></button>`).join('')
  +'<p id="part-no-results" hidden>검색 결과가 없습니다.<br>다른 이름으로 검색해 주세요.</p>';
 setupPartPreviews();setupExamplePreviews({getBoardId:()=>projectBoard(state.project).id});
-export const inspector=setupInspector({
+ui.inspector=setupInspector({
  get project(){return state.project;},get selection(){return state.selection;},get result(){return state.result;},get pressed(){return state.pressed;},get session(){return state.session;},get ide(){return state.ide;},set sourceFile(value){state.sourceFile=value;},
  running,log,autosave,checkpoint,changed,syncEditor,tab,updateReadouts,copyCircuit,removeSelected,rotateSelected,recompute,setWireColor,editBoard,svg
 });
 $('part-search').addEventListener('input',filterParts);filterParts();
 // Board-to-board examples come first in the STM32 group of the example list: value `lecture:<id>`, tag 보드 간 통신.
 $('hal-example-search').oninput=filterExamples;filterExamples();
-export const uartLines=new Map();
 // The data flash a run (still going, or stopped on an error) left goes into the project before it is saved.
 window.addEventListener('beforeunload',event=>{try{keepDataFlash();}catch(error){log('데이터 플래시 저장 실패: '+error.message,'error');}if(folderPending())saveFolderNow();try{flushAutosave();}catch{log('자동 저장에 실패했습니다. 파일로 저장한 뒤 종료해 주세요.','error');if(state.dirty){event.preventDefault();event.returnValue=false;}}});
 $('sound').onclick=onSoundClick;
@@ -123,17 +116,8 @@ svg.addEventListener('wheel',e=>{e.preventDefault();if(!e.deltaY)return;const st
 $('zoom-in').onclick=()=>zoom(1/1.2);$('zoom-out').onclick=()=>zoom(1.2);$('zoom-reset').onclick=fitView;
 $('pin-search').addEventListener('input',()=>{state.searchSelectedId=null;pinSearch();});
 $('pin-search').addEventListener('keydown',e=>{if(e.key==='Enter'){const p=searchPins(e.target.value)[0];if(p)focusPin(p.id);}if(e.key==='Escape'){e.stopPropagation();e.target.value='';state.searchSelectedId=null;pinSearch();}});
-// The other STM32 boards run with the main board by default. Choosing one board (or a circuit without the main board)
-// runs only that board; the main board then runs an empty program so its pins stay inputs.
-export const BOARD_ONLY_PROGRAM='void setup() {}\nvoid loop() { delay(1000); }';
-export const runScope=()=>{const value=$('run-scope')?.value||'all';return value==='all'||value==='stm32'||state.project.components.some(p=>p.type==='devboard'&&p.id===value)?value:'all';};
-export const boardOnlyRun=()=>state.project.components.some(p=>p.type==='devboard')&&(!!state.project.surfaces?.board?.hidden||!['all','stm32'].includes(runScope()));
 setInterval(recordSimulation,2000);
 $('run').onclick=()=>{if(state.runtime?.debug.paused){state.runtime.resume();state.simTime=state.runtime.microTime/1000;state.status='running';state.ide?.debugView();refresh();}else if(running())stop();else if(state.starting)cancelStart();else void startRun({debug:!!state.ide?.breakpoints().length});};
-// The build configuration and its optimisation level (feature 54) are part of what the cached ELF was built from.
-export const firmwareKey=()=>JSON.stringify([state.project.code,state.project.firmware?.files,state.project.mcu,$('native-config')?.value,state.project.ide?.native?.optimization]);
-// Other STM32 boards that run this time, and their ELFs for the emulator (built from each board's own view).
-export const runStm32=()=>{const scope=runScope();return scope==='stm32'?[]:stm32Boards(state.project).filter(p=>scope==='all'||scope===p.id);};
 state.boardElfs={};state.boardElfKeys={};
 $('step').onclick=()=>{if(!state.runtime||state.status==='error'){if(state.ide?.emulator()||state.ide?.gccSimulation?.(true)){void startRun({}).then(ok=>{if(ok){state.status='paused';refresh();}});return;}initializeRuntime();}else {try{state.simTime+=20;state.result=state.session.tick(state.simTime);recompute();}catch(e){state.status='error';log(e.message,'error');keepDataFlash();}}refresh();};
 setInterval(()=>{
@@ -225,7 +209,7 @@ state.deviceDocs=setupDeviceDocs({getProject:()=>state.project,getSelection:()=>
  if(applied.action!=='remove'&&(applied.binding.type==='uart'||CATALOG_BY_TYPE[applied.binding.type]?.family==='uart')){const id=applied.binding.peripherals.USART1;$('serial-target').value=id==='USART2'?'USART2:external':id;}
  state.ide.invalidate();return applied;
 }});
-const logicAnalyzer=setupLogicAnalyzer({getSession:()=>state.session,getProject:()=>state.project,isRunning:()=>state.status==='running',log,onNoise:noise=>{checkpoint();state.project.simulation={...(state.project.simulation||{}),noise};autosave();}});
+setupLogicAnalyzer({getSession:()=>state.session,getProject:()=>state.project,isRunning:()=>state.status==='running',log,onNoise:noise=>{checkpoint();state.project.simulation={...(state.project.simulation||{}),noise};autosave();}});
 setupVariableGraph({getSession:()=>state.session,getProject:()=>state.project,isRunning:()=>state.status==='running',onError:message=>log(message,'error'),onChange:plots=>{state.project.ide??={breakpoints:[],watches:[]};state.project.ide.plots=plots;autosave();}});
 const updateLog=setupUpdateLog();
 layout.mount({closeAllTabs:()=>state.ide?.closeAllTabs?.(),openUpdateLog:updateLog.open,openElf,debugCommand:shellDebugCommand,runCommand,formatCode:()=>{layout.reveal('code');state.lastCodeCheckpoint=0;void state.ide?.format?.();},formatSelection:()=>{layout.reveal('code');state.lastCodeCheckpoint=0;state.ide?.formatSelection?.();},find:replace=>editorSearch.open(replace),files:()=>[state.project.code!==undefined?'main.c':null,...(state.project.firmware?.files||[]).map(f=>f.name)].filter(Boolean),openFile:name=>{if(name!=='main.c'&&!state.project.firmware?.files.some(f=>f.name===name))return;state.sourceFile=name;syncEditor();layout.reveal('code');state.ide?.editor?.focus?.();},gotoLine:line=>state.ide?.editor?.goto?.(line),setTarget:value=>{const select=$('native-target');if(!select||select.disabled||![...select.options].some(o=>o.value===value))return;select.value=value;select.dispatchEvent(new Event('change'));}});layout.setMonitor(monitor);

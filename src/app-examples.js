@@ -5,18 +5,19 @@ import {syncEditor} from './app-editor.js';
 import {stop,keepDataFlash} from './app-run.js';
 import {state} from './app-state.js';
 import {refresh} from './app-view.js';
-import {HAL_EXAMPLES,feedback,uartLines,monitor,svg,layout} from './app.js';
+import {ui,uartLines,svg} from './app-ui.js';
 import {projectBoard} from './boards.js';
 import {CATALOG_BY_TYPE} from './catalog-defs.js';
 import {$} from './common.js';
 import {RA_EXAMPLES,raExample} from './ra-examples.js';
 import {searchHalExamples} from './hal-example-search.js';
-import {applyHalExample,halGuideFor} from './hal-examples.js';
+import {applyHalExample,halGuideFor,allHalExamples} from './hal-examples.js';
 import {searchLectureExamples,LECTURE_PREFIX,applyLectureExample,lectureExample,lectureGuide} from './lecture-examples.js';
 import {searchParts,PART_LIBRARY,boardLibrary,searchBoards} from './part-library.js';
 import {DEVBOARD_MODELS} from './devboards.js';
 import {validateProject} from './project.js';
 import {esc} from './render.js';
+const HAL_EXAMPLES=allHalExamples();
 
 export const BOARD_LIBRARY=boardLibrary(DEVBOARD_MODELS);
 export function filterParts(){
@@ -42,11 +43,11 @@ export function filterExamples(){
 }
 // A run that stopped on an error still holds its data flash: it goes into the project being left (requestReplace asks
 // to save it when that makes the project unsaved).
-export function replaceProject(p,{preserveWorkspace=false,keepFolder=false}={}){if(running())stop();else keepDataFlash();state.firmware=null;state.project=validateProject(p);feedback.clear('save');setSaveState('저장 중…','saving');state.selection=null;state.pending=null;state.drag=null;state.mode='select';state.pressed={};state.lastWarnings='';uartLines.clear();state.searchSelectedId=null;$('pin-search').value='';pinSearch();fitView();state.selection=null;state.pending=null;state.drag=null;$('preview-layer').innerHTML='';state.undoStack=[];state.redoStack=[];state.status='stopped';state.runtime=null;state.session=null;monitor.clear();state.result=null;state.simTime=0;state.dirty=false;state.lastCodeCheckpoint=0;state.sourceFile='main.c';syncEditor();state.ide?.reset({preserveWorkspace,keepFolder});autosave();refresh();log('회로를 열었습니다: '+state.project.name);}
+export function replaceProject(p,{preserveWorkspace=false,keepFolder=false}={}){if(running())stop();else keepDataFlash();state.firmware=null;state.project=validateProject(p);ui.feedback.clear('save');setSaveState('저장 중…','saving');state.selection=null;state.pending=null;state.drag=null;state.mode='select';state.pressed={};state.lastWarnings='';uartLines.clear();state.searchSelectedId=null;$('pin-search').value='';pinSearch();fitView();state.selection=null;state.pending=null;state.drag=null;$('preview-layer').innerHTML='';state.undoStack=[];state.redoStack=[];state.status='stopped';state.runtime=null;state.session=null;ui.monitor.clear();state.result=null;state.simTime=0;state.dirty=false;state.lastCodeCheckpoint=0;state.sourceFile='main.c';syncEditor();state.ide?.reset({preserveWorkspace,keepFolder});autosave();refresh();log('회로를 열었습니다: '+state.project.name);}
 export function requestReplace(action){if(state.ide?.nativeBusy()){log('빌드·실행·디버그를 정지한 뒤 프로젝트를 변경하세요.','error');return;}if(!running())keepDataFlash();if(state.dirty){state.replaceAction=action;$('replace-dialog').showModal();}else action();}
 // A lecture example replaces the circuit (Ctrl+Z restores it) and opens the board program.
 export function applyLecture(id){
- try{const applied=applyLectureExample(id);checkpoint();state.project=applied.project;state.sourceFile=applied.file;state.runtime=null;state.session=null;state.result=null;state.status='stopped';state.simTime=0;state.pressed={};state.selection=null;state.pending=null;state.drag=null;state.mode='select';state.lastWarnings='';$('preview-layer').innerHTML='';fitView();monitor.clear();uartLines.clear();syncEditor();changed();tab('code');
+ try{const applied=applyLectureExample(id);checkpoint();state.project=applied.project;state.sourceFile=applied.file;state.runtime=null;state.session=null;state.result=null;state.status='stopped';state.simTime=0;state.pressed={};state.selection=null;state.pending=null;state.drag=null;state.mode='select';state.lastWarnings='';$('preview-layer').innerHTML='';fitView();ui.monitor.clear();uartLines.clear();syncEditor();changed();tab('code');
   log(`${lectureExample(id).title} · ${lectureGuide(id)}`);svg.focus({preventScroll:true});}
  catch(error){log(error.message,'error');}
 }
@@ -57,6 +58,6 @@ const RA_PREFIX='ra:';
 // An FSP example sets the RA pins and hal_entry.c (the circuit stays); Ctrl+Z restores the previous code.
 // An example starts with an erased data flash (what an earlier program saved there goes; undo brings it back).
 function applyRaExample(id){const ex=raExample(id);if(!ex)return;checkpoint({dataFlash:true});delete state.project.dataFlash;state.project.mcu=ex.mcu();state.project.code=ex.code;if(ex.circuit){const c=ex.circuit();state.project.components=c.components;state.project.wires=c.wires;state.selection=null;}state.project.firmware={mode:'fsp',files:ex.files?.()??[]};state.sourceFile='main.c';state.runtime=null;state.session=null;state.result=null;state.status='stopped';syncEditor();changed();state.ide?.invalidate?.();log(`${ex.name} 예제를 적용했습니다. 실행(Ctrl+F5)하면 ARM GCC와 Renesas FSP로 빌드해 RA6E1 에뮬레이터에서 실행합니다.`);}
-export function onHalExampleChange(e){const type=e.target.value;e.target.value='';if(type.startsWith(RA_PREFIX)){if(state.project.firmware?.mode==='fsp'&&readyForExample())applyRaExample(type.slice(RA_PREFIX.length));return;}if(type.startsWith(LECTURE_PREFIX)){if(readyForExample())applyLecture(type.slice(LECTURE_PREFIX.length));return;}if(!Object.hasOwn(HAL_EXAMPLES,type)||!readyForExample())return;checkpoint();state.project=applyHalExample(state.project,type);state.sourceFile='main.c';state.runtime=null;state.session=null;state.result=null;state.status='stopped';state.simTime=0;state.pressed={};state.selection=null;state.pending=null;state.drag=null;state.mode='select';state.lastWarnings='';$('preview-layer').innerHTML='';fitView();monitor.clear();uartLines.clear();syncEditor();changed();if(type==='uart')$('serial-target').value='USART2';else if(type==='uart_external'||CATALOG_BY_TYPE[type]?.family==='uart')$('serial-target').value='USART1';tab('code');const guide=halGuideFor(type,projectBoard(state.project).id);log(HAL_EXAMPLES[type]+' · '+guide);
+export function onHalExampleChange(e){const type=e.target.value;e.target.value='';if(type.startsWith(RA_PREFIX)){if(state.project.firmware?.mode==='fsp'&&readyForExample())applyRaExample(type.slice(RA_PREFIX.length));return;}if(type.startsWith(LECTURE_PREFIX)){if(readyForExample())applyLecture(type.slice(LECTURE_PREFIX.length));return;}if(!Object.hasOwn(HAL_EXAMPLES,type)||!readyForExample())return;checkpoint();state.project=applyHalExample(state.project,type);state.sourceFile='main.c';state.runtime=null;state.session=null;state.result=null;state.status='stopped';state.simTime=0;state.pressed={};state.selection=null;state.pending=null;state.drag=null;state.mode='select';state.lastWarnings='';$('preview-layer').innerHTML='';fitView();ui.monitor.clear();uartLines.clear();syncEditor();changed();if(type==='uart')$('serial-target').value='USART2';else if(type==='uart_external'||CATALOG_BY_TYPE[type]?.family==='uart')$('serial-target').value='USART1';tab('code');const guide=halGuideFor(type,projectBoard(state.project).id);log(HAL_EXAMPLES[type]+' · '+guide);
  // Examples driven from the serial monitor open it, so text is typed there (not into the Windows terminal).
- if(/직렬 모니터 탭/.test(guide))layout.showPanel('bus');svg.focus({preventScroll:true});}
+ if(/직렬 모니터 탭/.test(guide))ui.layout.showPanel('bus');svg.focus({preventScroll:true});}

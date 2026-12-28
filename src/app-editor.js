@@ -3,8 +3,8 @@ import {validateProject} from './project.js';
 import {pinSearch} from './app-canvas.js';
 import {running,checkpoint,changed,log,autosave,tab} from './app-core.js';
 import {outsideTargets} from './app-run.js';
-import {state} from './app-state.js';
-import {SOURCE_KEY,monitor,editorSearch,uartLines,layout,diagnostic} from './app.js';
+import {state,SOURCE_KEY} from './app-state.js';
+import {ui,uartLines} from './app-ui.js';
 import {resetMainCode} from './code-reset.js';
 import {$} from './common.js';
 import {raUartChannels} from './ra-config.js';
@@ -21,7 +21,7 @@ export function syncEditor(){
  $('source-file').innerHTML=`<option value="main.c">${others.length?esc(mainBoardName(state.project))+' · ':''}${state.project.firmware?.mode==='fsp'?'hal_entry.c':hal?'main.c':'main.ino'}</option>`+files.map(f=>`<option value="${esc(f.name)}">${esc(f.name)}</option>`).join('')+others.map(p=>`<option value="stm32:${esc(p.id)}">${esc(p.name)} · main.c (이 보드 편집)</option>`).join('');$('source-file').value=state.sourceFile;
  $('code').readOnly=running();
  $('code').value=state.sourceFile==='main.c'?state.project.code:files.find(f=>f.name===state.sourceFile).text;$('firmware-mode').value=hal?'hal':'sketch';
- document.querySelector('.language-badge').textContent=(others.length?mainBoardName(state.project)+' · ':'')+(fsp?'Renesas FSP':hal?'STM32 HAL':'GPIO 스케치');lineNumbers();monitor.settings(state.project.simulation);
+ document.querySelector('.language-badge').textContent=(others.length?mainBoardName(state.project)+' · ':'')+(fsp?'Renesas FSP':hal?'STM32 HAL':'GPIO 스케치');lineNumbers();ui.monitor.settings(state.project.simulation);
  document.querySelector('.code-note code').textContent=fsp?'R_IOPORT_PinWrite · R_IOPORT_PinRead\nR_BSP_SoftwareDelay\nR_ICU_ExternalIrqOpen · Enable\nR_SCI_UART_Open · Write · Read\nhal_entry() · R_BSP_WarmStart()':hal?'HAL_GPIO_Init · WritePin · ReadPin · TogglePin\nHAL_UART_Transmit · Receive_IT\nHAL_GPIO_EXTI_Callback\nHAL_TIM_Base_Start_IT · HAL_ADC_GetValue\nHAL_I2C_Mem_Read · HAL_SPI_Transmit\nprintf("value=%lu\\n", value)':'pinMode · digitalWrite · digitalRead\nanalogRead · analogWrite · delay\nLiquidCrystal · Serial1 · Wire · SPI\nTimer · attachInterrupt · DMA';
  document.querySelector('.code-note p').textContent=fsp?'Renesas FSP 코드를 ARM GCC로 빌드해 RA6E1 에뮬레이터에서 실행합니다.':hal?'main(void)와 지원 HAL API를 회로에 연결합니다. 전체 HAL 드라이버·ELF/BIN 실행은 지원하지 않습니다.':'GPIO 스케치 문법의 일부를 실행합니다. ELF/BIN 펌웨어 로더는 포함되지 않습니다.';
  // FSP (FPB-RA6E1): the enabled SCI UART channels, reached through a UART part on their RXD pin (no VCP on the board);
@@ -33,7 +33,7 @@ export function syncEditor(){
 // Other boards' program output has its own entries (read only).
  $('serial-target').insertAdjacentHTML('beforeend',state.project.components.filter(p=>p.type==='devboard').map(p=>`<option value="board:${esc(p.id)}">${esc(p.name)} · Serial (USB)</option>`).join('')+outsideTargets(state.project));
  $('serial-target').value=keepSerial&&[...$('serial-target').options].some(o=>o.value===selectedSerial)?selectedSerial:serials.includes('USART2')?'USART2':serials[0]??(hal?'':'Serial1');$('serial-target').dataset.channels=serialKey;$('serial-target').disabled=hal&&!serials.length;
- editorSearch.refresh({sourceChanged:true});
+ ui.editorSearch.refresh({sourceChanged:true});
  state.ide?.sync();
 }
 export function lineNumbers(){ $('line-numbers').textContent=Array.from({length:$('code').value.split('\n').length},(_,i)=>i+1).join('\n'); }
@@ -66,9 +66,9 @@ export function onCodeResetConfirmClick(){
  try{
   if(running())throw new Error('빌드·실행·디버그를 정지한 뒤 초기화하세요.');
   const beforeLength=state.project.code.length,next=resetMainCode(state.project);
-  checkpoint();state.project=next;state.sourceFile='main.c';state.runtime=null;state.session=null;state.result=null;state.status='stopped';state.simTime=0;state.pressed={};monitor.clear();uartLines.clear();
-  syncEditor();changed();state.ide?.invalidate();tab('code');layout.reveal('code');
-  diagnostic('code.reset',{file:'main.c',mode:state.project.firmware?.mode,beforeLength,afterLength:state.project.code.length,preservedParts:state.project.components.length,preservedWires:state.project.wires.length},true);
+  checkpoint();state.project=next;state.sourceFile='main.c';state.runtime=null;state.session=null;state.result=null;state.status='stopped';state.simTime=0;state.pressed={};ui.monitor.clear();uartLines.clear();
+  syncEditor();changed();state.ide?.invalidate();tab('code');ui.layout.reveal('code');
+  ui.diagnostic('code.reset',{file:'main.c',mode:state.project.firmware?.mode,beforeLength,afterLength:state.project.code.length,preservedParts:state.project.components.length,preservedWires:state.project.wires.length},true);
   $('code-reset-dialog').close();log('기본 코드로 초기화했습니다. 회로·핀 설정·다른 파일은 유지됩니다. Ctrl+Z로 되돌릴 수 있습니다.');
  }catch(error){$('code-reset-error').textContent=error.message;}
 }

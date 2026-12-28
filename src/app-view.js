@@ -3,8 +3,8 @@ import {viewUpdate} from './app-canvas.js';
 import {running,inspectTab,log} from './app-core.js';
 import {filterExamples} from './app-examples.js';
 import {updateRunScope} from './app-run.js';
-import {state} from './app-state.js';
-import {svg,updateBoardPicker,editorSearch,CARRY_HINT,inspector,monitor,pinout,layout} from './app.js';
+import {state,CARRY_HINT} from './app-state.js';
+import {svg,ui} from './app-ui.js';
 import {syncEditor} from './app-editor.js';
 import {projectBoard} from './boards.js';
 import {BuzzerAudio} from './buzzer-audio.js';
@@ -27,7 +27,7 @@ export function refresh({preserveWires=false}={}){
  // The board drawing is static; redraw it when the project switches to another board.
  const boardGroup=svg.querySelector('#surface > .board');if(boardGroup&&boardGroup.dataset.board!==projectBoard(state.project).id){boardGroup.outerHTML=boardSvg(projectBoard(state.project).id);filterExamples();}
  updateSurfaces(svg,state.project,state.selection);boardTitle();
- updateBoardPicker();if(state.project.surfaces?.board?.hidden)$('search-layer').innerHTML='';svg.classList.toggle('connecting',state.mode==='wire'||!!state.pending);
+ ui.updateBoardPicker();if(state.project.surfaces?.board?.hidden)$('search-layer').innerHTML='';svg.classList.toggle('connecting',state.mode==='wire'||!!state.pending);
  const boards=state.project.components.filter(p=>p.type==='breadboard'),nextBreadboardKey=JSON.stringify(boards.map(p=>[p,isSelected(state.selection,'part',p.id)]));
  if(nextBreadboardKey!==state.breadboardKey){$('breadboard-layer').innerHTML=renderBreadboards(state.project,state.selection);state.breadboardKey=nextBreadboardKey;}
  const devboards=state.project.components.filter(p=>p.type==='devboard'),nextDevboardKey=JSON.stringify(devboards.map(p=>[p.id,p.model,p.name,p.x,p.y,p.rotation,p.scale,p.scaleX,p.scaleY,isSelected(state.selection,'part',p.id)]));
@@ -45,7 +45,7 @@ export function refresh({preserveWires=false}={}){
  $('undo').disabled=running()||!state.undoStack.length;$('redo').disabled=running()||!state.redoStack.length;$('delete').disabled=running()||!['part','wire','group','surface'].includes(state.selection?.type);
  $('rotate').disabled=running()||state.selection?.type!=='part';
  $('code').readOnly=running();$('code').dataset.readOnlyMessage=running()?'실행 중에는 코드를 고칠 수 없습니다. 실행 정지(■, Ctrl+F5) 후 수정하세요.':'이 파일은 읽기 전용입니다.';$('project-name').readOnly=running();
- editorSearch.refresh();
+ ui.editorSearch.refresh();
  for(const id of ['pinout-open','firmware-mode','firmware-import','firmware-folder','firmware-check','code-reset','board-reset'])$(id).disabled=running();$('hal-example').disabled=!!state.ide?.nativeBusy();if($('run-scope'))$('run-scope').disabled=running();document.querySelectorAll('[data-devboard-add]').forEach(b=>b.disabled=running());
  $('run').classList.toggle('running',running()||state.starting);$('run').textContent=state.starting?'■  빌드 취소':state.runtime?.debug.paused?'⏵ 계속':running()?'■ 정지':'▶ 실행';
  const runKey=keyFor('run.run');$('run').title=withKey('실행 / 정지','run.run');if(runKey)$('run').setAttribute('aria-keyshortcuts',runKey);else $('run').removeAttribute('aria-keyshortcuts');
@@ -57,7 +57,7 @@ export function refresh({preserveWires=false}={}){
  $('empty-add-board').textContent=projectBoard(state.project).name+' 추가';$('canvas-empty').hidden=!(state.project.surfaces?.board?.hidden&&state.project.surfaces?.breadboard?.hidden&&!state.project.components.length)||running();
  if($('explorer-circuit-summary'))$('explorer-circuit-summary').textContent=`${state.project.surfaces?.board?.hidden?'보드 없음':stm32Boards(state.project).length?`STM32 ${stm32Boards(state.project).length+1}개 (편집: ${mainBoardName(state.project)})`:projectBoard(state.project).name} · 부품 ${state.project.components.filter(p=>!['breadboard','devboard'].includes(p.type)).length}개 · 빵판 ${state.project.components.filter(p=>p.type==='breadboard').length+(state.project.surfaces?.breadboard?.hidden?0:1)}개${devboards.length?` · 다른 보드 ${devboards.length}개`:''} · 배선 ${state.project.wires.length}개`;
  $('hint').textContent=running()?'실행 중 핀을 클릭하면 전압을 측정합니다. 버튼은 누르는 동안 연결됩니다.':state.carry?CARRY_HINT:state.pending?'핀을 클릭하면 연결 · 바닥 클릭으로 꺾임점 추가 · 우클릭 / Esc: 작성 중 배선 취소':state.drag?.type==='part'?'초록색 표시가 나타나면 놓아서 장착하세요. R: 45° 회전':'부품을 끌어 빵판에 꽂기 · 빈 공간 / 가운데 버튼: 화면 이동 · 배치 범위 제한 없음';
- inspector();updateReadouts();
+ ui.inspector();updateReadouts();
  state.ide?.controls();state.canvasKeys?.refresh(keyboardFocus);
 }
 // With more STM32 boards the main board shows its name and that it is the one being edited.
@@ -77,7 +77,7 @@ export function patchText(id,text){const el=$(id);if(el&&el.textContent!==String
 export function patchSignal(id,voltage){const el=$(id);if(!el)return;const state=signalState(voltage);el.dataset.signal=state.kind;patchText(id,state.label);}
 export function updateReadouts(){
  updateAudio();
- monitor.render();renderIssues();
+ ui.monitor.render();renderIssues();
  if(state.selection?.type==='part'){
   const p=state.project.components.find(p=>p.id===state.selection.id),read=p&&state.result?.parts[p.id],live=$('part-live');
   if(p&&live){const html=partReadouts(p,state.result);if(live.innerHTML!==html)live.innerHTML=html;}
@@ -106,8 +106,8 @@ export function renderConnections(){
  $('wire-handle-layer').innerHTML=!running()&&wire?(wire.points||[]).map((p,i)=>`<circle data-wire-point="${i}" data-owner-wire="${wire.id}" cx="${p.x}" cy="${p.y}" r="${handleRadius}" fill="${state.drag?.type==='wire-point'&&state.drag.index===i?'#f1cd6d':'#fffdf4'}" stroke="#937338" stroke-width="2" vector-effect="non-scaling-stroke" tabindex="0" role="button" aria-label="배선 꺾임점 ${i+1}; 끌어서 이동, 우클릭으로 삭제"><title>꺾임점 ${i+1} · 끌어서 이동 · 우클릭 삭제</title></circle>`).join(''):'';
 }
 export function focusIssue(target){
- if(!target){pinout.open();return;}
- if(target.type==='code'){state.sourceFile=target.file;syncEditor();layout.reveal('code');state.ide?.editor?.goto?.(target.line);return;}
+ if(!target){ui.pinout.open();return;}
+ if(target.type==='code'){state.sourceFile=target.file;syncEditor();ui.layout.reveal('code');state.ide?.editor?.goto?.(target.line);return;}
  state.pending=null;state.mode='select';state.selection=target;const p=target.type==='endpoint'?endpointInfo(target.id,state.project.components,state.project.surfaces):state.project.components.find(p=>p.id===target.id);
  if(p){state.view={x:p.x-310,y:p.y-202,w:620,h:620*730/1120};viewUpdate();}inspectTab();refresh();svg.focus({preventScroll:true});
 }

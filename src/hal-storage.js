@@ -1,4 +1,4 @@
-import {FR,sdCardFor,listFiles,readFile,writeFile,deleteFile} from './sdcard.js';
+import {sdCardFor,listFiles,readFile,writeFile,deleteFile} from './sdcard.js';
 // SDIO HAL (HAL_SD_*) and FatFs (f_*) emulation on the SD card part's FAT32 image. The functions are in Rust
 // (rust/stm-core/src/interp/halsd.rs; feature 62) and run beside the program there. This side keeps the parts: which
 // card is wired to what, the project a card is saved in, and the files the user puts on it.
