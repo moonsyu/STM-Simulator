@@ -1936,3 +1936,18 @@
 - `58f1d48` clangd를 켠 직후 HAL·FSP 이름이 자동 완성에 나오지 않던 문제 수정 — rust/stm-desktop/src/clangd.rs
 - `29782e3` Tauri 전환(59번) ②: 앱의 창을 Tauri(WebView2)로(rust/app) — index.html, rust/app/Cargo.lock, rust/app/Cargo.toml, rust/app/build.rs, rust/app/gen/schemas/acl-manifests.json 외 10
 - `80ada00` Tauri 전환(59번) ③: Electron을 빼고 빌드·패키지·CI를 Tauri로 — .github/actions/arm-toolchain/action.yml, .github/workflows/build-windows.yml, PRODUCT.md, README.md, THIRD_PARTY_NOTICES.md 외 26
+- `7e704be` 1.64.0: 문서·버전 — 앱 틀을 Electron에서 Tauri로(59번), Rust 이전 9단계 — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.65.0 (2026-12-28 ~ 2026-12-29)
+
+- `ed9c7b2` 모듈화(60번): 작업대 셸(shell.js)을 역할별 파일로 — clock-ui.js, shell.js, shell/activity-bar.js, shell/commands.js, shell/dock.js 외 8
+- `a2169ee` 모듈화(60번): 코드 화면(ide-ui.js)을 역할별 파일로 — app.js, ide-ui.js, ide/assistance.js, ide/chrome.js, ide/debug-view.js 외 6
+- `95923bb` 모듈화(60번): 실제 보드 화면(native-ide-ui.js)을 역할별 파일로 — native-ide-ui.js, native/boards.js, native/chrome.js, native/debug-view.js, native/file-names.js 외 3
+- `18090e5` 모듈화(60번): 코드 편집기(code-editor.js)를 역할별 파일로 — code-editor.js, code-editor/completion.js, code-editor/files.js, code-editor/language-service.js
+- `25d5ff7` 모듈화(60번): 핀 설정 화면 둘을 역할별 파일로 — pinout-ui.js, pinout/fields.js, pinout/nvic-dma.js, pinout/peripheral-cards.js, pinout/pin-settings.js 외 7
+- `3009256` 모듈화(60번): 펌웨어 세션(firmware-session.js)을 역할별 파일로 — firmware-session.js, firmware/bus-adapters.js, firmware/circuit-side.js, firmware/debugging.js, firmware/environment.js 외 1
+- `60c8055` 모듈화(60번): 시작 파일(app.js)이 갖던 공용 객체를 app-ui.js로 — app-canvas.js, app-circuit.js, app-core.js, app-editor.js, app-examples.js 외 11
+- `9952352` 모듈화(60번): 자바스크립트 값 처리 함수를 jsval.rs 하나로 — rust:air.rs, rust:air/internet.rs, rust:buildenv.rs, rust:camera.rs, rust:canconfig.rs 외 73
+- `3c4c6cd` 모듈화(60번): 큰 Rust 파일 아홉 개를 역할별 모듈로 — rust:air.rs, rust:air/bluetooth.rs, rust:air/commands.rs, rust:air/exports.rs, rust:air/hub.rs 외 52
+- `44c767c` 보드 사이 통신 시험이 PC가 바쁠 때 실패하던 것 수정 — tests/toolchain
+- `1dba72c` 1.65.0: 문서·버전 — 코드 모듈화(60번) — scripts/build-codemap.mjs, update-log-data.js

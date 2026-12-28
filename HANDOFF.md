@@ -1,6 +1,14 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.64.0**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.65.0**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.65.0 코드 모듈화(60번)
+
+- 화면 JS의 큰 파일 일곱 개와 Rust의 큰 파일 아홉 개를 역할별로 나눴다. 규칙과 파일 표는 아래 **모듈 구조(60번)** 절에 있다.
+- **jsval.rs**: 여러 파일에 복사돼 있던 자바스크립트 값 처리 함수(참·거짓, 숫자 읽기·쓰기·반올림)를 하나로 합쳤다.
+- **halgen**: 1,180줄짜리 함수 하나였던 `generate_main`을 `Main`(설정을 한 번 읽어 둔 것)과 main.c 함수별 메서드로 나눴다. 생성되는 글자는 같다.
+- **app-ui.js**: `app.js`가 갖던 공용 객체를 옮겨 `app-*.js`가 `app.js`를 거꾸로 부르지 않는다.
+- **다음**: 61번(최적화).
 
 ## 1.64.0 앱 틀을 Electron에서 Tauri로(59번), Rust 이전 9단계
 
@@ -2081,6 +2089,37 @@ HAL·CMSIS 호출 45개를 해석기에서 돌려 "지원하지 않는 HAL API"�
 
 - L298N 듀얼 드라이버·별도 2핀 DC 모터·6~24 V 외부 전원 및 2채널 HAL 예제 추가. 전원·출력은 회로 엔진에서 계산하며 PWM 순간 제어와 제동/자유 정지 속도 모델 적용. `src/l298n*.js`, `tests/l298n.test.js`, `scripts/l298n-smoke.cjs` 참고.
 
+## 모듈 구조(60번)
+
+나눈 규칙이다. 새 코드도 이 규칙으로 넣는다.
+
+- **화면 JS**: 기능마다 `src/<기능>.js` 하나와 `src/<기능>/` 폴더가 짝이다. 밖에서는 `<기능>.js`만 부르고, 폴더 안의 파일은 그 기능끼리만 쓴다.
+  - 화면을 만드는 기능(shell, ide-ui, native-ide-ui, code-editor, pinout-ui, ra-pinout-ui)은 폴더의 파일마다 `setupX(ide)` 함수를 내보낸다. 부모가 공용 객체 하나(상태와 서로 부르는 함수)를 만들어 차례로 넘긴다. 다른 파일이 부를 함수는 그 객체에 붙인다.
+  - 클래스(`firmware-session.js`)는 역할별 메서드 묶음을 폴더에 두고 `Object.assign(Class.prototype, …)`로 합친다.
+- **app.js**: 시작 순서와 이벤트 연결만 한다. 편집기·모니터 같은 공용 객체는 `src/app-ui.js`의 `ui`에 있고, `app-*.js`는 `app.js`를 부르지 않는다. 상태는 `app-state.js`.
+  - `app-examples`·`app-view`·`app-run`·`app-editor`·`app-core`·`app-canvas`는 서로를 부른다(예제를 열면 화면을 그리고 실행을 멈춘다). 부르는 시점이 모두 시작 뒤라 읽는 순서에 문제가 없다.
+- **Rust(`rust/stm-core/src`)**: 큰 모듈은 `x.rs`와 `x/` 폴더로 되어 있다. `x.rs`에는 공용 함수와 시험이 있고 폴더의 이름을 다시 내보내므로, 밖에서는 `crate::x::이름`으로 부른다. 폴더 안에서 서로 쓰는 것은 `pub(super)`다.
+- **값 처리**: 자바스크립트와 같은 결과를 내야 하는 판정·숫자 변환은 `jsval.rs`에만 둔다. 새로 복사하지 않는다.
+
+| 짝 | 폴더의 파일 |
+|---|---|
+| `src/shell.js` | views, layout, mount, dock, panes, commands, palette, keys, activity-bar, settings-dialog, icons |
+| `src/ide-ui.js` + `src/ide/` | chrome, source-edits, assistance, project-tree, source-tabs, outline, debug-view, source-dialog, new-project |
+| `src/native-ide-ui.js` + `src/native/` | chrome, boards, run-target-menu, language, tools, debug-view, file-names |
+| `src/code-editor.js` | completion, files, language-service |
+| `src/pinout-ui.js` + `src/pinout/` | fields, pin-settings, nvic-dma, peripheral-cards |
+| `src/ra-pinout-ui.js` + `src/ra-pinout/` | names, channel-stacks, stacks-tab, pinless-stacks, transfer-stacks, other-tabs |
+| `src/firmware-session.js` + `src/firmware/` | environment, circuit-side, serial-lines, bus-adapters, debugging |
+| `raconfig.rs` | values, tables, names, rates, validate, queries |
+| `ragen.rs` | instances, texts, files |
+| `mcu.rs` | reading, families, nvic, adc, dac, watchdogs, rtc, calls |
+| `project.rs` | reading, tables, checks, starting, earlier, validate |
+| `circuit.rs` | nets, l298n, branches, solve, kept |
+| `air.rs` | hub, bluetooth, wifi, network, internet, outside, status, commands, exports |
+| `cparse.rs` | numbers, tokens, parser |
+| `docs_regions.rs` | regions, matchers, anchors, install |
+| `halgen.rs` | clock_config, dma, main_c, peripherals, callbacks |
+
 ## 코드 지도
 
 | 파일 | 담당 |
@@ -2106,11 +2145,11 @@ HAL·CMSIS 호출 45개를 해석기에서 돌려 "지원하지 않는 HAL API"�
 | `src/passive-buzzer.js`, `src/passive-buzzer-example.js`, `src/buzzer-audio.js` | 수동 부저 파형 측정·HAL 멜로디·부저별 음향 |
 | `src/trace.js`, `src/monitor.js` | 파형·통신·로그 |
 | `src/editor-search.js` | 현재 소스 찾기·바꾸기와 검색 패널 |
-| `src/app.js`, `src/pinout-ui.js` | 편집/실행·핀 설정 |
-| `src/ide-ui.js`, `src/code-editor.js`, `src/ide.css` | IDE 도구·프로젝트 UI·Monaco 연결 |
-| `src/shell.js`, `src/shell.css` | VS Code형 작업 화면·메뉴·명령 팔레트·배치 저장 |
+| `src/app.js`, `src/pinout-ui.js`, `src/pinout/`, `src/ra-pinout-ui.js`, `src/ra-pinout/` | 편집/실행·핀 설정 |
+| `src/ide-ui.js`, `src/ide/`, `src/code-editor.js`, `src/code-editor/`, `src/native-ide-ui.js`, `src/native/`, `src/ide.css` | IDE 도구·프로젝트 UI·Monaco 연결 |
+| `src/shell.js`, `src/shell/`, `src/shell.css` | VS Code형 작업 화면·메뉴·명령 팔레트·배치 저장 |
 | `src/logic-analyzer.js`, `src/signals.js`, `src/part-media-ui.js` | 로직 분석기·선로 잡음·카메라/SD 속성 |
-| `src/emu/`, `src/emu/stm32f446/`, `src/firmware-session.js` | Cortex-M4 에뮬레이터·STM32F446 주변장치·회로 연동 |
+| `src/emu/`, `src/emu/stm32f446/`, `src/firmware-session.js`, `src/firmware/` | Cortex-M4 에뮬레이터·STM32F446 주변장치·회로 연동 |
 | `src/hal-nvic.js`, `src/hal-dma.js`, `src/hal-usart.js`, `src/hal-dcmi.js`, `src/hal-storage.js` | 인터프리터 NVIC 선점·DMA·USART 동기·카메라·SD |
 | `src/debug-tools.js`, `src/parser.js`, `src/runtime.js`, `src/hal-source.js` | 소스 위치·실행 중단·변수·감시식 |
 | `src/source-files.js`, `rust/stm-desktop/src/workspace.rs` | C/H 파일 편집·폴더 저장·충돌 방지 |

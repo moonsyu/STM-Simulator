@@ -2,6 +2,20 @@
 
 작업할 때마다 날짜순으로 맨 위에 추가합니다. 무엇을 했는지, 왜 했는지, 어떻게 검증했는지, 커밋·릴리스와 남은 사항을 적습니다. 버전별 구조 설명은 [HANDOFF.md](../HANDOFF.md), 검증 수치는 [VERIFICATION.md](VERIFICATION.md)에 있습니다.
 
+## 2026-12-28 · 1.65.0 코드 모듈화(60번)
+
+- 요청: 사용자 "게시하면서 남은 일 7단계, 8단계, 이어서 59번 → 60번 → 61번 진행"(2026-12-28)의 60번.
+- 한 일과 이유:
+  - 큰 파일을 역할별로 나눴다: 화면 JS 7개(shell, ide-ui, native-ide-ui, code-editor, pinout-ui, ra-pinout-ui, firmware-session), Rust 9개(raconfig, ragen, mcu, project, circuit, air, cparse, docs_regions, halgen).
+  - 중복을 합쳤다: Rust의 값 처리 함수를 `jsval.rs`로, 화면의 글자 이스케이프를 공용 함수로.
+  - 경계를 정리했다: `app-*.js`가 `app.js`를 부르던 순환을 `app-ui.js`로 없앴다.
+  - 정한 것(나누는 단위, 이름, 순서)은 HANDOFF의 "모듈 구조(60번)"에 적었다.
+  - 그대로 둔 것: 표 자료 파일, 하나의 일만 하는 모델 파일(버스·주변장치 하나씩). `app-*.js` 여섯 개가 서로 부르는 것은 기능이 실제로 이어져 있어 두었다.
+  - 전체 검사에서 보드 사이 I²C 시험이 부하 때문에 또 실패해, 원인을 재고 시험의 진행 방법을 고쳤다(`tests/toolchain/board-links.test.mjs`).
+- 검증: VERIFICATION 1.65.0.
+- 커밋·릴리스: 1.64.0(실물 보드 확인 대기)을 게시한 뒤 게시한다.
+- 남은 사항: 61번.
+
 ## 2026-12-28 · 1.64.0 앱 틀을 Electron에서 Tauri로(59번), Rust 이전 9단계
 
 - 요청: 사용자 "게시하면서 남은 일 7단계, 8단계, 이어서 59번 → 60번 → 61번 진행"(2026-12-28)의 이어서.
