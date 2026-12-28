@@ -24,11 +24,11 @@
 ### 회로 해석: 전기 계산·진단·핀 경고
 
 - 하는 일: 넷 묶기와 전압·전류 계산, 회로 진단 문구, 5 V 비허용 핀 경고(5번), 빠르게 토글하는 핀의 평균 밝기(57번). 계산은 Rust.
-- 파일: `src/engine.js`, `src/circuit-topology.js`, `src/circuit-diagnostics.js`, `src/catalog-topology.js`, `src/pin-tolerance.js`, `src/pin-duty.js`, `src/diagnostics.js`, `rust/stm-core/src/circuit.rs`, `rust/stm-core/src/tolerance.rs`, `rust/stm-core/src/duty.rs`
+- 파일: `src/engine.js`, `src/circuit-diagnostics.js`, `rust/stm-core/src/cdiag.rs`, `src/catalog-topology.js`, `src/pin-tolerance.js`, `src/pin-duty.js`, `src/diagnostics.js`, `rust/stm-core/src/circuit.rs`, `rust/stm-core/src/tolerance.rs`, `rust/stm-core/src/duty.rs`
 - 시험·문서: tests/unit (engine·circuit·tolerance), tests/fixtures/moved
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `bfc17bf` 1.63.21 Rust 마이그레이션 4단계(62번): 자동 배선(wire-router)과 핀 허… · `66823d3` 1.63.20 Rust 마이그레이션 4단계(62번): 회로의 넷 구성과 풀이(engine)를 R… · `f15a674` 1.63.1 기능 목록 57번: 코드로 빠르게 켜고 끄는 GPIO 출력을 화면 갱신 사이의 듀… · `06792a2` 1.59.0 기능 목록 49번: ESP32·라즈베리파이 보드 모델과 실행기, 앱 흐름 삭제 · `e860cda` 1.47.0 30번: FPB-RA6E1 보드 모델을 회로도에 맞춤 — S1에 10 kΩ 풀업(… · `9af134e` 1.34.0 NRST 헤더 핀: 회로에서 LOW로 당기면 MCU 리셋(내장 풀업 40 kΩ, …
-- 이력: 커밋 30개, 버전 28개(0.3.2 ~ 1.63.21). 전부 보기: `git log --oneline -- src/engine.js src/circuit-topology.js src/circuit-diagnostics.js`
+- 최근 변경(새 것부터): `3202984` 1.63.82 Rust 이전(62번) 8단계 ⑤: 회로 진단과 카메라의 화면·센서 바이트를 Ru… · `bfc17bf` 1.63.21 Rust 마이그레이션 4단계(62번): 자동 배선(wire-router)과 핀 허… · `66823d3` 1.63.20 Rust 마이그레이션 4단계(62번): 회로의 넷 구성과 풀이(engine)를 R… · `f15a674` 1.63.1 기능 목록 57번: 코드로 빠르게 켜고 끄는 GPIO 출력을 화면 갱신 사이의 듀… · `06792a2` 1.59.0 기능 목록 49번: ESP32·라즈베리파이 보드 모델과 실행기, 앱 흐름 삭제 · `e860cda` 1.47.0 30번: FPB-RA6E1 보드 모델을 회로도에 맞춤 — S1에 10 kΩ 풀업(…
+- 이력: 커밋 30개, 버전 28개(0.3.2 ~ 1.63.82). 전부 보기: `git log --oneline -- src/engine.js src/circuit-diagnostics.js rust/stm-core/src/cdiag.rs`
 
 ### 프로젝트 파일: 저장·열기·검증·가져오기
 
@@ -60,11 +60,11 @@
 ### 버스와 부품 모델
 
 - 하는 일: I2C·SPI·UART·1-Wire·CAN(65·66번: `can-bus.js` — 트랜시버 배선, 가상 노드, 보드 사이의 전달) 버스와 그 위의 부품(LCD·센서·RTC·모터 드라이버·부저·무선 모듈·SD 카드·카메라), 부품 카탈로그 정의. 정의 표는 Rust.
-- 파일: `src/buses.js`, `src/can-bus.js`, `src/device-buses.js`, `src/device-defs.js`, `src/device-motion.js`, `src/device-ui.js`, `src/device-baremetal.js`, `src/device-gpio-remap.js`, `src/device-register-setup.js`, `src/device-catalog-data.js`, `src/catalog-buses.js`, `src/catalog-defs.js`, `src/catalog-tables.js`, `src/catalog-model.js`, `src/catalog-motion.js`, `src/catalog-peripherals.js`, `src/catalog-singlewire.js`, `src/lcd.js`, `src/sensors.js`, `src/ds3231.js`, `src/l298n*`, `src/passive-buzzer.js`, `src/buzzer-audio.js`, `src/wireless.js`, `src/camera.js`, `src/sdcard.js`, `src/rgb-color.js`, `src/button-bounce.js`, `rust/stm-core/src/catalog.rs`, `rust/stm-core/src/devdefs.rs`, `rust/stm-core/src/parts.rs`, `rust/stm-core/src/devices.rs`, `rust/stm-core/src/observers.rs`, `rust/stm-core/src/bus.rs`, `rust/stm-core/src/air.rs`, `rust/stm-core/src/air/internet.rs`, `rust/stm-core/src/canline.rs`, `rust/stm-core/src/catmodel.rs`, `src/observer.js`, `src/rust-lists.js`
+- 파일: `src/buses.js`, `src/can-bus.js`, `src/device-buses.js`, `src/device-defs.js`, `src/device-motion.js`, `src/device-ui.js`, `src/device-catalog-data.js`, `src/catalog-buses.js`, `src/catalog-defs.js`, `src/catalog-tables.js`, `src/catalog-model.js`, `src/catalog-motion.js`, `src/catalog-peripherals.js`, `src/catalog-singlewire.js`, `src/lcd.js`, `src/sensors.js`, `src/ds3231.js`, `src/l298n*`, `src/passive-buzzer.js`, `src/buzzer-audio.js`, `src/wireless.js`, `src/camera.js`, `rust/stm-core/src/camera.rs`, `src/sdcard.js`, `src/rgb-color.js`, `src/button-bounce.js`, `rust/stm-core/src/catalog.rs`, `rust/stm-core/src/devdefs.rs`, `rust/stm-core/src/parts.rs`, `rust/stm-core/src/devices.rs`, `rust/stm-core/src/observers.rs`, `rust/stm-core/src/bus.rs`, `rust/stm-core/src/air.rs`, `rust/stm-core/src/air/internet.rs`, `rust/stm-core/src/canline.rs`, `rust/stm-core/src/catmodel.rs`, `src/observer.js`, `src/rust-lists.js`
 - 시험·문서: tests/interp, tests/unit, docs/DEVICE-CATALOG.md
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `20bbaed` 1.63.81 Rust 이전(62번) 8단계 ②·③: 예제의 회로·코드·F103 이식을 Rust… · `e63544b` 1.63.80 Rust 이전(62번) 7단계 ⑦-3: 보드 여러 개의 이름·교환, HAL 상수,… · `5f9d34b` 1.63.80 Rust 이전(62번) 7단계 ⑦-2: 내장 해석기의 보드 함수·예약 이벤트·핀 … · `c318ff2` 1.63.80 Rust 이전(62번) 7단계 ⑦-1: 부품 카탈로그의 시뮬레이터 모델과 ELF … · `e9730e9` 1.63.79 Rust 이전(62번) 7단계 ⑥: 무선 모듈·CAN 줄·예전 CAN/I2S 예제… · `330670c` 1.63.79 Rust 이전(62번) 7단계 ⑤: UART·I2C·SPI 선과 256바이트 메모…
-- 이력: 커밋 63개, 버전 49개(0.3.2 ~ 1.63.81). 전부 보기: `git log --oneline -- src/buses.js src/can-bus.js src/device-buses.js`
+- 최근 변경(새 것부터): `3202984` 1.63.82 Rust 이전(62번) 8단계 ⑤: 회로 진단과 카메라의 화면·센서 바이트를 Ru… · `20bbaed` 1.63.81 Rust 이전(62번) 8단계 ②·③: 예제의 회로·코드·F103 이식을 Rust… · `e63544b` 1.63.80 Rust 이전(62번) 7단계 ⑦-3: 보드 여러 개의 이름·교환, HAL 상수,… · `5f9d34b` 1.63.80 Rust 이전(62번) 7단계 ⑦-2: 내장 해석기의 보드 함수·예약 이벤트·핀 … · `c318ff2` 1.63.80 Rust 이전(62번) 7단계 ⑦-1: 부품 카탈로그의 시뮬레이터 모델과 ELF … · `e9730e9` 1.63.79 Rust 이전(62번) 7단계 ⑥: 무선 모듈·CAN 줄·예전 CAN/I2S 예제…
+- 이력: 커밋 63개, 버전 49개(0.3.2 ~ 1.63.82). 전부 보기: `git log --oneline -- src/buses.js src/can-bus.js src/device-buses.js`
 
 ### 시리얼 모니터·파형·로직 분석기·변수 그래프
 
@@ -99,8 +99,8 @@
 - 파일: `src/hal-generator.js`, `src/peripheral-files.js`, `src/c-source-edit.js`, `src/code-reset.js`, `src/irq-handlers.js`, `src/irq-duplicates.js`, `rust/stm-core/src/irqdup.rs`, `rust/stm-core/src/halgen.rs`, `rust/stm-core/src/regen.rs`, `rust/stm-core/src/csource.rs`, `rust/stm-core/src/csedit.rs`, `rust/stm-core/src/pfiles.rs`, `rust/stm-core/src/couple.rs`, `rust/stm-core/src/docs_regions.rs`
 - 시험·문서: tests/unit (hal-generator·regenerate·peripheral-files), tests/toolchain
 - 처음: `4d5fe42` (0.11.0, 2026-09-10) feat: add circuit diagnostics portable HAL main and expanded timers
-- 최근 변경(새 것부터): `1a4ae43` 1.63.62 Rust 이전(62번) 6단계 ②: 인터프리터의 전처리기와 중복 핸들러 검사 · `c0ede99` 1.63.54 .ioc: 동기식 USART의 클록 설정과 카메라 예제의 DCMI를 CubeMX가… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `917ed79` 1.63.18 Rust 마이그레이션 4단계(62번): 프로젝트 도구(코드·보드 초기화, Cube… · `5400090` 1.63.17 Rust 마이그레이션 4단계(62번): 프로젝트 검사와 빈 프로젝트(project… · `40c412a` 1.63.7 주변장치별 .c/.h 나누기와 generateHal을 Rust로 옮김(기능 목록 …
-- 이력: 커밋 53개, 버전 45개(0.11.0 ~ 1.63.62). 전부 보기: `git log --oneline -- src/hal-generator.js src/peripheral-files.js src/c-source-edit.js`
+- 최근 변경(새 것부터): `0e8c9d4` 1.63.82 Rust 이전(62번) 8단계 ④: Docs 도구와 RA Developer Ass… · `1a4ae43` 1.63.62 Rust 이전(62번) 6단계 ②: 인터프리터의 전처리기와 중복 핸들러 검사 · `c0ede99` 1.63.54 .ioc: 동기식 USART의 클록 설정과 카메라 예제의 DCMI를 CubeMX가… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `917ed79` 1.63.18 Rust 마이그레이션 4단계(62번): 프로젝트 도구(코드·보드 초기화, Cube… · `5400090` 1.63.17 Rust 마이그레이션 4단계(62번): 프로젝트 검사와 빈 프로젝트(project…
+- 이력: 커밋 54개, 버전 46개(0.11.0 ~ 1.63.82). 전부 보기: `git log --oneline -- src/hal-generator.js src/peripheral-files.js src/c-source-edit.js`
 
 ### .ioc 가져오기·내보내기
 
@@ -114,11 +114,11 @@
 ### 예제
 
 - 하는 일: 예제 목록과 코드·회로: HAL 기본, 타이머, 부품별, 강의, 무선, 고급(카메라·SD·CAN). 예제의 배치와 전선 경로.
-- 파일: `src/hal-examples.js`, `src/device-inline-example.js`, `src/device-example-preview.js`, `src/lecture-examples.js`, `src/ra-examples.js`, `src/hal-example-search.js`, `src/example-*`, `rust/stm-core/src/data/examples/*`, `rust/stm-core/src/examples/*`, `rust/stm-core/src/layout/*`
+- 파일: `src/hal-examples.js`, `src/lecture-examples.js`, `src/ra-examples.js`, `src/hal-example-search.js`, `src/example-*`, `rust/stm-core/src/data/examples/*`, `rust/stm-core/src/examples/*`, `rust/stm-core/src/layout/*`
 - 시험·문서: tests/interp (examples), tests/e2e (examples)
 - 처음: `3fd60d0` (0.5.1, 2026-09-07) feat: add HAL source workflows and fixed UART pin configuration
-- 최근 변경(새 것부터): `20bbaed` 1.63.81 Rust 이전(62번) 8단계 ②·③: 예제의 회로·코드·F103 이식을 Rust… · `a7273f1` 1.63.81 Rust 이전(62번) 8단계 ①: 예제 회로의 빵판 배치와 전선 경로를 Rust로 · `bb14e30` 1.63.49 RA 프로젝트가 열린 상태에서 HAL 예제를 NUCLEO 핀으로 만들도록 고침 · `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을… · `b4b5796` 1.62.0 기능 목록 51번: 새 STM32 프로젝트와 예제를 주변장치별 .c/.h로 시작 …
-- 이력: 커밋 77개, 버전 56개(0.5.1 ~ 1.63.81). 전부 보기: `git log --oneline -- src/hal-examples.js src/device-inline-example.js src/device-example-preview.js`
+- 최근 변경(새 것부터): `0e8c9d4` 1.63.82 Rust 이전(62번) 8단계 ④: Docs 도구와 RA Developer Ass… · `20bbaed` 1.63.81 Rust 이전(62번) 8단계 ②·③: 예제의 회로·코드·F103 이식을 Rust… · `a7273f1` 1.63.81 Rust 이전(62번) 8단계 ①: 예제 회로의 빵판 배치와 전선 경로를 Rust로 · `bb14e30` 1.63.49 RA 프로젝트가 열린 상태에서 HAL 예제를 NUCLEO 핀으로 만들도록 고침 · `a79dae4` 1.63.43 CAN 버스를 에뮬레이터에도 연결하고 CAN 예제 세 개를 추가 (기능 65, 2… · `d7ed4e6` 1.63.43 CAN을 Pinout 주변장치로 추가하고 내장 해석기에서 단일 보드 CAN 통신을…
+- 이력: 커밋 75개, 버전 54개(0.5.1 ~ 1.63.82). 전부 보기: `git log --oneline -- src/hal-examples.js src/lecture-examples.js src/ra-examples.js`
 
 ### 보드
 
@@ -158,12 +158,12 @@
 
 ### 장치 문서와 Developer Assistance
 
-- 하는 일: 부품 Docs 화면, API를 끌어다 코드에 넣기(STM32, RA는 21번).
-- 파일: `src/device-docs-data.js`, `src/device-docs-ui.js`, `src/device-docs.css`, `src/device-assistance.js`, `src/device-code-insertion.js`, `src/ra-assistance.js`
+- 하는 일: 부품 Docs 화면, API를 끌어다 코드에 넣기(STM32, RA는 21번). 코드 조각·미리보기·프로젝트에 넣기는 Rust.
+- 파일: `src/device-docs-data.js`, `src/device-docs-ui.js`, `src/device-docs.css`, `src/device-assistance.js`, `src/ra-assistance.js`, `rust/stm-core/src/docs/*`, `rust/stm-core/src/data/docs/*`, `rust/stm-core/src/raassist.rs`
 - 시험·문서: tests/unit, tests/e2e (docs), docs/DEVICE-DOCS.md
 - 처음: `af27b88` (0.18.0, 2026-10-14) Add device Docs, HAL wiring assistance and importable colorschemes
-- 최근 변경(새 것부터): `b4b5796` 1.62.0 기능 목록 51번: 새 STM32 프로젝트와 예제를 주변장치별 .c/.h로 시작 … · `9811d87` 1.62.0 부품 Docs 영역 설치·제거(installDeviceRegions·removeD… · `df61533` 1.61.0 기능 목록 40번: 설정 창 New Stack → Connectivity의 CAN… · `48364c4` 1.60.0 기능 목록 41번 수정(10): 예제와 Developer Assistance가 R… · `9dee602` 1.60.0 기능 목록 41번: 설정 창 New Stack → Connectivity의 USB… · `06792a2` 1.59.0 기능 목록 49번: ESP32·라즈베리파이 보드 모델과 실행기, 앱 흐름 삭제
-- 이력: 커밋 51개, 버전 38개(0.18.0 ~ 1.62.0). 전부 보기: `git log --oneline -- src/device-docs-data.js src/device-docs-ui.js src/device-docs.css`
+- 최근 변경(새 것부터): `0e8c9d4` 1.63.82 Rust 이전(62번) 8단계 ④: Docs 도구와 RA Developer Ass… · `b4b5796` 1.62.0 기능 목록 51번: 새 STM32 프로젝트와 예제를 주변장치별 .c/.h로 시작 … · `df61533` 1.61.0 기능 목록 40번: 설정 창 New Stack → Connectivity의 CAN… · `48364c4` 1.60.0 기능 목록 41번 수정(10): 예제와 Developer Assistance가 R… · `9dee602` 1.60.0 기능 목록 41번: 설정 창 New Stack → Connectivity의 USB… · `06792a2` 1.59.0 기능 목록 49번: ESP32·라즈베리파이 보드 모델과 실행기, 앱 흐름 삭제
+- 이력: 커밋 49개, 버전 38개(0.18.0 ~ 1.63.82). 전부 보기: `git log --oneline -- src/device-docs-data.js src/device-docs-ui.js src/device-docs.css`
 
 ### ARM GCC 빌드와 바깥 도구(데스크톱)
 
@@ -189,8 +189,8 @@
 - 파일: `src/emu/stm32f446/*`, `rust/stm-core/src/emu/stm32/*`
 - 시험·문서: tests/emu/stm32-periph-moved.test.js, tests/firmware, tests/toolchain
 - 처음: `63fc2bc` (0.26.0, 2026-10-20) WIP: emulator, peripheral models and interpreter extensions in progre…
-- 최근 변경(새 것부터): `419b905` 1.63.71 CAN 모델 결함 수정: 송신 메일박스 3개, 송신 순서, 중단, 절전 · `abdf646` 1.63.60 Rust 이전(62번) 5단계 ④-4: 칩의 인터럽트 선 묶음과 타이머가 묻는 것… · `e856df5` 1.63.59 Rust 이전(62번) 5단계 ④-3: machine.run의 조각 루프를 Rus… · `2e4dea8` 1.63.58 Rust 이전(62번) 5단계 ④-2: 모델의 예약 이벤트·시각·클록을 Rust … · `1694cdb` 1.63.57 Rust 이전(62번) 5단계 ④-1: 코어가 주변장치 레지스터를 Rust 안에서… · `c8531c7` 1.63.56 Rust 이전(62번) 5단계 ③-19: RA6E1의 저전력 모델
-- 이력: 커밋 47개, 버전 40개(0.26.0 ~ 1.63.71). 전부 보기: `git log --oneline -- src/emu/stm32f446/ rust/stm-core/src/emu/stm32/`
+- 최근 변경(새 것부터): `3202984` 1.63.82 Rust 이전(62번) 8단계 ⑤: 회로 진단과 카메라의 화면·센서 바이트를 Ru… · `419b905` 1.63.71 CAN 모델 결함 수정: 송신 메일박스 3개, 송신 순서, 중단, 절전 · `abdf646` 1.63.60 Rust 이전(62번) 5단계 ④-4: 칩의 인터럽트 선 묶음과 타이머가 묻는 것… · `e856df5` 1.63.59 Rust 이전(62번) 5단계 ④-3: machine.run의 조각 루프를 Rus… · `2e4dea8` 1.63.58 Rust 이전(62번) 5단계 ④-2: 모델의 예약 이벤트·시각·클록을 Rust … · `1694cdb` 1.63.57 Rust 이전(62번) 5단계 ④-1: 코어가 주변장치 레지스터를 Rust 안에서…
+- 이력: 커밋 48개, 버전 41개(0.26.0 ~ 1.63.82). 전부 보기: `git log --oneline -- src/emu/stm32f446/ rust/stm-core/src/emu/stm32/`
 
 ### 에뮬레이터: STM32F103 주변장치
 
@@ -234,8 +234,8 @@
 - 파일: `src/update-ui.js`, `src/update-log.js`, `src/update-log-ui.js`, `src/update-log-data.js`
 - 시험·문서: tests/unit, docs/UPDATES.md
 - 처음: `7af1107` (0.16.0, 2026-10-14) feat: add verified portable automatic updates
-- 최근 변경(새 것부터): `8a1c6ba` 1.63.80 1.63.80: 문서·버전 — Rust 이전 7단계 ⑦(부품 모델·보드·세션), … · `e06929a` 1.63.79 1.63.79: 문서·버전 — Rust 이전 7단계 ④~⑥(기록기·버스·무선 모듈) · `d7c7c33` 1.63.78 1.63.78: 문서·버전 — Rust 이전 7단계 ①~③(신호 기록기와 부품 모… · `fb6f1ee` 1.63.77 1.63.77: 문서·버전 — Rust 이전 6단계 ㉓㉔(FSP 어댑터의 나머지와… · `81eb6c0` 1.63.76 1.63.76: 문서·버전 — Rust 이전 6단계 ㉑㉒(FSP의 데이터 플래시·… · `cc73d31` 1.63.75 1.63.75: 문서·버전 — Rust 이전 6단계 ⑳(FSP 대리 헤더와 프로젝…
-- 이력: 커밋 161개, 버전 159개(0.16.0 ~ 1.63.80). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
+- 최근 변경(새 것부터): `bec5da9` 1.63.81 1.63.81: 문서·버전 — Rust 이전 8단계 ①~③(예제 배치·예제·F10… · `8a1c6ba` 1.63.80 1.63.80: 문서·버전 — Rust 이전 7단계 ⑦(부품 모델·보드·세션), … · `e06929a` 1.63.79 1.63.79: 문서·버전 — Rust 이전 7단계 ④~⑥(기록기·버스·무선 모듈) · `d7c7c33` 1.63.78 1.63.78: 문서·버전 — Rust 이전 7단계 ①~③(신호 기록기와 부품 모… · `fb6f1ee` 1.63.77 1.63.77: 문서·버전 — Rust 이전 6단계 ㉓㉔(FSP 어댑터의 나머지와… · `81eb6c0` 1.63.76 1.63.76: 문서·버전 — Rust 이전 6단계 ㉑㉒(FSP의 데이터 플래시·…
+- 이력: 커밋 162개, 버전 160개(0.16.0 ~ 1.63.81). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
 
 ### Rust 코어 연결
 
@@ -243,8 +243,8 @@
 - 파일: `src/rust-core.js`, `rust/stm-core/src/lib.rs`, `rust/stm-core/src/jsre.rs`, `rust/stm-core/src/jsmath.rs`, `scripts/build-rust.mjs`, `scripts/rust-source-hash.mjs`
 - 시험·문서: npm run test:rust, tests/unit/rust-*.test.js, docs/RUST-MIGRATION-PLAN.md
 - 처음: `883c794` (1.61.0, 2026-11-25) 기능 목록 53번: FPB-RA6E1에서 다른 보드로 바꾸지 못하던 오류 — MCU 계열의 GPIO 핀 목록을 Rust(ru…
-- 최근 변경(새 것부터): `20bbaed` 1.63.81 Rust 이전(62번) 8단계 ②·③: 예제의 회로·코드·F103 이식을 Rust… · `a7273f1` 1.63.81 Rust 이전(62번) 8단계 ①: 예제 회로의 빵판 배치와 전선 경로를 Rust로 · `e63544b` 1.63.80 Rust 이전(62번) 7단계 ⑦-3: 보드 여러 개의 이름·교환, HAL 상수,… · `5f9d34b` 1.63.80 Rust 이전(62번) 7단계 ⑦-2: 내장 해석기의 보드 함수·예약 이벤트·핀 … · `c318ff2` 1.63.80 Rust 이전(62번) 7단계 ⑦-1: 부품 카탈로그의 시뮬레이터 모델과 ELF … · `e9730e9` 1.63.79 Rust 이전(62번) 7단계 ⑥: 무선 모듈·CAN 줄·예전 CAN/I2S 예제…
-- 이력: 커밋 67개, 버전 50개(1.61.0 ~ 1.63.81). 전부 보기: `git log --oneline -- src/rust-core.js rust/stm-core/src/lib.rs rust/stm-core/src/jsre.rs`
+- 최근 변경(새 것부터): `3202984` 1.63.82 Rust 이전(62번) 8단계 ⑤: 회로 진단과 카메라의 화면·센서 바이트를 Ru… · `0e8c9d4` 1.63.82 Rust 이전(62번) 8단계 ④: Docs 도구와 RA Developer Ass… · `20bbaed` 1.63.81 Rust 이전(62번) 8단계 ②·③: 예제의 회로·코드·F103 이식을 Rust… · `a7273f1` 1.63.81 Rust 이전(62번) 8단계 ①: 예제 회로의 빵판 배치와 전선 경로를 Rust로 · `e63544b` 1.63.80 Rust 이전(62번) 7단계 ⑦-3: 보드 여러 개의 이름·교환, HAL 상수,… · `5f9d34b` 1.63.80 Rust 이전(62번) 7단계 ⑦-2: 내장 해석기의 보드 함수·예약 이벤트·핀 …
+- 이력: 커밋 69개, 버전 51개(1.61.0 ~ 1.63.82). 전부 보기: `git log --oneline -- src/rust-core.js rust/stm-core/src/lib.rs rust/stm-core/src/jsre.rs`
 
 ### 빌드·패키지·CI
 
@@ -252,5 +252,5 @@
 - 파일: `scripts/clean-build.cjs`, `scripts/build-package.cjs`, `scripts/prepare-artifact.cjs`, `scripts/prepare-icon.cjs`, `scripts/verify-release.ps1`, `scripts/e2e-shard.mjs`, `scripts/toolchain-shard.mjs`, `scripts/build-editor.mjs`, `scripts/build-colorschemes.mjs`, `scripts/build-device-catalog.mjs`, `scripts/build-device-reference.mjs`, `scripts/build-model-gallery.mjs`, `scripts/build-codemap.mjs`, `scripts/serve.cjs`, `scripts/emu/*`, `.github/*`, `package.json`, `eslint.config.js`
 - 시험·문서: tests/release, .github/workflows/build-windows.yml
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `8a1c6ba` 1.63.80 1.63.80: 문서·버전 — Rust 이전 7단계 ⑦(부품 모델·보드·세션), … · `e06929a` 1.63.79 1.63.79: 문서·버전 — Rust 이전 7단계 ④~⑥(기록기·버스·무선 모듈) · `d7c7c33` 1.63.78 1.63.78: 문서·버전 — Rust 이전 7단계 ①~③(신호 기록기와 부품 모… · `fb6f1ee` 1.63.77 1.63.77: 문서·버전 — Rust 이전 6단계 ㉓㉔(FSP 어댑터의 나머지와… · `81eb6c0` 1.63.76 1.63.76: 문서·버전 — Rust 이전 6단계 ㉑㉒(FSP의 데이터 플래시·… · `cc73d31` 1.63.75 1.63.75: 문서·버전 — Rust 이전 6단계 ⑳(FSP 대리 헤더와 프로젝…
-- 이력: 커밋 361개, 버전 246개(0.3.2 ~ 1.63.80). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`
+- 최근 변경(새 것부터): `0e8c9d4` 1.63.82 Rust 이전(62번) 8단계 ④: Docs 도구와 RA Developer Ass… · `4907d6e` 1.63.82 패키지 확인 목록에서 지운 예제 파일을 뺌 · `bec5da9` 1.63.81 1.63.81: 문서·버전 — Rust 이전 8단계 ①~③(예제 배치·예제·F10… · `8a1c6ba` 1.63.80 1.63.80: 문서·버전 — Rust 이전 7단계 ⑦(부품 모델·보드·세션), … · `e06929a` 1.63.79 1.63.79: 문서·버전 — Rust 이전 7단계 ④~⑥(기록기·버스·무선 모듈) · `d7c7c33` 1.63.78 1.63.78: 문서·버전 — Rust 이전 7단계 ①~③(신호 기록기와 부품 모…
+- 이력: 커밋 364개, 버전 248개(0.3.2 ~ 1.63.82). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/build-package.cjs scripts/prepare-artifact.cjs`

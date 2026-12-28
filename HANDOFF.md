@@ -1,6 +1,17 @@
 # STM Simulator — 개발 인계
 
-현재 버전: **1.63.81**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+현재 버전: **1.63.82**. 정리일: **2026-11-10**. NUCLEO-F446RE·NUCLEO-F103RB 또는 Renesas FPB-RA6E1(1.20.0, FSP·에뮬레이터 전용)과 빵판을 연결하고 HAL C 소스를 해석 실행하거나, ARM GCC로 빌드한 ELF를 Cortex-M 에뮬레이터(STM32F446·STM32F103 모델)에서 실행하는 Windows 학습용 IDE다. 사용자에게는 한국어 존댓말로 응답한다. 공개 릴리스와 로컬 구현 버전을 구분한다.
+
+## 1.63.82 Rust 이전(62번) 8단계 ④·⑤: Docs 도구·RA Developer Assistance·회로 진단·카메라, 8단계 완료
+
+- **docs/**(`rust/stm-core/src/docs/`): Docs 화면의 코드 조각(`snippets`)·예제 조립(`recipe`)·회로(`circuit`)·프로젝트에 넣기(`apply`)·옛 형식 옮기기(`legacy`). `src/device-assistance.js`와 `device-docs-data.js`가 부른다. 레지스터 함수와 API 설명은 `src/data/docs/`에 있다.
+- **raassist.rs**: RA Developer Assistance의 항목과 코드(`src/ra-assistance.js`).
+- **cdiag.rs**: 회로 문제 진단의 규칙과 문구. `src/circuit-diagnostics.js`는 푼 회로의 넷과 전압만 넘긴다.
+- **camera.rs**: OV2640의 화면·버스 바이트, BMP 읽기, 카메라 부품이 없는 ELF가 쓰는 카메라의 한 줄. `src/camera.js`와 `emu/stm32f446/dcmi.js`가 부른다.
+- **지운 파일**: `src/device-code-insertion.js`·`device-register-setup.js`·`device-inline-example.js`·`device-gpio-remap.js`·`device-baremetal.js`·`device-example-preview.js`·`circuit-topology.js`.
+- **JavaScript에 남긴 것**: 화면(HTML·CSS·DOM), Rust 부분끼리나 화면과 이어 주는 콜백·객체, 데이터 플래시 저장소(버스의 메모리), 저전력 로그 문구, 예제 목록 거르기, 테마·단축키·파일 끌어 놓기, 업데이트 기록의 글.
+- **고친 오류**: NUCLEO-F103RB 프로젝트에서 PWM 부품의 Docs 미리보기가 내부 오류로 나오지 않았다. 옮겨진 핀 이름으로 보인다.
+- **다음**: 62번의 9단계(`desktop/*.cjs`)는 59번(Tauri 전환)에서 함께 한다. 이어서 60 → 61번.
 
 ## 1.63.81 Rust 이전(62번) 8단계 ①~③: 예제 배치·예제·F103 이식
 

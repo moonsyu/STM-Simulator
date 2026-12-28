@@ -1921,3 +1921,10 @@
 
 - `a7273f1` Rust 이전(62번) 8단계 ①: 예제 회로의 빵판 배치와 전선 경로를 Rust로 — rust:ends.rs, rust:layout/arrange.rs, rust:layout/mod.rs, rust:layout/plan.rs, rust:layout/wires.rs 외 8
 - `20bbaed` Rust 이전(62번) 8단계 ②·③: 예제의 회로·코드·F103 이식을 Rust와 자료 파일로 — rust:data/examples/advanced.json, rust:data/examples/basic.json, rust:data/examples/boards.json, rust:data/examples/core.json, rust:data/examples/device.json 외 35
+- `bec5da9` 1.63.81: 문서·버전 — Rust 이전 8단계 ①~③(예제 배치·예제·F103 이식) — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.63.82 (2026-12-28)
+
+- `4907d6e` 패키지 확인 목록에서 지운 예제 파일을 뺌 — scripts/prepare-artifact.cjs
+- `0e8c9d4` Rust 이전(62번) 8단계 ④: Docs 도구와 RA Developer Assistance를 Rust로 — rust:data/docs/api-help.json, rust:data/docs/register-helpers.c, rust:docs/apply.rs, rust:docs/circuit.rs, rust:docs/legacy.rs 외 20
+- `3202984` Rust 이전(62번) 8단계 ⑤: 회로 진단과 카메라의 화면·센서 바이트를 Rust로 — rust:camera.rs, rust:cdiag.rs, rust:lib.rs, rust:parts.rs, rust:tolerance.rs 외 4
