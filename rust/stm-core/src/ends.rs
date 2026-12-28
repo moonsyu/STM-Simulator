@@ -28,8 +28,14 @@ pub struct End {
     pub signal: Option<String>,
 }
 
+/// The main board's place and the size of its outline.
+pub(crate) fn board_frame(board: &str) -> (f64, f64, f64, f64) {
+    let size = &crate::pins::shared()["BOARD_SIZES"][board];
+    let side = |key: &str, own: f64| size.get(key).and_then(Value::as_f64).unwrap_or(own);
+    (BOARD.0, BOARD.1, side("w", BOARD.2), side("h", BOARD.3))
+}
 /// The header pins of a board (`boardPins` of pins.js).
-fn board_pins(board: &str) -> Vec<Value> {
+pub(crate) fn board_pins(board: &str) -> Vec<Value> {
     let tables = crate::pins::shared();
     let list = if board == "fpb-ra6e1" {
         &tables["FPB_PINS"]
@@ -450,6 +456,20 @@ fn obstacles(ends: &Ends, routed: &[Value], fixed: &[Value]) -> Obstacles {
     (wires, stay, pins, leads)
 }
 
+/// Routes the wires `routed` of a circuit around its pins, leads and `bodies`, and around the wires that stay.
+pub(crate) fn route_project(
+    circuit: &Ends,
+    routed: &[Value],
+    stay: &[Value],
+    bodies: &[(f64, f64, f64, f64)],
+    origin: (f64, f64),
+    passes: f64,
+) -> Result<crate::route::Routed, String> {
+    let (wires, stay, pins, leads) = obstacles(circuit, routed, stay);
+    let wires = wires.ok_or("배선 끝점을 찾지 못했습니다.")?;
+    crate::route::route_wires(&wires, &stay, &pins, &leads, bodies, origin, passes)
+}
+
 /// One of this module's functions by name, with its arguments in order (`src/rust-core.js` `rustExact`). A circuit
 /// comes as `[components, surfaces, board id]` first (the parts as `wire-ends.js` sends them).
 pub fn call(name: &str, given: &[Value]) -> Option<Result<Value, String>> {
@@ -559,11 +579,6 @@ pub fn call(name: &str, given: &[Value]) -> Option<Result<Value, String>> {
         ))),
         // [components, surfaces, board, wires to route, wires that stay, bodies, origin x, origin y, passes]
         "route_project" => {
-            let circuit = ends();
-            let (wires, stay, pins, leads) = obstacles(&circuit, items(3), items(4));
-            let Some(wires) = wires else {
-                return Some(Err("배선 끝점을 찾지 못했습니다.".to_string()));
-            };
             let bodies: Vec<(f64, f64, f64, f64)> = items(5)
                 .chunks_exact(4)
                 .map(|c| {
@@ -575,11 +590,10 @@ pub fn call(name: &str, given: &[Value]) -> Option<Result<Value, String>> {
                     )
                 })
                 .collect();
-            crate::route::route_wires(
-                &wires,
-                &stay,
-                &pins,
-                &leads,
+            route_project(
+                &ends(),
+                items(3),
+                items(4),
                 &bodies,
                 (to_num(cleaned.get(6)), to_num(cleaned.get(7))),
                 to_num(cleaned.get(8)),

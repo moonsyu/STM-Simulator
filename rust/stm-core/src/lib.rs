@@ -44,8 +44,10 @@ pub mod iocout;
 pub mod irqdup;
 pub mod jsmath;
 pub mod jsre;
+pub mod layout;
 pub mod mcu;
 pub mod mcuconfig;
+pub mod model;
 pub mod observers;
 pub mod overrides;
 pub mod parts;
@@ -417,6 +419,8 @@ pub fn dispatch(name: &str, args: &Value) -> Result<Value, String> {
                     .or_else(|| canline::call(name, list))
                     .or_else(|| catmodel::call(name, list))
                     .or_else(|| stmboards::call(name, list))
+                    .or_else(|| model::call(name, list))
+                    .or_else(|| layout::call(name, list))
             })
             .unwrap_or_else(|| Err(format!("stm-core: 알 수 없는 함수입니다: {name}"))),
     }

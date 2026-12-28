@@ -79,7 +79,7 @@ describe('example wiring',()=>{
 
 test('screw terminals and connectors are wired directly, never plugged into the breadboard',async()=>{
  const {wiredKeys,pluggedKeys,attachments}=await import('../../src/components.js'),{findMount}=await import('../../src/placement.js');
- const {exampleBreadboards,exampleBodyBounds,overlapBounds}=await import('../../src/example-breadboard.js');
+ const {exampleBreadboards,exampleBodyBounds}=await import('../../src/example-breadboard.js'),overlapBounds=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
  const {project}=measure('l298n'),driver=project.components.find(c=>c.type==='ref_l298n_module_13');
  // The L298N module stands beside the breadboards; each of its 13 contacts has its own wire.
  assert.deepEqual(attachments(driver),{});assert.equal(pluggedKeys(driver).length,0);

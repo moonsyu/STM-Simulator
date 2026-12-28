@@ -13,7 +13,7 @@ use serde_json::{json, Map, Value};
 use std::sync::LazyLock;
 
 pub const MAX_BREADBOARDS: usize = 8;
-const BB: (f64, f64, f64, f64) = (644.5, 99.5, 301.0, 463.0);
+pub(crate) const BB: (f64, f64, f64, f64) = (644.5, 99.5, 301.0, 463.0);
 const FULL: (f64, f64, f64, f64) = (0.0, 0.0, 910.0, 301.0);
 const BROKEN: &str = "Cannot read properties of undefined";
 
