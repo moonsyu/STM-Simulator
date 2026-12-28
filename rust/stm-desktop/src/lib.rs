@@ -13,6 +13,7 @@ pub mod legacy_storage;
 pub mod line;
 pub mod native_build;
 pub mod native_ide;
+pub mod objects;
 pub mod process;
 pub mod projects;
 pub mod ra_build;

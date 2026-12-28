@@ -2,6 +2,7 @@
 
 use crate::files::{exists, folders, is_file, names, remove, write};
 use crate::jlink;
+use crate::objects::Objects;
 use crate::process::{execute, output_of, Cancel, Run};
 use crate::ra_build::{fsp_ready, prepare_ra};
 use crate::util::{
@@ -13,7 +14,7 @@ use serde_json::{json, Map, Value};
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, UNIX_EPOCH};
 
@@ -913,7 +914,8 @@ impl<'a> Building<'a> {
     }
     /// Translation units compile in parallel (one process per CPU, at most 8). Each unit's output is kept and written in
     /// source order when all are done, so the 빌드 panel and its diagnostics read the same as a sequential build; the
-    /// first failing unit is reported.
+    /// first failing unit is reported. An SDK source that is as it was in an earlier build is not compiled again
+    /// (`objects.rs`).
     fn compile(&mut self) -> Result<(), Failure> {
         let (units, cancel) = (&self.plan.units, self.cancel);
         let next = AtomicUsize::new(0);
@@ -925,6 +927,10 @@ impl<'a> Building<'a> {
             .min(units.len())
             .max(1);
         let options = self.options();
+        let (objects, compiled) = (
+            Objects::new(Path::new(&self.plan.directory)),
+            AtomicBool::new(false),
+        );
         std::thread::scope(|scope| {
             for _ in 0..workers {
                 scope.spawn(|| loop {
@@ -934,12 +940,28 @@ impl<'a> Building<'a> {
                     }
                     let (exe, args) = (&units[i].arguments[0], &units[i].arguments[1..]);
                     let mut text = command_line(exe, args);
-                    let ran = execute(exe, args, &options, &mut |t| text.push_str(t));
-                    done.lock().unwrap_or_else(|e| e.into_inner())[i] =
-                        Some(ran.map(|r| (r.code, text)));
+                    let kept = objects.unit(&units[i].file, &units[i].arguments);
+                    let ran = match &kept {
+                        Some(unit) if unit.take() => Ok((Some(0), text)),
+                        Some(unit) => {
+                            compiled.store(true, Ordering::Relaxed);
+                            let shown = text.len();
+                            let args = [args, &unit.asks()].concat();
+                            let ran = execute(exe, &args, &options, &mut |t| text.push_str(t));
+                            let quiet = text.len() == shown;
+                            unit.keep(quiet && ran.as_ref().is_ok_and(|r| r.code == Some(0)));
+                            ran.map(|r| (r.code, text))
+                        }
+                        None => execute(exe, args, &options, &mut |t| text.push_str(t))
+                            .map(|r| (r.code, text)),
+                    };
+                    done.lock().unwrap_or_else(|e| e.into_inner())[i] = Some(ran);
                 });
             }
         });
+        if compiled.into_inner() {
+            objects.trim();
+        }
         cancel.check()?;
         for unit in done.into_inner().unwrap_or_else(|e| e.into_inner()) {
             let (code, text) = unit.ok_or_else(|| crate::process::CANCELLED.to_string())??;

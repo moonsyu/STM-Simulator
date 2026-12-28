@@ -46,3 +46,24 @@ test('the -O flag of a build is the level of its configuration; -O0 without a ch
   }
  }finally{await fs.rm(root,{recursive:true,force:true});}
 });
+
+// Feature 61: the compiled SDK sources of earlier builds are taken again (rust/stm-desktop/src/objects.rs). What is
+// flashed must be what a build from nothing gives, also after a header the SDK reads was changed and changed back.
+test('a build that takes the compiled SDK of an earlier one gives the same firmware',{skip,timeout:600000},async()=>{
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),'build-again-'));
+ const firmware=async p=>{let text='';const plan=await prepareBuild({project:p,tools,root,target:'arm',configuration:'Debug'}),r=await build(plan,{onOutput:t=>text+=t});return {bin:(await fs.readFile(path.join(r.directory,'firmware.bin'))).toString('hex'),text:text.replaceAll(r.directory,'@').replaceAll(JSON.stringify(r.directory).slice(1,-1),'@'),left:(await fs.readdir(r.directory)).filter(f=>/\.(d|tmp)$/.test(f))};};
+ try{
+  const ra=RA_EXAMPLES.find(e=>e.id==='ra_blink');
+  for(const [board,p,sdk]of [['F446RE',applyHalExample(blankProject(),'blink'),[tools.cube,'STM32F4xx','stm32f4xx']],['F103RB',applyHalExample(projectForBoard('nucleo-f103rb'),'blink'),[tools.cubeF1,'STM32F1xx','stm32f1xx']],...(tools.fsp?[['FPB-RA6E1',validateProject({...projectForBoard('fpb-ra6e1'),mcu:ra.mcu(),code:ra.code})]]:[])]){
+   const first=await firmware(p),again=await firmware(p);
+   assert.equal(again.bin,first.bin,board);assert.equal(again.text,first.text,`${board}: the build output`);assert.deepEqual(again.left,[],board);
+   if(!sdk)continue;
+   // The project's own HAL configuration is read by every driver: HAL_Init takes the SysTick priority from it.
+   const [cube,folder,prefix]=sdk,name=`${prefix}_hal_conf.h`,template=await fs.readFile(path.join(cube,`Drivers/${folder}_HAL_Driver/Inc/${prefix}_hal_conf_template.h`),'utf8');
+   const own=priority=>({...p,firmware:{...p.firmware,files:[{name,text:template.replace(/(#define\s+TICK_INT_PRIORITY\s+).*/,`$1${priority}U`)}]}});
+   const low=await firmware(own(14)),high=await firmware(own(3)),back=await firmware(own(14));
+   assert.notEqual(low.bin,high.bin,`${board}: the drivers follow the changed header`);
+   assert.equal(back.bin,low.bin,board);
+  }
+ }finally{await fs.rm(root,{recursive:true,force:true});}
+});
