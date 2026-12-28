@@ -1,0 +1,32 @@
+// The GDB side: call stack, variables, registers, memory, the connection settings and the terminal. Puts on ide:
+// debugView.
+import {esc} from '../render.js';
+import {$} from '../common.js';
+import {basename,projectFileName} from './file-names.js';
+
+export function setupNativeDebug(ide){
+ const {o,editor,select,points,watches,toggleBreakpoint,api}=ide;
+ async function debugView(){
+  if(!ide.selected())return;editor.updateDebug(points(),ide.state==='paused'&&ide.lastStop?.frame?{file:projectFileName(o.getProject(),basename(ide.lastStop.frame.file||ide.lastStop.frame.fullname||'main.c')),line:Number(ide.lastStop.frame.line)||1}:null);
+  $('debug-breakpoints').innerHTML=points().map(b=>{const result=ide.breakpointStates.find(p=>p.file===b.file&&p.line===b.line);return `<button class="debug-frame" data-native-point="${esc(b.file)}:${b.line}">${esc(b.file)}:${b.line}${result?result.verified?` · 확인됨${result.actualLine!==b.line?' → '+result.actualLine:''}`:' · 보류됨':''} · 해제</button>`;}).join('')||'설정된 중단점 없음';
+  for(const el of $('debug-breakpoints').querySelectorAll('button'))el.onclick=()=>{const [file,line]=el.dataset.nativePoint.split(':');toggleBreakpoint(file,Number(line));};
+  if(ide.state!=='paused'){ide.sequence++;$('debug-location').textContent=ide.state==='running'?'GDB 실행 중 — 일시정지하면 변수와 스택을 확인할 수 있습니다.':'GDB 디버그 시작 또는 중단점을 설정하세요.';for(const id of ['debug-locals','debug-globals','debug-stack','watch-values','native-registers'])$(id).replaceChildren();return;}
+  const current=++ide.sequence;try{
+   const result=await api.inspect(ide.frame);if(current!==ide.sequence||ide.state!=='paused')return;
+   const active=result.frames.find(f=>Number(f.level)===ide.frame)||result.frames[0];$('debug-location').textContent=`GDB · ${active?.func||'?'} · ${basename(active?.file||'')}:${active?.line||'?'} · ${ide.lastStop?.reason||''}`;
+   $('debug-locals').innerHTML=result.locals.map(v=>`<tr><td>${esc(v.name)}</td><td>${esc(v.value??'<최적화됨>')}</td></tr>`).join('')||'<tr><td>지역 변수 없음</td></tr>';
+   $('debug-globals').innerHTML=(result.globals||[]).map(v=>`<tr><td title="${esc(v.type||'')}">${esc(v.name)}</td><td>${esc(v.value)}</td></tr>`).join('')||'<tr><td>전역 변수 없음 · 추가 이름은 감시식으로 조회</td></tr>';
+   $('debug-stack').innerHTML=result.frames.map(f=>`<button class="debug-frame ${Number(f.level)===ide.frame?'active':''}" data-native-frame="${f.level}">#${f.level} ${esc(f.func||'?')} · ${esc(basename(f.file||''))}:${esc(f.line||'?')}</button>`).join('');
+   for(const el of $('debug-stack').querySelectorAll('button'))el.onclick=()=>{ide.frame=Number(el.dataset.nativeFrame);const f=result.frames.find(f=>Number(f.level)===ide.frame);select(basename(f.file||''),Number(f.line));void debugView();};
+   $('native-registers').innerHTML=result.registers.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.value)}</td></tr>`).join('');
+   const rows=[];for(const expression of watches()){let value;try{value=await api.evaluate(expression);}catch(e){value=e.message;}rows.push({expression,value});}if(current!==ide.sequence||ide.state!=='paused')return;
+   $('watch-values').innerHTML=rows.map((r,index)=>`<div class="watch-row"><button data-native-watch="${index}" title="감시식 제거">${esc(r.expression)}</button><div>${esc(r.value)}</div></div>`).join('');for(const el of $('watch-values').querySelectorAll('button'))el.onclick=()=>{o.checkpoint();o.getProject().ide.watches.splice(Number(el.dataset.nativeWatch),1);o.saveLocal();void debugView();};
+  }catch(e){if(ide.state==='paused'&&current===ide.sequence)$('debug-location').textContent=e.message;}
+ }
+ $('native-connection').onclick=()=>{$('native-server').value=ide.connection.server;$('native-endpoint').value=ide.connection.endpoint;$('native-flash').checked=ide.connection.flash;$('native-serial').value=ide.connection.serial||'';$('native-connection-error').textContent='';$('native-connection-dialog').showModal();};
+ $('native-connection-cancel').onclick=()=>$('native-connection-dialog').close();$('native-connection-form').onsubmit=e=>{e.preventDefault();const endpoint=$('native-endpoint').value.trim();if(!/^[\w.-]+:\d{1,5}$/.test(endpoint)||Number(endpoint.split(':')[1])<1||Number(endpoint.split(':')[1])>65535){$('native-connection-error').textContent='서버 주소를 host:port 형식으로 입력하세요.';return;}const serial=$('native-serial').value.trim();if(serial&&!/^\w{8,40}$/.test(serial)){$('native-connection-error').textContent='ST-LINK 시리얼은 영문·숫자로 입력하세요.';return;}ide.connection={server:$('native-server').value,endpoint,flash:$('native-flash').checked,serial};localStorage.setItem('stm32lab.debugConnection',JSON.stringify(ide.connection));$('native-connection-dialog').close();};
+ $('native-memory-form').onsubmit=e=>{e.preventDefault();const r=o.getSession()?.runtime;if(ide.emulator()){if(typeof r?.memory!=='function'){ide.report(new Error('에뮬레이터 실행 중에 메모리를 읽을 수 있습니다.'));return;}try{const text=$('native-memory-address').value.trim(),address=/^0x[0-9a-f]+$/i.test(text)?parseInt(text,16):/^\d+$/.test(text)?Number(text):NaN,count0=Math.min(4096,Math.max(1,Number($('native-memory-count').value)||0));if(!Number.isInteger(address)||address<0||address>0xFFFFFFFF)throw new Error('메모리 주소를 0x00000000~0xFFFFFFFF 범위의 0x20000000 형식으로 입력하세요.');const count=Math.min(count0,0x100000000-address);/* the 32-bit space ends at 0xFFFFFFFF: no wrapped rows */const bytes=r.memory(address,count),rows=[];for(let i=0;i<bytes.length;i+=16)rows.push('0x'+(address+i).toString(16).padStart(8,'0')+'  '+[...bytes.slice(i,i+16)].map(b=>b.toString(16).padStart(2,'0')).join(' '));$('native-memory-output').textContent=rows.join('\n');}catch(error){ide.report(error);}return;}void ide.guard(async()=>{const memory=await api.memory($('native-memory-address').value.trim(),Number($('native-memory-count').value));$('native-memory-output').textContent=memory.map(m=>`${m.begin}\n${m.contents.match(/.{1,32}/g).map(row=>row.match(/../g).join(' ')).join('\n')}`).join('\n');});};
+ $('terminal-start').onclick=()=>ide.guard(()=>api['terminal-open']());$('terminal-close').onclick=()=>ide.guard(()=>api['terminal-close']());$('native-output-clear').onclick=()=>$('native-output').textContent='';
+ $('native-input-form').onsubmit=e=>{e.preventDefault();const value=$('native-input').value;void ide.guard(async()=>{if($('native-input-target').value==='program')await api.input(value+'\n');else await api['terminal-input'](value);$('native-input').value='';});};
+ Object.assign(ide,{debugView});
+}
