@@ -39,6 +39,29 @@ fn gaussian(a: &mut [Vec<f64>], b: &mut [f64]) -> R<Vec<f64>> {
     }
     Ok(x)
 }
+/// A value for some of the net roots, found by the root's number (the roots are places in `Nets::ids`).
+#[derive(Clone)]
+struct Slots<T>(Vec<Option<T>>);
+impl<T: Copy> Slots<T> {
+    fn new(size: usize) -> Self {
+        Slots(vec![None; size])
+    }
+    fn get(&self, root: usize) -> Option<T> {
+        self.0.get(root).copied().flatten()
+    }
+    fn contains(&self, root: usize) -> bool {
+        self.get(root).is_some()
+    }
+    fn insert(&mut self, root: usize, value: T) {
+        if root >= self.0.len() {
+            self.0.resize(root + 1, None);
+        }
+        self.0[root] = Some(value);
+    }
+    fn places(&self) -> impl Iterator<Item = usize> + '_ {
+        (0..self.0.len()).filter(|r| self.0[*r].is_some())
+    }
+}
 /// One solution of a circuit.
 pub(super) struct Solved {
     pub(super) fault: bool,
@@ -318,30 +341,36 @@ fn solve_once(
         mut warnings,
         ..
     } = b;
-    let fixed: HashMap<usize, f64> = known.iter().copied().collect();
+    let mut fixed = Slots::new(nets.ids.len());
+    for (r, v) in &known {
+        fixed.insert(*r, *v);
+    }
     let unknown: Vec<usize> = roots
         .iter()
         .copied()
-        .filter(|r| !fixed.contains_key(r))
+        .filter(|r| !fixed.contains(*r))
         .collect();
-    let index: HashMap<usize, usize> = unknown.iter().enumerate().map(|(i, r)| (*r, i)).collect();
-    let mut volt: HashMap<usize, f64> = fixed.clone();
+    let mut index = Slots::new(nets.ids.len());
+    for (i, r) in unknown.iter().enumerate() {
+        index.insert(*r, i);
+    }
+    let mut volt = fixed.clone();
     for r in &unknown {
         volt.insert(*r, 0.0);
     }
     // A voltage that is not there reads as JavaScript reads `undefined` in arithmetic: not a number.
-    let at_root = |volt: &HashMap<usize, f64>, r: usize| volt.get(&r).copied().unwrap_or(f64::NAN);
-    let or_zero = |volt: &HashMap<usize, f64>, r: usize| volt.get(&r).copied().unwrap_or(0.0);
-    let l298_on = |volt: &HashMap<usize, f64>, br: &Branch| -> bool {
+    let at_root = |volt: &Slots<f64>, r: usize| volt.get(r).unwrap_or(f64::NAN);
+    let or_zero = |volt: &Slots<f64>, r: usize| volt.get(r).unwrap_or(0.0);
+    let l298_on = |volt: &Slots<f64>, br: &Branch| -> bool {
         let Some((driver, channel, input, high)) = br.l298 else {
             return true;
         };
         let d = &drivers[driver];
-        let state = l298_state(&|k| volt.get(&d.pins[k]).copied(), d.grounded, f64::NAN);
+        let state = l298_state(&|k| volt.get(d.pins[k]), d.grounded, f64::NAN);
         let c = &state.1[channel];
         c.0 && c.1[input] == Some(u8::from(high))
     };
-    let relay_on = |volt: &HashMap<usize, f64>, br: &Branch| -> bool {
+    let relay_on = |volt: &Slots<f64>, br: &Branch| -> bool {
         let Some((supply, ground, input, normally_open)) = br.relay else {
             return true;
         };
@@ -352,7 +381,7 @@ fn solve_once(
         );
         (s - g >= 4.5 && s - g <= 5.5 && i - g >= 2.0) == normally_open
     };
-    let supplied = |volt: &HashMap<usize, f64>, br: &Branch| -> bool {
+    let supplied = |volt: &Slots<f64>, br: &Branch| -> bool {
         match br.sensor {
             None => true,
             Some((supply, ground, least, most)) => {
@@ -382,12 +411,12 @@ fn solve_once(
             } else {
                 br.emf.unwrap_or(0.0)
             };
-            let (i, j) = (index.get(&br.a).copied(), index.get(&br.b).copied());
+            let (i, j) = (index.get(br.a), index.get(br.b));
             if let Some(i) = i {
                 a[i][i] += g;
                 match j {
                     Some(j) => a[i][j] -= g,
-                    None => z[i] += g * fixed[&br.b],
+                    None => z[i] += g * fixed.get(br.b).ok_or(BROKEN)?,
                 }
                 z[i] += g * offset;
             }
@@ -395,7 +424,7 @@ fn solve_once(
                 a[j][j] += g;
                 match i {
                     Some(i) => a[j][i] -= g,
-                    None => z[j] += g * fixed[&br.a],
+                    None => z[j] += g * fixed.get(br.a).ok_or(BROKEN)?,
                 }
                 z[j] -= g * offset;
             }
@@ -403,7 +432,7 @@ fn solve_once(
         let x = gaussian(&mut a, &mut z)?;
         let mut diff = 0.0;
         for (i, r) in unknown.iter().enumerate() {
-            diff = most(diff, (volt[r] - x[i]).abs());
+            diff = most(diff, (volt.get(*r).unwrap_or(0.0) - x[i]).abs());
             volt.insert(*r, x[i]);
         }
         if diff < 1e-7 {
@@ -561,7 +590,10 @@ fn solve_once(
         }
     }
     // Only expose ground-referenced voltages. An isolated circuit must not read as ground.
-    let mut anchored: HashSet<usize> = known.iter().map(|k| k.0).collect();
+    let mut anchored = Slots::new(nets.ids.len());
+    for (r, _) in &known {
+        anchored.insert(*r, ());
+    }
     let mut changed = true;
     while changed {
         changed = false;
@@ -569,20 +601,20 @@ fn solve_once(
             if !l298_on(&volt, br) {
                 continue;
             }
-            if anchored.contains(&br.a) && !anchored.contains(&br.b) {
-                anchored.insert(br.b);
+            if anchored.contains(br.a) && !anchored.contains(br.b) {
+                anchored.insert(br.b, ());
                 changed = true;
             }
-            if anchored.contains(&br.b) && !anchored.contains(&br.a) {
-                anchored.insert(br.a);
+            if anchored.contains(br.b) && !anchored.contains(br.a) {
+                anchored.insert(br.a, ());
                 changed = true;
             }
         }
     }
     let voltage = |nets: &mut Nets, id: &str| -> Option<f64> {
         let r = nets.find(id);
-        if anchored.contains(&r) {
-            volt.get(&r).copied()
+        if anchored.contains(r) {
+            volt.get(r)
         } else {
             None
         }
@@ -658,8 +690,8 @@ fn solve_once(
         }
     }
     let volts = anchored
-        .iter()
-        .filter_map(|r| volt.get(r).map(|v| (*r, *v)))
+        .places()
+        .filter_map(|r| volt.get(r).map(|v| (r, v)))
         .collect();
     Ok(Solved {
         fault: !converged,

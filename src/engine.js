@@ -39,7 +39,8 @@ function pinsOf(gpio){
   const q={mode:g.mode};if(g.value!==undefined)q.value=exact(g.value);if(g.openDrain)q.openDrain=true;if(g.pull)q.pull=g.pull;if(g.pwm)q.pwm={duty:exact(g.pwm.duty)};out[pin]=q;}
  return out;
 }
-const stepOf=t=>({...(t.dt!==undefined?{dt:exact(t.dt)}:{}),...(t.capacitors?{capacitors:exact(t.capacitors)}:{}),...(t.echoHigh?{echoHigh:t.echoHigh}:{}),...(t.deviceSignals?{deviceSignals:t.deviceSignals}:{}),...(t.pwmPhase?{pwmPhase:true}:{})});
+// What it reads of the time (the step matters to a capacitor only: without one, a request is the same at any time).
+const stepOf=(t,timed)=>({...(timed&&t.dt!==undefined?{dt:exact(t.dt)}:{}),...(t.capacitors?{capacitors:exact(t.capacitors)}:{}),...(t.echoHigh?{echoHigh:t.echoHigh}:{}),...(t.deviceSignals?{deviceSignals:t.deviceSignals}:{}),...(t.pwmPhase?{pwmPhase:true}:{})});
 // The nets change only when the circuit does: wires, where parts sit, switch positions and pressed buttons. A run
 // solves the same circuit many times a step (every STM32 board solves it again for its own outputs), so the nets are
 // kept per project object until that structure changes — here as a UnionFind for the callers, and on the Rust side
@@ -57,7 +58,7 @@ function structureKey(project,pressed){
 function build(model,pressed){
  const listed=rustCall('circuit_nets',[sealed(circuitView(model)),pressed]),index=new Map();
  for(let i=0;i<listed.ids.length;i++)index.set(listed.ids[i],i);
- return {handle:listed.handle,uf:netsOf(listed),index};
+ return {handle:listed.handle,uf:netsOf(listed),index,answers:new Map(),states:new Map()};
 }
 function netsFor(owner,pressed,model){
  if(!owner||typeof owner!=='object')return build(model,pressed);
@@ -71,16 +72,34 @@ export function topology(project,pressed={}) {
 }
 // The Rust side keeps the newest circuits only: one it no longer has is made again.
 const GONE='circuit nets: gone';
+// How many states (the settings of the parts, the pins, the pressed buttons) are known for the nets of a circuit, and how
+// many answers are kept: a program that toggles pins comes back to the same few. The Rust side keeps each state as it
+// read it, so a solve names one by its place and only a new one is sent (circuit/kept.rs).
+const STATES=32,ANSWERS=32;
+function stateOf(nets,text){
+ const {states}=nets,known=states.get(text);
+ if(known!==undefined)return {place:known,sent:'null'};
+ // A new state takes the place of the oldest one: the answers go with it.
+ let place=states.size;
+ if(place>=STATES){const oldest=states.keys().next().value;place=states.get(oldest);states.delete(oldest);nets.answers.clear();}
+ states.set(text,place);return {place,sent:text};
+}
 // `owner`: the project the caller passed (the physical model is new on every call, the cached nets belong to it).
 function solve(model,gpio,pressed,transient,owner){
-  const nets=netsFor(owner,pressed,model),asked=[0,model.components.map(liveOf),pinsOf(gpio),pressed,stepOf(transient),activeBoard()];
-  // A solve is told by its request alone, and a run asks the same one step after step while nothing changes: the
-  // last answer of these nets is kept as text and read again (each caller gets its own objects).
+  const nets=netsFor(owner,pressed,model),state=JSON.stringify([model.components.map(liveOf),pinsOf(gpio),pressed]),
+   step=JSON.stringify([stepOf(transient,model.components.some(p=>p?.type==='capacitor')),activeBoard()]);
+  // A solve is told by its request alone, and a run asks the same ones over and over (nothing changed, or a pin is back
+  // at its earlier level): the answers of these nets are kept as text and read again (each caller gets its own
+  // objects).
   const ask=()=>{
-    asked[0]=nets.handle;const request=JSON.stringify({fn:'circuit_solve',args:asked});
-    if(nets.request!==request){nets.answer=rustText(request);nets.request=request;}
-    const answer=JSON.parse(nets.answer);
-    if('error' in answer){nets.request=null;throw new Error(answer.error);}
+    const {place,sent}=stateOf(nets,state),request=place+step,kept=nets.answers,known=kept.get(request);
+    const text=known??rustText(`{"fn":"circuit_solve","args":[${nets.handle},${place},${sent},${step.slice(1)}}`),answer=JSON.parse(text);
+    if('error' in answer){nets.states.clear();kept.clear();throw new Error(answer.error);}
+    if(known===undefined){
+      // New ids join the nets: the answers from before were worked out without them.
+      if(answer.ok.met)kept.clear();else if(kept.size>=ANSWERS)kept.delete(kept.keys().next().value);
+      kept.set(request,text);
+    }
     return answer.ok;
   };
   let answer;
