@@ -35,3 +35,34 @@ test('the DS3231 example prints the time on USART2; scanf reads a number sent fr
   assert.deepEqual(s.errors,[]);
  }finally{await s.close();}
 });
+
+test('the serial monitor piles the log up and follows its newest line; scrolled up, it stays where it is',{timeout:180000},async()=>{
+ const s=await launch();
+ try{
+  const {win}=s;
+  await pickExample(win,'ref_ds3231_zs042_10');
+  await win.evaluate(()=>{const c=document.getElementById('code');c.value=c.value.replace(/(\n[ \t]*)while \(1\)\s*\{/,(m,indent)=>indent+'for (int i = 0; ; i++) { printf("IRQ log %05d: 01234567890123456789\\r\\n", i); HAL_Delay(5); }'+m);c.dispatchEvent(new Event('input',{bubbles:true}));});
+  assert.match(await win.evaluate(()=>document.getElementById('code').value),/IRQ log/);
+  await win.click('[data-monitor="bus"]');await win.selectOption('#serial-target','USART2');
+  await win.keyboard.press('Control+F5');
+  const at=()=>win.evaluate(()=>{const e=document.getElementById('uart-output');return {top:e.scrollTop,rest:e.scrollHeight-e.scrollTop-e.clientHeight,lines:e.textContent.split('\n').length};});
+  const lines=n=>win.waitForFunction(n=>document.getElementById('uart-output').textContent.split('\n').length>n,n,{timeout:60000});
+  await lines(120);
+  const text=await win.textContent('#uart-output');
+  assert.match(text,/^ST-LINK VCP · USART2 · \d+ baud\n(.*\n)*?IRQ log 00000: /,'the first line is still there');
+  const numbers=[...text.matchAll(/IRQ log (\d{5}): 01234567890123456789\r\n/g)].map(m=>Number(m[1]));
+  assert.deepEqual(numbers,numbers.map((_,i)=>i),'no line is missing');
+  assert.ok((await at()).rest<24,'the newest line is in view');
+  // Reading an older line: new ones do not move it.
+  await win.evaluate(()=>{document.getElementById('uart-output').scrollTop=40;});
+  const before=await at();await lines(before.lines+40);assert.equal((await at()).top,40);
+  // Back at the end it follows again, also after another tab was open.
+  await win.evaluate(()=>{const e=document.getElementById('uart-output');e.scrollTop=e.scrollHeight;});
+  await win.click('[data-monitor="log"]');await win.click('[data-monitor="bus"]');await lines((await at()).lines+40);
+  assert.ok((await at()).rest<24,'follows again');
+  // What was received stays after the program stops.
+  await win.keyboard.press('Control+F2');await win.waitForFunction(()=>document.getElementById('shell').dataset.running==='false');
+  assert.match(await win.textContent('#uart-output'),/IRQ log 00000: /);assert.ok((await at()).rest<24);
+  assert.deepEqual(s.errors,[]);
+ }finally{await s.close();}
+});

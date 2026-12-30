@@ -22,6 +22,16 @@ test('uart: USART2 ST-LINK VCP output and interrupt-driven echo of injected byte
   assert.ok(log.uart.some(e => e.instance === 'USART2' && e.direction === 'TX'));
 });
 
+test('uart: the serial monitor keeps all that came, not only the last few lines', () => {
+  const { session } = open('uart');
+  runUntil(session, 100);
+  const sent = Array.from({ length: 700 }, (_, i) => String.fromCharCode(97 + i % 26)).join('');
+  let t = 100;
+  for (const c of sent) { assert.equal(session.inject(c, 'USART2'), 1); runUntil(session, t += 5); }
+  assert.match(vcpText(session), /^HAL UART ready\r\n/);
+  assert.ok(vcpText(session).endsWith(sent), `${vcpText(session).length} characters`);
+});
+
 test('uart_dma: HAL_UART_Transmit_DMA / Receive_DMA (DMA1 streams 6/5) end to end', () => {
   const { session, log } = open('uart_dma');
   runUntil(session, 60);

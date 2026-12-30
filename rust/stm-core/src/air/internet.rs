@@ -1,10 +1,11 @@
 //! The hosts on the internet behind the router: TCP on their ports; what they answer goes back over the link the module
 //! opened.
 
-use super::{fact_of, keep_last, Air, Timer, AIR_WIFI, INTERNET_US, OUTPUT};
+use super::{fact_of, Air, Timer, AIR_WIFI, INTERNET_US};
 use crate::jsre::{is_space, trim, utf16_prefix};
 use crate::jsval::{js_number, js_to_number};
 use crate::project::units;
+use crate::stmboards::keep_serial;
 use serde_json::json;
 
 /// `new TextDecoder().decode(bytes)`.
@@ -15,7 +16,7 @@ fn text(bytes: &[u8]) -> String {
 fn log(output: &mut String, line: &str) {
     output.push_str(line);
     output.push('\n');
-    keep_last(output, OUTPUT);
+    keep_serial(output);
 }
 
 /// HTTP/1.1 with Connection: close. GET / (a greeting), /time (seconds since the run started), /led?state=on|off;

@@ -1,6 +1,7 @@
 // Methods of FirmwareSession: UART lines between the chip, the parts and other emulated boards.
 import { rustExports as wasm } from '../rust-core.js';
 import { UartReceiver } from '../emu/stm32f446/signals.js';
+import { keepSerial } from '../uart-text.js';
 
 export const serialLines={
   // ------------------------------------------------------------ serial lines
@@ -26,13 +27,13 @@ export const serialLines={
       sources: () => { const l = sig.lines.get('PA2'); return l ? [l] : []; },
       config: () => { const u = this.soc.usarts.USART2, b = u.baud(); return b && u.txEnabled() ? { baud: b, dataBits: u.frameBits(), parity: u.parity(), stopBits: u.stopBits() } : null; },
       // The host terminal uses the same format: the parity bit is not data (8 bits incl. parity = 7 data bits).
-      onFrame: f => { const u = this.soc.usarts.USART2, v = f.value & ((1 << Math.min(8, u.frameBits() - (u.parity() === 'none' ? 0 : 1))) - 1); this.buses.vcpOutput = ((this.buses.vcpOutput || '') + String.fromCharCode(v)).slice(-512); this.buses.uart.baud = Math.round(this.soc.usarts.USART2.baud()); this.buses.uart.ready = true; this.buses.uart.instance = 'USART2'; },
+      onFrame: f => { const u = this.soc.usarts.USART2, v = f.value & ((1 << Math.min(8, u.frameBits() - (u.parity() === 'none' ? 0 : 1))) - 1); this.buses.vcpOutput = keepSerial((this.buses.vcpOutput || '') + String.fromCharCode(v)); this.buses.uart.baud = Math.round(this.soc.usarts.USART2.baud()); this.buses.uart.ready = true; this.buses.uart.instance = 'USART2'; },
     }));
     for (const p of this.project.components.filter(p => p.type === 'uart')) {
       list.push(new UartReceiver(sig, this.soc, {
         sources: () => { const r = this.result; if (!r?.uf || !this.buses.powered(p)) return []; const root = r.uf.find(`part:${p.id}:p4`), out = []; for (const [name, line] of sig.lines) if (line.protocol === 'uart' && /^P(?:[A-H]\d+|\d{3})$/.test(name) && r.uf.find('signal:' + name) === root) out.push(line); return out; },
         config: () => ({ baud: p.baud, dataBits: 8, parity: 'none', stopBits: 1 }),
-        onFrame: f => { if (!f.framingError) this.buses.received.set(p.id, ((this.buses.received.get(p.id) || '') + String.fromCharCode(f.value & 0xff)).slice(-512)); },
+        onFrame: f => { if (!f.framingError) this.buses.received.set(p.id, keepSerial((this.buses.received.get(p.id) || '') + String.fromCharCode(f.value & 0xff))); },
       }));
     }
     // A wireless module's RXD reads the pins on its net; what it answers goes out on a line of its own (wirelessRx).

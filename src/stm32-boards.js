@@ -6,7 +6,7 @@ import {familyProfile} from './mcu-family.js';
 import {rustFn} from './rust-core.js';
 import {SimulationSession} from './session.js';
 import {FirmwareSession} from './firmware-session.js';
-import {uartLineText} from './uart-text.js';
+import {uartLineText,keepSerial} from './uart-text.js';
 
 // More STM32 boards in one circuit. The main board (surfaces.board, pins `board:CNx:n`, nets `signal:PA5`) is the one
 // the IDE edits; every other STM32 board is a 'devboard' component that keeps its own main.c, pin settings, sources,
@@ -89,7 +89,7 @@ const PENDING={fault:false,warnings:[],diagnostics:[],parts:{},current:0,uf:{fin
 export class Stm32Driver{
  constructor(part,{project,elf,emulate=false,log=()=>{},trace=()=>{},others=[]}={}){
   this.part=part;this.others=others;this.lines=new Map();this.map=viewMapper(part.id);this.shared=null;this.cache=null;this.output='';this.outputLabel='printf · UART 출력';this.emulate=emulate;
-  const view=stm32View(project,part.id),say=text=>{this.output=(this.output+text).slice(-8000);for(const line of String(text).split('\n').filter(Boolean))log(line);};
+  const view=stm32View(project,part.id),say=text=>{this.output=keepSerial(this.output+text);for(const line of String(text).split('\n').filter(Boolean))log(line);};
   const options={print:text=>say(String(text)),trace:event=>trace({...event,message:`${part.name} · ${event.message}`}),uart:event=>this.uartText(event,say),warn:message=>log('경고: '+message)};
   this.create=()=>{try{return emulate?new FirmwareSession(view,{...options,elf}):new SimulationSession(view,options);}catch(error){throw new Error(`${part.name} · main.c: ${error.message}`);}};
   this.session=this.create();this.session.circuit=new ViewCircuit(this);if(emulate)this.session.dynamic=true;

@@ -4,6 +4,9 @@
 const random=seed=>()=>{seed=seed*48271%2147483647;return seed/2147483647;};
 const wires={term:['VCC','GND','PA3','PA2'],term2:['VCC','GND','PA3','PA2'],mem:['VCC','GND','PB9','PB8'],twin:['VCC','GND','PB9','PB8'],sht:['VCC','GND','PB9','PB8'],flash:['VCC','GND','PB6','PA5','PA7','PA6'],eeprom:['VCC','GND','PB7','PA5','PA7','PA6']};
 const PARTS=[{id:'term',type:'uart',baud:9600},{id:'term2',type:'uart',baud:115200},{id:'mem',type:'i2c',address:0x50},{id:'twin',type:'i2c',address:0x51},{id:'sht',type:'sht31',address:0x44,temperature:23.5,humidity:51},{id:'flash',type:'spi'},{id:'eeprom',type:'spi',catalogVariant:'spi-eeprom-8'}];
+// The buses of the recording kept the last 512 characters of what a port received; today's keep far more (1.66.1), so
+// the end of the text is what is compared.
+const kept=text=>typeof text==='string'?text.slice(-512):text;
 export async function replayBuses(load,seed,steps=500){
  const {BusDevices}=await load('buses.js'),{SignalRecorder,NoiseModel}=await load('signals.js'),next=random(seed),pick=list=>list[Math.floor(next()*list.length)];
  const levels={VCC:3.3,GND:0,PB9:3.3,PB8:3.3,PB6:3.3,PB7:3.3},joined={},reports=[],out=[];let fault=false,parts={};
@@ -26,7 +29,7 @@ export async function replayBuses(load,seed,steps=500){
   ()=>bus.i2cWrite(pick([0x50,0x44,0x30,0x21]),bytes(8),runtime,runtime.microTime+pick([0,50])),()=>bus.i2cRead(pick([0x50,0x44,0x30,0x21]),pick([0,1,5]),runtime),
   ()=>bus.call('SPI.begin',[],runtime),()=>bus.call('SPI.setClock',[pick([1e6,wild()])],runtime),()=>bus.call('SPI.setPins',['PA7',pick(['PA6',null]),'PA5'],runtime),()=>next()<.1?bus.call('SPI.end',[],runtime):0,
   ()=>{const chip=pick(['PB6','PB7']),list=pick([[6],[4],[5,0],[2,byte(),...bytes(6)],[3,byte(),0,0,0],[2,byte(),...bytes(6)],[3,254,0,0,0]]);levels[chip]=0;let got;try{got=list.map(v=>bus.call('SPI.transfer',[v],runtime));}finally{if(next()<.9){levels[chip]=3.3;bus.update(result);}}return got;},
-  ()=>{const pin=pick(['VCC','PB9','PB6','PB7']);levels[pin]=pin==='VCC'?pick([3.3,3.3,0,5]):pick([3.3,3.3,0]);parts={};bus.update(result);return Object.entries(parts).map(([id,p])=>[id,p.powered,p.on,p.received,p.memory?.join('')]);},
+  ()=>{const pin=pick(['VCC','PB9','PB6','PB7']);levels[pin]=pin==='VCC'?pick([3.3,3.3,0,5]):pick([3.3,3.3,0]);parts={};bus.update(result);return Object.entries(parts).map(([id,p])=>[id,p.powered,p.on,kept(p.received),p.memory?.join('')]);},
   ()=>{joined.PA3=next()<.5?'PA2':undefined;joined.PA6=next()<.5?'PA7':undefined;bus.boards=next()<.5?()=>boards:undefined;fault=next()<.1;return 0;},()=>{fault=false;levels.VCC=3.3;levels.PB9=3.3;return 0;},
  ];
  bus.call('Serial1.begin',[9600],runtime);bus.call('Wire.begin',[],runtime);bus.call('SPI.begin',[],runtime);
@@ -36,6 +39,6 @@ export async function replayBuses(load,seed,steps=500){
   out.push([answer??null,runtime.microTime,...reports.splice(0)]);runtime.microTime+=pick([0,10,300,1041.7,5000]);
  }
  const lines=bus.signals?bus.signals.channels().flatMap(c=>c.lines.map(l=>[l.id,l.label,l.pins.join(),bus.signals.samples(l.id)])):null;
- out.push([lines,[...bus.received],bus.vcpOutput,bus.noise?.state??null,bus.uart.baud,bus.wire.clock]);
+ out.push([lines,[...bus.received].map(([id,text])=>[id,kept(text)]),kept(bus.vcpOutput),bus.noise?.state??null,bus.uart.baud,bus.wire.clock]);
  return out;
 }

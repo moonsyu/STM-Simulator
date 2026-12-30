@@ -38,6 +38,7 @@
 import { wasm } from '../core.js';
 import { within } from '../stm32f446/rust.js';
 import { RaModel, KIND } from './rust.js';
+import { SERIAL_LIMIT, keepSerial, bytesText } from '../../uart-text.js';
 
 export const USBFS_EVENT = Object.freeze({ INT: 0x6d, RESUME: 0x6e });
 /** Line coding the host sets: 115200 bps, 1 stop bit, no parity, 8 data bits (usb_pcdc_linecoding_t). */
@@ -87,7 +88,7 @@ export class UsbFs extends RaModel {
     else if (what === 2) this.host.events.push(LOG[a]);
     else if (what === 3) this.host.events.push(`GET_DESCRIPTOR(${a === 1 ? 'Device' : 'Configuration'}, ${b})`);
     else if (what === 4) this.host.output.push(a);
-    else { const out = this.host.output; if (out.length > 4096) out.splice(0, out.length - 4096); }
+    else { const out = this.host.output; if (out.length > SERIAL_LIMIT) out.splice(0, out.length - keepSerial(bytesText(out)).length); }
     return 0;
   }
 }

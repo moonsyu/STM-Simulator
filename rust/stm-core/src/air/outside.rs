@@ -14,7 +14,7 @@ impl Air {
     pub(super) fn take(&mut self, node: Node, bytes: &[u8]) {
         let output = self.output(node);
         output.push_str(&latin(bytes));
-        keep_last(output, OUTPUT);
+        keep_serial(output);
     }
     /// Bytes arrive over a link at its end `link` of `node`.
     pub(super) fn deliver(&mut self, node: Node, link: usize, data: &[u8], at: f64) {

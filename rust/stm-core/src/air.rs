@@ -17,6 +17,7 @@ use crate::catalog::WIRELESS;
 use crate::jsre::trim as trimmed;
 use crate::jsval::{js_number, js_to_number};
 use crate::record::to_fixed;
+use crate::stmboards::keep_serial;
 use crate::wave::{answer, input};
 use serde_json::{json, Value};
 use std::collections::VecDeque;
@@ -51,7 +52,6 @@ const THROUGH_QUIET_US: f64 = 20000.0;
 const THROUGH_MAX: usize = 2048;
 /// The internet behind the router (documentation addresses, RFC 5737) answers a little later than the local network.
 const INTERNET_US: f64 = 20000.0;
-const OUTPUT: usize = 4000;
 const HC06_BAUDS: [(&str, f64); 12] = [
     ("1", 1200.0),
     ("2", 2400.0),

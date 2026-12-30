@@ -319,6 +319,34 @@ pub extern "C" fn stm_i2s_heard(rate: f64) {
     });
 }
 
+/// How many characters of what a port received the serial monitor keeps (about 2,000 lines of 50), and how many more
+/// may gather before the oldest go: cutting at every byte would copy the whole text each time.
+const SERIAL_KEPT: usize = 100_000;
+const SERIAL_SPARE: usize = 10_000;
+/// How far past the cut a line end is looked for; a longer line is cut inside.
+const SERIAL_LINE: usize = 2_000;
+/// Drops the oldest lines of a serial log that has grown past its limit.
+pub fn keep_serial(text: &mut String) {
+    // Bytes are never fewer than characters: a short text needs no count.
+    if text.len() <= SERIAL_KEPT + SERIAL_SPARE {
+        return;
+    }
+    let count = text.chars().count();
+    if count <= SERIAL_KEPT + SERIAL_SPARE {
+        return;
+    }
+    let from = text
+        .char_indices()
+        .nth(count - SERIAL_KEPT)
+        .map_or(text.len(), |(at, _)| at);
+    let line = text[from..]
+        .char_indices()
+        .take(SERIAL_LINE)
+        .find(|(_, c)| *c == '\n')
+        .map_or(0, |(at, _)| at + 1);
+    text.drain(..from + line);
+}
+
 /// One of this module's functions by name, with its arguments in order.
 pub fn call(name: &str, args: &[Value]) -> Option<Result<Value, String>> {
     let null = Value::Null;
@@ -337,6 +365,12 @@ pub fn call(name: &str, args: &[Value]) -> Option<Result<Value, String>> {
             json!(line_text(&bytes.collect::<Vec<_>>()))
         }
         "uart_monitor_text" => json!(monitor_text(&said(0))),
+        "serial_limit" => json!(SERIAL_KEPT + SERIAL_SPARE),
+        "serial_keep" => {
+            let mut text = said(0);
+            keep_serial(&mut text);
+            json!(text)
+        }
         _ => return None,
     }))
 }
@@ -358,6 +392,22 @@ mod tests {
             assert_eq!(view_name(shared, "d1"), seen);
             assert_eq!(view_name(seen, "d1"), shared);
         }
+    }
+    #[test]
+    fn a_long_serial_log_loses_its_oldest_lines() {
+        let line = |n: usize| format!("온도 {n:06}\r\n");
+        let mut text: String = (0..9_000).map(line).collect();
+        let whole = text.clone();
+        keep_serial(&mut text);
+        assert_eq!(text, whole, "99,000 characters fit");
+        text.extend((9_000..10_100).map(line));
+        keep_serial(&mut text);
+        let count = text.chars().count();
+        assert!((SERIAL_KEPT - 11..=SERIAL_KEPT).contains(&count), "{count}");
+        assert!(text.starts_with("온도 ") && text.ends_with(&line(10_099)));
+        let mut one = "x".repeat(SERIAL_KEPT + SERIAL_SPARE + 1);
+        keep_serial(&mut one);
+        assert_eq!(one.len(), SERIAL_KEPT);
     }
     #[test]
     fn bytes_are_text_as_far_as_they_are_valid() {

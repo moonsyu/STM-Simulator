@@ -6,6 +6,7 @@ import {encodeSpi} from './signals.js';
 import {did} from './catalog-buses.js';
 import {rustExports as wasm} from './rust-core.js';
 import {input,output} from './rust-lists.js';
+import {keepSerial} from './uart-text.js';
 import {owns} from './emu/core.js';
 
 const number=v=>typeof v==='number'?v:NaN;
@@ -115,8 +116,8 @@ export class BusDevices {
         const devices=this.project.components.filter(p=>p.type==='uart'&&this.powered(p)&&this.same(this.pin(u.tx),this.terminal(p,4))&&p.baud===u.baud);
         const line=bytes.length?this.uartLine('TX'):0;input(bytes);wasm.stm_bus_send(this._ptr,line,this.noisePtr,bytes.length,runtime.microTime,loopback?1:0);
         const sent=[...output()],frames=bytes.map((_,i)=>({at:sent[i*2],value:sent[i*2+1]})),wire=frames.map(f=>f.value);
-        if(this.hasVcp())this.vcpOutput=((this.vcpOutput||'')+String.fromCharCode(...wire)).slice(-512);
-        for(const value of wire)for(const p of devices)this.received.set(p.id,((this.received.get(p.id)||'')+String.fromCharCode(value)).slice(-512));
+        if(this.hasVcp())this.vcpOutput=keepSerial((this.vcpOutput||'')+String.fromCharCode(...wire));
+        for(const value of wire)for(const p of devices)this.received.set(p.id,keepSerial((this.received.get(p.id)||'')+String.fromCharCode(value)));
         // Another STM32 board whose UART RX is wired to this TX receives the bytes (stm32-boards.js linkUarts).
         const peers=this.peers?.(this,frames)||0;
         const air=this.wireless?.transmit(frames,u.baud,id=>this.same(this.pin(u.tx),`part:${id}:p4`),message=>this.report(runtime,'UART',message))||0;

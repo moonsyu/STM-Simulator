@@ -109,7 +109,7 @@ impl Air {
                 match (self.air(m, AIR_BLUETOOTH, true), peer) {
                     (Some(_), Peer::Phone) => {
                         self.phone_output.push(char::from(value));
-                        keep_last(&mut self.phone_output, OUTPUT);
+                        keep_serial(&mut self.phone_output);
                     }
                     (Some(delay), Peer::Module(p)) => self.emit(p, &[value], at + delay),
                     (None, _) => {

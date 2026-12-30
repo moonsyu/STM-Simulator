@@ -25,6 +25,11 @@ describe('the router and the PC',()=>{
   b.send('w','AT+CIPSEND=2\r\n');b.advance(2000);b.send('w','hi');b.advance(10000);assert.equal(b.hub.outsideOutput('pc'),'hi');
   b.take('w');assert.equal(b.hub.outsideInput('pc','yo',b.now()),2);b.advance(10000);assert.match(b.take('w'),/\+IPD,2:yo/);
  });
+ test('the PC keeps what it received: more than a few thousand characters stay',()=>{
+  const b=joined();b.send('w','AT+CIPSTART="TCP","'+PC.ip+'",'+PC.port+'\r\n');b.advance(60000);let sent='';
+  for(let i=0;i<6;i++){const part=String(i).repeat(998)+'\r\n';b.send('w','AT+CIPSEND=1000\r\n');b.advance(2000);b.send('w',part);b.advance(200000);sent+=part;}
+  assert.equal(b.hub.outsideOutput('pc'),sent);
+ });
  test('the PC connects to a server on the router when it first sends',()=>{
   const b=joined();b.at('w','AT+CIPMUX=1');b.at('w','AT+CIPSERVER=1,333');b.take('w');
   assert.equal(b.hub.outsideInput('pc','abc',b.now()),3);b.advance(70000);const t=b.take('w');assert.match(t,/0,CONNECT/);assert.match(t,/\+IPD,0,3:abc/);

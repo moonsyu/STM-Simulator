@@ -1,10 +1,13 @@
 import {GPIO_PINS} from './pins.js';
 import {waveSvg} from './trace.js';
 import {$} from './common.js';
-import {uartMonitorText} from './uart-text.js';
+import {bytesText,uartMonitorText} from './uart-text.js';
 export class Monitor {
   constructor(options){
     Object.assign(this,options);this.events=[];this.view='log';this.lastPaint=0;this.dirty=true;
+    // The received text on screen: which port, the text, when it was drawn, and whether it follows the newest line.
+    this.serial={target:null,text:'',at:0,follow:true};
+    $('uart-output').addEventListener('scroll',e=>{const el=e.currentTarget;this.serial.follow=el.scrollHeight-el.scrollTop-el.clientHeight<24;});
     // Each bottom-panel tab owns the element `${name}-panel` (the output log is #console-output).
     const panelOf=name=>name==='log'?$('console-output'):$(name+'-panel');
     this.select=name=>{const button=document.querySelector(`[data-monitor="${name}"]`);if(!button)return false;this.view=name;document.querySelectorAll('[data-monitor]').forEach(b=>{b.classList.toggle('active',b===button);const panel=panelOf(b.dataset.monitor);if(panel)panel.hidden=b!==button;});if(this.view==='log')$('console-output').scrollTop=$('console-output').scrollHeight;this.dirty=true;this.render();return true;};
@@ -27,7 +30,7 @@ export class Monitor {
   // The running driver of the board picked as serial target (`board:<id>`).
   boardDriver(session){const value=$('serial-target').value;return value.startsWith('board:')?session?.circuit?.drivers?.find(d=>d.part.id===value.slice(6))??null:null;}
   settings(value){$('sim-resolution').value=String(value?.stepMs??1);$('pwm-waveform').checked=value?.pwmWaveform??false;$('button-bounce').value=String(value?.bounceMs??0);}
-  clear(){this.events=[];this.dirty=true;$('serial-feedback').textContent='';$('bus-events').textContent='';$('uart-output').textContent='';$('wave-svg').textContent='시뮬레이션을 실행하면 파형이 표시됩니다.';}
+  clear(){this.events=[];this.dirty=true;$('serial-feedback').textContent='';$('bus-events').textContent='';$('uart-output').textContent='';Object.assign(this.serial,{text:'',at:0,follow:true});$('wave-svg').textContent='시뮬레이션을 실행하면 파형이 표시됩니다.';}
   trace(event){this.events.push(event);if(this.events.length>250)this.events.shift();this.dirty=true;}
   render(){
     const running=this.isRunning(),board=$('serial-target').value.startsWith('board:');$('sim-resolution').disabled=running;$('pwm-waveform').disabled=running;$('serial-send').disabled=!running||!$('serial-target').value||board&&!this.boardDriver(this.getSession())?.acceptsInput;
@@ -39,16 +42,30 @@ export class Monitor {
     }
     if(this.view==='bus'){
       $('bus-events').replaceChildren(...this.events.slice(-60).map(event=>{const row=document.createElement('div');row.textContent=`${(event.micros/1000).toFixed(3)} ms  ${event.protocol}  ${event.message}`;return row;}));$('bus-events').scrollTop=$('bus-events').scrollHeight;
-      // The other STM32 boards: what the board program prints.
-      const board=$('serial-target').value.startsWith('board:')?this.boardDriver(session):null;
-      if($('serial-target').value.startsWith('outside:'))$('uart-output').textContent=session?.wireless?`${$('serial-target').selectedOptions[0].textContent}\n${session.wireless.outsideOutput($('serial-target').value.slice(8))}`:'';
-      // The USB virtual COM port of an FSP project (feature 41): what the device sent the PC.
-      else if($('serial-target').value==='usb:pcdc')$('uart-output').textContent=session?`USB 가상 COM (PCDC)\n${uartMonitorText(String.fromCharCode(...(session.usbOutput||[])))}`:'';
-      // The virtual CAN node of an FSP project (feature 40): the frames the board sent, one line each.
-      else if($('serial-target').value==='can:node')$('uart-output').textContent=session?`CAN 가상 노드\n${(session.canOutput||[]).join('\n')}`:'';
-      else if($('serial-target').value.startsWith('board:'))$('uart-output').textContent=board?`${board.part.name} · Serial (USB) · ${board.outputLabel}
-${board.output??''}`:'이 보드는 이번 실행에 포함되지 않았습니다.';
-      else $('uart-output').textContent=session?($('serial-target').value==='USART2'?`ST-LINK VCP · USART2 · ${session.buses.uart.baud} baud\n${uartMonitorText(session.buses.vcpOutput)}`:[...session.buses.received.entries()].map(([id,text])=>`${session.project.components.find(p=>p.id===id)?.name}: ${text}`).join('\n')):'';
+      this.renderSerial(session,running);
     }
+  }
+  // What the chosen port received. A long log takes a while to lay out, so it is drawn ten times a second while the
+  // program runs (at once when it stops or another port is chosen), and only when there is something new.
+  renderSerial(session,running){
+    const target=$('serial-target').value,now=performance.now(),other=target!==this.serial.target;
+    if(running&&!other&&now-this.serial.at<100)return;
+    const text=this.serialText(session,target);if(other)this.serial.follow=true;Object.assign(this.serial,{target,at:now});
+    if(text===this.serial.text)return;
+    const el=$('uart-output');this.serial.text=text;el.textContent=text;
+    // The newest line stays in view, unless older ones were scrolled to.
+    if(this.serial.follow)el.scrollTop=el.scrollHeight;
+  }
+  serialText(session,target){
+    // The other STM32 boards: what the board program prints.
+    if(target.startsWith('board:')){const board=this.boardDriver(session);return board?`${board.part.name} · Serial (USB) · ${board.outputLabel}\n${board.output??''}`:'이 보드는 이번 실행에 포함되지 않았습니다.';}
+    if(!session)return '';
+    if(target.startsWith('outside:'))return session.wireless?`${$('serial-target').selectedOptions[0].textContent}\n${session.wireless.outsideOutput(target.slice(8))}`:'';
+    // The USB virtual COM port of an FSP project (feature 41): what the device sent the PC.
+    if(target==='usb:pcdc')return `USB 가상 COM (PCDC)\n${uartMonitorText(bytesText(session.usbOutput||[]))}`;
+    // The virtual CAN node of an FSP project (feature 40): the frames the board sent, one line each.
+    if(target==='can:node')return `CAN 가상 노드\n${(session.canOutput||[]).join('\n')}`;
+    if(target==='USART2')return `ST-LINK VCP · USART2 · ${session.buses.uart.baud} baud\n${uartMonitorText(session.buses.vcpOutput)}`;
+    return [...session.buses.received.entries()].map(([id,text])=>`${session.project.components.find(p=>p.id===id)?.name}: ${text}`).join('\n');
   }
 }
