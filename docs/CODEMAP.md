@@ -54,8 +54,8 @@
 - 파일: `src/hal.js`, `src/hal-*`, `src/uart-text.js`
 - 시험·문서: tests/interp, docs/HAL-API.md
 - 처음: `3fd60d0` (0.5.1, 2026-09-07) feat: add HAL source workflows and fixed UART pin configuration
-- 최근 변경(새 것부터): `ed87c3a` 1.66.0 최적화(61번) ③: 예제 목록을 한 번에 만들어 앱 시작을 0.6초쯤 줄임 · `60c8055` 1.65.0 모듈화(60번): 시작 파일(app.js)이 갖던 공용 객체를 app-ui.js로 · `20bbaed` 1.63.81 Rust 이전(62번) 8단계 ②·③: 예제의 회로·코드·F103 이식을 Rust… · `e63544b` 1.63.80 Rust 이전(62번) 7단계 ⑦-3: 보드 여러 개의 이름·교환, HAL 상수,… · `5f9d34b` 1.63.80 Rust 이전(62번) 7단계 ⑦-2: 내장 해석기의 보드 함수·예약 이벤트·핀 … · `e9730e9` 1.63.79 Rust 이전(62번) 7단계 ⑥: 무선 모듈·CAN 줄·예전 CAN/I2S 예제…
-- 이력: 커밋 133개, 버전 88개(0.5.1 ~ 1.66.0). 전부 보기: `git log --oneline -- src/hal.js src/hal- src/uart-text.js`
+- 최근 변경(새 것부터): `a08c844` 1.66.1 직렬 모니터에 로그가 쌓이지 않던 것 수정 · `ed87c3a` 1.66.0 최적화(61번) ③: 예제 목록을 한 번에 만들어 앱 시작을 0.6초쯤 줄임 · `60c8055` 1.65.0 모듈화(60번): 시작 파일(app.js)이 갖던 공용 객체를 app-ui.js로 · `20bbaed` 1.63.81 Rust 이전(62번) 8단계 ②·③: 예제의 회로·코드·F103 이식을 Rust… · `e63544b` 1.63.80 Rust 이전(62번) 7단계 ⑦-3: 보드 여러 개의 이름·교환, HAL 상수,… · `5f9d34b` 1.63.80 Rust 이전(62번) 7단계 ⑦-2: 내장 해석기의 보드 함수·예약 이벤트·핀 …
+- 이력: 커밋 134개, 버전 89개(0.5.1 ~ 1.66.1). 전부 보기: `git log --oneline -- src/hal.js src/hal- src/uart-text.js`
 
 ### 버스와 부품 모델
 
@@ -63,8 +63,8 @@
 - 파일: `src/buses.js`, `src/can-bus.js`, `src/device-buses.js`, `src/device-defs.js`, `src/device-motion.js`, `src/device-ui.js`, `src/device-catalog-data.js`, `src/catalog-buses.js`, `src/catalog-defs.js`, `src/catalog-tables.js`, `src/catalog-model.js`, `src/catalog-motion.js`, `src/catalog-peripherals.js`, `src/catalog-singlewire.js`, `src/lcd.js`, `src/sensors.js`, `src/ds3231.js`, `src/l298n*`, `src/passive-buzzer.js`, `src/buzzer-audio.js`, `src/wireless.js`, `src/camera.js`, `rust/stm-core/src/camera.rs`, `src/sdcard.js`, `src/rgb-color.js`, `src/button-bounce.js`, `rust/stm-core/src/catalog.rs`, `rust/stm-core/src/devdefs.rs`, `rust/stm-core/src/parts.rs`, `rust/stm-core/src/devices.rs`, `rust/stm-core/src/observers.rs`, `rust/stm-core/src/bus.rs`, `rust/stm-core/src/air.rs`, `rust/stm-core/src/air/*`, `rust/stm-core/src/canline.rs`, `rust/stm-core/src/catmodel.rs`, `src/observer.js`, `src/rust-lists.js`
 - 시험·문서: tests/interp, tests/unit, docs/DEVICE-CATALOG.md
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `3c4c6cd` 1.65.0 모듈화(60번): 큰 Rust 파일 아홉 개를 역할별 모듈로 · `9952352` 1.65.0 모듈화(60번): 자바스크립트 값 처리 함수를 jsval.rs 하나로 · `3202984` 1.63.82 Rust 이전(62번) 8단계 ⑤: 회로 진단과 카메라의 화면·센서 바이트를 Ru… · `20bbaed` 1.63.81 Rust 이전(62번) 8단계 ②·③: 예제의 회로·코드·F103 이식을 Rust… · `e63544b` 1.63.80 Rust 이전(62번) 7단계 ⑦-3: 보드 여러 개의 이름·교환, HAL 상수,… · `5f9d34b` 1.63.80 Rust 이전(62번) 7단계 ⑦-2: 내장 해석기의 보드 함수·예약 이벤트·핀 …
-- 이력: 커밋 65개, 버전 50개(0.3.2 ~ 1.65.0). 전부 보기: `git log --oneline -- src/buses.js src/can-bus.js src/device-buses.js`
+- 최근 변경(새 것부터): `a08c844` 1.66.1 직렬 모니터에 로그가 쌓이지 않던 것 수정 · `3c4c6cd` 1.65.0 모듈화(60번): 큰 Rust 파일 아홉 개를 역할별 모듈로 · `9952352` 1.65.0 모듈화(60번): 자바스크립트 값 처리 함수를 jsval.rs 하나로 · `3202984` 1.63.82 Rust 이전(62번) 8단계 ⑤: 회로 진단과 카메라의 화면·센서 바이트를 Ru… · `20bbaed` 1.63.81 Rust 이전(62번) 8단계 ②·③: 예제의 회로·코드·F103 이식을 Rust… · `e63544b` 1.63.80 Rust 이전(62번) 7단계 ⑦-3: 보드 여러 개의 이름·교환, HAL 상수,…
+- 이력: 커밋 66개, 버전 51개(0.3.2 ~ 1.66.1). 전부 보기: `git log --oneline -- src/buses.js src/can-bus.js src/device-buses.js`
 
 ### 시리얼 모니터·파형·로직 분석기·변수 그래프
 
@@ -72,8 +72,8 @@
 - 파일: `rust/stm-core/src/wave.rs`, `rust/stm-core/src/record.rs`, `rust/stm-core/src/interp/inspect.rs`, `src/monitor.js`, `src/trace.js`, `src/signals.js`, `src/logic-analyzer.js`, `src/variable-graph.js`, `src/variable-graph-ui.js`
 - 시험·문서: tests/unit, tests/e2e
 - 처음: `f9003de` (0.4.0, 2026-09-06) feat: add LCD, bus devices, sketch runtime and waveform tools
-- 최근 변경(새 것부터): `9952352` 1.65.0 모듈화(60번): 자바스크립트 값 처리 함수를 jsval.rs 하나로 · `330670c` 1.63.79 Rust 이전(62번) 7단계 ⑤: UART·I2C·SPI 선과 256바이트 메모… · `3d047c0` 1.63.79 Rust 이전(62번) 7단계 ④: 파형·변수 그래프 기록기와 디버그 도구의 값 … · `3c2dd98` 1.63.78 Rust 이전(62번) 7단계 ②: I2C·SPI 부품 모델(device-buse… · `60f116c` 1.63.78 Rust 이전(62번) 7단계 ①: 신호 기록기·파형 인코더·디코더·잡음(sign… · `a1a95fa` 1.61.0 기능 목록 40번 수정(U1): 직렬 모니터의 CAN 가상 노드에 형식이 틀린 줄…
-- 이력: 커밋 33개, 버전 24개(0.4.0 ~ 1.65.0). 전부 보기: `git log --oneline -- rust/stm-core/src/wave.rs rust/stm-core/src/record.rs rust/stm-core/src/interp/inspect.rs`
+- 최근 변경(새 것부터): `a08c844` 1.66.1 직렬 모니터에 로그가 쌓이지 않던 것 수정 · `9952352` 1.65.0 모듈화(60번): 자바스크립트 값 처리 함수를 jsval.rs 하나로 · `330670c` 1.63.79 Rust 이전(62번) 7단계 ⑤: UART·I2C·SPI 선과 256바이트 메모… · `3d047c0` 1.63.79 Rust 이전(62번) 7단계 ④: 파형·변수 그래프 기록기와 디버그 도구의 값 … · `3c2dd98` 1.63.78 Rust 이전(62번) 7단계 ②: I2C·SPI 부품 모델(device-buse… · `60f116c` 1.63.78 Rust 이전(62번) 7단계 ①: 신호 기록기·파형 인코더·디코더·잡음(sign…
+- 이력: 커밋 34개, 버전 25개(0.4.0 ~ 1.66.1). 전부 보기: `git log --oneline -- rust/stm-core/src/wave.rs rust/stm-core/src/record.rs rust/stm-core/src/interp/inspect.rs`
 
 ### Pinout & Configuration: MCU 설정
 
@@ -126,8 +126,8 @@
 - 파일: `src/boards.js`, `src/board-picker.js`, `src/board-reset.js`, `src/stm32-boards.js`, `src/devboards.js`, `rust/stm-core/src/boards.rs`, `rust/stm-core/src/stmboards.rs`, `rust/stm-core/src/devboards.rs`
 - 시험·문서: tests/unit (boards·devboards), docs/MCU-DEFAULTS.md
 - 처음: `7e33c00` (0.9.0, 2026-09-10) feat: add board selection and breadboards with warmer workspace contr…
-- 최근 변경(새 것부터): `9952352` 1.65.0 모듈화(60번): 자바스크립트 값 처리 함수를 jsval.rs 하나로 · `e63544b` 1.63.80 Rust 이전(62번) 7단계 ⑦-3: 보드 여러 개의 이름·교환, HAL 상수,… · `5f9d34b` 1.63.80 Rust 이전(62번) 7단계 ⑦-2: 내장 해석기의 보드 함수·예약 이벤트·핀 … · `330670c` 1.63.79 Rust 이전(62번) 7단계 ⑤: UART·I2C·SPI 선과 256바이트 메모… · `60f1bfa` 1.63.44 한 회로의 STM32 보드끼리 CAN 통신 (기능 66): F446RE ⇄ F10… · `32fc991` 1.63.22 Rust 마이그레이션 4단계(62번): 끝점 조회, 배선 끝(wire-ends),…
-- 이력: 커밋 35개, 버전 29개(0.9.0 ~ 1.65.0). 전부 보기: `git log --oneline -- src/boards.js src/board-picker.js src/board-reset.js`
+- 최근 변경(새 것부터): `a08c844` 1.66.1 직렬 모니터에 로그가 쌓이지 않던 것 수정 · `9952352` 1.65.0 모듈화(60번): 자바스크립트 값 처리 함수를 jsval.rs 하나로 · `e63544b` 1.63.80 Rust 이전(62번) 7단계 ⑦-3: 보드 여러 개의 이름·교환, HAL 상수,… · `5f9d34b` 1.63.80 Rust 이전(62번) 7단계 ⑦-2: 내장 해석기의 보드 함수·예약 이벤트·핀 … · `330670c` 1.63.79 Rust 이전(62번) 7단계 ⑤: UART·I2C·SPI 선과 256바이트 메모… · `60f1bfa` 1.63.44 한 회로의 STM32 보드끼리 CAN 통신 (기능 66): F446RE ⇄ F10…
+- 이력: 커밋 36개, 버전 30개(0.9.0 ~ 1.66.1). 전부 보기: `git log --oneline -- src/boards.js src/board-picker.js src/board-reset.js`
 
 ### 부품 그림·미리보기·데이터시트
 
@@ -180,8 +180,8 @@
 - 파일: `src/emu/bus.js`, `src/emu/cpu.js`, `src/emu/scs.js`, `src/emu/elf.js`, `src/emu/debugger.js`, `src/emu/machine.js`, `src/emu/core.js`, `src/firmware-session.js`, `src/firmware/*`, `rust/stm-core/src/emu/cpu.rs`, `rust/stm-core/src/emu/exec.rs`, `rust/stm-core/src/emu/fp.rs`, `rust/stm-core/src/emu/scs.rs`, `rust/stm-core/src/emu/elf.rs`, `rust/stm-core/src/emu/debugger.rs`, `rust/stm-core/src/emu/mod.rs`, `rust/stm-core/src/emu/periph.rs`, `rust/stm-core/src/emu/timecore.rs`
 - 시험·문서: tests/emu, tests/firmware, tests/fixtures/moved-emu
 - 처음: `63fc2bc` (0.26.0, 2026-10-20) WIP: emulator, peripheral models and interpreter extensions in progre…
-- 최근 변경(새 것부터): `9952352` 1.65.0 모듈화(60번): 자바스크립트 값 처리 함수를 jsval.rs 하나로 · `3009256` 1.65.0 모듈화(60번): 펌웨어 세션(firmware-session.js)을 역할별 파일로 · `e63544b` 1.63.80 Rust 이전(62번) 7단계 ⑦-3: 보드 여러 개의 이름·교환, HAL 상수,… · `5f9d34b` 1.63.80 Rust 이전(62번) 7단계 ⑦-2: 내장 해석기의 보드 함수·예약 이벤트·핀 … · `c318ff2` 1.63.80 Rust 이전(62번) 7단계 ⑦-1: 부품 카탈로그의 시뮬레이터 모델과 ELF … · `330670c` 1.63.79 Rust 이전(62번) 7단계 ⑤: UART·I2C·SPI 선과 256바이트 메모…
-- 이력: 커밋 72개, 버전 54개(0.26.0 ~ 1.65.0). 전부 보기: `git log --oneline -- src/emu/bus.js src/emu/cpu.js src/emu/scs.js`
+- 최근 변경(새 것부터): `a08c844` 1.66.1 직렬 모니터에 로그가 쌓이지 않던 것 수정 · `9952352` 1.65.0 모듈화(60번): 자바스크립트 값 처리 함수를 jsval.rs 하나로 · `3009256` 1.65.0 모듈화(60번): 펌웨어 세션(firmware-session.js)을 역할별 파일로 · `e63544b` 1.63.80 Rust 이전(62번) 7단계 ⑦-3: 보드 여러 개의 이름·교환, HAL 상수,… · `5f9d34b` 1.63.80 Rust 이전(62번) 7단계 ⑦-2: 내장 해석기의 보드 함수·예약 이벤트·핀 … · `c318ff2` 1.63.80 Rust 이전(62번) 7단계 ⑦-1: 부품 카탈로그의 시뮬레이터 모델과 ELF …
+- 이력: 커밋 73개, 버전 55개(0.26.0 ~ 1.66.1). 전부 보기: `git log --oneline -- src/emu/bus.js src/emu/cpu.js src/emu/scs.js`
 
 ### 에뮬레이터: STM32F446 주변장치
 
@@ -207,8 +207,8 @@
 - 파일: `src/emu/ra6e1/*`, `rust/stm-core/src/emu/ra6e1/*`
 - 시험·문서: tests/emu/ra-moved.test.js, tests/unit/ra-*.test.js, tests/firmware/firmware-ra6e1.test.js
 - 처음: `ccb2a20` (1.20.0, 2026-11-06) RA6E1 펌웨어 에뮬레이터: 메모리 맵·CGC·PORT/PFS·ICU/IELSR·FCACHE·RTC
-- 최근 변경(새 것부터): `e9730e9` 1.63.79 Rust 이전(62번) 7단계 ⑥: 무선 모듈·CAN 줄·예전 CAN/I2S 예제… · `5149ab0` 1.63.76 데이터 플래시: 기다릴 수 없는 콜백에서 부른 R_FLASH_HP 호출이 앱을 멈… · `abdf646` 1.63.60 Rust 이전(62번) 5단계 ④-4: 칩의 인터럽트 선 묶음과 타이머가 묻는 것… · `e856df5` 1.63.59 Rust 이전(62번) 5단계 ④-3: machine.run의 조각 루프를 Rus… · `2e4dea8` 1.63.58 Rust 이전(62번) 5단계 ④-2: 모델의 예약 이벤트·시각·클록을 Rust … · `1694cdb` 1.63.57 Rust 이전(62번) 5단계 ④-1: 코어가 주변장치 레지스터를 Rust 안에서…
-- 이력: 커밋 63개, 버전 27개(1.20.0 ~ 1.63.79). 전부 보기: `git log --oneline -- src/emu/ra6e1/ rust/stm-core/src/emu/ra6e1/`
+- 최근 변경(새 것부터): `a08c844` 1.66.1 직렬 모니터에 로그가 쌓이지 않던 것 수정 · `e9730e9` 1.63.79 Rust 이전(62번) 7단계 ⑥: 무선 모듈·CAN 줄·예전 CAN/I2S 예제… · `5149ab0` 1.63.76 데이터 플래시: 기다릴 수 없는 콜백에서 부른 R_FLASH_HP 호출이 앱을 멈… · `abdf646` 1.63.60 Rust 이전(62번) 5단계 ④-4: 칩의 인터럽트 선 묶음과 타이머가 묻는 것… · `e856df5` 1.63.59 Rust 이전(62번) 5단계 ④-3: machine.run의 조각 루프를 Rus… · `2e4dea8` 1.63.58 Rust 이전(62번) 5단계 ④-2: 모델의 예약 이벤트·시각·클록을 Rust …
+- 이력: 커밋 64개, 버전 28개(1.20.0 ~ 1.66.1). 전부 보기: `git log --oneline -- src/emu/ra6e1/ rust/stm-core/src/emu/ra6e1/`
 
 ### RA(FSP) 설정과 코드 생성
 
@@ -234,8 +234,8 @@
 - 파일: `src/update-ui.js`, `src/update-log.js`, `src/update-log-ui.js`, `src/update-log-data.js`
 - 시험·문서: tests/unit, docs/UPDATES.md
 - 처음: `7af1107` (0.16.0, 2026-10-14) feat: add verified portable automatic updates
-- 최근 변경(새 것부터): `fab3a2d` 1.65.0 1.65.0: 문서·버전 — 코드 모듈화(60번) · `7e704be` 1.64.0 1.64.0: 문서·버전 — 앱 틀을 Electron에서 Tauri로(59번), … · `c572726` 1.63.82 1.63.82: 문서·버전 — Rust 이전 8단계 ④·⑤(Docs 도구·RA A… · `bec5da9` 1.63.81 1.63.81: 문서·버전 — Rust 이전 8단계 ①~③(예제 배치·예제·F10… · `8a1c6ba` 1.63.80 1.63.80: 문서·버전 — Rust 이전 7단계 ⑦(부품 모델·보드·세션), … · `e06929a` 1.63.79 1.63.79: 문서·버전 — Rust 이전 7단계 ④~⑥(기록기·버스·무선 모듈)
-- 이력: 커밋 165개, 버전 163개(0.16.0 ~ 1.65.0). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
+- 최근 변경(새 것부터): `4bbb2a3` 1.66.0 1.66.0: 문서·버전 — 기능 최적화(61번) · `fab3a2d` 1.65.0 1.65.0: 문서·버전 — 코드 모듈화(60번) · `7e704be` 1.64.0 1.64.0: 문서·버전 — 앱 틀을 Electron에서 Tauri로(59번), … · `c572726` 1.63.82 1.63.82: 문서·버전 — Rust 이전 8단계 ④·⑤(Docs 도구·RA A… · `bec5da9` 1.63.81 1.63.81: 문서·버전 — Rust 이전 8단계 ①~③(예제 배치·예제·F10… · `8a1c6ba` 1.63.80 1.63.80: 문서·버전 — Rust 이전 7단계 ⑦(부품 모델·보드·세션), …
+- 이력: 커밋 166개, 버전 164개(0.16.0 ~ 1.66.0). 전부 보기: `git log --oneline -- src/update-ui.js src/update-log.js src/update-log-ui.js`
 
 ### Rust 코어 연결
 
@@ -252,5 +252,5 @@
 - 파일: `scripts/clean-build.cjs`, `scripts/cargo.mjs`, `scripts/build-desktop.mjs`, `scripts/build-web.mjs`, `scripts/start.mjs`, `scripts/rust-licenses.mjs`, `scripts/ensure-webview2.ps1`, `scripts/prepare-artifact.cjs`, `scripts/prepare-icon.mjs`, `scripts/verify-release.ps1`, `scripts/e2e-shard.mjs`, `scripts/toolchain-shard.mjs`, `scripts/build-editor.mjs`, `scripts/build-colorschemes.mjs`, `scripts/build-device-catalog.mjs`, `scripts/build-device-reference.mjs`, `scripts/build-model-gallery.mjs`, `scripts/build-codemap.mjs`, `scripts/serve.cjs`, `scripts/emu/*`, `.github/*`, `package.json`, `eslint.config.js`
 - 시험·문서: tests/release, .github/workflows/build-windows.yml
 - 처음: `cf06c4e` (0.3.2, 2026-09-06) Publish STM Emulator with Windows build and rights review
-- 최근 변경(새 것부터): `fab3a2d` 1.65.0 1.65.0: 문서·버전 — 코드 모듈화(60번) · `7e704be` 1.64.0 1.64.0: 문서·버전 — 앱 틀을 Electron에서 Tauri로(59번), … · `80ada00` 1.64.0 Tauri 전환(59번) ③: Electron을 빼고 빌드·패키지·CI를 Taur… · `cda56d3` 1.64.0 Tauri 전환(59번) ①: 데스크톱 로직을 Rust로(rust/stm-desk… · `c572726` 1.63.82 1.63.82: 문서·버전 — Rust 이전 8단계 ④·⑤(Docs 도구·RA A… · `0e8c9d4` 1.63.82 Rust 이전(62번) 8단계 ④: Docs 도구와 RA Developer Ass…
-- 이력: 커밋 369개, 버전 250개(0.3.2 ~ 1.65.0). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/cargo.mjs scripts/build-desktop.mjs`
+- 최근 변경(새 것부터): `4bbb2a3` 1.66.0 1.66.0: 문서·버전 — 기능 최적화(61번) · `fab3a2d` 1.65.0 1.65.0: 문서·버전 — 코드 모듈화(60번) · `7e704be` 1.64.0 1.64.0: 문서·버전 — 앱 틀을 Electron에서 Tauri로(59번), … · `80ada00` 1.64.0 Tauri 전환(59번) ③: Electron을 빼고 빌드·패키지·CI를 Taur… · `cda56d3` 1.64.0 Tauri 전환(59번) ①: 데스크톱 로직을 Rust로(rust/stm-desk… · `c572726` 1.63.82 1.63.82: 문서·버전 — Rust 이전 8단계 ④·⑤(Docs 도구·RA A…
+- 이력: 커밋 370개, 버전 251개(0.3.2 ~ 1.66.0). 전부 보기: `git log --oneline -- scripts/clean-build.cjs scripts/cargo.mjs scripts/build-desktop.mjs`

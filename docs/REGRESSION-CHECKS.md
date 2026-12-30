@@ -80,7 +80,7 @@
 | 41 | RA USB PCDC | `unit/ra-usb`, `e2e/ra-usb`, `toolchain/ra-usb` |
 | 42 | RA 내장 해석기 실행 | `unit/fsp-interp`·`fsp-prelude-values`, `e2e/ra-interpreter`, `toolchain/fsp-interp-parity` |
 | 43 | 주변장치별 `.c/.h` 생성 | `unit/peripheral-files`·`regenerate-couple`, `e2e/peripheral-files`, `toolchain/peripheral-files` |
-| 44 | 예제의 printf·입력을 UART로 | `unit/stdio-uart`, `interp/stdio-strings`, `e2e/stdio-uart` |
+| 44 | 예제의 printf·입력을 UART로 | `unit/stdio-uart`, `unit/serial-log`, `interp/stdio-strings`, `e2e/stdio-uart` |
 | 45 | 프로젝트 구조의 파일을 바로 고치기 | `e2e/copy-to-project`, `unit/project-overrides` |
 | 46 | USER CODE 밖 줄 흐림 없음 | `e2e/copy-to-project`(never faded) |
 | 47 | 생성 전 "지워질 줄" 안내 없음 | `e2e/copy-to-project`(`#hal-replace-loss` 없음, 확인 창 내용) |

@@ -1959,3 +1959,9 @@
 - `ed87c3a` 최적화(61번) ③: 예제 목록을 한 번에 만들어 앱 시작을 0.6초쯤 줄임 — rust:docs/apply.rs, rust:docs/circuit.rs, rust:ends.rs, rust:examples/mod.rs, rust:examples/port.rs 외 8
 - `aa81bd4` 최적화(61번) ④: 펌웨어 빌드에서 바뀌지 않은 SDK 소스는 다시 컴파일하지 않음 — rust/stm-desktop/src/lib.rs, rust/stm-desktop/src/native_build.rs, rust/stm-desktop/src/objects.rs, tests/toolchain
 - `902886c` 자동 완성 E2E가 PC가 바쁠 때 가끔 실패하던 것 수정(시험만) — tests/e2e
+- `4bbb2a3` 1.66.0: 문서·버전 — 기능 최적화(61번) — scripts/build-codemap.mjs, update-log-data.js
+
+## 1.66.1 (2026-12-29 ~ 2026-12-30)
+
+- `a08c844` 직렬 모니터에 로그가 쌓이지 않던 것 수정 — rust:air.rs, rust:air/bluetooth.rs, rust:air/internet.rs, rust:air/outside.rs, rust:stmboards.rs 외 10
+- 문서만 바꾼 커밋 1개: `ce65ae6`
